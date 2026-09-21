@@ -15,6 +15,7 @@ use crate::{
     app::AppState,
     auth,
     coaching_domain::request_steam_linked,
+    discord_broker,
     error::{AppError, AppResult},
     ids,
     routes::{
@@ -982,6 +983,11 @@ pub async fn create_appointment(
         .bind(body.get("note").and_then(Value::as_str))
         .execute(&state.pool)
         .await?;
+    discord_broker::spawn_coaching_notifications_nudge(
+        state.http.clone(),
+        state.cfg.master_broker_base.clone(),
+        state.cfg.master_broker_token.clone(),
+    );
     Ok(Json(json!({ "id": id })))
 }
 
@@ -1048,11 +1054,12 @@ pub async fn update_appointment(
     if let Some(scheduled_at) = body.get("scheduled_at").and_then(Value::as_str) {
         validate_iso(scheduled_at)?;
     }
-    let appt = sqlx::query("SELECT coach_id FROM coaching.appointments WHERE id=$1")
+    let appt = sqlx::query("SELECT coach_id, status FROM coaching.appointments WHERE id=$1")
         .bind(&appointment_id)
         .fetch_optional(&state.pool)
         .await?
         .ok_or_else(|| AppError::not_found("Termin nicht gefunden"))?;
+    let previous_status = rows::string(&appt, "status");
     if !actor.may_touch(rows::string(&appt, "coach_id").as_deref()) {
         return Err(AppError::forbidden(
             "Nur der zuständige Coach darf diesen Termin ändern",
@@ -1092,6 +1099,15 @@ pub async fn update_appointment(
         values,
     )
     .await?;
+    if body.get("status").and_then(Value::as_str) == Some("cancelled")
+        && previous_status.as_deref() != Some("cancelled")
+    {
+        discord_broker::spawn_coaching_notifications_nudge(
+            state.http.clone(),
+            state.cfg.master_broker_base.clone(),
+            state.cfg.master_broker_token.clone(),
+        );
+    }
     Ok(Json(json!({ "ok": true })))
 }
 
