@@ -15,7 +15,7 @@ async function boot(){
   try{
     await client.session();
     cfg=await client.request('/community-clips/submit/api/config');
-    if(!cfg || typeof cfg.license_version!=='string' || !cfg.license_version || !Array.isArray(cfg.providers))throw new ApiError(503);
+    if(!cfg || typeof cfg.license_version!=='string' || !cfg.license_version || !Number.isSafeInteger(cfg.policy_revision) || cfg.policy_revision<=0 || !/^[0-9a-f]{64}$/.test(cfg.wording_hash) || !Array.isArray(cfg.providers))throw new ApiError(503);
     const url=new URL(cfg.license_url);
     if(url.protocol!=='https:'||url.username||url.password)throw new ApiError(503);
     el('license').href=url.href;
@@ -46,7 +46,7 @@ form.addEventListener('submit',async event=>{
       if(!cfg.providers.includes(selected))throw new ApiError(403);
       source={kind:'link',provider:selected,url:String(data.get('url'))};
     }
-    const input={operation_id:op,license_version:cfg.license_version,age_18:data.has('age_18'),rights_confirmed:data.has('rights_confirmed'),third_party_rights:data.has('third_party_rights'),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
+    const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,music_cleared:data.has('music_cleared'),scope_confirmed:data.has('scope_confirmed'),age_18:data.has('age_18'),rights_confirmed:data.has('rights_confirmed'),third_party_rights:data.has('third_party_rights'),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
     const initial=await client.request('/community-clips/submit/api/operations',{method:'POST',body:input});
     const s=show(initial,op);
     if(source.kind==='file'&&s.phase==='uploading'){

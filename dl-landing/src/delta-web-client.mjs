@@ -50,7 +50,7 @@ export class Client{
 export function validateStatus(v,op){
   if(v?.operation_id!==op || !['uploading','quarantined','processing','review','accepted','rejected','failed'].includes(v.phase))throw new ApiError(503);
   const offset=decimal(v.offset);
-  if(!Number.isSafeInteger(v.chunk_bytes)||v.chunk_bytes<0||v.chunk_bytes>1048576)throw new ApiError(503);
+  if(!Number.isSafeInteger(v.chunk_bytes)||v.chunk_bytes<0||v.chunk_bytes>4194304)throw new ApiError(503);
   return {phase:v.phase,offset,chunkBytes:v.chunk_bytes};
 }
 export async function transfer(client,op,file,initial,onProgress=()=>{}){
