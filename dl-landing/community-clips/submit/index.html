@@ -7,7 +7,7 @@
 <a href="#main" class="sr-only">Zum Inhalt springen</a><main class="container section" id="main">
 <p><a href="/community-clips/">Community Clip Studio</a> · <a href="/community-clips/self/">Persönlicher Bereich</a></p>
 <h1>Clip einreichen</h1><p id="status" role="status" aria-live="polite">Zugriff wird geprüft …</p>
-<p><a href="/community-clips/login">Mit Discord anmelden</a></p>
+<p><a href="/community-clips/login?next=submit">Mit Discord anmelden</a></p>
 <form id="submission" hidden>
   <p>Nur für volljährige Creator. Bitte lies die <a id="license" rel="noreferrer" target="_blank">aktuellen Nutzungsbedingungen</a>.</p>
   <label>Creator / Credit <input name="credit_name" maxlength="100" required></label>
@@ -20,10 +20,13 @@
   <label><input type="checkbox" name="age_18" required> Ich bin mindestens 18 Jahre alt.</label>
   <label><input type="checkbox" name="rights_confirmed" required> Ich bestätige die Nutzungsrechte und akzeptiere die aktuell verlinkten Bedingungen.</label>
   <label><input type="checkbox" name="third_party_rights" required> Die erforderlichen Rechte Dritter liegen vor; unklare Rechte sind vor Freigabe zu klären.</label>
+  <label><input type="checkbox" name="music_cleared" required> Die erforderlichen Musikrechte sind geklärt.</label>
+  <label><input type="checkbox" name="scope_confirmed" required> Ich bestätige die in den aktuellen Lizenzbedingungen festgelegte Bearbeitung, Zusammenstellung, Veröffentlichung, Monetarisierung und Namensnennung.</label>
   <p>Bei einer Unterbrechung dieselben Angaben und dieselbe Originaldatei erneut auswählen. Der Server prüft Vorgangs-ID, Prüfsumme und Upload-Position.</p>
   <label>Vorgangs-ID <input name="operation" readonly></label>
   <button type="submit">Einreichen / fortsetzen</button>
   <button type="button" id="check">Status prüfen</button>
+  <button type="button" id="finish">Geprüfte Einreichung abschließen</button>
   <button type="button" id="reset">Neuen Vorgang beginnen</button>
   <progress id="progress" max="1" value="0" aria-label="Upload-Fortschritt"></progress>
 </form></main></body></html>
