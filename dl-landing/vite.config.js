@@ -15,6 +15,7 @@ export default defineConfig({
         communityClips: 'community-clips/index.html',
         communityClipsSubmit: 'community-clips/submit/index.html',
         communityClipsVote: 'community-clips/vote/index.html',
+        communityClipsPrivacy: 'community-clips/privacy/index.html',
         mitspieler: 'mitspieler/index.html',
         survey: 'survey/index.html',
         coaching: 'coaching/index.html',
