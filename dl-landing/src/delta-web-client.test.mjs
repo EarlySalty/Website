@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Client,ApiError,transfer,validateStatus,decimal,errorText} from './delta-web-client.mjs';
+import {Client,ApiError,transfer,validateStatus,decimal,errorText,reimportCommand} from './delta-web-client.mjs';
 const op='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 const status=(offset,phase='uploading')=>({operation_id:op,phase,offset:String(offset),chunk_bytes:2});
 const envelope=(data)=>new Response(JSON.stringify({data,request_id:'fixture'}),{status:200,headers:{'Content-Type':'application/json'}});
@@ -50,4 +50,12 @@ test('reviewed and processing are non-upload phases; bounded 4 MiB chunk',()=>{
  assert.equal(validateStatus({...status(6,'reviewed'),chunk_bytes:0},op).phase,'reviewed');
  assert.equal(validateStatus({...status(6,'processing'),chunk_bytes:4194304},op).chunkBytes,4194304);
  assert.throws(()=>validateStatus({...status(0),chunk_bytes:4194305},op));
+});
+
+
+test('reimport only confirms the exact current prospective upload offer',()=>{
+ const offer={generation:op,policy_revision:2,license_version:'v2',license_policy_revision:3,wording_hash:'a'.repeat(64)};
+ const status={allowed_actions:['reimport_consent'],reimport_generation:op,reimport_ready:false,reimport_offer:offer};
+ assert.deepEqual(reimportCommand(status),{action:'reimport_consent',confirmed:true,prospective_only:true,offer});
+ for(const v of [{...status,reimport_ready:true},{...status,reimport_generation:'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'},{...status,allowed_actions:['dm_opt_in']},{...status,reimport_offer:{...offer,wording_hash:'invalid'}},{...status,reimport_offer:{...offer,policy_revision:0}},null])assert.equal(reimportCommand(v),null);
 });

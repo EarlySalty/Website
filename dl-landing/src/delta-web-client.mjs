@@ -78,3 +78,17 @@ export async function fileDigest(file){
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
   return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 }
+
+export function reimportCommand(v) {
+  const o=v?.reimport_offer;
+  if(!Array.isArray(v?.allowed_actions)||!v.allowed_actions.includes('reimport_consent')||
+     v.reimport_ready!==false||!uuid(v.reimport_generation)||!o||
+     o.generation!==v.reimport_generation||o.generation==='00000000-0000-0000-0000-000000000000'||
+     !Number.isSafeInteger(o.policy_revision)||o.policy_revision<=0||
+     !Number.isSafeInteger(o.license_policy_revision)||o.license_policy_revision<=0||
+     typeof o.license_version!=='string'||!o.license_version||o.license_version.length>40||
+     typeof o.wording_hash!=='string'||!/^[0-9a-f]{64}$/.test(o.wording_hash))return null;
+  return {action:'reimport_consent',confirmed:true,prospective_only:true,offer:{
+    generation:o.generation,policy_revision:o.policy_revision,license_version:o.license_version,
+    license_policy_revision:o.license_policy_revision,wording_hash:o.wording_hash}};
+}

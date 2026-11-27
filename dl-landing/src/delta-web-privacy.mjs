@@ -1,4 +1,4 @@
-import {Client,uuid,errorText,ApiError} from './delta-web-client.mjs';
+import {Client,uuid,errorText,ApiError,reimportCommand} from './delta-web-client.mjs';
 const client=new Client(), el=id=>document.getElementById(id), root=el('controls');
 let busy=false,pending=null,view=null;
 const msg=s=>{el('status').textContent=s;};
@@ -11,12 +11,15 @@ function render(v){
   const states={pending:'Ausstehend',processing:'In Bearbeitung',completed:'Abgeschlossen',failed:'Fehlgeschlagen',none:'Kein Vorgang',active:'Aktiv',revoked:'Widerrufen',blocked:'Gesperrt',enabled:'Aktiviert',disabled:'Deaktiviert'};
   for(const [key,label] of [['erase_status','Löschung'],['dm_status','DM-Einwilligung'],['reimport_status','Reimport']])if(typeof v[key]==='string')root.append(node('p',label+': '+(states[v[key]]||'Unbekannt')));
   for(const [action,label] of [['dm_opt_out','Bot-DMs global abbestellen'],['dm_opt_in','Bot-DMs global ausdrücklich erlauben'],['erase','Löschung beantragen']])if(allowed.has(action)&&(action!=='dm_opt_in'||uuid(v.dm_consent_generation)))root.append(button(label,action==='dm_opt_out'?{action}:action==='dm_opt_in'?{action,confirmed:true,generation:v.dm_consent_generation}:{action,confirmed:true}));
-  // The canonical privacy authority must explicitly advertise a distinct
-  // current reimport generation. Never infer it from DM, membership, or grant.
-  if(allowed.has('reimport_consent')&&uuid(v.reimport_consent_generation)){
-    root.append(node('p','Diese Einwilligung gilt nur für zukünftige neue Einreichungen nach erneuter Rechteprüfung. Gelöschte Medien, alte Aufträge und widerrufene Einwilligungen werden nicht reaktiviert. Sie erlaubt keine Bot-DMs.'));
-    root.append(button('Ausschließlich zukünftigen Reimport ausdrücklich erlauben',{action:'reimport_consent',confirmed:true,generation:v.reimport_consent_generation,prospective_only:true}));
+  // Only an exact current offer from the canonical authority is confirmable.
+  const reimport=reimportCommand(v);
+  if(reimport){
+    root.append(node('p','Diese Einwilligung erlaubt ausschließlich zukünftige neue Datei-Einreichungen mit erneuter Rechteprüfung. Gelöschte Medien, alte Aufträge und widerrufene Rechte werden nicht reaktiviert. Sie erlaubt weder automatische Importe noch Bot-DMs.'));
+    root.append(node('p','Einwilligungsrevision '+reimport.offer.policy_revision+' · Lizenz '+reimport.offer.license_version+' · Lizenzrevision '+reimport.offer.license_policy_revision));
+    root.append(button('Ausschließlich zukünftige Datei-Einreichungen ausdrücklich erlauben',reimport));
   }
+  if(v.reimport_ready===true){const link=node('a','Neue Datei einreichen');link.href='/community-clips/submit/';root.append(link);}
+  if(allowed.has('reimport_revoke')&&uuid(v.reimport_generation))root.append(button('Einwilligung für zukünftige Datei-Einreichungen widerrufen',{action:'reimport_revoke',confirmed:true,generation:v.reimport_generation}));
   if(Array.isArray(v.grants)){root.append(node('h2','Einwilligungen'));for(const g of v.grants)if(uuid(g.grant_id)){const row=node('p',(states[g.status]||'Unbekannt')+' · '+(typeof g.mode==='string'?g.mode:''));if(allowed.has('revoke')&&g.status==='active')row.append(button('Widerrufen',{action:'revoke',grant_id:g.grant_id}));root.append(row);}}
   if(Array.isArray(v.clips)){root.append(node('h2','Eigene Clips'));for(const c of v.clips)if(uuid(c.clip_id)&&Number.isSafeInteger(c.revision)&&c.revision>=0){const row=node('p',typeof c.title==='string'?c.title:'Clip');if(allowed.has('withdraw'))row.append(button('Zurückziehen',{action:'withdraw',clip_id:c.clip_id,revision:c.revision}));root.append(row);}}
   if(allowed.has('consent')&&typeof v.license_version==='string'&&typeof v.license_url==='string'&&Number.isSafeInteger(v.policy_revision)&&v.policy_revision>0&&/^[0-9a-f]{64}$/.test(v.wording_hash)){
@@ -31,7 +34,9 @@ function render(v){
 async function refresh(){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));msg('Status vom Server geladen.');}catch(e){root.replaceChildren();msg(errorText(e));}finally{busy=false;}}
 async function send(cmd){
   if(busy)return;if(!pending)pending={operation_id:crypto.randomUUID(),command:cmd};busy=true;root.hidden=true;
-  try{await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;msg('Anfrage bestätigt; Abschluss nur laut Löschstatus.');}
+  try{const result=await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;
+    if(result?.reauthenticate===true){client.csrf=null;root.replaceChildren();const link=node('a','Erneut mit Discord anmelden');link.href='/community-clips/login?next=privacy';root.append(link);root.hidden=false;msg('Einwilligung widerrufen. Alte Einreichungsaufträge bleiben gesperrt.');return;}
+    msg('Anfrage bestätigt; Abschluss nur laut Löschstatus.');}
   catch(e){msg(errorText(e)+' Keine automatische Wiederholung.');const retry=node('button','Denselben Vorgang erneut prüfen');retry.type='button';retry.onclick=()=>void send(cmd);root.replaceChildren(retry);root.hidden=false;}
   finally{busy=false;}if(!pending)await refresh();
 }
