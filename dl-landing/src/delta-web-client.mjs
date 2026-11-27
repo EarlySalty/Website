@@ -1,4 +1,5 @@
 // Same-origin CCS user API only. No token/subject/role in local storage or URL.
+import {mediaBusyGet} from './delta-web-media-retry.mjs';
 export const uuid = s => typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 export function decimal(value) {
   if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value)) throw new Error('Ungültige Serverantwort.');
@@ -20,7 +21,7 @@ export function errorText(e){
   return 'Der Dienst ist derzeit nicht verfügbar. Prüfe den Vorgang vor einer erneuten Anfrage.';
 }
 export class Client{
-  constructor(fetcher=globalThis.fetch){this.fetcher=fetcher;this.csrf=null;}
+  constructor(fetcher=globalThis.fetch,retryClock={}){this.fetcher=fetcher;this.retryClock=retryClock;this.csrf=null;}
   async session(){
     const res=await this.fetcher('/community-clips/session',{credentials:'same-origin',cache:'no-store',redirect:'error'});
     if(!res.ok)throw new ApiError(res.status);
@@ -40,7 +41,7 @@ export class Client{
         headers['Upload-Offset']=String(offset);
       }else if(body!==undefined){headers['Content-Type']='application/json';body=JSON.stringify(body);}
     }
-    const res=await this.fetcher(path,{method,headers,body,credentials:'same-origin',cache:'no-store',redirect:'error'});
+    const res=await mediaBusyGet(this.fetcher,path,{method,headers,body,credentials:'same-origin',cache:'no-store',redirect:'error'},this.retryClock);
     const data=await res.json().catch(()=>null);
     if(!res.ok)throw new ApiError(res.status,data?.code);
     if(!data || !Object.hasOwn(data,'data') || typeof data.request_id!=='string')throw new ApiError(503);

@@ -35,3 +35,19 @@ test('CSRF is same-origin, never mutation-retried, busy and size errors distinct
   assert.notEqual(errorText(new ApiError(413,'limit')),errorText(new ApiError(503,'media_busy')));
   assert.notEqual(errorText(new ApiError(403,'forbidden')),errorText(new ApiError(503,'media_busy')));
 });
+test('actual website GET retries explicit media_busy only, then fresh rights denial',async()=>{
+ const calls=[],sleeps=[];let now=0;const clock={now:()=>now,sleep:async ms=>{sleeps.push(ms);now+=ms;}};
+ const error=(status,code)=>new Response(JSON.stringify({code}),{status,headers:{'Content-Type':'application/json','Retry-After':'1'}});
+ const client=new Client(async(url,init)=>{calls.push([url,init]);return calls.length===1?error(503,'media_busy'):error(403,'forbidden');},clock);
+ const path='/community-clips/submit/api/operations/'+op;
+ await assert.rejects(client.request(path),e=>e.status===403);
+ assert.equal(calls.length,2);assert.deepEqual(sleeps,[1000]);assert.equal(calls[0][0],calls[1][0]);assert.equal(calls[1][1].credentials,'same-origin');
+ for(const [status,code,method] of [[413,'limit','GET'],[503,'unknown','GET'],[503,'media_busy','POST']]){
+  let n=0;const c=new Client(async()=>{n++;return error(status,code);},clock);c.csrf='fixture';await assert.rejects(c.request(path,{method}),e=>e.status===status);assert.equal(n,1);
+ }
+});
+test('reviewed and processing are non-upload phases; bounded 4 MiB chunk',()=>{
+ assert.equal(validateStatus({...status(6,'reviewed'),chunk_bytes:0},op).phase,'reviewed');
+ assert.equal(validateStatus({...status(6,'processing'),chunk_bytes:4194304},op).chunkBytes,4194304);
+ assert.throws(()=>validateStatus({...status(0),chunk_bytes:4194305},op));
+});
