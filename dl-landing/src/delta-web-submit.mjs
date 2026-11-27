@@ -1,0 +1,68 @@
+import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest} from './delta-web-client.mjs';
+const el=id=>document.getElementById(id), form=el('submission'), status=el('status'), progress=el('progress');
+const client=new Client();
+let cfg=null, busy=false;
+const storageKey='ccs-submit-operation-v1';
+function newOperation(){const id=crypto.randomUUID();form.elements.operation.value=id;try{sessionStorage.setItem(storageKey,id);}catch{} return id;}
+function existingOperation(){let id;try{id=sessionStorage.getItem(storageKey);}catch{}if(uuid(id)){form.elements.operation.value=id;return id;}return newOperation();}
+const message=s=>{status.textContent=s;};
+function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;}
+const labels={uploading:'Upload wartet auf weitere Daten.',quarantined:'Datei in Quarantäne; keine Freigabe.',processing:'Medienprüfung läuft.',review:'Wartet auf redaktionelle Prüfung.',accepted:'Einreichung wurde bestätigt.',rejected:'Einreichung wurde abgelehnt.',failed:'Verarbeitung fehlgeschlagen.'};
+function show(v,op){const s=validateStatus(v,op);message(labels[s.phase]);progress.value=0;if(s.phase==='uploading'){message(labels[s.phase]+' Bisher übertragen: '+s.offset+' Bytes.');}return s;}
+function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;}
+form.elements.kind.addEventListener('change',kind);
+async function boot(){
+  try{
+    await client.session();
+    cfg=await client.request('/community-clips/submit/api/config');
+    if(!cfg || typeof cfg.license_version!=='string' || !cfg.license_version || !Array.isArray(cfg.providers))throw new ApiError(503);
+    const url=new URL(cfg.license_url);
+    if(url.protocol!=='https:'||url.username||url.password)throw new ApiError(503);
+    el('license').href=url.href;
+    const source=form.elements.kind;
+    source.replaceChildren();
+    if(cfg.file_upload===true){decimal(cfg.max_upload_bytes);source.add(new Option('Originaldatei','file'));}
+    for(const [id,label] of [['twitch','Twitch'],['youtube','YouTube'],['medal','Medal']]){
+      if(cfg.providers.includes(id))source.add(new Option(label,id));
+    }
+    if(!source.options.length){message('Einreichungen sind noch nicht freigegeben.');return;}
+    existingOperation();kind();form.hidden=false;message('Bitte Quelle, Credits und Einwilligungen angeben.');
+  }catch(e){form.hidden=true;message(errorText(e));}
+}
+form.addEventListener('submit',async event=>{
+  event.preventDefault();if(busy||!cfg)return;
+  const op=form.elements.operation.value;
+  if(!uuid(op))return;
+  const data=new FormData(form), file=form.elements.file.files[0];
+  const selected=String(data.get('kind'));
+  setBusy(true);
+  try{
+    let source;
+    if(selected==='file'){
+      if(!file||file.size<=0||file.size>decimal(cfg.max_upload_bytes))throw new ApiError(413);
+      message('Prüfsumme der Originaldatei wird berechnet …');
+      source={kind:'file',filename:file.name,size_bytes:String(file.size),sha256:await fileDigest(file)};
+    }else{
+      if(!cfg.providers.includes(selected))throw new ApiError(403);
+      source={kind:'link',provider:selected,url:String(data.get('url'))};
+    }
+    const input={operation_id:op,license_version:cfg.license_version,age_18:data.has('age_18'),rights_confirmed:data.has('rights_confirmed'),third_party_rights:data.has('third_party_rights'),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
+    const initial=await client.request('/community-clips/submit/api/operations',{method:'POST',body:input});
+    const s=show(initial,op);
+    if(source.kind==='file'&&s.phase==='uploading'){
+      const done=await transfer(client,op,file,initial,(n,total)=>{progress.max=total;progress.value=n;message('Upload: '+Math.floor(n*100/total)+' %');});
+      show(done,op);
+    }
+  }catch(e){message(errorText(e)+' Die Vorgangs-ID bleibt erhalten.');}finally{setBusy(false);kind();}
+});
+el('check').addEventListener('click',async()=>{
+  if(busy)return;setBusy(true);
+  try{const op=form.elements.operation.value;show(await client.request('/community-clips/submit/api/operations/'+op),op);}
+  catch(e){message(errorText(e));}finally{setBusy(false);kind();}
+});
+el('reset').addEventListener('click',()=>{
+  if(busy||!confirm('Neuen Vorgang beginnen? Der vorherige Vorgang wird dadurch nicht gelöscht.'))return;
+  form.reset();newOperation();kind();message('Neuer Vorgang. Bitte Angaben erneut bestätigen.');progress.value=0;
+});
+window.addEventListener('pagehide',()=>{client.csrf=null;});
+void boot();
