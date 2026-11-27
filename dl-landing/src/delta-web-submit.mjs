@@ -7,7 +7,7 @@ function newOperation(){const id=crypto.randomUUID();form.elements.operation.val
 function existingOperation(){let id;try{id=sessionStorage.getItem(storageKey);}catch{}if(uuid(id)){form.elements.operation.value=id;return id;}return newOperation();}
 const message=s=>{status.textContent=s;};
 function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;}
-const labels={uploading:'Upload wartet auf weitere Daten.',quarantined:'Datei in Quarantäne; keine Freigabe.',processing:'Medienprüfung läuft.',review:'Wartet auf redaktionelle Prüfung.',accepted:'Einreichung wurde bestätigt.',rejected:'Einreichung wurde abgelehnt.',failed:'Verarbeitung fehlgeschlagen.'};
+const labels={uploading:'Upload wartet auf weitere Daten.',quarantined:'Datei in Quarantäne; keine Freigabe.',processing:'Medienprüfung läuft.',review:'Wartet auf redaktionelle Prüfung.',reviewed:'Positiv geprüft. Einreichung kann verbindlich abgeschlossen werden.',accepted:'Einreichung wurde bestätigt.',rejected:'Einreichung wurde abgelehnt.',failed:'Verarbeitung fehlgeschlagen.'};
 function show(v,op){const s=validateStatus(v,op);message(labels[s.phase]);progress.value=0;if(s.phase==='uploading'){message(labels[s.phase]+' Bisher übertragen: '+s.offset+' Bytes.');}return s;}
 function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;}
 form.elements.kind.addEventListener('change',kind);
@@ -52,6 +52,8 @@ form.addEventListener('submit',async event=>{
     if(source.kind==='file'&&s.phase==='uploading'){
       const done=await transfer(client,op,file,initial,(n,total)=>{progress.max=total;progress.value=n;message('Upload: '+Math.floor(n*100/total)+' %');});
       show(done,op);
+    } else if(s.phase==='reviewed') {
+      show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);
     }
   }catch(e){message(errorText(e)+' Die Vorgangs-ID bleibt erhalten.');}finally{setBusy(false);kind();}
 });
@@ -59,6 +61,12 @@ el('check').addEventListener('click',async()=>{
   if(busy)return;setBusy(true);
   try{const op=form.elements.operation.value;show(await client.request('/community-clips/submit/api/operations/'+op),op);}
   catch(e){message(errorText(e));}finally{setBusy(false);kind();}
+});
+el('finish').addEventListener('click',async()=>{
+  if(busy)return;setBusy(true);
+  try{const op=form.elements.operation.value, current=await client.request('/community-clips/submit/api/operations/'+op);
+    if(show(current,op).phase==='reviewed')show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);
+  }catch(e){message(errorText(e));}finally{setBusy(false);kind();}
 });
 el('reset').addEventListener('click',()=>{
   if(busy||!confirm('Neuen Vorgang beginnen? Der vorherige Vorgang wird dadurch nicht gelöscht.'))return;
