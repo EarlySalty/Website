@@ -10,7 +10,13 @@ function render(v){
   root.append(node('h2','Aktueller Status'));
   const states={pending:'Ausstehend',processing:'In Bearbeitung',completed:'Abgeschlossen',failed:'Fehlgeschlagen',none:'Kein Vorgang',active:'Aktiv',revoked:'Widerrufen',blocked:'Gesperrt',enabled:'Aktiviert',disabled:'Deaktiviert'};
   for(const [key,label] of [['erase_status','Löschung'],['dm_status','DM-Einwilligung'],['reimport_status','Reimport']])if(typeof v[key]==='string')root.append(node('p',label+': '+(states[v[key]]||'Unbekannt')));
-  for(const [action,label] of [['dm_opt_out','Bot-DMs global abbestellen'],['dm_opt_in','Bot-DMs global ausdrücklich erlauben'],['reimport_consent','Reimport ausdrücklich erlauben'],['erase','Löschung beantragen']])if(allowed.has(action)&&(action!=='dm_opt_in'||uuid(v.dm_consent_generation)))root.append(button(label,action==='dm_opt_out'?{action}:action==='dm_opt_in'?{action,confirmed:true,generation:v.dm_consent_generation}:{action,confirmed:true}));
+  for(const [action,label] of [['dm_opt_out','Bot-DMs global abbestellen'],['dm_opt_in','Bot-DMs global ausdrücklich erlauben'],['erase','Löschung beantragen']])if(allowed.has(action)&&(action!=='dm_opt_in'||uuid(v.dm_consent_generation)))root.append(button(label,action==='dm_opt_out'?{action}:action==='dm_opt_in'?{action,confirmed:true,generation:v.dm_consent_generation}:{action,confirmed:true}));
+  // The canonical privacy authority must explicitly advertise a distinct
+  // current reimport generation. Never infer it from DM, membership, or grant.
+  if(allowed.has('reimport_consent')&&uuid(v.reimport_consent_generation)){
+    root.append(node('p','Diese Einwilligung gilt nur für zukünftige neue Einreichungen nach erneuter Rechteprüfung. Gelöschte Medien, alte Aufträge und widerrufene Einwilligungen werden nicht reaktiviert. Sie erlaubt keine Bot-DMs.'));
+    root.append(button('Ausschließlich zukünftigen Reimport ausdrücklich erlauben',{action:'reimport_consent',confirmed:true,generation:v.reimport_consent_generation,prospective_only:true}));
+  }
   if(Array.isArray(v.grants)){root.append(node('h2','Einwilligungen'));for(const g of v.grants)if(uuid(g.grant_id)){const row=node('p',(states[g.status]||'Unbekannt')+' · '+(typeof g.mode==='string'?g.mode:''));if(allowed.has('revoke')&&g.status==='active')row.append(button('Widerrufen',{action:'revoke',grant_id:g.grant_id}));root.append(row);}}
   if(Array.isArray(v.clips)){root.append(node('h2','Eigene Clips'));for(const c of v.clips)if(uuid(c.clip_id)&&Number.isSafeInteger(c.revision)&&c.revision>=0){const row=node('p',typeof c.title==='string'?c.title:'Clip');if(allowed.has('withdraw'))row.append(button('Zurückziehen',{action:'withdraw',clip_id:c.clip_id,revision:c.revision}));root.append(row);}}
   if(allowed.has('consent')&&typeof v.license_version==='string'&&typeof v.license_url==='string'&&Number.isSafeInteger(v.policy_revision)&&v.policy_revision>0&&/^[0-9a-f]{64}$/.test(v.wording_hash)){
