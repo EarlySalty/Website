@@ -30,7 +30,7 @@ export class Client{
     this.csrf=token;
   }
   async request(path,{method='GET',body,offset}={}){
-    if(!/^\/community-clips\/(submit|vote)\/api\/[a-zA-Z0-9/_-]+$/.test(path))throw new Error('path');
+    if(!/^\/community-clips\/(submit|vote|self\/privacy)\/api\/[a-zA-Z0-9/_-]+$/.test(path))throw new Error('path');
     const headers={Accept:'application/json'};
     if(method!=='GET'){
       if(!this.csrf)throw new ApiError(401);

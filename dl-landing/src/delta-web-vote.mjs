@@ -42,7 +42,9 @@ async function boot(){
     el('contest-list').replaceChildren();
     for(const c of data.items){if(!uuid(c.contest_id))continue;const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent='Abstimmung bis '+new Date(c.closes_at).toLocaleString('de-DE');b.addEventListener('click',()=>void load(c.contest_id));li.append(b);el('contest-list').append(li);}
     el('contests').hidden=false;message(data.items.length?'Wähle eine Abstimmung.':'Derzeit keine verfügbaren Abstimmungen.');
-    const id=new URLSearchParams(location.search).get('contest');if(uuid(id))await load(id);
+    const params=new URLSearchParams(location.search), id=params.get('contest'), publication=params.get('publication');
+    if(uuid(id))await load(id);
+    else if(uuid(publication)){const match=data.items.find(c=>c.publication_id===publication&&uuid(c.contest_id));if(match)await load(match.contest_id);else message('Für dieses Video ist derzeit keine Abstimmung verfügbar.');}
   }catch(e){clear();message(errorText(e));}
 }
 el('ballot').addEventListener('submit',async ev=>{
