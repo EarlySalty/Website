@@ -12,6 +12,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: 'index.html',
+        communityClips: 'community-clips/index.html',
         mitspieler: 'mitspieler/index.html',
         survey: 'survey/index.html',
         coaching: 'coaching/index.html',
