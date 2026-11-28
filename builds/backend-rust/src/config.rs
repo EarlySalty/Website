@@ -112,6 +112,8 @@ pub struct Config {
     pub brain_pg_socket_dir: String,
     pub brain_pg_port: u16,
     pub brain_pg_user: String,
+    pub brain_pg_acquire_timeout_ms: u64,
+    pub brain_pg_statement_timeout_ms: u64,
     pub discord_role_connection_cookie_name: String,
     pub discord_role_connection_sync_worker_enabled: bool,
     pub discord_role_connection_sync_interval_seconds: u64,
@@ -250,8 +252,19 @@ impl Config {
             brain_pg_port: env::var("BRAIN_PG_PORT")
                 .ok()
                 .and_then(|v| v.trim().parse().ok())
+                .filter(|v| *v > 0)
                 .unwrap_or(5446),
             brain_pg_user: env_or("BRAIN_PG_READONLY_USER", "brain_readonly"),
+            brain_pg_acquire_timeout_ms: env::var("BRAIN_PG_ACQUIRE_TIMEOUT_MS")
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .filter(|v| *v > 0)
+                .unwrap_or(5_000),
+            brain_pg_statement_timeout_ms: env::var("BRAIN_PG_STATEMENT_TIMEOUT_MS")
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .filter(|v| *v > 0)
+                .unwrap_or(5_000),
             discord_role_connection_cookie_name: env_or(
                 "DISCORD_ROLE_CONNECTION_STATE_COOKIE_NAME",
                 "ddc_role_connection_state",

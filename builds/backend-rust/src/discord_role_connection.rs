@@ -2722,6 +2722,8 @@ mod tests {
             brain_pg_socket_dir: "/run/deadlock-brain-postgresql".into(),
             brain_pg_port: 5446,
             brain_pg_user: "brain_readonly".into(),
+            brain_pg_acquire_timeout_ms: 5_000,
+            brain_pg_statement_timeout_ms: 5_000,
             discord_role_connection_cookie_name: "ddc_role_connection_state".into(),
             discord_role_connection_sync_worker_enabled: false,
             discord_role_connection_sync_interval_seconds: 30,
