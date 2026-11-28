@@ -1,0 +1,9 @@
+[Unit]
+Description=Website-Backend täglich um 06:00 neu starten
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -74,3 +74,26 @@ fi
   echo "Backend ran although BRAIN_PG_READONLY_PASSWORD was missing" >&2
   exit 1
 }
+
+rm -f "$tmp_dir/result"
+missing_group="$(getent group | while IFS=: read -r group _ gid _; do if [[ "$gid" != "0" ]] && ! id -G | tr ' ' '\n' | grep -qx "$gid"; then printf '%s\n' "$group"; break; fi; done)"
+if [[ -n "$missing_group" ]]; then
+  if (
+    cd "$tmp_dir/caller"
+    RESULT_FILE="$tmp_dir/result" \
+      DL_INFISICAL_READY=1 \
+      DEADLOCK_CENTRAL_DSN=test-dsn \
+      BRAIN_PG_READONLY_PASSWORD=test-password \
+      BRAIN_DB_GROUP="$missing_group" \
+      INFISICAL_CONFIG_FILE="$tmp_dir/infisical.conf" \
+      RUST_BACKEND_BIN="$tmp_dir/backend" \
+      "$ROOT_DIR/scripts/run_builds_backend.sh"
+  ) 2>/dev/null; then
+    echo "Launcher started backend without the Brain database group" >&2
+    exit 1
+  fi
+  [[ ! -e "$tmp_dir/result" ]] || {
+    echo "Backend ran although the Brain database group was missing" >&2
+    exit 1
+  }
+fi

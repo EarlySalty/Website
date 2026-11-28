@@ -47,16 +47,17 @@ if [[ ! -e "$RELEASE_ROOT/releases/$release_sha" ]]; then
   mv -T "$release_stage" "$RELEASE_ROOT/releases/$release_sha"
 fi
 ln -s "releases/$release_sha" "$link_stage"
+"$ROOT_DIR/scripts/install_backend_units.sh"
 mv -Tf "$link_stage" "$RELEASE_ROOT/current"
-if ! systemctl --user restart deadlock-website-backend.service || ! curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8772/api/health; then
+if ! sudo -n systemctl restart deadlock-website-backend.service || ! curl --fail --silent --show-error --max-time 5 --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8772/api/health; then
   echo "Neues Release nicht gesund; vorheriges Release wird wiederhergestellt." >&2
   if [[ -n "$previous_release" ]]; then
     ln -s "$previous_release" "$link_stage"
     mv -Tf "$link_stage" "$RELEASE_ROOT/current"
-    systemctl --user restart deadlock-website-backend.service
+    sudo -n systemctl restart deadlock-website-backend.service
   else
     rm -f "$RELEASE_ROOT/current"
-    systemctl --user stop deadlock-website-backend.service
+    sudo -n systemctl stop deadlock-website-backend.service
   fi
   exit 1
 fi

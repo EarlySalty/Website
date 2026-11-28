@@ -1,0 +1,6 @@
+[Unit]
+Description=Täglicher Neustart des Website-Backends (Speicher freigeben)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart deadlock-website-backend.service

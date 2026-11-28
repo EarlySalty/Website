@@ -1,0 +1,24 @@
+[Unit]
+Description=Deadlock Website Backend (Meta + Coaching-Plattform API)
+After=network-online.target deadlock-brain-postgresql.service
+Wants=network-online.target
+OnFailure=deadlock-website-backend-failure-notify.service
+
+[Service]
+Type=simple
+User=nathanael
+Group=nathanael
+SupplementaryGroups=deadlock-brain-db
+WorkingDirectory=/home/naniadm/Documents/Website
+Environment=PYTHONUNBUFFERED=1
+Environment=DDL_CREATOR_ROLE_ID=1466630749255106590
+EnvironmentFile=-/home/naniadm/.config/deadlock/bots.env
+LoadCredential=infisical-token:/home/naniadm/.config/infisical-tokens/infisical-token-bots
+ExecStart=/usr/bin/bash -lc '/home/naniadm/Documents/Website/scripts/run_builds_backend.sh'
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

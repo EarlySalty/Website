@@ -1,0 +1,12 @@
+[Unit]
+Description=Ausfall von deadlock-website-backend.service nach Discord melden
+
+[Service]
+Type=oneshot
+User=nathanael
+Group=nathanael
+LoadCredential=infisical-token:/home/naniadm/.config/infisical-tokens/infisical-token-bots
+ExecStart=/home/naniadm/.local/bin/dl-unit-failure-notify --config /home/naniadm/.config/unit-failure-notify/config.json --unit deadlock-website-backend.service --credential %d/infisical-token
+TimeoutStartSec=75
+UMask=0077
+NoNewPrivileges=true

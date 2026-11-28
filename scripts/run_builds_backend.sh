@@ -112,6 +112,7 @@ if [[ -z "$BRAIN_DB_GID" ]]; then
   exit 1
 fi
 if ! id -G | tr ' ' '\n' | grep -qx "$BRAIN_DB_GID"; then
-  exec sg "$BRAIN_DB_GROUP" -c "exec $(printf '%q' "$RUST_BACKEND_BIN")"
+  echo "Dienstprozess hat die Gruppe $BRAIN_DB_GROUP nicht; SupplementaryGroups der System-Unit prüfen." >&2
+  exit 1
 fi
 exec "$RUST_BACKEND_BIN"

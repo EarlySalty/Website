@@ -17,9 +17,11 @@ to the central Postgres/TimescaleDB database:
   required. The pool refuses any database other than `brain` on that port.
   `BRAIN_PG_ACQUIRE_TIMEOUT_MS` and `BRAIN_PG_STATEMENT_TIMEOUT_MS` default to
   5000. The socket needs the group `BRAIN_DB_GROUP` (default
-  `deadlock-brain-db`); when the service process lacks it, the launcher
-  re-execs the binary through `sg`, which forks, so the unit needs
-  `KillMode=control-group` to stop the binary gracefully.
+  `deadlock-brain-db`). The system unit `deploy/systemd/deadlock-website-backend.service`
+  grants it through `SupplementaryGroups=`; the launcher refuses to start
+  when the process lacks it. `scripts/install_backend_units.sh` installs the
+  units into `/etc/systemd/system`, and `scripts/deploy_builds_backend.sh`
+  runs it before every restart.
 - auth cookie/session envs: `AUTH_*`
 - internal bot auth: `TWITCH_INTERNAL_API_TOKEN`, `MASTER_BROKER_TOKEN`, or `COACHING_BOT_TOKEN`
 - Discord Linked Role: `DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET`,
