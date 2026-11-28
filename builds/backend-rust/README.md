@@ -21,7 +21,7 @@ to the central Postgres/TimescaleDB database:
   grants it through `SupplementaryGroups=`; the launcher refuses to start
   when the process lacks it. `scripts/install_backend_units.sh` installs the
   units into `/etc/systemd/system`, and `scripts/deploy_builds_backend.sh`
-  runs it before every restart.
+  runs it before the deploy restart. The daily restart timer and `Restart=always` use the units already installed.
 - auth cookie/session envs: `AUTH_*`
 - internal bot auth: `TWITCH_INTERNAL_API_TOKEN`, `MASTER_BROKER_TOKEN`, or `COACHING_BOT_TOKEN`
 - Discord Linked Role: `DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET`,

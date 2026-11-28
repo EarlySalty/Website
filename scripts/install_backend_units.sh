@@ -11,7 +11,7 @@ UNITS=(
   deadlock-website-backend-restart.timer
 )
 
-if systemctl --user cat deadlock-website-backend.service >/dev/null 2>&1; then
+if [[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/deadlock-website-backend.service" ]]; then
   echo "Alte Benutzer-Unit deadlock-website-backend.service existiert noch; zuerst entfernen." >&2
   exit 1
 fi

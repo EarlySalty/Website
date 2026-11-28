@@ -55,9 +55,9 @@ bevor Scrim-Routen oder der Aushilfen-Sweeper laufen.
 ```bash
 cd /home/naniadm/Documents/Website/builds/backend-rust
 cargo build --release
-old_pid="$(systemctl --user show deadlock-website-backend.service -p MainPID --value)"
-systemctl --user restart deadlock-website-backend.service
-new_pid="$(systemctl --user show deadlock-website-backend.service -p MainPID --value)"
+old_pid="$(systemctl show deadlock-website-backend.service -p MainPID --value)"
+sudo -n systemctl restart deadlock-website-backend.service
+new_pid="$(systemctl show deadlock-website-backend.service -p MainPID --value)"
 test "$old_pid" != "$new_pid"
 readlink "/proc/$new_pid/exe"
 readlink "/proc/$new_pid/cwd"
@@ -71,12 +71,20 @@ der öffentliche Healthcheck und das Journal auf Startfehler zu prüfen:
 
 ```bash
 curl -fsS https://deutsche-deadlock-community.de/coaching/api/health
-journalctl --user -u deadlock-website-backend.service --since "2 minutes ago" --no-pager
+sudo -n journalctl -u deadlock-website-backend.service --since "2 minutes ago" --no-pager
 ```
 
 Der Service startet über `scripts/run_builds_backend.sh`; nur dieser Wrapper
 lädt die Laufzeit-Secrets aus Infisical. Das Backend wird nicht direkt aus der
 Shell gestartet.
+
+Das Backend läuft als System-Unit `deadlock-website-backend.service` mit
+`User=nathanael` und `SupplementaryGroups=deadlock-brain-db`; ohne diese Gruppe
+verweigert der Wrapper den Start, weil der Brain-Socket
+`/run/deadlock-brain-postgresql` nicht erreichbar wäre. Die Unit-Dateien liegen
+in `deploy/systemd/` und werden mit `scripts/install_backend_units.sh` nach
+`/etc/systemd/system` installiert; `scripts/deploy_builds_backend.sh` ruft das
+vor dem Neustart auf. Eine Benutzer-Unit gleichen Namens darf nicht existieren.
 
 ## Frontends deployen
 
