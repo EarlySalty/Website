@@ -105,7 +105,7 @@ if [[ -z "${BRAIN_PG_READONLY_PASSWORD:-}" ]]; then
   echo "BRAIN_PG_READONLY_PASSWORD fehlt nach Infisical-Export; Rust Website Backend startet nicht." >&2
   exit 1
 fi
-BRAIN_DB_GROUP=deadlock-brain-db
+BRAIN_DB_GROUP="${BRAIN_DB_GROUP:-deadlock-brain-db}"
 BRAIN_DB_GID="$(getent group "$BRAIN_DB_GROUP" | cut -d: -f3 || true)"
 if [[ -z "$BRAIN_DB_GID" ]]; then
   echo "Gruppe $BRAIN_DB_GROUP fehlt; Brain-Socket nicht erreichbar." >&2

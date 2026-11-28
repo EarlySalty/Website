@@ -479,6 +479,7 @@ fn scrim_router(mode: ScrimBackendMode) -> Router<AppState> {
 /// ab, ist aber ein Session-Schalter und keine Rechtegrenze — die gaebe erst ein
 /// eigener DB-User ohne Schreibrecht.
 fn connect_twitch_pool(cfg: &Config) -> Option<PgPool> {
+    let statement_timeout_ms = cfg.twitch_analytics_statement_timeout_ms;
     let Some(dsn) = cfg.twitch_analytics_dsn.as_deref() else {
         // Ohne diese Meldung liesse sich die Creator-Haelfte deployen und taete
         // dauerhaft nichts: der Reconcile-Sweep gibt still 0 zurueck, und nur
@@ -495,8 +496,10 @@ fn connect_twitch_pool(cfg: &Config) -> Option<PgPool> {
     };
     match sqlx::postgres::PgPoolOptions::new()
         .max_connections(2)
-        .acquire_timeout(std::time::Duration::from_secs(5))
-        .after_connect(|conn, _meta| {
+        .acquire_timeout(std::time::Duration::from_millis(
+            cfg.twitch_analytics_acquire_timeout_ms,
+        ))
+        .after_connect(move |conn, _meta| {
             Box::pin(async move {
                 // Statement-Timeout, weil dieser Pool waehrend einer offenen
                 // zentralen Transaktion befragt wird: eine haengende Query wuerde
@@ -507,13 +510,7 @@ fn connect_twitch_pool(cfg: &Config) -> Option<PgPool> {
                 // lehnt zwei Befehle in einem Prepared Statement mit 42601 ab. Das
                 // wuerde jede Verbindung dieses Pools scheitern lassen, also den
                 // ganzen Creator-Provider.
-                sqlx::query("SET default_transaction_read_only = on")
-                    .execute(&mut *conn)
-                    .await?;
-                sqlx::query("SET statement_timeout = '5s'")
-                    .execute(&mut *conn)
-                    .await?;
-                Ok(())
+                crate::read_only_session::apply(conn, statement_timeout_ms).await
             })
         })
         .connect_lazy(dsn)

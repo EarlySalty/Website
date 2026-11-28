@@ -10,6 +10,16 @@ to the central Postgres/TimescaleDB database:
 - public reverse proxy path: `/coaching/api/*`
 - local bind: `WEBSITE_BACKEND_HOST` / `WEBSITE_BACKEND_PORT`
 - database: `DEADLOCK_CENTRAL_DSN` is required
+- patch data: the public patch routes read `brain.patch_events` from the Brain
+  database over `BRAIN_PG_SOCKET_DIR` (default `/run/deadlock-brain-postgresql`)
+  and `BRAIN_PG_PORT` (default 5446) as `BRAIN_PG_READONLY_USER` (default
+  `brain_readonly`). `BRAIN_PG_READONLY_PASSWORD` comes from Infisical and is
+  required. The pool refuses any database other than `brain` on that port.
+  `BRAIN_PG_ACQUIRE_TIMEOUT_MS` and `BRAIN_PG_STATEMENT_TIMEOUT_MS` default to
+  5000. The socket needs the group `BRAIN_DB_GROUP` (default
+  `deadlock-brain-db`); when the service process lacks it, the launcher
+  re-execs the binary through `sg`, which forks, so the unit needs
+  `KillMode=control-group` to stop the binary gracefully.
 - auth cookie/session envs: `AUTH_*`
 - internal bot auth: `TWITCH_INTERNAL_API_TOKEN`, `MASTER_BROKER_TOKEN`, or `COACHING_BOT_TOKEN`
 - Discord Linked Role: `DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET`,
@@ -91,7 +101,8 @@ The removed Python backend is no longer available as a runtime fallback.
 `GET /api/public/patch-timeline` returns the global `summary`, `patches` and
 `entities` overview, without an `events` array. Each application instance keeps
 one serialized overview. A read-only repeatable-read transaction checks the
-row count, highest ID and sum of row transaction IDs before reusing it. Inserts,
+row count, highest ID and sum of per-row hashes of every read column before
+reusing it. Inserts,
 updates and deletes invalidate the overview; concurrent rebuilds are serialized.
 
 `GET /api/public/patch-timeline/events` returns `events`, `has_more` and

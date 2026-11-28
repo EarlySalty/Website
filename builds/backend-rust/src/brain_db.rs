@@ -23,20 +23,13 @@ pub fn connect(cfg: &Config) -> anyhow::Result<PgPool> {
         .username(&cfg.brain_pg_user)
         .password(&password);
     let expected_port = cfg.brain_pg_port;
-    let statement_timeout = format!("{}ms", cfg.brain_pg_statement_timeout_ms);
+    let statement_timeout_ms = cfg.brain_pg_statement_timeout_ms;
     Ok(PgPoolOptions::new()
         .max_connections(4)
         .acquire_timeout(Duration::from_millis(cfg.brain_pg_acquire_timeout_ms))
         .after_connect(move |conn, _meta| {
-            let statement_timeout = statement_timeout.clone();
             Box::pin(async move {
-                sqlx::query("SET default_transaction_read_only = on")
-                    .execute(&mut *conn)
-                    .await?;
-                sqlx::query("SELECT set_config('statement_timeout', $1, false)")
-                    .bind(statement_timeout)
-                    .execute(&mut *conn)
-                    .await?;
+                crate::read_only_session::apply(conn, statement_timeout_ms).await?;
                 verify_target(conn, expected_port).await
             })
         })

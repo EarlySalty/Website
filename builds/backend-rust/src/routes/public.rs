@@ -24,9 +24,9 @@ pub struct PatchTimelineCache(Mutex<Option<(ChangeMarker, Bytes)>>);
 async fn change_marker(conn: &mut PgConnection) -> Result<ChangeMarker, sqlx::Error> {
     sqlx::query_as(
         "SELECT COUNT(*)::bigint, COALESCE(MAX(id), 0)::bigint, \
-         COALESCE(SUM(hashtextextended(concat_ws(chr(31), id, patch_external_id, patch_title, \
+         COALESCE(SUM(hashtextextended(ROW(id, patch_external_id, patch_title, \
          patch_url, source_kind, posted_at, line_index, section, entity_type, entity_name, \
-         subject, change_type, normalized_line, old_value, new_value, confidence), 0)), 0)::text \
+         subject, change_type, normalized_line, old_value, new_value, confidence)::text, 0)), 0)::text \
          FROM brain.patch_events",
     )
     .fetch_one(conn)

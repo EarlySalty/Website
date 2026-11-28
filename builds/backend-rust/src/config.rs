@@ -109,6 +109,8 @@ pub struct Config {
     pub linked_role_twitch_auth_url: String,
     pub linked_role_creator_info_url: String,
     pub twitch_analytics_dsn: Option<String>,
+    pub twitch_analytics_acquire_timeout_ms: u64,
+    pub twitch_analytics_statement_timeout_ms: u64,
     pub brain_pg_socket_dir: String,
     pub brain_pg_port: u16,
     pub brain_pg_user: String,
@@ -248,6 +250,14 @@ impl Config {
                 "https://deutsche-deadlock-community.de/streamer",
             ),
             twitch_analytics_dsn: first_env(&["TWITCH_ANALYTICS_DSN"]),
+            twitch_analytics_acquire_timeout_ms: positive_ms_env(
+                "TWITCH_ANALYTICS_ACQUIRE_TIMEOUT_MS",
+                5_000,
+            ),
+            twitch_analytics_statement_timeout_ms: positive_ms_env(
+                "TWITCH_ANALYTICS_STATEMENT_TIMEOUT_MS",
+                5_000,
+            ),
             brain_pg_socket_dir: env_or("BRAIN_PG_SOCKET_DIR", "/run/deadlock-brain-postgresql"),
             brain_pg_port: env::var("BRAIN_PG_PORT")
                 .ok()
@@ -255,16 +265,8 @@ impl Config {
                 .filter(|v| *v > 0)
                 .unwrap_or(5446),
             brain_pg_user: env_or("BRAIN_PG_READONLY_USER", "brain_readonly"),
-            brain_pg_acquire_timeout_ms: env::var("BRAIN_PG_ACQUIRE_TIMEOUT_MS")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(5_000),
-            brain_pg_statement_timeout_ms: env::var("BRAIN_PG_STATEMENT_TIMEOUT_MS")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(5_000),
+            brain_pg_acquire_timeout_ms: positive_ms_env("BRAIN_PG_ACQUIRE_TIMEOUT_MS", 5_000),
+            brain_pg_statement_timeout_ms: positive_ms_env("BRAIN_PG_STATEMENT_TIMEOUT_MS", 5_000),
             discord_role_connection_cookie_name: env_or(
                 "DISCORD_ROLE_CONNECTION_STATE_COOKIE_NAME",
                 "ddc_role_connection_state",
@@ -473,6 +475,14 @@ fn is_truthy(value: &str, default: bool) -> bool {
         "0" | "false" | "no" | "off" => false,
         _ => default,
     }
+}
+
+fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
+    env::var(name)
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(default_ms)
 }
 
 #[cfg(test)]

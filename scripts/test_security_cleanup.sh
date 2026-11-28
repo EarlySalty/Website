@@ -44,6 +44,8 @@ mapfile -t loader_args <"$tmp_dir/loader-args"
   RESULT_FILE="$tmp_dir/result" \
     DL_INFISICAL_READY=1 \
     DEADLOCK_CENTRAL_DSN=test-dsn \
+    BRAIN_PG_READONLY_PASSWORD=test-password \
+    BRAIN_DB_GROUP="$(id -gn)" \
     INFISICAL_CONFIG_FILE="$tmp_dir/infisical.conf" \
     RUST_BACKEND_BIN="$tmp_dir/backend" \
     "$ROOT_DIR/scripts/run_builds_backend.sh"
@@ -51,5 +53,24 @@ mapfile -t loader_args <"$tmp_dir/loader-args"
 
 [[ "$(<"$tmp_dir/result")" == $'cwd='"$tmp_dir/caller"$'\nbootstrap_token=' ]] || {
   echo "Launcher did not exec backend from caller without bootstrap token" >&2
+  exit 1
+}
+
+rm -f "$tmp_dir/result"
+if (
+  cd "$tmp_dir/caller"
+  RESULT_FILE="$tmp_dir/result" \
+    DL_INFISICAL_READY=1 \
+    DEADLOCK_CENTRAL_DSN=test-dsn \
+    BRAIN_DB_GROUP="$(id -gn)" \
+    INFISICAL_CONFIG_FILE="$tmp_dir/infisical.conf" \
+    RUST_BACKEND_BIN="$tmp_dir/backend" \
+    "$ROOT_DIR/scripts/run_builds_backend.sh"
+) 2>/dev/null; then
+  echo "Launcher started backend without BRAIN_PG_READONLY_PASSWORD" >&2
+  exit 1
+fi
+[[ ! -e "$tmp_dir/result" ]] || {
+  echo "Backend ran although BRAIN_PG_READONLY_PASSWORD was missing" >&2
   exit 1
 }

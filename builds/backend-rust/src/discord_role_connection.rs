@@ -2719,6 +2719,8 @@ mod tests {
             linked_role_twitch_auth_url: "https://example.test/twitch-auth".into(),
             linked_role_creator_info_url: "https://example.test/streamer".into(),
             twitch_analytics_dsn: None,
+            twitch_analytics_acquire_timeout_ms: 5_000,
+            twitch_analytics_statement_timeout_ms: 5_000,
             brain_pg_socket_dir: "/run/deadlock-brain-postgresql".into(),
             brain_pg_port: 5446,
             brain_pg_user: "brain_readonly".into(),

@@ -8,6 +8,7 @@ mod discord_role_connection;
 mod error;
 mod http;
 mod ids;
+mod read_only_session;
 mod routes;
 mod rows;
 mod scrim_upstream;
