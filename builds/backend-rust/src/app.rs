@@ -37,6 +37,7 @@ pub struct AppInner {
     /// `TWITCH_ANALYTICS_DSN` bleibt er leer und der Creator-Provider meldet
     /// "nicht abrufbar".
     pub twitch_pool: Option<PgPool>,
+    pub brain_pool: PgPool,
     pub auth: Auth,
     pub patch_timeline_cache: routes::public::PatchTimelineCache,
 }
@@ -55,6 +56,7 @@ impl AppState {
             Arc::new(ReqwestDiscordRoleConnectionClient::from_config(&cfg)?);
         ensure_role_connection_schema(&pool).await?;
         let twitch_pool = connect_twitch_pool(&cfg);
+        let brain_pool = crate::brain_db::connect(&cfg)?;
         let auth = Auth::new(cfg.clone());
         let state = Self {
             inner: Arc::new(AppInner {
@@ -65,6 +67,7 @@ impl AppState {
                 discord_role_broker,
                 discord_role_connections,
                 twitch_pool,
+                brain_pool,
                 auth,
                 patch_timeline_cache: routes::public::PatchTimelineCache::default(),
             }),
@@ -101,6 +104,7 @@ impl AppState {
         Self {
             inner: Arc::new(AppInner {
                 cfg,
+                brain_pool: pool.clone(),
                 pool,
                 http,
                 scrim_http,
@@ -146,6 +150,7 @@ impl AppState {
         Self {
             inner: Arc::new(AppInner {
                 cfg,
+                brain_pool: pool.clone(),
                 pool,
                 http,
                 scrim_http,
@@ -5297,6 +5302,7 @@ mod tests {
                 discord_role_broker,
                 discord_role_connections,
                 twitch_pool: None,
+                brain_pool: db.pool().clone(),
                 auth,
                 patch_timeline_cache: routes::public::PatchTimelineCache::default(),
             }),

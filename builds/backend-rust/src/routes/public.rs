@@ -24,7 +24,10 @@ pub struct PatchTimelineCache(Mutex<Option<(ChangeMarker, Bytes)>>);
 async fn change_marker(conn: &mut PgConnection) -> Result<ChangeMarker, sqlx::Error> {
     sqlx::query_as(
         "SELECT COUNT(*)::bigint, COALESCE(MAX(id), 0)::bigint, \
-         COALESCE(SUM(xmin::text::bigint), 0)::text FROM brain.patch_events",
+         COALESCE(SUM(hashtextextended(concat_ws(chr(31), id, patch_external_id, patch_title, \
+         patch_url, source_kind, posted_at, line_index, section, entity_type, entity_name, \
+         subject, change_type, normalized_line, old_value, new_value, confidence), 0)), 0)::text \
+         FROM brain.patch_events",
     )
     .fetch_one(conn)
     .await
@@ -32,7 +35,7 @@ async fn change_marker(conn: &mut PgConnection) -> Result<ChangeMarker, sqlx::Er
 
 pub async fn patch_timeline(State(state): State<AppState>) -> AppResult<impl IntoResponse> {
     let mut cache = state.patch_timeline_cache.0.lock().await;
-    let mut tx = state.pool.begin().await?;
+    let mut tx = state.brain_pool.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut *tx)
         .await?;
@@ -301,7 +304,7 @@ pub async fn patch_timeline_events(
     .bind(query.patch.as_deref())
     .bind(i64::from(limit) + 1)
     .bind(i64::from(offset))
-    .fetch_all(&state.pool)
+    .fetch_all(&state.brain_pool)
     .await?;
 
     let has_more = event_rows.len() > limit as usize;

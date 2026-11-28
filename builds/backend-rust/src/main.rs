@@ -1,5 +1,6 @@
 mod app;
 mod auth;
+mod brain_db;
 mod config;
 mod db;
 mod discord_broker;

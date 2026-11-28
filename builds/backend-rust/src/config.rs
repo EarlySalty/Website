@@ -109,6 +109,9 @@ pub struct Config {
     pub linked_role_twitch_auth_url: String,
     pub linked_role_creator_info_url: String,
     pub twitch_analytics_dsn: Option<String>,
+    pub brain_pg_socket_dir: String,
+    pub brain_pg_port: u16,
+    pub brain_pg_user: String,
     pub discord_role_connection_cookie_name: String,
     pub discord_role_connection_sync_worker_enabled: bool,
     pub discord_role_connection_sync_interval_seconds: u64,
@@ -243,6 +246,12 @@ impl Config {
                 "https://deutsche-deadlock-community.de/streamer",
             ),
             twitch_analytics_dsn: first_env(&["TWITCH_ANALYTICS_DSN"]),
+            brain_pg_socket_dir: env_or("BRAIN_PG_SOCKET_DIR", "/run/deadlock-brain-postgresql"),
+            brain_pg_port: env::var("BRAIN_PG_PORT")
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(5446),
+            brain_pg_user: env_or("BRAIN_PG_READONLY_USER", "brain_readonly"),
             discord_role_connection_cookie_name: env_or(
                 "DISCORD_ROLE_CONNECTION_STATE_COOKIE_NAME",
                 "ddc_role_connection_state",
