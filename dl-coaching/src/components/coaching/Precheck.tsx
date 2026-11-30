@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform } from '@/api/client'
 import { fmtDate } from '@/lib/format'
+import { MATCH_RESULT, label } from '@/lib/labels'
 import { minutes, percent } from '@/lib/numbers'
-
-const RESULTS: Record<string, string> = { win: 'Sieg', loss: 'Niederlage' }
 
 function PrecheckBody({ botRequestId }: { botRequestId: number }) {
   const { data, isLoading, isError, refetch } = useQuery({
@@ -37,7 +36,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
               {matches.map((m, i) => (
                 <tr key={`${m.played_at}-${i}`}>
                   <td>{m.hero}</td>
-                  <td>{RESULTS[m.result] ?? m.result}</td>
+                  <td>{label(MATCH_RESULT, m.result)}</td>
                   <td>{m.kda}</td>
                   <td className="num">{minutes(m.duration_s)}</td>
                   <td>{fmtDate(m.played_at)}</td>

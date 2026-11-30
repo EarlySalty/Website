@@ -39,6 +39,12 @@ export const REQUEST_STATUS: LabelTable = {
   invalid: 'Ungültig',
 }
 
+export const MATCH_RESULT: LabelTable = {
+  win: 'Sieg',
+  loss: 'Niederlage',
+  not_scored: 'Nicht gewertet',
+}
+
 export const APPOINTMENT_STATUS: LabelTable = {
   scheduled: 'Geplant',
   done: 'Erledigt',
