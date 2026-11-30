@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coaching, type CoachProfile } from '@/api/client'
 import { Avatar, EmptyState } from '@/components/ui'
+import CoachFacts from '@/components/coaching/CoachFacts'
 import { CoachingHero } from '@/components/CoachingPublic'
 
 function RatingBar({ rating, max = 10 }: { rating: number; max?: number }) {
@@ -56,6 +57,8 @@ function CoachCard({ coach, index }: { coach: CoachProfile; index: number }) {
           </p>
         )}
 
+        <div className="mt-4"><CoachFacts coach={coach} /></div>
+
         {coach.specialties && coach.specialties.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {coach.specialties.slice(0, 6).map((s: string) => (
@@ -72,12 +75,8 @@ function CoachCard({ coach, index }: { coach: CoachProfile; index: number }) {
             <p className="stat-label mt-1 text-right">{coach.total_reviews} Bewertungen</p>
           </div>
         ) : (
-          <p className="stat-label text-right">Neu im Roster</p>
+          <p className="stat-label text-right">Noch keine Bewertungen</p>
         )}
-        <div className="coach-row-facts">
-          <span><b>{coach.total_sessions}</b> Sessions</span>
-          <span><b>{coach.total_reviews}</b> Bewertungen</span>
-        </div>
         <span className="coach-row-link">Profil öffnen</span>
       </div>
     </Link>
@@ -148,10 +147,11 @@ export default function CoachesPage() {
           <i />
         </div>
         <div className="process-line">
-          <ProcessStep nr="01" icon="request" title="Anfrage auf der Website" copy="Rank, Helden, Zeitfenster und Thema landen strukturiert im Coach-Cockpit." />
-          <ProcessStep nr="02" icon="calendar" title="Termin abstimmen" copy="Ein Coach übernimmt, schlägt Zeiten vor und hält den vereinbarten Termin fest." />
-          <ProcessStep nr="03" icon="growth" title="Fortschritt behalten" copy="Termine, Ziele, Meilensteine und Session-Protokolle bleiben unter „Mein Coaching“." />
+          <ProcessStep nr="01" icon="request" title="Anfrage auf der Website" copy="Rang, Held, Erfahrung und Zeiten gehen als Karte an alle Coaches in Discord." />
+          <ProcessStep nr="02" icon="calendar" title="Termin abstimmen" copy="Ein Coach meldet sich in deinem Coaching-Thread in Discord und stimmt den Termin mit dir ab." />
+          <ProcessStep nr="03" icon="growth" title="Fortschritt behalten" copy="Key Takeaways, Ziele und Termine findest du danach unter „Mein Coaching“." />
         </div>
+        <p className="mt-4"><Link to="/so-laeufts" className="world-button world-button--outline">So läuft’s im Detail</Link></p>
       </div>
 
       <div id="coaches" className="salon-section-title mb-5">

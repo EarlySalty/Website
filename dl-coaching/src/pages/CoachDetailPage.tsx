@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
 import { Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
+import CoachFacts from '@/components/coaching/CoachFacts'
 
 function RatingBar({ rating, max = 10 }: { rating: number; max?: number }) {
   const filled = Math.round(rating)
@@ -66,7 +67,7 @@ export default function CoachDetailPage() {
     return (
       <div className="content-grid py-16">
         <EmptyState title="Coach nicht gefunden" copy="Vielleicht wurde das Profil deaktiviert oder der Link ist veraltet.">
-          <Link to="/" className="btn-ghost">← Zurück zum Roster</Link>
+          <Link to="/" className="btn-ghost">Zurück zu den Coaches</Link>
         </EmptyState>
       </div>
     )
@@ -79,12 +80,10 @@ export default function CoachDetailPage() {
         className="font-mono-data mb-6 inline-block text-[11px] uppercase tracking-[0.16em] transition hover:opacity-80"
         style={{ color: 'var(--text-muted)' }}
       >
-        ← Roster
+        Alle Coaches
       </Link>
 
-      {/* ── Profil-Kopf ── */}
       <div className="panel-strong animate-in relative overflow-hidden p-6 md:p-8">
-        {/* Ghost-Initial im Hintergrund */}
         <span
           className="font-display pointer-events-none absolute -right-4 -top-10 text-[180px] font-bold leading-none"
           style={{ color: 'rgba(232, 149, 58, 0.05)' }}
@@ -106,6 +105,7 @@ export default function CoachDetailPage() {
             <p className="font-mono-data mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
               @{coach.discord_username}
             </p>
+            <p className="mt-3 max-w-2xl text-sm" style={{ color: 'var(--text-secondary)' }}>Hier siehst du, wobei dir {coach.display_name} als Coach helfen kann.</p>
 
             <div className="mt-4">
               {coach.total_reviews > 0 ? (
@@ -117,21 +117,12 @@ export default function CoachDetailPage() {
                 </>
               ) : (
                 <p className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: 'var(--text-muted)' }}>
-                  Neu im Roster — noch keine Bewertungen
+                  Noch keine Bewertungen
                 </p>
               )}
             </div>
 
-            <div className="mt-5 flex gap-8 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              <div>
-                <p className="font-display text-2xl font-bold" style={{ color: 'var(--amber)' }}>{coach.total_sessions}</p>
-                <p className="stat-label">Sessions</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold" style={{ color: 'var(--amber)' }}>{coach.total_reviews}</p>
-                <p className="stat-label">Bewertungen</p>
-              </div>
-            </div>
+            <div className="mt-5"><CoachFacts coach={coach} /></div>
           </div>
 
           <div className="flex flex-col gap-2 md:items-end">
@@ -172,7 +163,6 @@ export default function CoachDetailPage() {
         )}
       </div>
 
-      {/* ── Bewertungen ── */}
       <div className="mt-12">
         <SectionHead label="Bewertungen" count={reviews?.length ?? 0} />
         {reviews && reviews.length > 0 ? (
@@ -184,7 +174,7 @@ export default function CoachDetailPage() {
         ) : (
           <EmptyState
             title="Noch keine Bewertungen"
-            copy="Nach jeder abgeschlossenen Session können Spieler ihren Coach bewerten — die Ergebnisse landen hier."
+            copy="Nach einem abgeschlossenen Coaching können Spieler ihren Coach bewerten. Die Bewertungen stehen dann hier."
           />
         )}
       </div>

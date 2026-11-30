@@ -78,6 +78,7 @@ export interface User {
   avatarUrl: string
   role: 'user' | 'admin' | 'builder'
   is_coach?: boolean
+  is_owner?: boolean
 }
 
 export interface TierHistoryEntry {

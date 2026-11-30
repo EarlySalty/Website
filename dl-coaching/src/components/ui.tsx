@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-/** Abschnittskopf im Briefing-Stil: // LABEL ── mit optionalem Zähler. */
 export function SectionHead({ label, count, action }: { label: string; count?: number; action?: ReactNode }) {
   return (
     <div className="mb-4 flex items-center gap-3">
@@ -21,7 +20,6 @@ export function SectionHead({ label, count, action }: { label: string; count?: n
   )
 }
 
-/** Leerer Zustand mit Erklärung statt nackter „Noch keine …“-Zeile. */
 export function EmptyState({ title, copy, children }: { title: string; copy?: string; children?: ReactNode }) {
   return (
     <div className="empty-state">
@@ -33,7 +31,6 @@ export function EmptyState({ title, copy, children }: { title: string; copy?: st
   )
 }
 
-/** Avatar mit abgeschnittener Ecke; fällt auf den Anfangsbuchstaben zurück. */
 export function Avatar({ url, name, size = 48, className = '' }: { url?: string | null; name?: string | null; size?: number; className?: string }) {
   const initial = (name || '?').charAt(0).toUpperCase()
   return (
@@ -60,7 +57,36 @@ export function PageSpinner() {
   )
 }
 
-/** Zentrale Sperr-Ansicht für Coach-Bereiche. */
+export function PageIntro({ title, purpose, children }: { title: string; purpose: string; children?: ReactNode }) {
+  return (
+    <div className="page-intro animate-in-left">
+      <h1 className="section-title">{title}</h1>
+      <p>{purpose}</p>
+      {children}
+    </div>
+  )
+}
+
+export function LoginRequired({ title, purpose, onLogin }: { title: string; purpose: string; onLogin: () => void }) {
+  return (
+    <div className="content-grid pb-16 pt-10 md:pt-14">
+      <PageIntro title={title} purpose={purpose} />
+      <EmptyState title="Anmeldung nötig" copy="Melde dich mit deinem Discord-Konto an, um diese Seite zu sehen.">
+        <button onClick={onLogin} className="btn-amber">Mit Discord einloggen</button>
+      </EmptyState>
+    </div>
+  )
+}
+
+export function LoadError({ what, onRetry }: { what: string; onRetry?: () => void }) {
+  return (
+    <div className="world-status" role="alert">
+      <p>{what} konnte nicht geladen werden. Bitte später erneut versuchen.</p>
+      {onRetry && <button className="btn-ghost mt-3" onClick={onRetry}>Erneut laden</button>}
+    </div>
+  )
+}
+
 export function CoachOnly() {
   return (
     <div className="content-grid py-16">

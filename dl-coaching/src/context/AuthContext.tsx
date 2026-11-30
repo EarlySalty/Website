@@ -8,6 +8,7 @@ interface AuthContextType {
   logout: () => void
   isAdmin: boolean
   isCoach: boolean
+  isOwner: boolean
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -25,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(data.user)
       }
     } catch {
-      // not logged in
+      setUser(null)
     } finally {
       setIsLoading(false)
     }
@@ -47,14 +48,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }
 
+  const isAdmin = user?.role === 'admin'
+  const isOwner = isAdmin || !!user?.is_owner
+
   return (
     <AuthContext.Provider value={{
       user,
       isLoading,
       login,
       logout,
-      isAdmin: user?.role === 'admin',
-      isCoach: user?.role === 'admin' || !!user?.is_coach
+      isAdmin,
+      isOwner,
+      isCoach: isOwner || !!user?.is_coach
     }}>
       {children}
     </AuthContext.Provider>

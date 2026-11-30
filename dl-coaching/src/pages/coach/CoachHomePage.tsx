@@ -1,0 +1,82 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { coachingPlatform, type CoachOnboarding, type CoachSummary } from '@/api/client'
+import { RequireCoach } from '@/components/coaching/Guards'
+import { LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+
+const TITLE = 'Coach-Übersicht'
+const PURPOSE = 'Hier siehst du deine eigenen Zahlen und was in deinem Coach-Profil noch fehlt.'
+
+const TILES: [keyof CoachSummary, string][] = [
+  ['active_coachings', 'Laufende Coachings'],
+  ['suggestions', 'Vorschläge'],
+  ['claimed', 'Übernommen'],
+  ['no_time', 'Keine Zeit'],
+  ['no_reaction', 'Ohne Reaktion'],
+  ['assignments', 'Zuweisungen'],
+  ['releases', 'Freigegeben'],
+  ['completions', 'Abgeschlossen'],
+  ['completions_with_takeaways', 'Mit Takeaways'],
+]
+
+const CHECKS: [keyof CoachOnboarding, string][] = [
+  ['heroes_set', 'Main Heroes oder Wunsch-Helden eingetragen'],
+  ['ranks_set', 'Rangbereich eingetragen'],
+  ['experience_set', 'Erfahrung als Coach eingetragen'],
+  ['times_set', 'Zeiten eingetragen'],
+]
+
+function SummaryTiles({ summary }: { summary: CoachSummary }) {
+  return (
+    <div className="stat-tiles">
+      {TILES.map(([key, label]) => (
+        <div key={key} className="stat-tile">
+          <p className="stat-tile-value">{Number(summary[key] ?? 0)}</p>
+          <p className="stat-tile-label">{label}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Onboarding({ onboarding }: { onboarding: CoachOnboarding | undefined }) {
+  if (!onboarding) return null
+  return (
+    <section className="card mb-10 p-5">
+      <h2 className="font-display text-lg font-bold text-white">{onboarding.profile_complete ? 'Dein Profil ist vollständig' : 'Dein Profil ist noch nicht vollständig'}</h2>
+      <ul className="checklist mt-3">
+        {CHECKS.map(([key, label]) => (
+          <li key={key}>
+            <span className={`check-mark${onboarding[key] ? ' is-done' : ''}`} aria-hidden="true">{onboarding[key] ? '✓' : ''}</span>
+            <span>{label}</span>
+            <span className="sr-only">{onboarding[key] ? 'erledigt' : 'offen'}</span>
+          </li>
+        ))}
+      </ul>
+      {!onboarding.profile_complete && <Link to="/coach/profil" className="btn-amber mt-4 !text-xs">Profil ergänzen</Link>}
+    </section>
+  )
+}
+
+function CoachHome() {
+  const summary = useQuery({ queryKey: ['coach-summary'], queryFn: () => coachingPlatform.coachSummary() })
+  const me = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  return (
+    <div className="content-grid pb-16 pt-10 md:pt-14">
+      <PageIntro title={TITLE} purpose={PURPOSE} />
+      {summary.data?.on_vacation && <p className="route-notice mb-6" role="status">Du bist gerade im Urlaub und bekommst keine Vorschläge.</p>}
+      <Onboarding onboarding={me.data?.onboarding} />
+      <SectionHead label="Deine Zahlen der letzten 30 Tage" />
+      {summary.isLoading ? <PageSpinner /> : summary.isError || !summary.data ? <LoadError what="Deine Übersicht" onRetry={() => summary.refetch()} /> : <SummaryTiles summary={summary.data} />}
+      <p className="mt-6 flex flex-wrap gap-3">
+        <Link to="/coach/anfragen" className="btn-ghost !text-xs">Offene Anfragen</Link>
+        <Link to="/coach/coachings" className="btn-ghost !text-xs">Meine Coachings</Link>
+        <Link to="/coach/hilfe" className="btn-ghost !text-xs">Coach-Hilfe</Link>
+      </p>
+    </div>
+  )
+}
+
+export default function CoachHomePage() {
+  return <RequireCoach title={TITLE} purpose={PURPOSE}><CoachHome /></RequireCoach>
+}

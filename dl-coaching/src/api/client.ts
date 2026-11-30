@@ -5,7 +5,6 @@ export type { ScrimCommandCenter }
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`
 
-/** Fehler mit HTTP-Status, damit Aufrufer 404/403 unterscheiden koennen statt Fehlertexte zu raten. */
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message)
@@ -29,13 +28,11 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
-// Auth
 export const auth = {
   me: () => request<{ user: User | null }>('/auth/me'),
   logout: () => request('/auth/logout', { method: 'POST' }),
 }
 
-// Coaching
 export interface CoachProfile {
   id: string
   display_name: string
@@ -49,6 +46,13 @@ export interface CoachProfile {
   total_reviews: number
   total_sessions: number
   twitch_url?: string | null
+  main_heroes?: string[]
+  wanted_heroes?: string[]
+  rank_min?: string | null
+  rank_max?: string | null
+  coach_experience?: string | null
+  time_keys?: string[]
+  completed_sessions?: number
 }
 
 export interface CoachReview {
@@ -91,15 +95,13 @@ export interface CreateCoachingRequest {
   rank: string
   subrank?: string
   hero?: string
-  games_played?: string
-  hours_played?: string
-  availability?: string
   current_problems: string
+  experience_key: string
+  time_keys: string[]
   preferred_coach_id?: string
 }
 
 export const coaching = {
-  // Coaches
   listCoaches: (params?: { specialty?: string; min_rating?: number }) => {
     const query = new URLSearchParams(params as Record<string, string>).toString()
     return request<CoachProfile[]>(`/coaching/coaches${query ? `?${query}` : ''}`)
@@ -107,18 +109,12 @@ export const coaching = {
   getCoach: (id: string) => request<CoachProfile>(`/coaching/coaches/${id}`),
   getCoachReviews: (id: string) => request<CoachReview[]>(`/coaching/coaches/${id}/reviews`),
 
-  // Profile
   createProfile: (data: Partial<CoachProfile>) =>
     request<CoachProfile>('/coaching/coaches/profile', { method: 'POST', body: JSON.stringify(data) }),
 
-  // Application
   applyToBeCoach: (data: CoachApplication) =>
     request('/coaching/coaches/apply', { method: 'POST', body: JSON.stringify(data) }),
 
-  // Dashboard
-  getDashboard: () => request<{ profile: CoachProfile | null; sessions: unknown[]; reviews: CoachReview[] }>('/coaching/dashboard'),
-
-  // Requests (internal)
   listRequests: (status?: string) => {
     const query = status ? `?status=${status}` : ''
     return request<CoachingRequest[]>(`/coaching/requests${query}`)
@@ -400,48 +396,6 @@ export const scrims = {
     request<ScrimDiscordResyncResponse>(`/scrim/participants/${id}/resync-discord`, { method: 'POST' }),
 }
 
-// ===== Coaching-Plattform (Coach-/Spieler-Bereich, vom Bot gespiegelt) =====
-
-export interface PlatformCoachStat {
-  id: string
-  display_name: string | null
-  discord_username: string | null
-  active: number
-  completed: number
-  total: number
-}
-
-export interface PlatformRecentSession {
-  id: string
-  status: string
-  started_at: string | null
-  completed_at: string | null
-  discord_username: string | null
-  coachee_id: string | null
-  coachee_display: string | null
-  coach_display: string | null
-}
-
-export interface PlatformQueueRequest {
-  id: string
-  discord_user_id: number
-  discord_username: string | null
-  rank: string | null
-  subrank: string | null
-  hero: string | null
-  games_played: string | null
-  hours_played: string | null
-  availability: string | null
-  current_problems: string | null
-  status: string
-  assigned_coach_id: string | null
-  assigned_coach_username: string | null
-  reserved_until: number | null
-  created_at: string
-  reserved_for_me: boolean
-  is_open: boolean
-}
-
 export interface CoacheeListItem {
   id: string
   discord_username: string | null
@@ -513,7 +467,19 @@ export interface PlatformSession {
   status: string
   started_at: string | null
   completed_at: string | null
+  created_at?: string | null
   coach_display: string | null
+}
+
+export interface MyRequest {
+  id: string
+  bot_request_id: string | null
+  status: string
+  hero: string | null
+  rank: string | null
+  created_at: string
+  coach_display: string | null
+  thread_url: string | null
 }
 
 export interface Appointment {
@@ -531,7 +497,26 @@ export interface Appointment {
   updated_at?: string
 }
 
-export interface CoachSelf {
+export interface CoachOnboarding {
+  profile_complete: boolean
+  heroes_set: boolean
+  ranks_set: boolean
+  experience_set: boolean
+  times_set: boolean
+}
+
+export interface CoachProfileFields {
+  main_heroes: string[]
+  wanted_heroes: string[]
+  rank_min: string | null
+  rank_max: string | null
+  coach_experience: string | null
+  time_keys: string[]
+  vacation_from: string | null
+  vacation_until: string | null
+}
+
+export interface CoachSelf extends Partial<CoachProfileFields> {
   id: string
   display_name: string | null
   discord_username: string | null
@@ -543,6 +528,114 @@ export interface CoachSelf {
   avg_rating: number
   total_reviews: number
   total_sessions: number
+  profile_complete?: boolean
+  onboarding?: CoachOnboarding
+}
+
+export interface CoachSelfPatch extends Partial<CoachProfileFields> {
+  bio?: string
+  specialties?: string[]
+  twitch_url?: string
+}
+
+export interface CoachSummary {
+  suggestions: number
+  claimed: number
+  no_time: number
+  no_reaction: number
+  assignments: number
+  releases: number
+  completions: number
+  completions_with_takeaways: number
+  active_coachings: number
+  profile_complete: boolean
+  on_vacation: boolean
+}
+
+export interface CoachCoaching {
+  session_id: string
+  coachee_id: string
+  player_display: string | null
+  status: string
+  started_at: string | null
+  completed_at: string | null
+  created_at: string | null
+  has_takeaways: boolean
+  thread_url: string | null
+}
+
+export interface CoachingRequestInfo {
+  bot_request_id: string
+  hero: string | null
+  rank: string | null
+  experience_key: string | null
+  time_keys: string[]
+  current_problems: string | null
+  steam_linked: boolean
+}
+
+export interface CoachCoachingDetail {
+  session: PlatformSession
+  player: { coachee_id: string; display_name: string | null; rank: string | null }
+  request: CoachingRequestInfo | null
+  takeaways: SessionNote[]
+  goals: Goal[]
+  thread_url: string | null
+}
+
+export interface OpenRequest {
+  bot_request_id: string
+  created_at: string
+  hero: string | null
+  rank: string | null
+  experience_key: string | null
+  time_keys: string[]
+  current_problems: string | null
+  wish_coach_display: string | null
+  steam_linked: boolean
+  no_time: string[]
+  card_url: string | null
+}
+
+export interface PrecheckMatch {
+  hero: string
+  result: string
+  kda: string
+  duration_s: number
+  played_at: string
+}
+
+export interface Precheck {
+  available: boolean
+  summary?: { matches: number; win_rate: number; avg_kda: string; top_heroes: string[] } | null
+  matches?: PrecheckMatch[]
+}
+
+export interface LeitungCoachRow {
+  coach_id: string
+  display_name: string | null
+  suggestions: number
+  claimed: number
+  no_time: number
+  no_reaction: number
+  assignments: number
+  releases: number
+  completions: number
+  completions_with_takeaways: number
+  profile_complete: boolean
+  vacation_from: string | null
+  vacation_until: string | null
+}
+
+export interface Leitung {
+  heads: {
+    open_requests: number
+    oldest_open_at: string | null
+    median_claim_hours: number | null
+    assignment_share: number | null
+    takeaway_share: number | null
+  }
+  coaches: LeitungCoachRow[]
 }
 
 export interface CoacheeDetail {
@@ -555,6 +648,7 @@ export interface CoacheeDetail {
 
 export interface MyCoaching {
   profile: CoacheeProfile | null
+  requests?: MyRequest[]
   goals: Goal[]
   notes: SessionNote[]
   sessions: PlatformSession[]
@@ -562,11 +656,6 @@ export interface MyCoaching {
 }
 
 export const coachingPlatform = {
-  overview: () =>
-    request<{ coaches: PlatformCoachStat[]; recent_sessions: PlatformRecentSession[] }>(
-      '/coaching/platform/overview'
-    ),
-  queue: () => request<{ requests: PlatformQueueRequest[] }>('/coaching/platform/queue'),
   listCoachees: () => request<{ coachees: CoacheeListItem[] }>('/coaching/platform/coachees'),
   getCoachee: (id: string) => request<CoacheeDetail>(`/coaching/platform/coachees/${id}`),
   updateCoachee: (
@@ -594,8 +683,16 @@ export const coachingPlatform = {
     request(`/coaching/platform/appointments/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
   coachMe: () => request<CoachSelf>('/coaching/platform/coaches/me'),
-  updateCoachMe: (data: { bio?: string; specialties?: string[]; twitch_url?: string }) =>
-    request('/coaching/platform/coaches/me', { method: 'PATCH', body: JSON.stringify(data) }),
+  updateCoachMe: (data: CoachSelfPatch) =>
+    request<CoachSelf>('/coaching/platform/coaches/me', { method: 'PATCH', body: JSON.stringify(data) }),
+  coachSummary: () => request<CoachSummary>('/coaching/platform/coach/summary'),
+  coachCoachings: () => request<CoachCoaching[]>('/coaching/platform/coach/coachings'),
+  coachCoaching: (sessionId: string) =>
+    request<CoachCoachingDetail>(`/coaching/platform/coach/coachings/${encodeURIComponent(sessionId)}`),
+  openRequests: () => request<OpenRequest[]>('/coaching/platform/coach/anfragen'),
+  precheck: (botRequestId: string) =>
+    request<Precheck>(`/coaching/platform/requests/${encodeURIComponent(botRequestId)}/precheck`),
+  leitung: () => request<Leitung>('/coaching/platform/leitung'),
 
   createNote: (coacheeId: string, data: { content: string; visibility?: string; session_id?: string }) =>
     request<{ id: string }>(`/coaching/platform/coachees/${coacheeId}/notes`, { method: 'POST', body: JSON.stringify(data) }),

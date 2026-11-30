@@ -7,7 +7,7 @@ export function CoachingHero() {
       </picture>
       <div className="world-wrap"><div className="world-copy">
         <h1>Deadlock<br />Coaching<br />auf Deutsch.</h1>
-        <p>Finde einen deutschsprachigen Deadlock Coach. Gemeinsam auf deine Matches schauen, Fragen klären und gezielt üben. Das Community-Coaching ist kostenlos.</p>
+        <p>Hier findest du deutschsprachige Deadlock Coaches und stellst deine kostenlose Coaching-Anfrage.</p>
         <div className="world-actions"><a href="/coaching/anfrage" className="world-button">Coaching anfragen</a><a href="#coaches" className="world-button world-button--outline">Coaches ansehen</a></div>
       </div></div>
     </section>

@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Generiert dl-landing/public/sitemap.xml.
- *
- * Aufruf: node scripts/build-sitemap.mjs [ausgabedatei] [öffentlicher-dokumentationssnapshot]
- *
- * Bestehende locs aus der aktuellen sitemap.xml bleiben erhalten. Der Generator
- * darf Docs, Blog und FAQ nicht löschen. Bekannte Hauptseiten bekommen lastmod
- * aus der Source-Datei.
- */
-
 import { readFileSync, writeFileSync, statSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, basename, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -26,6 +16,7 @@ const ENTRIES = [
   { path: '/',                        src: resolve(REPO_ROOT, 'deco-elevator-new/index.html') },
   { path: '/mitspieler/',             src: resolve(REPO_ROOT, 'dl-landing/mitspieler/index.html') },
   { path: '/coaching/',               src: resolve(REPO_ROOT, 'dl-landing/coaching/index.html') },
+  { path: '/coaching/so-laeufts',     src: resolve(REPO_ROOT, 'dl-coaching/src/content/soLaeufts.ts') },
   { path: '/streamer/',               src: resolve(REPO_ROOT, 'dl-landing/streamer/index.html') },
   { path: '/helden/',                 src: resolve(REPO_ROOT, 'dl-landing/helden/index.html') },
   { path: '/guides/anfaenger/',       src: resolve(REPO_ROOT, 'dl-landing/guides/anfaenger/index.html') },

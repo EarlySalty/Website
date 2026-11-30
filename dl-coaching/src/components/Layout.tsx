@@ -1,22 +1,86 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { Avatar } from '@/components/ui'
 import communityWordmark from '@/assets/brand/community-wordmark.svg'
 import { coachingPageMetadata } from '@/seo'
 
-export default function Layout() {
-  const { user, login, logout, isCoach } = useAuth()
-  const location = useLocation()
-  const [open, setOpen] = useState<'account' | 'navigation' | null>(null)
-  const header = useRef<HTMLElement>(null)
-  const accountButton = useRef<HTMLButtonElement>(null)
-  const menuButton = useRef<HTMLButtonElement>(null)
-  const isActive = (path: string, exact = false) =>
-    exact ? location.pathname === path : location.pathname === path || location.pathname.startsWith(path + '/')
+interface MenuItem {
+  to: string
+  label: string
+  exact?: boolean
+  also?: string[]
+}
 
+interface MenuGroup {
+  title: string
+  items: MenuItem[]
+}
+
+interface MenuRoles {
+  loggedIn: boolean
+  isCoach: boolean
+  isOwner: boolean
+}
+
+function menuGroups({ loggedIn, isCoach, isOwner }: MenuRoles): MenuGroup[] {
+  const groups: MenuGroup[] = [{
+    title: 'Coaching',
+    items: [
+      { to: '/', label: 'Coaches', exact: true, also: ['/coaches'] },
+      { to: '/anfrage', label: 'Coaching anfragen' },
+      { to: '/so-laeufts', label: 'So läuft’s' },
+    ],
+  }]
+  if (loggedIn) groups.push({
+    title: 'Mein Bereich',
+    items: [
+      { to: '/mein-coaching', label: 'Mein Coaching' },
+      { to: '/me/scrims', label: 'Mein Team' },
+    ],
+  })
+  if (isCoach) groups.push({
+    title: 'Coach-Bereich',
+    items: [
+      { to: '/coach', label: 'Übersicht', exact: true },
+      { to: '/coach/coachings', label: 'Meine Coachings' },
+      { to: '/coach/anfragen', label: 'Offene Anfragen' },
+      { to: '/coach/termine', label: 'Termine' },
+      { to: '/coach/profil', label: 'Mein Profil' },
+      { to: '/coach/hilfe', label: 'Coach-Hilfe' },
+    ],
+  })
+  if (isOwner) groups.push({ title: 'Leitung', items: [{ to: '/leitung', label: 'Gesamtübersicht' }] })
+  groups.push({
+    title: 'Scrims',
+    items: [
+      { to: '/scrims/signup', label: 'Scrims' },
+      ...(isCoach ? [
+        { to: '/scrims', label: 'Scrim-Pool', exact: true, also: ['/scrims/teams'] },
+        { to: '/scrims/lage', label: 'Scrim-Lage' },
+      ] : []),
+    ],
+  })
+  return groups
+}
+
+function matches(pathname: string, path: string, exact: boolean): boolean {
+  if (exact) return pathname === path
+  return pathname === path || pathname.startsWith(path + '/')
+}
+
+function isItemActive(pathname: string, item: MenuItem): boolean {
+  return matches(pathname, item.to, !!item.exact) || (item.also ?? []).some((path) => matches(pathname, path, false))
+}
+
+function routeNotice(state: unknown): string | null {
+  if (state && typeof state === 'object' && 'notice' in state && typeof state.notice === 'string') return state.notice
+  return null
+}
+
+function useDocumentMetadata(pathname: string) {
   useEffect(() => {
-    const metadata = coachingPageMetadata(location.pathname)
+    const metadata = coachingPageMetadata(pathname)
     document.body.classList.toggle('deadlock-world', metadata.isPublicOverview)
     document.title = metadata.title
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', metadata.canonical)
@@ -30,18 +94,37 @@ export default function Layout() {
       ['meta[name="twitter:description"]', metadata.description],
     ]) document.querySelector(selector)?.setAttribute('content', value)
     return () => document.body.classList.remove('deadlock-world')
+  }, [pathname])
+}
+
+export default function Layout() {
+  const { user, login, logout, isCoach, isOwner } = useAuth()
+  const location = useLocation()
+  const [open, setOpen] = useState<'account' | 'navigation' | null>(null)
+  const header = useRef<HTMLElement>(null)
+  const sideMenu = useRef<HTMLElement>(null)
+  const accountButton = useRef<HTMLButtonElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const notice = routeNotice(location.state)
+  const groups = menuGroups({ loggedIn: !!user, isCoach, isOwner })
+
+  useDocumentMetadata(location.pathname)
+
+  useEffect(() => {
+    setOpen(null)
   }, [location.pathname])
 
   useEffect(() => {
+    if (!open) return
     const close = (event: PointerEvent) => {
-      if (!header.current?.contains(event.target as Node)) setOpen(null)
+      const target = event.target as Node
+      if (!header.current?.contains(target) && !sideMenu.current?.contains(target)) setOpen(null)
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (open === 'account') accountButton.current?.focus()
-        if (open === 'navigation') menuButton.current?.focus()
-        setOpen(null)
-      }
+      if (event.key !== 'Escape') return
+      if (open === 'account') accountButton.current?.focus()
+      if (open === 'navigation') menuButton.current?.focus()
+      setOpen(null)
     }
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', escape)
@@ -51,36 +134,15 @@ export default function Layout() {
     }
   }, [open])
 
-  const personalLinks = (
-    <>
-      <NavLink to="/me" active={isActive('/me', true)}>Mein Coaching</NavLink>
-      <NavLink to="/me/scrims" active={isActive('/me/scrims')}>Mein Team</NavLink>
-      {isCoach && <>
-        <NavLink to="/dashboard" active={isActive('/dashboard') || isActive('/overview') || isActive('/coachees')}>Coach-Bereich</NavLink>
-        <NavLink to="/scrims" active={isActive('/scrims', true)}>Scrim-Pool</NavLink>
-        <NavLink to="/scrims/lage" active={isActive('/scrims/lage')}>Scrim-Lage</NavLink>
-      </>}
-      <button className="account-logout" onClick={() => { setOpen(null); logout() }}>Abmelden</button>
-    </>
-  )
-
   return (
     <div className="page-shell flex min-h-screen flex-col">
-      <header ref={header} className="coaching-header z-50" onClick={(event) => {
-        if ((event.target as Element).closest('a')) setOpen(null)
-      }} onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(null)
-      }}>
+      <a href="#inhalt" className="skip-link">Zum Inhalt springen</a>
+      <header ref={header} className="coaching-header z-50">
         <div className="content-grid header-row">
           <Link to="/" className="brand-wordmark" aria-label="Deutsche Deadlock Community">
             <img src="/brand/logo/logo-192.png" className="brand-logo" alt="" />
             <img src={communityWordmark} className="brand-wordmark-img" alt="" />
           </Link>
-          <nav className="public-navigation" aria-label="Coaching">
-            <NavLink to="/" active={isActive('/', true)}>Coaches</NavLink>
-            <NavLink to="/anfrage" active={isActive('/anfrage')}>Anfrage</NavLink>
-            <NavLink to="/scrims/signup" active={isActive('/scrims/signup')}>Scrims</NavLink>
-          </nav>
           <div className="header-actions">
             {user ? <div className="account-wrapper">
               <button ref={accountButton} className="account-toggle" aria-label={`Konto von ${user.displayName}`} aria-expanded={open === 'account'} aria-controls="account-navigation" onClick={() => setOpen(open === 'account' ? null : 'account')}>
@@ -90,22 +152,42 @@ export default function Layout() {
                   <svg viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
               </button>
-              {open === 'account' && <nav id="account-navigation" className="account-panel" aria-label="Mein Bereich">
-                <p className="account-heading">{user.displayName}</p>{personalLinks}
-              </nav>}
+              {open === 'account' && <div id="account-navigation" className="account-panel">
+                <p className="account-heading">{user.displayName}</p>
+                <button className="account-logout" onClick={() => { setOpen(null); logout() }}>Abmelden</button>
+              </div>}
             </div> : <button className="header-login" onClick={login}>Einloggen</button>}
-            <button ref={menuButton} className="mobile-menu-toggle" aria-expanded={open === 'navigation'} aria-controls="mobile-navigation" onClick={() => setOpen(open === 'navigation' ? null : 'navigation')}>
+            <button ref={menuButton} className="mobile-menu-toggle" aria-expanded={open === 'navigation'} aria-controls="seitenmenue" onClick={() => setOpen(open === 'navigation' ? null : 'navigation')}>
               {open === 'navigation' ? 'Schließen' : 'Menü'}
             </button>
           </div>
         </div>
-        {open === 'navigation' && <nav id="mobile-navigation" className="mobile-navigation content-grid" aria-label="Coaching mobil">
-          <NavLink to="/" active={isActive('/', true)}>Coaches</NavLink>
-          <NavLink to="/anfrage" active={isActive('/anfrage')}>Anfrage</NavLink>
-          <NavLink to="/scrims/signup" active={isActive('/scrims/signup')}>Scrims</NavLink>
-        </nav>}
       </header>
-      <main className="flex-1"><Outlet /></main>
+      <div className="app-frame">
+        <aside ref={sideMenu} id="seitenmenue" className={`side-menu${open === 'navigation' ? ' is-open' : ''}`}>
+          <nav aria-label="Coaching-Menü">
+            {groups.map((group) => (
+              <div key={group.title} className="side-menu-group">
+                <p className="side-menu-title" id={`menu-${group.title}`}>{group.title}</p>
+                <ul aria-labelledby={`menu-${group.title}`}>
+                  {group.items.map((item) => {
+                    const active = isItemActive(location.pathname, item)
+                    return (
+                      <li key={item.to}>
+                        <Link to={item.to} className={`side-menu-link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>{item.label}</Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </aside>
+        <main id="inhalt" className="app-main" tabIndex={-1}>
+          {notice && <div className="content-grid pt-6"><p className="route-notice" role="status">{notice}</p></div>}
+          <Outlet />
+        </main>
+      </div>
       <footer className="relative z-10 mt-auto py-8" style={{ borderTop: '1px solid var(--border-dim)' }}>
         <div className="content-grid flex flex-wrap justify-between gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
           <p>Deutsche Deadlock Community · Coaching</p><p>© {new Date().getFullYear()} DDC</p>
@@ -115,8 +197,4 @@ export default function Layout() {
       </footer>
     </div>
   )
-}
-
-function NavLink({ to, children, active }: { to: string; children: ReactNode; active: boolean }) {
-  return <Link to={to} className={`nav-link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>{children}</Link>
 }

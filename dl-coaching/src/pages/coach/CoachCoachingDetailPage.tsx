@@ -1,0 +1,82 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router-dom'
+import { ApiError, coachingPlatform, type CoachCoachingDetail } from '@/api/client'
+import { RequireCoach } from '@/components/coaching/Guards'
+import GoalsEditor from '@/components/coaching/GoalsEditor'
+import Precheck from '@/components/coaching/Precheck'
+import Takeaways from '@/components/coaching/Takeaways'
+import SessionStatusBadge from '@/components/SessionStatusBadge'
+import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { fmtDate } from '@/lib/format'
+import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
+
+const TITLE = 'Coaching'
+const PURPOSE = 'Hier trägst du für dieses Coaching Key Takeaways, Ziele und Meilensteine ein.'
+
+function RequestFacts({ detail }: { detail: CoachCoachingDetail }) {
+  const request = detail.request
+  const rows: [string, string | null | undefined][] = [
+    ['Rang', request?.rank ?? detail.player.rank],
+    ['Held', request?.hero],
+    ['Spielerfahrung', request?.experience_key ? label(PLAYER_EXPERIENCE, request.experience_key) : null],
+    ['Zeiten', labelList(TIMES, request?.time_keys).join(', ') || null],
+    ['Begonnen', detail.session.started_at ? fmtDate(detail.session.started_at) : null],
+  ]
+  return (
+    <section className="card mb-10 p-5">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <SessionStatusBadge status={detail.session.status} />
+        {detail.thread_url && <a href={detail.thread_url} target="_blank" rel="noopener noreferrer" className="btn-ghost !px-3 !py-1.5 !text-xs">Coaching-Thread in Discord</a>}
+      </div>
+      <dl className="info-grid">
+        {rows.filter(([, value]) => value).map(([term, value]) => (
+          <div key={term}><dt className="info-label">{term}</dt><dd className="info-value">{value}</dd></div>
+        ))}
+      </dl>
+      {request?.current_problems && <p className="mt-3 text-sm" style={{ color: 'var(--text-secondary)' }}><b className="text-white">Thema: </b>{request.current_problems}</p>}
+      {request && <div className="mt-4"><Precheck botRequestId={request.bot_request_id} steamLinked={request.steam_linked} /></div>}
+    </section>
+  )
+}
+
+function CoachCoachingDetailView() {
+  const { sessionId = '' } = useParams()
+  const qc = useQueryClient()
+  const key = ['coach-coaching', sessionId]
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: key })
+    qc.invalidateQueries({ queryKey: ['coach-coachings'] })
+  }
+
+  if (isLoading) return <PageSpinner />
+  if (isError && error instanceof ApiError && error.status === 404) return (
+    <div className="content-grid py-16">
+      <EmptyState title="Coaching nicht gefunden" copy="Dieses Coaching gibt es nicht oder es gehört zu einem anderen Coach.">
+        <Link to="/coach/coachings" className="btn-ghost">Zu meinen Coachings</Link>
+      </EmptyState>
+    </div>
+  )
+  if (isError || !data) return <div className="content-grid py-16"><LoadError what="Das Coaching" onRetry={() => refetch()} /></div>
+
+  const coacheeId = data.player.coachee_id
+  return (
+    <div className="content-grid pb-16 pt-10 md:pt-14">
+      <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
+      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={PURPOSE} />
+      <RequestFacts detail={data} />
+      <section className="mb-10">
+        <SectionHead label="Key Takeaways" count={(data.takeaways ?? []).length} />
+        <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} onChange={refresh} />
+      </section>
+      <section>
+        <SectionHead label="Ziele" count={(data.goals ?? []).length} />
+        <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} onChange={refresh} />
+      </section>
+    </div>
+  )
+}
+
+export default function CoachCoachingDetailPage() {
+  return <RequireCoach title={TITLE} purpose={PURPOSE}><CoachCoachingDetailView /></RequireCoach>
+}
