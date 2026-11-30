@@ -12,7 +12,7 @@ use crate::{
     app::AppState,
     auth, config,
     error::{AppError, AppResult},
-    http,
+    http, upstream_log,
 };
 
 #[derive(Deserialize)]
@@ -218,9 +218,13 @@ async fn call_dashboard_api(state: &AppState, path: &str, payload: Value) -> App
         .json(&payload)
         .send()
         .await
-        .map_err(|_| AppError::service_unavailable("Central auth service is not reachable"))?;
+        .map_err(|err| {
+            upstream_log::warn_request_failed(CENTRAL_AUTH_SOURCE, err);
+            AppError::service_unavailable("Central auth service is not reachable")
+        })?;
 
     if response.status() != StatusCode::OK {
+        upstream_log::warn_unexpected_status(CENTRAL_AUTH_SOURCE, response.status());
         let detail = response
             .text()
             .await
@@ -230,8 +234,10 @@ async fn call_dashboard_api(state: &AppState, path: &str, payload: Value) -> App
             detail.chars().take(300).collect::<String>(),
         ));
     }
-    response
-        .json::<Value>()
-        .await
-        .map_err(|_| AppError::service_unavailable("Central auth service returned invalid payload"))
+    response.json::<Value>().await.map_err(|err| {
+        upstream_log::warn_request_failed(CENTRAL_AUTH_SOURCE, err);
+        AppError::service_unavailable("Central auth service returned invalid payload")
+    })
 }
+
+const CENTRAL_AUTH_SOURCE: &str = "central auth";

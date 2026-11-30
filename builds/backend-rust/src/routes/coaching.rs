@@ -15,7 +15,7 @@ use crate::{
     app::AppState,
     auth, coaching_domain, config,
     error::{AppError, AppResult},
-    ids, rows,
+    ids, rows, upstream_log,
 };
 
 pub const COACHING_NO_SHOW_BAN_MESSAGE: &str =
@@ -846,22 +846,31 @@ async fn fetch_no_show_ban_status(state: &AppState, discord_user_id: i64) -> App
         .json(&json!({ "discord_user_id": discord_user_id }))
         .send()
         .await
-        .map_err(|_| AppError::service_unavailable(COACHING_BAN_CHECK_UNAVAILABLE_MESSAGE))?;
+        .map_err(ban_check_failed)?;
     if response.status() != StatusCode::OK {
-        return Err(AppError::service_unavailable(
-            COACHING_BAN_CHECK_UNAVAILABLE_MESSAGE,
-        ));
+        upstream_log::warn_unexpected_status(BAN_CHECK_SOURCE, response.status());
+        return Err(ban_check_unavailable());
     }
-    let data = response
-        .json::<Value>()
-        .await
-        .map_err(|_| AppError::service_unavailable(COACHING_BAN_CHECK_UNAVAILABLE_MESSAGE))?;
+    let data = response.json::<Value>().await.map_err(ban_check_failed)?;
     if !data.get("banned").is_some_and(Value::is_boolean) {
-        return Err(AppError::service_unavailable(
-            COACHING_BAN_CHECK_UNAVAILABLE_MESSAGE,
-        ));
+        tracing::warn!(
+            source = BAN_CHECK_SOURCE,
+            "Upstream-Antwort ohne boolesches Feld banned"
+        );
+        return Err(ban_check_unavailable());
     }
     Ok(data)
+}
+
+const BAN_CHECK_SOURCE: &str = "coaching no-show-ban";
+
+fn ban_check_failed(err: reqwest::Error) -> AppError {
+    upstream_log::warn_request_failed(BAN_CHECK_SOURCE, err);
+    ban_check_unavailable()
+}
+
+fn ban_check_unavailable() -> AppError {
+    AppError::service_unavailable(COACHING_BAN_CHECK_UNAVAILABLE_MESSAGE)
 }
 
 fn coach_from_row(row: &rows::DbRow) -> Value {

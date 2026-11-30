@@ -13,6 +13,7 @@ mod read_only_session;
 mod routes;
 mod rows;
 mod scrim_upstream;
+mod upstream_log;
 mod video;
 
 use anyhow::Context;

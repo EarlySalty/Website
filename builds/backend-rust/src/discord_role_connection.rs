@@ -15,6 +15,7 @@ use crate::{
     app::AppState,
     config::Config,
     error::{AppError, AppResult},
+    upstream_log,
 };
 
 pub const LINKED_ROLE_SCOPE: &str = "identify role_connections.write";
@@ -307,7 +308,7 @@ impl ReqwestDiscordRoleConnectionClient {
             .form(&form)
             .send()
             .await
-            .map_err(|_| DiscordRoleConnectionError::Transport)?;
+            .map_err(discord_transport_failed)?;
         decode_discord_response(response).await
     }
 }
@@ -358,7 +359,7 @@ impl DiscordRoleConnectionClient for ReqwestDiscordRoleConnectionClient {
                 .bearer_auth(access_token)
                 .send()
                 .await
-                .map_err(|_| DiscordRoleConnectionError::Transport)?;
+                .map_err(discord_transport_failed)?;
             decode_discord_response(response).await
         })
     }
@@ -380,7 +381,7 @@ impl DiscordRoleConnectionClient for ReqwestDiscordRoleConnectionClient {
                 .json(payload)
                 .send()
                 .await
-                .map_err(|_| DiscordRoleConnectionError::Transport)?;
+                .map_err(discord_transport_failed)?;
             decode_empty_discord_response(response).await
         })
     }
@@ -402,7 +403,7 @@ impl DiscordRoleConnectionClient for ReqwestDiscordRoleConnectionClient {
                 .json(records)
                 .send()
                 .await
-                .map_err(|_| DiscordRoleConnectionError::Transport)?;
+                .map_err(discord_transport_failed)?;
             decode_empty_discord_response(response).await
         })
     }
@@ -411,36 +412,34 @@ impl DiscordRoleConnectionClient for ReqwestDiscordRoleConnectionClient {
 async fn decode_discord_response<T: for<'de> Deserialize<'de>>(
     response: reqwest::Response,
 ) -> Result<T, DiscordRoleConnectionError> {
-    let status = response.status();
-    if !status.is_success() {
-        let error_code = response
-            .json::<serde_json::Value>()
-            .await
-            .ok()
-            .and_then(|value| {
-                value
-                    .get("error")
-                    .and_then(serde_json::Value::as_str)
-                    .map(str::to_string)
-            });
-        return Err(DiscordRoleConnectionError::from_status(
-            status,
-            error_code.as_deref(),
-        ));
+    if !response.status().is_success() {
+        return Err(status_error(response).await);
     }
-    response
-        .json::<T>()
-        .await
-        .map_err(|_| DiscordRoleConnectionError::InvalidResponse)
+    response.json::<T>().await.map_err(|err| {
+        upstream_log::warn_request_failed(DISCORD_SOURCE, err);
+        DiscordRoleConnectionError::InvalidResponse
+    })
+}
+
+const DISCORD_SOURCE: &str = "discord role connection";
+
+fn discord_transport_failed(err: reqwest::Error) -> DiscordRoleConnectionError {
+    upstream_log::warn_request_failed(DISCORD_SOURCE, err);
+    DiscordRoleConnectionError::Transport
 }
 
 async fn decode_empty_discord_response(
     response: reqwest::Response,
 ) -> Result<(), DiscordRoleConnectionError> {
-    let status = response.status();
-    if status.is_success() {
+    if response.status().is_success() {
         return Ok(());
     }
+    Err(status_error(response).await)
+}
+
+async fn status_error(response: reqwest::Response) -> DiscordRoleConnectionError {
+    let status = response.status();
+    upstream_log::warn_unexpected_status(DISCORD_SOURCE, status);
     let error_code = response
         .json::<serde_json::Value>()
         .await
@@ -451,10 +450,7 @@ async fn decode_empty_discord_response(
                 .and_then(serde_json::Value::as_str)
                 .map(str::to_string)
         });
-    Err(DiscordRoleConnectionError::from_status(
-        status,
-        error_code.as_deref(),
-    ))
+    DiscordRoleConnectionError::from_status(status, error_code.as_deref())
 }
 
 pub fn build_authorize_url(

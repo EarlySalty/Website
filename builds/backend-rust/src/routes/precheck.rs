@@ -13,6 +13,7 @@ use crate::{
     app::AppState,
     error::{AppError, AppResult},
     routes::{coaching::require_bot_token, platform::coach_actor},
+    upstream_log,
 };
 
 const STEAM_ID64_BASE: i64 = 76_561_197_960_265_728;
@@ -156,24 +157,20 @@ async fn match_history(state: &AppState, account_id: i64) -> AppResult<Vec<Histo
         .timeout(upstream_timeout(state))
         .send()
         .await
-        .map_err(|err| upstream_failed("match-history", &err))?;
+        .map_err(|err| upstream_failed("precheck match-history", err))?;
     if !response.status().is_success() {
-        tracing::warn!(status = %response.status(), "Precheck-Matchhistorie: Upstream-Status");
+        upstream_log::warn_unexpected_status("precheck match-history", response.status());
         return Err(upstream_unavailable());
     }
     response
         .json::<Vec<HistoryEntry>>()
         .await
-        .map_err(|err| upstream_failed("match-history", &err))
+        .map_err(|err| upstream_failed("precheck match-history", err))
 }
 
-fn upstream_failed(source: &str, err: &reqwest::Error) -> AppError {
-    log_upstream_error(source, err);
+fn upstream_failed(source: &str, err: reqwest::Error) -> AppError {
+    upstream_log::warn_request_failed(source, err);
     upstream_unavailable()
-}
-
-fn log_upstream_error(source: &str, err: &reqwest::Error) {
-    tracing::warn!(%err, source, "Precheck-Upstream fehlgeschlagen");
 }
 
 async fn hero_names(state: &AppState) -> HashMap<i64, String> {
@@ -190,18 +187,18 @@ async fn hero_names(state: &AppState) -> HashMap<i64, String> {
     {
         Ok(response) => response,
         Err(err) => {
-            log_upstream_error("heroes", &err);
+            upstream_log::warn_request_failed("precheck heroes", err);
             return HashMap::new();
         }
     };
     if !response.status().is_success() {
-        tracing::warn!(status = %response.status(), "Precheck-Heldennamen: Upstream-Status");
+        upstream_log::warn_unexpected_status("precheck heroes", response.status());
         return HashMap::new();
     }
     match response.json::<Vec<HeroAsset>>().await {
         Ok(heroes) => heroes.into_iter().map(|h| (h.id, h.name)).collect(),
         Err(err) => {
-            log_upstream_error("heroes", &err);
+            upstream_log::warn_request_failed("precheck heroes", err);
             HashMap::new()
         }
     }
