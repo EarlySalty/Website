@@ -5794,6 +5794,52 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn coach_queue_matches_both_assignment_id_forms() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let token = user_token(&state, "830901");
+        let app = router(state);
+        seed_coach(&pool, "queue-a", 830901, "Queue A").await;
+        seed_coach(&pool, "queue-b", 830902, "Queue B").await;
+        sqlx::query(
+            "INSERT INTO coaching.requests \
+             (request_uid, bot_request_id, discord_user_id, rank, subrank, status, \
+              assigned_coach_id, created_at) \
+             VALUES \
+             ('bot:7901', 7901, 820901, 'Archon', '2', 'analyzed', NULL, '2026-11-25T10:00:00Z'), \
+             ('bot:7902', 7902, 820902, 'Archon', '2', 'analyzed', 'queue-a', '2026-11-24T10:00:00Z'), \
+             ('bot:7903', 7903, 820903, 'Archon', '2', 'analyzed', '830901', '2026-11-23T10:00:00Z'), \
+             ('bot:7904', 7904, 820904, 'Archon', '2', 'analyzed', 'queue-b', '2026-11-22T10:00:00Z')",
+        )
+        .execute(&pool)
+        .await
+        .expect("seed queue requests");
+
+        let (status, body) = get_json(&app, "/api/coaching/platform/queue", &token).await;
+        assert_eq!(status, StatusCode::OK);
+        let seen: Vec<(String, bool)> = body["requests"]
+            .as_array()
+            .expect("requests")
+            .iter()
+            .filter_map(|r| {
+                Some((
+                    r["id"].as_str()?.to_string(),
+                    r["reserved_for_me"].as_bool()?,
+                ))
+            })
+            .filter(|(id, _)| id.starts_with("790"))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![
+                ("7901".to_string(), false),
+                ("7902".to_string(), true),
+                ("7903".to_string(), true),
+            ]
+        );
+    }
+
+    #[tokio::test]
     async fn my_coaching_lists_requests_and_sessions_without_coachee_row() {
         let (_db, state) = test_state().await;
         let pool = state.pool.clone();

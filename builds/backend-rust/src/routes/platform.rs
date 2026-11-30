@@ -314,14 +314,20 @@ pub async fn platform_queue(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> AppResult<Json<Value>> {
     let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
-    let queue = sqlx::query(
-        "SELECT COALESCE(website_request_id, bot_request_id::text, request_uid) AS id, r.* \
+    let queue = sqlx::query(concat!(
+        "SELECT COALESCE(r.website_request_id, r.bot_request_id::text, r.request_uid) AS id, r.*, \
+                mine.reserved_for_me \
          FROM coaching.requests r \
-         WHERE status='analyzed' \
-           AND (assigned_coach_id IS NULL OR assigned_coach_id=$1) \
-         ORDER BY created_at DESC NULLS LAST \
+         CROSS JOIN LATERAL (SELECT (COALESCE(r.assigned_coach_id = $1, FALSE) OR EXISTS ( \
+             SELECT 1 FROM coaching.coaches c \
+             WHERE c.discord_user_id::text = $1 AND ",
+        request_of_coach!(),
+        ")) AS reserved_for_me) mine \
+         WHERE r.status='analyzed' \
+           AND (r.assigned_coach_id IS NULL OR mine.reserved_for_me) \
+         ORDER BY r.created_at DESC NULLS LAST \
          LIMIT 50",
-    )
+    ))
     .bind(&user.sub)
     .fetch_all(&state.pool)
     .await?;
@@ -333,7 +339,7 @@ pub async fn platform_queue(
         let reserved_until = rows::i64(row, "reserved_until");
         obj.insert(
             "reserved_for_me".to_string(),
-            json!(assigned.as_deref() == Some(user.sub.as_str())),
+            json!(rows::bool(row, "reserved_for_me").unwrap_or(false)),
         );
         obj.insert(
             "is_open".to_string(),
