@@ -431,6 +431,14 @@ pub fn router(state: AppState) -> Router {
             get(routes::platform::my_coaching),
         )
         .route(
+            "/api/coaching/platform/requests/{bot_request_id}/precheck",
+            get(routes::precheck::coach_precheck),
+        )
+        .route(
+            "/api/coaching/platform/internal/requests/{bot_request_id}/precheck",
+            get(routes::precheck::internal_precheck),
+        )
+        .route(
             "/api/coaching/platform/coaches/sync",
             post(routes::platform::coaches_sync),
         )
@@ -6181,5 +6189,334 @@ mod tests {
                 ("coachee-list-z".to_string(), 0),
             ]
         );
+    }
+
+    const PRECHECK_ACCOUNT: i64 = 4242;
+    const PRECHECK_THROTTLED_ACCOUNT: i64 = 4243;
+
+    async fn spawn_deadlock_api() -> String {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .expect("deadlock api listener");
+        let addr = listener.local_addr().expect("deadlock api addr");
+        let app = axum::Router::new()
+            .route(
+                "/v1/players/{account_id}/match-history",
+                axum::routing::get(
+                    |axum::extract::Path(account_id): axum::extract::Path<i64>| async move {
+                        if account_id == PRECHECK_THROTTLED_ACCOUNT {
+                            return (StatusCode::TOO_MANY_REQUESTS, axum::Json(json!([])));
+                        }
+                        if account_id != PRECHECK_ACCOUNT {
+                            return (StatusCode::NOT_FOUND, axum::Json(json!([])));
+                        }
+                        let entry = |hero_id: i64, start: i64, k: i64, d: i64, a: i64, outcome: i64| {
+                            json!({
+                                "account_id": PRECHECK_ACCOUNT, "match_id": start, "hero_id": hero_id,
+                                "hero_level": 30, "start_time": start, "game_mode": 1, "match_mode": 4,
+                                "player_team": 0, "player_kills": k, "player_deaths": d,
+                                "player_assists": a, "denies": 0, "net_worth": 0, "last_hits": 0,
+                                "match_duration_s": 1800, "match_result": 0,
+                                "objectives_mask_team0": 0, "objectives_mask_team1": 0,
+                                "player_match_outcome": outcome
+                            })
+                        };
+                        (
+                            StatusCode::OK,
+                            axum::Json(json!([
+                                entry(1, 1_764_000_000, 2, 4, 6, 2),
+                                entry(7, 1_764_100_000, 10, 2, 8, 1),
+                                entry(7, 1_764_200_000, 6, 3, 9, 5),
+                                entry(99, 1_764_300_000, 4, 3, 3, 1)
+                            ])),
+                        )
+                    },
+                ),
+            )
+            .route(
+                "/v1/assets/heroes",
+                axum::routing::get(|| async {
+                    axum::Json(json!([
+                        { "id": 1, "name": "Infernus" },
+                        { "id": 7, "name": "Wraith" }
+                    ]))
+                }),
+            );
+        tokio::spawn(async move {
+            axum::serve(listener, app)
+                .await
+                .expect("deadlock api server");
+        });
+        format!("http://{addr}/v1")
+    }
+
+    async fn seed_precheck_player(
+        pool: &sqlx::PgPool,
+        bot_request_id: i32,
+        discord_id: i64,
+        account: Option<i64>,
+    ) {
+        sqlx::query(
+            "INSERT INTO coaching.requests (request_uid, bot_request_id, discord_user_id, rank, subrank, status, created_at) \
+             VALUES ($1, $2, $3, 'Archon', '1', 'analyzed', now())",
+        )
+        .bind(format!("bot:{bot_request_id}"))
+        .bind(bot_request_id)
+        .bind(discord_id)
+        .execute(pool)
+        .await
+        .expect("seed precheck request");
+        let Some(account) = account else {
+            return;
+        };
+        sqlx::query(
+            "INSERT INTO core.users (discord_id, username) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        )
+        .bind(discord_id)
+        .bind(format!("user-{discord_id}"))
+        .execute(pool)
+        .await
+        .expect("core user");
+        sqlx::query(
+            "INSERT INTO core.steam_links \
+             (discord_id, steam_id, steam_id64, verified, primary_account, updated_at) \
+             VALUES ($1, $2, $3, TRUE, TRUE, now())",
+        )
+        .bind(discord_id)
+        .bind(format!("steam-{discord_id}"))
+        .bind(76_561_197_960_265_728_i64 + account)
+        .execute(pool)
+        .await
+        .expect("steam link");
+    }
+
+    async fn precheck_state() -> (dl_central_db::TestDb, AppState) {
+        let base = spawn_deadlock_api().await;
+        test_state_with(
+            move |cfg| {
+                cfg.deadlock_api_base = base;
+                cfg.deadlock_api_timeout_ms = 5_000;
+            },
+            std::time::Duration::from_secs(20),
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn precheck_summarises_live_matches_for_coach_and_bot() {
+        let (_db, state) = precheck_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830801");
+        let player = user_token(&state, "820801");
+        let app = router(state);
+        seed_coach(&pool, "coach-pre-a", 830801, "Pre Coach").await;
+        seed_precheck_player(&pool, 7801, 820801, Some(PRECHECK_ACCOUNT)).await;
+        seed_precheck_player(&pool, 7802, 820802, None).await;
+        seed_precheck_player(&pool, 7803, 820803, Some(PRECHECK_THROTTLED_ACCOUNT)).await;
+
+        let coach_view = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/requests/7801/precheck",
+                &coach,
+                None,
+            ))
+            .await
+            .expect("coach precheck");
+        assert_eq!(coach_view.status(), StatusCode::OK);
+        let body = to_json(coach_view).await;
+        assert_eq!(body["available"], true);
+        assert_eq!(body["summary"]["matches"], 4);
+        assert_eq!(body["summary"]["win_rate"], 0.667);
+        assert_eq!(body["summary"]["avg_kda"], "5.5/3.0/6.5");
+        assert_eq!(
+            body["summary"]["top_heroes"],
+            json!(["Wraith", "Held 99", "Infernus"])
+        );
+        let matches = body["matches"].as_array().expect("matches");
+        assert_eq!(matches.len(), 4);
+        assert_eq!(
+            matches[0],
+            json!({
+                "hero": "Held 99",
+                "result": "win",
+                "kda": "4/3/3",
+                "duration_s": 1800,
+                "played_at": "2025-11-28T03:20:00+00:00"
+            })
+        );
+        assert_eq!(matches[1]["result"], "not_scored");
+        assert_eq!(matches[3]["hero"], "Infernus");
+        assert_eq!(matches[3]["result"], "loss");
+
+        let bot_view = app
+            .clone()
+            .oneshot(request(
+                Method::GET,
+                "/api/coaching/platform/internal/requests/7801/precheck",
+                None,
+            ))
+            .await
+            .expect("bot precheck");
+        assert_eq!(bot_view.status(), StatusCode::OK);
+        assert_eq!(to_json(bot_view).await, body);
+
+        let unlinked = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/requests/7802/precheck",
+                &coach,
+                None,
+            ))
+            .await
+            .expect("unlinked precheck");
+        assert_eq!(unlinked.status(), StatusCode::OK);
+        assert_eq!(
+            to_json(unlinked).await,
+            json!({ "available": false, "summary": null, "matches": [] })
+        );
+
+        for (uri, token, expected) in [
+            (
+                "/api/coaching/platform/requests/7803/precheck",
+                &coach,
+                StatusCode::BAD_GATEWAY,
+            ),
+            (
+                "/api/coaching/platform/requests/7999/precheck",
+                &coach,
+                StatusCode::NOT_FOUND,
+            ),
+            (
+                "/api/coaching/platform/requests/7801/precheck",
+                &player,
+                StatusCode::FORBIDDEN,
+            ),
+        ] {
+            assert_eq!(
+                status_of(&app, authenticated_request(Method::GET, uri, token, None)).await,
+                expected,
+                "{uri}"
+            );
+        }
+        let no_token = Request::builder()
+            .method(Method::GET)
+            .uri("/api/coaching/platform/internal/requests/7801/precheck")
+            .header("Host", "deutsche-deadlock-community.de")
+            .body(Body::empty())
+            .expect("request");
+        assert_ne!(status_of(&app, no_token).await, StatusCode::OK);
+    }
+
+    async fn table_writes(
+        observer: &mut sqlx::PgConnection,
+    ) -> std::collections::BTreeMap<String, (i64, i64, i64)> {
+        sqlx::query("SELECT pg_stat_clear_snapshot()")
+            .execute(&mut *observer)
+            .await
+            .expect("clear snapshot");
+        sqlx::query_as::<_, (String, i64, i64, i64)>(
+            "SELECT schemaname || '.' || relname, n_tup_ins, n_tup_upd, n_tup_del \
+             FROM pg_stat_user_tables",
+        )
+        .fetch_all(&mut *observer)
+        .await
+        .expect("table stats")
+        .into_iter()
+        .map(|(table, ins, upd, del)| (table, (ins, upd, del)))
+        .collect()
+    }
+
+    async fn fresh_pool(pool: &sqlx::PgPool) -> sqlx::PgPool {
+        sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .connect_with((*pool.connect_options()).clone())
+            .await
+            .expect("fresh pool")
+    }
+
+    async fn insert_marker_and_wait(
+        pool: &sqlx::PgPool,
+        observer: &mut sqlx::PgConnection,
+        marker: &str,
+        marker_discord_id: i64,
+        before: &std::collections::BTreeMap<String, (i64, i64, i64)>,
+    ) -> std::collections::BTreeMap<String, (i64, i64, i64)> {
+        let writer = fresh_pool(pool).await;
+        seed_coachee(&writer, marker, marker_discord_id, marker).await;
+        writer.close().await;
+        let base = before.get("coaching.coachees").map_or(0, |v| v.0);
+        for _ in 0..100 {
+            let now = table_writes(observer).await;
+            if now.get("coaching.coachees").map_or(0, |v| v.0) > base {
+                return now;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        panic!("Kontrollschreibvorgang {marker} taucht nicht in pg_stat_user_tables auf");
+    }
+
+    #[tokio::test]
+    async fn precheck_writes_nothing_to_the_database() {
+        let (_db, state) = precheck_state().await;
+        let pool = state.pool.clone();
+        seed_coach(&pool, "coach-pre-w", 830901, "Write Coach").await;
+        seed_precheck_player(&pool, 7901, 820901, Some(PRECHECK_ACCOUNT)).await;
+        let coach = user_token(&state, "830901");
+        let cfg = state.cfg.clone();
+        let broker = state.discord_role_broker.clone();
+        let mut observer =
+            <sqlx::PgConnection as sqlx::Connection>::connect_with(&pool.connect_options())
+                .await
+                .expect("observer");
+
+        let initial = table_writes(&mut observer).await;
+        let baseline =
+            insert_marker_and_wait(&pool, &mut observer, "marker-before", 829901, &initial).await;
+        assert_eq!(
+            baseline.get("coaching.coachees").map(|v| v.0),
+            initial.get("coaching.coachees").map(|v| v.0 + 1),
+            "Positivkontrolle"
+        );
+
+        let precheck_pool = fresh_pool(&pool).await;
+        let precheck_app = router(AppState::for_test_pool_with_broker(
+            precheck_pool.clone(),
+            cfg,
+            broker,
+        ));
+        for req in [
+            authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/requests/7901/precheck",
+                &coach,
+                None,
+            ),
+            request(
+                Method::GET,
+                "/api/coaching/platform/internal/requests/7901/precheck",
+                None,
+            ),
+        ] {
+            let response = precheck_app.clone().oneshot(req).await.expect("precheck");
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(to_json(response).await["summary"]["matches"], 4);
+        }
+        precheck_pool.close().await;
+
+        let after =
+            insert_marker_and_wait(&pool, &mut observer, "marker-after", 829902, &baseline).await;
+        let changed: Vec<(String, (i64, i64, i64))> = after
+            .iter()
+            .filter_map(|(table, now)| {
+                let before = baseline.get(table).copied().unwrap_or((0, 0, 0));
+                let delta = (now.0 - before.0, now.1 - before.1, now.2 - before.2);
+                (delta != (0, 0, 0)).then(|| (table.clone(), delta))
+            })
+            .collect();
+        println!("pg_stat delta um den Pre-Check: {changed:?}");
+        assert_eq!(changed, vec![("coaching.coachees".to_string(), (1, 0, 0))]);
     }
 }

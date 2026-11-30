@@ -131,6 +131,8 @@ pub struct Config {
     pub scrim_ai_token: Option<String>,
     pub scrim_upstream_timeout_ms: u64,
     pub coaching_owner_discord_ids: Vec<i64>,
+    pub deadlock_api_base: String,
+    pub deadlock_api_timeout_ms: u64,
 }
 
 impl Config {
@@ -312,6 +314,8 @@ impl Config {
                 .filter(|v| *v > 0)
                 .unwrap_or(3_000),
             coaching_owner_discord_ids,
+            deadlock_api_base: env_or("DEADLOCK_API_BASE", "https://api.deadlock-api.com/v1"),
+            deadlock_api_timeout_ms: positive_ms_env("DEADLOCK_API_TIMEOUT_MS", 8_000),
         }
         .tap_validate()
     }

@@ -6,6 +6,7 @@ pub mod coaching;
 pub mod linked_role;
 pub mod meta;
 pub mod platform;
+pub mod precheck;
 pub mod public;
 pub mod scrim;
 pub mod scrim_proxy;

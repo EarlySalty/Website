@@ -2699,6 +2699,8 @@ mod tests {
             ddl_creator_role_id: None,
             youtube_api_key: None,
             coaching_owner_discord_ids: Vec::new(),
+            deadlock_api_base: "http://127.0.0.1:1".into(),
+            deadlock_api_timeout_ms: 1_000,
             auth_session_secret: Some("test-session-secret".into()),
             discord_api_base: "https://discord.com/api/v10".into(),
             discord_bot_token: Some("bot-token".into()),
