@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coaching, type CreateCoachingRequest } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
@@ -53,7 +53,13 @@ export default function CoachingRequestPage() {
   const activeCoaches = (coaches ?? []).filter((coach) => coach.status === 'active' || !coach.status)
   const problems = [...focus, notes.trim()].filter(Boolean).join('; ')
   const errors = validate(rank, tier, hero, experience, times, problems)
-  const submit = useMutation({ mutationFn: (payload: CreateCoachingRequest) => coaching.createRequest(payload) })
+  const qc = useQueryClient()
+  const submit = useMutation({
+    mutationFn: (payload: CreateCoachingRequest) => coaching.createRequest(payload),
+    onSuccess: () => {
+      for (const queryKey of [['my-coaching'], ['coach-anfragen'], ['coach-summary'], ['leitung']]) qc.invalidateQueries({ queryKey })
+    },
+  })
   const invalid = (key: string) => attempted && !!errors[key]
   const describedBy = (key: string) => (invalid(key) ? `${key}-error` : undefined)
   const errorMessage = (key: string) => (invalid(key) ? <p id={`${key}-error`} className="request-error" role="alert">{errors[key]}</p> : null)
