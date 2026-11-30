@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { coachingPlatform, type CoachSelf } from '@/api/client'
+import { ApiError, coachingPlatform, type CoachSelf } from '@/api/client'
 import { RequireCoach } from '@/components/coaching/Guards'
-import { LoadError, PageIntro, PageSpinner } from '@/components/ui'
+import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
 import { dateOnly, validateProfileRanges } from '@/lib/coachProfile'
 import { RANKS } from '@/lib/coachingRequest'
 import { HEROES, heroImage } from '@/lib/heroes'
@@ -149,11 +149,12 @@ function ProfileForm({ me }: { me: CoachSelf }) {
 }
 
 function CoachProfil() {
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const { data, error, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const noProfile = error instanceof ApiError && error.status === 404
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isLoading ? <PageSpinner /> : isError || !data ? <LoadError what="Dein Profil" onRetry={() => refetch()} /> : <ProfileForm me={data} />}
+      {isLoading ? <PageSpinner /> : noProfile ? <EmptyState title="Kein Coach-Profil" copy="Für dein Konto ist kein Coach eingetragen. Ein Profil gibt es erst, wenn du als Coach aufgenommen bist." /> : isError || !data ? <LoadError what="Dein Profil" onRetry={() => refetch()} /> : <ProfileForm me={data} />}
     </div>
   )
 }
