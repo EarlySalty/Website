@@ -163,7 +163,7 @@ pub async fn get_coach(
         .bind(coach_id)
         .fetch_optional(&state.pool)
         .await?
-        .ok_or_else(|| AppError::not_found("Coach not found"))?;
+        .ok_or_else(|| AppError::not_found("Coach nicht gefunden"))?;
     Ok(Json(coach_from_row(&row)))
 }
 
@@ -587,7 +587,7 @@ pub async fn match_coach_to_request(
         .bind(&request_id)
         .fetch_optional(&state.pool)
         .await?
-        .ok_or_else(|| AppError::not_found("Request not found"))?;
+        .ok_or_else(|| AppError::not_found("Anfrage nicht gefunden"))?;
     let session_id = ids::id16();
     let request_uid = rows::required_string(&row, "request_uid");
     let website_request_id = rows::string(&row, "website_request_id");
@@ -635,7 +635,7 @@ pub async fn submit_survey(
         .bind(&session_id)
         .fetch_optional(&state.pool)
         .await?
-        .ok_or_else(|| AppError::not_found("Session not found"))?;
+        .ok_or_else(|| AppError::not_found("Session nicht gefunden"))?;
     let coach_id = session_coach_id(&state, &session_id)
         .await?
         .unwrap_or_else(|| rows::required_string(&session, "coach_id"));
@@ -785,7 +785,7 @@ pub async fn review_application(
         .bind(&application_id)
         .fetch_optional(&state.pool)
         .await?
-        .ok_or_else(|| AppError::not_found("Application not found"))?;
+        .ok_or_else(|| AppError::not_found("Bewerbung nicht gefunden"))?;
     if query.status == "approved" {
         sqlx::query(
             "INSERT INTO coaching.coaches \
