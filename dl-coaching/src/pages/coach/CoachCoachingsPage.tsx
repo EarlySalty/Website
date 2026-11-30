@@ -47,7 +47,7 @@ function CoachCoachings() {
           <button className="underline" onClick={() => { const next = new URLSearchParams(params); next.delete('spieler'); setParams(next) }}>Alle zeigen</button>
         </p>
       )}
-      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Deine Coachings" onRetry={() => refetch()} /> : shown.length > 0 ? (
+      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Deine Coachings" plural onRetry={() => refetch()} /> : shown.length > 0 ? (
         <ul className="space-y-2">{shown.map((c) => <CoachingRow key={c.session_id} coaching={c} />)}</ul>
       ) : (
         <EmptyState

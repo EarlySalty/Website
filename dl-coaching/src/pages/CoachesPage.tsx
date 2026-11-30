@@ -165,9 +165,9 @@ export default function CoachesPage() {
       </div>
 
       {isLoading ? (
-        <p className="world-status" role="status">Coaches werden geladen.</p>
+        <p className="empty-state empty-state-copy" role="status">Coaches werden geladen.</p>
       ) : isError ? (
-        <div className="world-status" role="status"><p>Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen.</p><button className="world-button" onClick={() => refetch()}>Erneut laden</button></div>
+        <div className="empty-state" role="status"><p className="empty-state-copy">Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen.</p><button className="btn-ghost mt-3" onClick={() => refetch()}>Erneut laden</button></div>
       ) : coaches && coaches.length > 0 ? (
         <div className="coach-list">
           {coaches.map((coach, i) => (

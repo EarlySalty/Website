@@ -18,7 +18,7 @@ function CoachTermine() {
       <AppointmentPlanner coachees={coachees.data?.coachees ?? []} />
       <section className="mb-10">
         <SectionHead label="Anstehende Termine" count={appointments.isLoading ? undefined : upcoming.length} />
-        {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
+        {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" plural onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
           <div className="space-y-2">{upcoming.map((a) => <AppointmentRow key={a.id} appt={a} />)}</div>
         ) : (
           <EmptyState title="Nichts geplant" copy="Plane oben einen Termin mit einem deiner Spieler. Er bekommt dazu eine Nachricht in Discord." />

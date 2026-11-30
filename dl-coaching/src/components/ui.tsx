@@ -78,10 +78,10 @@ export function LoginRequired({ title, purpose, onLogin }: { title: string; purp
   )
 }
 
-export function LoadError({ what, onRetry }: { what: string; onRetry?: () => void }) {
+export function LoadError({ what, plural = false, onRetry }: { what: string; plural?: boolean; onRetry?: () => void }) {
   return (
-    <div className="world-status" role="alert">
-      <p>{what} konnte nicht geladen werden. Bitte später erneut versuchen.</p>
+    <div className="empty-state" role="alert">
+      <p className="empty-state-copy">{what} {plural ? 'konnten' : 'konnte'} nicht geladen werden. Bitte später erneut versuchen.</p>
       {onRetry && <button className="btn-ghost mt-3" onClick={onRetry}>Erneut laden</button>}
     </div>
   )
