@@ -6812,6 +6812,59 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn coach_profile_rejects_twitch_links_that_are_not_web_urls() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830801");
+        let app = router(state);
+        seed_coach(&pool, "coach-link-a", 830801, "Link Coach").await;
+
+        for bad in [
+            json!("javascript:alert(1)"),
+            json!("data:text/html,x"),
+            json!("twitch.tv/x"),
+            json!("https://"),
+            json!(7),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(authenticated_request(
+                    Method::PATCH,
+                    "/api/coaching/platform/coaches/me",
+                    &coach,
+                    Some(json!({ "twitch_url": bad })),
+                ))
+                .await
+                .expect("patch");
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{bad}");
+            let detail = to_json(response).await["detail"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            assert!(detail.contains("Twitch-Link"), "{bad}: {detail}");
+        }
+        for good in ["https://twitch.tv/link", "HTTP://twitch.tv/link", ""] {
+            let response = app
+                .clone()
+                .oneshot(authenticated_request(
+                    Method::PATCH,
+                    "/api/coaching/platform/coaches/me",
+                    &coach,
+                    Some(json!({ "twitch_url": good })),
+                ))
+                .await
+                .expect("patch");
+            assert_eq!(response.status(), StatusCode::OK, "{good}");
+        }
+        let stored: Option<String> =
+            sqlx::query_scalar("SELECT twitch_url FROM coaching.coaches WHERE id='coach-link-a'")
+                .fetch_one(&pool)
+                .await
+                .expect("stored");
+        assert_eq!(stored.as_deref(), Some(""));
+    }
+
+    #[tokio::test]
     async fn coach_sees_only_own_coachee_data_by_id() {
         let (_db, state) = test_state().await;
         let pool = state.pool.clone();

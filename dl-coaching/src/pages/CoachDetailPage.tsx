@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
 import { Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
+import { webUrl } from '@/lib/webUrl'
 import CoachFacts from '@/components/coaching/CoachFacts'
 
 function RatingBar({ rating, max = 10 }: { rating: number; max?: number }) {
@@ -73,6 +74,8 @@ export default function CoachDetailPage() {
     )
   }
 
+  const twitchUrl = webUrl(coach.twitch_url)
+
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <Link
@@ -127,9 +130,9 @@ export default function CoachDetailPage() {
 
           <div className="flex flex-col gap-2 md:items-end">
             <Link to={`/anfrage?coach=${coach.id}`} className="btn-amber !px-4 !py-2.5 !text-sm">Anfrage stellen</Link>
-            {coach.twitch_url && (
+            {twitchUrl && (
               <a
-                href={coach.twitch_url}
+                href={twitchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-ghost !text-xs"

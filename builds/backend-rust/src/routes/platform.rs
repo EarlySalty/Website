@@ -1204,6 +1204,7 @@ pub async fn update_my_coach_profile(
     if exists.is_none() {
         return Err(AppError::not_found("Coach-Profil nicht gefunden"));
     }
+    validate_twitch_url(body.get("twitch_url"))?;
     coach_profile::apply_profile_patch(&state, discord_id, &body).await?;
     let mut values = Vec::new();
     if let Some(v) = body.get("bio").filter(|v| !v.is_null()) {
@@ -1234,6 +1235,23 @@ pub async fn update_my_coach_profile(
         obj.insert("ok".to_string(), Value::Bool(true));
     }
     Ok(Json(profile))
+}
+
+const TWITCH_URL_MESSAGE: &str = "Der Twitch-Link muss mit http:// oder https:// beginnen.";
+
+fn validate_twitch_url(value: Option<&Value>) -> AppResult<()> {
+    match value {
+        None | Some(Value::Null) => Ok(()),
+        Some(Value::String(url)) if url.trim().is_empty() || is_web_url(url.trim()) => Ok(()),
+        Some(_) => Err(AppError::bad_request(TWITCH_URL_MESSAGE)),
+    }
+}
+
+fn is_web_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    ["http://", "https://"]
+        .iter()
+        .any(|scheme| lower.starts_with(scheme) && lower.len() > scheme.len())
 }
 
 async fn find_request_by_references(
