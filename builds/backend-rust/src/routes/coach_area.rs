@@ -12,11 +12,12 @@ use crate::{
     auth,
     coaching_domain::{coach_on_vacation, coach_profile_complete, request_steam_linked},
     error::{AppError, AppResult},
-    ids,
     routes::{
         coach_stats::{self, CoachNumbers},
+        coaching::session_coachee,
         platform::{
-            coach_actor, goals_with_milestones, thread_url, CoachActor, COMMUNITY_GUILD_ID,
+            coach_actor, goals_with_milestones, thread_url, upsert_coachee, CoachActor,
+            COMMUNITY_GUILD_ID,
         },
     },
     rows,
@@ -29,15 +30,6 @@ macro_rules! session_request {
              OR (s.bot_request_id IS NOT NULL AND rq.bot_request_id = s.bot_request_id) \
           ORDER BY CASE WHEN rq.request_uid = s.request_uid THEN 0 ELSE 1 END \
           LIMIT 1) r ON TRUE"
-    };
-}
-
-macro_rules! session_coachee {
-    () => {
-        "LEFT JOIN LATERAL (SELECT co.* FROM coaching.coachees co \
-          WHERE co.id = s.coachee_id OR co.discord_user_id = s.discord_user_id \
-          ORDER BY CASE WHEN co.id = s.coachee_id THEN 0 ELSE 1 END \
-          LIMIT 1) co ON TRUE"
     };
 }
 
@@ -219,19 +211,9 @@ async fn session_coachee_id(state: &AppState, row: &rows::DbRow) -> AppResult<Op
         return Ok(None);
     };
     let username = rows::string(row, "session_username");
-    let id: String = sqlx::query_scalar(
-        "INSERT INTO coaching.coachees \
-         (id, discord_user_id, discord_username, display_name, created_at, updated_at) \
-         VALUES ($1, $2, $3, $3, now(), now()) \
-         ON CONFLICT (discord_user_id) DO UPDATE SET discord_user_id = EXCLUDED.discord_user_id \
-         RETURNING id",
-    )
-    .bind(ids::id12())
-    .bind(discord_user_id)
-    .bind(username)
-    .fetch_one(&state.pool)
-    .await?;
-    Ok(Some(id))
+    Ok(Some(
+        upsert_coachee(state, discord_user_id, username.as_deref(), false).await?,
+    ))
 }
 
 fn detail_request(row: &rows::DbRow) -> Value {

@@ -6812,6 +6812,83 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn bot_session_player_without_coachee_row_appears_in_coach_lists() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830901");
+        let app = router(state);
+        seed_coach(&pool, "coach-bot-a", 830901, "Bot Coach").await;
+        seed_coach(&pool, "coach-bot-b", 830902, "Other Coach").await;
+        for (id, coach_id, player) in [
+            ("bot-s1", "830901", 820901_i64),
+            ("bot-s2", "coach-bot-a", 820901),
+            ("bot-s3", "coach-bot-b", 820902),
+        ] {
+            seed_session(
+                &pool,
+                SeedSession {
+                    id,
+                    coach_id,
+                    player,
+                    coachee_id: None,
+                    status: "active",
+                    started_at: None,
+                    created_at: "2026-11-25T09:00:00Z",
+                },
+            )
+            .await;
+        }
+
+        for _ in 0..2 {
+            let response = app
+                .clone()
+                .oneshot(authenticated_request(
+                    Method::GET,
+                    "/api/coaching/platform/coachees",
+                    &coach,
+                    None,
+                ))
+                .await
+                .expect("coachees");
+            assert_eq!(response.status(), StatusCode::OK);
+            let coachees = to_json(response).await["coachees"].clone();
+            let players = coachees
+                .as_array()
+                .map(|list| {
+                    list.iter()
+                        .map(|c| c["sessions"].clone())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            assert_eq!(players, vec![json!(2)], "{coachees}");
+        }
+        let rows: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM coaching.coachees WHERE discord_user_id IN (820901, 820902)",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("coachee rows");
+        assert_eq!(rows, 1);
+
+        let response = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/overview",
+                &coach,
+                None,
+            ))
+            .await
+            .expect("overview");
+        let recent = to_json(response).await["recent_sessions"].clone();
+        let linked = recent
+            .as_array()
+            .map(|list| list.iter().filter(|s| s["coachee_id"].is_string()).count())
+            .unwrap_or_default();
+        assert_eq!(linked, 2, "{recent}");
+    }
+
+    #[tokio::test]
     async fn coach_profile_rejects_twitch_links_that_are_not_web_urls() {
         let (_db, state) = test_state().await;
         let pool = state.pool.clone();

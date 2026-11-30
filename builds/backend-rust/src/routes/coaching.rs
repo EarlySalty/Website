@@ -69,7 +69,19 @@ macro_rules! session_of_coachee {
     };
 }
 
-pub(crate) use {request_of_coach, session_completed, session_of_coach, session_of_coachee};
+macro_rules! session_coachee {
+    () => {
+        concat!(
+            "LEFT JOIN LATERAL (SELECT co.* FROM coaching.coachees co WHERE ",
+            $crate::routes::coaching::session_of_coachee!(),
+            " ORDER BY CASE WHEN co.id = s.coachee_id THEN 0 ELSE 1 END LIMIT 1) co ON TRUE"
+        )
+    };
+}
+
+pub(crate) use {
+    request_of_coach, session_coachee, session_completed, session_of_coach, session_of_coachee,
+};
 
 const COACH_SELECT: &str = concat!(
     "SELECT c.id, c.discord_user_id, c.discord_username, c.display_name, c.avatar_url, c.bio, \

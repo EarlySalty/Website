@@ -19,8 +19,8 @@ use crate::{
     routes::{
         coach_profile,
         coaching::{
-            request_of_coach, require_bot_token, session_completed, session_of_coach,
-            session_of_coachee,
+            request_of_coach, require_bot_token, session_coachee, session_completed,
+            session_of_coach, session_of_coachee,
         },
     },
     rows,
@@ -65,7 +65,7 @@ pub async fn platform_sync(
         .and_then(Value::as_str)
         .unwrap_or("analyzed");
     let reserved_until = optional_datetime_body(&body, "reserved_until")?;
-    let coachee_id = upsert_coachee(&state, discord_user_id, discord_username).await?;
+    let coachee_id = upsert_coachee(&state, discord_user_id, discord_username, true).await?;
     let existing_request = find_request_by_references(
         &state,
         website_request_id.as_deref(),
@@ -293,8 +293,9 @@ pub async fn platform_overview(
          FROM coaching.sessions s \
          LEFT JOIN coaching.coaches c ON ",
         session_of_coach!(),
-        " LEFT JOIN coaching.coachees co ON s.coachee_id=co.id \
-         WHERE ($1::text[] IS NULL OR s.coach_id = ANY($1)) \
+        " ",
+        session_coachee!(),
+        " WHERE ($1::text[] IS NULL OR s.coach_id = ANY($1)) \
          ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id \
          LIMIT 40",
     ))
@@ -350,6 +351,7 @@ pub async fn list_coachees(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_session_coachees(&state, actor.visible_ids()).await?;
     let rows = sqlx::query(concat!(
         "SELECT co.id, co.discord_username, co.display_name, co.rank, co.current_focus, \
                 (SELECT COUNT(*) FROM coaching.goals g \
@@ -1086,6 +1088,7 @@ pub async fn notifications_due(
             &state,
             rows::i64(row, "discord_user_id").unwrap_or_default(),
             rows::string(row, "discord_username").as_deref(),
+            true,
         )
         .await?;
         notifications.push(json!({
@@ -1391,43 +1394,55 @@ async fn upsert_coach(
     Ok(id)
 }
 
-async fn upsert_coachee(
+pub(crate) async fn upsert_coachee(
     state: &AppState,
     discord_user_id: i64,
     username: Option<&str>,
+    refresh_username: bool,
 ) -> AppResult<String> {
-    let row = sqlx::query("SELECT id FROM coaching.coachees WHERE discord_user_id=$1")
-        .bind(discord_user_id)
-        .fetch_optional(&state.pool)
-        .await?;
-    if let Some(row) = row {
-        let id = rows::required_string(&row, "id");
-        if let Some(username) = username {
-            sqlx::query(
-                "UPDATE coaching.coachees \
-                 SET discord_username=$1, updated_at=now() \
-                 WHERE id=$2",
-            )
-            .bind(username)
-            .bind(&id)
-            .execute(&state.pool)
-            .await?;
-        }
-        return Ok(id);
-    }
-    let id = ids::id12();
-    sqlx::query(
+    let id: String = sqlx::query_scalar(
         "INSERT INTO coaching.coachees \
          (id, discord_user_id, discord_username, display_name, created_at, updated_at) \
-         VALUES ($1, $2, $3, $4, now(), now())",
+         VALUES ($1, $2, $3, $3, now(), now()) \
+         ON CONFLICT (discord_user_id) DO UPDATE SET \
+           discord_username = CASE WHEN $4 AND EXCLUDED.discord_username IS NOT NULL \
+             THEN EXCLUDED.discord_username ELSE coaching.coachees.discord_username END, \
+           updated_at = CASE WHEN $4 AND EXCLUDED.discord_username IS NOT NULL \
+             THEN now() ELSE coaching.coachees.updated_at END \
+         RETURNING id",
     )
-    .bind(&id)
+    .bind(ids::id12())
     .bind(discord_user_id)
     .bind(username)
-    .bind(username)
-    .execute(&state.pool)
+    .bind(refresh_username)
+    .fetch_one(&state.pool)
     .await?;
     Ok(id)
+}
+
+pub(crate) async fn ensure_session_coachees(
+    state: &AppState,
+    visible_ids: Option<&[String]>,
+) -> AppResult<()> {
+    let missing = sqlx::query(concat!(
+        "SELECT DISTINCT ON (s.discord_user_id) s.discord_user_id, s.discord_username \
+         FROM coaching.sessions s \
+         WHERE s.discord_user_id IS NOT NULL \
+           AND ($1::text[] IS NULL OR s.coach_id = ANY($1)) \
+           AND NOT EXISTS (SELECT 1 FROM coaching.coachees co WHERE ",
+        session_of_coachee!(),
+        ") ORDER BY s.discord_user_id, s.created_at DESC NULLS LAST",
+    ))
+    .bind(visible_ids)
+    .fetch_all(&state.pool)
+    .await?;
+    for row in &missing {
+        if let Some(discord_user_id) = rows::i64(row, "discord_user_id") {
+            let username = rows::string(row, "discord_username");
+            upsert_coachee(state, discord_user_id, username.as_deref(), false).await?;
+        }
+    }
+    Ok(())
 }
 
 pub(crate) struct CoachActor {
