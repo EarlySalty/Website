@@ -19,6 +19,11 @@ function purposeFor(isOwner: boolean, canAuthor: boolean | undefined) {
   return canAuthor === false ? READ_PURPOSE : PURPOSE
 }
 
+function emptyCopy(isOwner: boolean, filtered: boolean) {
+  if (filtered) return isOwner ? 'Mit diesem Spieler gibt es kein Coaching. Über „Alle zeigen“ siehst du alle Coachings.' : 'Mit diesem Spieler hast du kein Coaching. Über „Alle zeigen“ siehst du deine anderen Coachings.'
+  return isOwner ? 'Sobald ein Coach in Discord eine Anfrage übernimmt, steht das Coaching hier.' : 'Übernimmst du in Discord eine Anfrage, steht das Coaching hier.'
+}
+
 function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
   const started = coaching.started_at ?? coaching.created_at
   return (
@@ -64,7 +69,7 @@ function CoachCoachings() {
       ) : (
         <EmptyState
           title={player ? 'Kein Coaching mit diesem Spieler' : 'Noch keine Coachings'}
-          copy={player ? 'Mit diesem Spieler hast du kein Coaching. Über „Alle zeigen“ siehst du deine anderen Coachings.' : 'Übernimmst du in Discord eine Anfrage, steht das Coaching hier.'}
+          copy={emptyCopy(isOwner, !!player)}
         >
           {!player && <Link to="/coach/anfragen" className="btn-ghost">Offene Anfragen</Link>}
         </EmptyState>

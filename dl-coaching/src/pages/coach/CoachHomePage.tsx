@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type CoachOnboarding, type CoachSummary } from '@/api/client'
+import { NoProfileNote } from '@/components/coaching/Authoring'
 import { RequireCoach } from '@/components/coaching/Guards'
+import { useCanAuthor } from '@/lib/authoring'
 import { LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
 
 const TITLE = 'Coach-Übersicht'
 const PURPOSE = 'Hier siehst du deine eigenen Zahlen und was in deinem Coach-Profil noch fehlt.'
+const READ_PURPOSE = 'Hier sieht jeder Coach seine Zahlen der letzten 30 Tage und was in seinem Coach-Profil noch fehlt.'
 
 const TILES: [keyof CoachSummary, string][] = [
   ['active_coachings', 'Laufende Coachings'],
@@ -61,13 +64,18 @@ function Onboarding({ onboarding }: { onboarding: CoachOnboarding | undefined })
 function CoachHome() {
   const summary = useQuery({ queryKey: ['coach-summary'], queryFn: () => coachingPlatform.coachSummary() })
   const me = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const canAuthor = useCanAuthor()
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
-      <PageIntro title={TITLE} purpose={PURPOSE} />
-      {summary.data?.on_vacation && <p className="route-notice mb-6" role="status">Du bist gerade im Urlaub und bekommst keine Vorschläge.</p>}
-      <Onboarding onboarding={me.data?.onboarding} />
-      <SectionHead label="Deine Zahlen der letzten 30 Tage" />
-      {summary.isLoading ? <PageSpinner /> : summary.isError || !summary.data ? <LoadError what="Deine Übersicht" onRetry={() => summary.refetch()} /> : <SummaryTiles summary={summary.data} />}
+      <PageIntro title={TITLE} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
+      {canAuthor === false ? <NoProfileNote /> : (
+        <>
+          {summary.data?.on_vacation && <p className="route-notice mb-6" role="status">Du bist gerade im Urlaub und bekommst keine Vorschläge.</p>}
+          <Onboarding onboarding={me.data?.onboarding} />
+          <SectionHead label="Deine Zahlen der letzten 30 Tage" />
+          {summary.isLoading ? <PageSpinner /> : summary.isError || !summary.data ? <LoadError what="Deine Übersicht" onRetry={() => summary.refetch()} /> : <SummaryTiles summary={summary.data} />}
+        </>
+      )}
       <p className="mt-6 flex flex-wrap gap-3">
         <Link to="/coach/anfragen" className="btn-ghost !text-xs">Offene Anfragen</Link>
         <Link to="/coach/coachings" className="btn-ghost !text-xs">Meine Coachings</Link>

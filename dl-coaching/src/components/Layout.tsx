@@ -47,7 +47,7 @@ function menuGroups({ loggedIn, isCoach, isScrimCoach, isOwner }: MenuRoles): Me
       { to: '/coach/coachings', label: 'Meine Coachings' },
       { to: '/coach/anfragen', label: 'Offene Anfragen' },
       { to: '/coach/termine', label: 'Termine' },
-      { to: '/coach/profil', label: 'Mein Profil' },
+      ...(isScrimCoach ? [{ to: '/coach/profil', label: 'Mein Profil' }] : []),
       { to: '/coach/hilfe', label: 'Coach-Hilfe' },
     ],
   })

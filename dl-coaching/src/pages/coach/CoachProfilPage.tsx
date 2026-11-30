@@ -10,6 +10,7 @@ import { COACH_EXPERIENCE, TIMES, keysOf } from '@/lib/labels'
 
 const TITLE = 'Mein Profil'
 const PURPOSE = 'Hier pflegst du dein Coach-Profil, nach dem der Bot dir passende Anfragen vorschlägt.'
+const NO_PROFILE_PURPOSE = 'Hier pflegt jeder Coach sein Coach-Profil, nach dem der Bot passende Anfragen vorschlägt.'
 
 function toggle(values: string[], value: string): string[] {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
@@ -153,7 +154,7 @@ function CoachProfil() {
   const noProfile = error instanceof ApiError && error.status === 404
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
-      <PageIntro title={TITLE} purpose={PURPOSE} />
+      <PageIntro title={TITLE} purpose={noProfile ? NO_PROFILE_PURPOSE : PURPOSE} />
       {isLoading ? <PageSpinner /> : noProfile ? <EmptyState title="Kein Coach-Profil" copy="Für dein Konto ist kein Coach eingetragen. Ein Profil gibt es erst, wenn du als Coach aufgenommen bist." /> : isError || !data ? <LoadError what="Dein Profil" onRetry={() => refetch()} /> : <ProfileForm me={data} />}
     </div>
   )
