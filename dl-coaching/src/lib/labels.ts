@@ -30,6 +30,8 @@ export const SESSION_STATUS: LabelTable = {
 }
 
 export const REQUEST_STATUS: LabelTable = {
+  pending: 'Offen',
+  analyzing: 'Offen',
   analyzed: 'Offen',
   matched: 'Angenommen',
   completed: 'Abgeschlossen',

@@ -12,3 +12,11 @@ test('unknown keys render as the key', () => {
   assert.equal(label(TIMES, 'toString'), 'toString')
   assert.deepEqual(labelList(TIMES, ['flexibel', 'nachts']), ['Flexibel', 'nachts'])
 })
+
+test('every request status a writer stores has a German label', () => {
+  for (const status of ['pending', 'analyzing', 'analyzed', 'matched', 'completed', 'cancelled', 'invalid']) {
+    assert.notEqual(label(REQUEST_STATUS, status), status)
+  }
+  assert.equal(label(REQUEST_STATUS, 'pending'), 'Offen')
+  assert.equal(label(REQUEST_STATUS, 'analyzing'), 'Offen')
+})

@@ -18,6 +18,8 @@ const STATUS_TONE: Record<string, Tone> = {
   cancelled: 'red',
   scheduled: 'amber',
   done: 'green',
+  pending: 'amber',
+  analyzing: 'amber',
   analyzed: 'amber',
   matched: 'sky',
   invalid: 'muted',
