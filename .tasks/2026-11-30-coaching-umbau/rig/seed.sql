@@ -39,29 +39,30 @@ INSERT INTO coaching.coachees (id, discord_user_id, discord_username, display_na
 
 INSERT INTO coaching.requests (request_uid, bot_request_id, discord_user_id, discord_username, rank, subrank, hero,
     current_problems, status, created_at, updated_at, assigned_coach_id, assigned_coach_username, preferred_coach_id,
-    coachee_id, experience_key, time_keys, thread_id, claimed_at, first_claimed_at, deadline_start_at, is_legacy) VALUES
+    coachee_id, experience_key, time_keys, thread_id, claimed_at, first_claimed_at, deadline_start_at, is_legacy,
+    card_channel_id, card_message_id) VALUES
   ('rig-req-9001', 9001, 900000000000000102, 'rig_spieler_zwei', 'Seeker', '3', 'Bebop',
    'Ich verliere fast jede Lane und weiß nicht, wann ich zurück zur Basis soll.', 'analyzed',
    now() - interval '3 days', now() - interval '3 days', NULL, NULL, 'rig-coach-voll', 'rig-coachee-2',
-   'neu', ARRAY['werktags_abend', 'flexibel'], '990000000000009001', NULL, NULL, now() - interval '3 days', false),
+   'neu', ARRAY['werktags_abend', 'flexibel'], '990000000000009001', NULL, NULL, now() - interval '3 days', false, '990000000000000500', '990000000000019001'),
   ('rig-req-9004', 9004, 900000000000000101, 'rig_spieler_eins', 'Ritualist', '2', 'Haze',
    'Teamfights: ich sterbe immer zuerst.', 'analyzed',
    now() - interval '6 hours', now() - interval '6 hours', NULL, NULL, NULL, 'rig-coachee-1',
-   'fortgeschritten', ARRAY['wochenende_abend'], NULL, NULL, NULL, now() - interval '6 hours', false),
+   'fortgeschritten', ARRAY['wochenende_abend'], NULL, NULL, NULL, now() - interval '6 hours', false, '990000000000000500', '990000000000019004'),
   ('rig-req-9002', 9002, 900000000000000101, 'rig_spieler_eins', 'Ritualist', '2', 'Haze',
    'Farming im Midgame bricht ein.', 'matched',
    now() - interval '8 days', now() - interval '7 days', 'rig-coach-voll', 'rig_coach_voll', NULL, 'rig-coachee-1',
    'fortgeschritten', ARRAY['werktags_abend'], '990000000000009002', now() - interval '7 days', now() - interval '7 days',
-   now() - interval '8 days', false),
+   now() - interval '8 days', false, NULL, NULL),
   ('rig-req-9003', 9003, 900000000000000101, 'rig_spieler_eins', 'Mystic', '4', 'Abrams',
    'Build-Entscheidungen gegen Heiler.', 'completed',
    now() - interval '20 days', now() - interval '5 days', 'rig-coach-voll', 'rig_coach_voll', 'rig-coach-voll', 'rig-coachee-1',
    'erfahren', ARRAY['wochenende_abend'], '990000000000009003', now() - interval '19 days', now() - interval '19 days',
-   now() - interval '20 days', false),
+   now() - interval '20 days', false, NULL, NULL),
   ('rig-req-9005', 9005, 900000000000000102, 'rig_spieler_zwei', 'Initiate', '5', 'Seven',
    'Altbestand vor dem Umbau.', 'completed',
    now() - interval '120 days', now() - interval '100 days', 'rig-coach-urlaub', 'rig_coach_urlaub', NULL, 'rig-coachee-2',
-   NULL, NULL, NULL, now() - interval '119 days', now() - interval '119 days', NULL, true);
+   NULL, NULL, NULL, now() - interval '119 days', now() - interval '119 days', NULL, true, NULL, NULL);
 
 INSERT INTO coaching.sessions (id, request_uid, bot_request_id, coach_id, discord_user_id, discord_username,
     discord_thread_id, status, started_at, completed_at, created_at, coachee_id) VALUES
@@ -88,16 +89,16 @@ INSERT INTO coaching.request_opt_outs (bot_request_id, coach_discord_id, created
 
 INSERT INTO coaching.suggestion_log (bot_request_id, coach_discord_id, kind, cycle, sent_at, channel, reason,
     reaction, reacted_at, respond_by) VALUES
-  (9001, '900000000000000001', 'wish', 0, now() - interval '3 days', 'dm', 'Wunschcoach', NULL, NULL, now() - interval '2 days'),
-  (9001, '900000000000000002', 'suggestion', 0, now() - interval '3 days', 'dm', 'Rang passt', 'no_time', now() - interval '2 days', now() - interval '2 days'),
-  (9002, '900000000000000001', 'suggestion', 0, now() - interval '8 days', 'dm', 'Held passt', 'claimed', now() - interval '7 days', now() - interval '7 days'),
-  (9003, '900000000000000001', 'wish', 0, now() - interval '20 days', 'dm', 'Wunschcoach', 'claimed', now() - interval '19 days', now() - interval '19 days');
+  (9001, '900000000000000001', 'wish', 0, now() - interval '3 days', 'dm', 'wish', NULL, NULL, now() - interval '2 days'),
+  (9001, '900000000000000002', 'suggestion', 0, now() - interval '3 days', 'dm', 'empty_profile', 'no_time', now() - interval '2 days', now() - interval '2 days'),
+  (9002, '900000000000000001', 'suggestion', 0, now() - interval '8 days', 'dm', 'hero', 'claimed', now() - interval '7 days', now() - interval '7 days'),
+  (9003, '900000000000000001', 'wish', 0, now() - interval '20 days', 'dm', 'wish', 'claimed', now() - interval '19 days', now() - interval '19 days');
 
 INSERT INTO core.users (discord_id, username, global_name) VALUES
   (900000000000000101, 'rig_spieler_eins', 'Spieler Eins'),
   (900000000000000102, 'rig_spieler_zwei', 'Spieler Zwei');
 
 INSERT INTO core.steam_links (discord_id, steam_id64, verified, linked_at, steam_id, steam_display_name, primary_account, updated_at) VALUES
-  (900000000000000101, 76561190000000101, true, now() - interval '30 days', '76561190000000101', 'Spieler Eins', true, now() - interval '30 days');
+  (900000000000000101, 76561197960269970, true, now() - interval '30 days', '76561197960269970', 'Spieler Eins', true, now() - interval '30 days');
 
 COMMIT;

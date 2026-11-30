@@ -4,6 +4,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 ensure_secret() {
   [ -s "$STATE/jwt_secret" ] || { openssl rand -hex 32 >"$STATE/jwt_secret"; chmod 600 "$STATE/jwt_secret"; }
+  [ -s "$STATE/internal_token" ] || { openssl rand -hex 24 >"$STATE/internal_token"; chmod 600 "$STATE/internal_token"; }
 }
 
 container_running() {
@@ -128,6 +129,20 @@ build_spa() {
   echo "rig: SPA built from $src${RIG_SPA_REF:+ ($RIG_SPA_REF)} into $STATE/spa"
 }
 
+start_mock_api() {
+  stop_pid MOCK_API_PID "$RIG_DIR/mock_upstream.py"
+  local port
+  port="$(free_port)"
+  state_set MOCK_API_PORT "$port"
+  setsid python3 -I "$RIG_DIR/mock_upstream.py" "$port" >"$STATE/mock-api.log" 2>&1 </dev/null &
+  state_set MOCK_API_PID "$!"
+  for _ in $(seq 1 20); do
+    curl -fsS -o /dev/null "http://127.0.0.1:$port/v1/assets/heroes" 2>/dev/null && return
+    sleep 0.25
+  done
+  die "mock upstream did not start"
+}
+
 start_backend() {
   stop_pid BACKEND_PID "$STATE/bin/ddc-website-backend"
   local port
@@ -144,8 +159,10 @@ start_backend() {
     BRAIN_PG_READONLY_PASSWORD=rig-no-brain BRAIN_PG_SOCKET_DIR="$STATE/no-brain-socket" \
     DISCORD_ROLE_CONNECTION_SYNC_WORKER_ENABLED=false \
     SCRIM_SUBSTITUTE_SWEEP_INTERVAL_SECONDS=86400 \
-    MASTER_BROKER_BASE="$DEAD_ORIGIN" DASHBOARD_INTERNAL_API_BASE="$DEAD_ORIGIN" \
+    COACHING_BOT_TOKEN="$(cat "$STATE/internal_token")" TURNIER_INTERNAL_API_TOKEN="$(cat "$STATE/internal_token")" \
+    MASTER_BROKER_BASE="$DEAD_ORIGIN" DASHBOARD_INTERNAL_API_BASE="http://127.0.0.1:$(state_get MOCK_API_PORT)" \
     TURNIER_INTERNAL_API_BASE_URL="$DEAD_ORIGIN" DL_SCRIM_LAGEBILD_INTERNAL_BASE_URL="$DEAD_ORIGIN" \
+    DEADLOCK_API_BASE="http://127.0.0.1:$(state_get MOCK_API_PORT)/v1" \
     DISCORD_API_BASE="$DEAD_ORIGIN" DISCORD_OAUTH_AUTHORIZE_BASE="$DEAD_ORIGIN/oauth2/authorize" \
     "$STATE/bin/ddc-website-backend" >"$STATE/backend.log" 2>&1 </dev/null &
   state_set BACKEND_PID "$!"
@@ -154,7 +171,7 @@ start_backend() {
       echo "rig: backend up on 127.0.0.1:$port (pid $(state_get BACKEND_PID))"
       return
     fi
-    pid_matches "$(state_get BACKEND_PID)" "$STATE/bin/ddc-website-backend" || { tail -20 "$STATE/backend.log" >&2; die "backend exited"; }
+    kill -0 "$(state_get BACKEND_PID)" 2>/dev/null || { tail -20 "$STATE/backend.log" >&2; die "backend exited"; }
     sleep 0.5
   done
   tail -20 "$STATE/backend.log" >&2
@@ -187,6 +204,7 @@ main() {
   [ "${1:-}" = "db" ] && return
   [ "${RIG_SKIP_BUILD:-0}" = "1" ] && [ -x "$STATE/bin/ddc-website-backend" ] || build_backend
   [ "${RIG_SKIP_BUILD:-0}" = "1" ] && [ -f "$STATE/spa/index.html" ] || build_spa
+  start_mock_api
   start_backend
   start_proxy
 }

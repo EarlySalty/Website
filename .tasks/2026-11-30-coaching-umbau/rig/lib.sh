@@ -61,7 +61,7 @@ rig_psql() {
 
 pid_matches() {
   local pid="$1" needle="$2"
-  [ -n "$pid" ] && [ -r "/proc/$pid/cmdline" ] && tr '\0' ' ' <"/proc/$pid/cmdline" | grep -qF -- "$needle"
+  [ -n "$pid" ] && [ -r "/proc/$pid/cmdline" ] && { tr '\0' ' ' <"/proc/$pid/cmdline"; } 2>/dev/null | grep -F -- "$needle" >/dev/null
 }
 
 stop_pid() {
