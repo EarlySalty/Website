@@ -7100,6 +7100,65 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn precheck_of_taken_request_is_limited_to_its_coach_and_owner() {
+        let (_db, state) = precheck_state().await;
+        let pool = state.pool.clone();
+        let coach_a = user_token(&state, "830821");
+        let coach_b = user_token(&state, "830822");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "scope-a", 830821, "Scope A").await;
+        seed_coach(&pool, "scope-b", 830822, "Scope B").await;
+        seed_precheck_player(&pool, 7811, 820821, None).await;
+        seed_precheck_player(&pool, 7812, 820822, None).await;
+        sqlx::query("UPDATE coaching.requests SET status = 'matched' WHERE bot_request_id = 7811")
+            .execute(&pool)
+            .await
+            .expect("matched request");
+        sqlx::query(
+            "INSERT INTO coaching.sessions (id, request_uid, bot_request_id, coach_id, discord_user_id, status, created_at) \
+             VALUES ('scope-s1', 'bot:7811', 7811, 'scope-a', 820821, 'active', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("scope session");
+
+        for (uri, token, expected) in [
+            (
+                "/api/coaching/platform/requests/7811/precheck",
+                &coach_a,
+                StatusCode::OK,
+            ),
+            (
+                "/api/coaching/platform/requests/7811/precheck",
+                &owner,
+                StatusCode::OK,
+            ),
+            (
+                "/api/coaching/platform/requests/7811/precheck",
+                &coach_b,
+                StatusCode::FORBIDDEN,
+            ),
+            (
+                "/api/coaching/platform/requests/7812/precheck",
+                &coach_b,
+                StatusCode::OK,
+            ),
+            (
+                "/api/coaching/platform/requests/7899/precheck",
+                &coach_b,
+                StatusCode::NOT_FOUND,
+            ),
+        ] {
+            assert_eq!(
+                status_of(&app, authenticated_request(Method::GET, uri, token, None)).await,
+                expected,
+                "{uri}"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn precheck_summarises_live_matches_for_coach_and_bot() {
         let (_db, state) = precheck_state().await;
         let pool = state.pool.clone();

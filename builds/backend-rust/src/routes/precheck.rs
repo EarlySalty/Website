@@ -11,9 +11,8 @@ use serde_json::{json, Value};
 
 use crate::{
     app::AppState,
-    auth,
     error::{AppError, AppResult},
-    routes::coaching::require_bot_token,
+    routes::{coaching::require_bot_token, platform::coach_actor},
 };
 
 const STEAM_ID64_BASE: i64 = 76_561_197_960_265_728;
@@ -43,8 +42,38 @@ pub async fn coach_precheck(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(bot_request_id): Path<i64>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_precheck_scope(&state, actor.visible_ids(), bot_request_id).await?;
     precheck(&state, bot_request_id).await.map(Json)
+}
+
+async fn ensure_precheck_scope(
+    state: &AppState,
+    coach_ids: Option<&[String]>,
+    bot_request_id: i64,
+) -> AppResult<()> {
+    let scope: Option<(bool, bool)> = sqlx::query_as(
+        "SELECT COALESCE(r.status = 'analyzed', FALSE), \
+                EXISTS (SELECT 1 FROM coaching.sessions s \
+                        WHERE (s.request_uid = r.request_uid OR s.bot_request_id = r.bot_request_id) \
+                          AND s.coach_id = ANY($2)) \
+         FROM coaching.requests r \
+         WHERE r.bot_request_id = $1 \
+         ORDER BY r.created_at DESC NULLS LAST \
+         LIMIT 1",
+    )
+    .bind(bot_request_id)
+    .bind(coach_ids.unwrap_or_default())
+    .fetch_optional(&state.pool)
+    .await?;
+    match scope {
+        None => Err(AppError::not_found("Anfrage nicht gefunden")),
+        Some(_) if coach_ids.is_none() => Ok(()),
+        Some((open, own)) if open || own => Ok(()),
+        Some(_) => Err(AppError::forbidden(
+            "Den Pre-Check dieser Anfrage sehen nur ihr Coach und die Coaching-Leitung.",
+        )),
+    }
 }
 
 pub async fn internal_precheck(
