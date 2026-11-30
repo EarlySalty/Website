@@ -733,10 +733,16 @@ pub async fn delete_note(
     if stored_note(&state, &note_id).await?.is_shared() {
         return Err(AppError::forbidden(SHARED_NOTE_DELETE_MESSAGE));
     }
-    sqlx::query("DELETE FROM coaching.session_notes WHERE id=$1")
-        .bind(note_id)
-        .execute(&state.pool)
-        .await?;
+    let deleted = sqlx::query(
+        "DELETE FROM coaching.session_notes \
+         WHERE id=$1 AND visibility IS DISTINCT FROM 'shared_with_user'",
+    )
+    .bind(note_id)
+    .execute(&state.pool)
+    .await?;
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::forbidden(SHARED_NOTE_DELETE_MESSAGE));
+    }
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -1691,7 +1697,7 @@ impl StoredNote {
         if self.is_shared() && next != SHARED_VISIBILITY {
             return Err(AppError::forbidden(SHARED_NOTE_UNSHARE_MESSAGE));
         }
-        if next == SHARED_VISIBILITY && !self.has_session() {
+        if next == SHARED_VISIBILITY && !self.is_shared() && !self.has_session() {
             return Err(AppError::bad_request(SHARED_NOTE_SESSION_MESSAGE));
         }
         Ok(())
