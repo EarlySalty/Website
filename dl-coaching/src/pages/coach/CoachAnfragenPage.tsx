@@ -21,7 +21,7 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
     ['Keine Zeit', (request.no_time ?? []).join(', ') || null],
   ]
   return (
-    <li id={`anfrage-${request.bot_request_id}`} tabIndex={-1} className="card scroll-mt-28 p-5" style={highlighted ? { borderColor: 'var(--amber-border)' } : undefined}>
+    <li id={request.bot_request_id === null ? undefined : `anfrage-${request.bot_request_id}`} tabIndex={-1} className="card scroll-mt-28 p-5" style={highlighted ? { borderColor: 'var(--amber-border)' } : undefined}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-base font-bold text-white">Anfrage vom {fmtDateTime(request.created_at)}</h2>
         {request.card_url
@@ -60,7 +60,7 @@ function CoachAnfragen() {
       <PageIntro title={TITLE} purpose={PURPOSE} />
       {isLoading ? <PageSpinner /> : isError ? <LoadError what="Die offenen Anfragen" onRetry={() => refetch()} /> : requests.length > 0 ? (
         <ul className="space-y-3">
-          {requests.map((r) => <RequestCard key={r.bot_request_id} request={r} highlighted={anchor === `anfrage-${r.bot_request_id}`} />)}
+          {requests.map((r, i) => <RequestCard key={r.bot_request_id ?? `ohne-id-${i}`} request={r} highlighted={r.bot_request_id !== null && anchor === `anfrage-${r.bot_request_id}`} />)}
         </ul>
       ) : (
         <EmptyState title="Keine offenen Anfragen" copy="Gerade wartet niemand auf einen Coach. Neue Anfragen kommen als Karte in Discord und stehen dann auch hier." />

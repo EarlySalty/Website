@@ -6450,6 +6450,44 @@ mod tests {
         assert_eq!(anfragen[1]["no_time"], json!([]));
     }
 
+    #[tokio::test]
+    async fn coach_detail_keeps_website_request_without_bot_id_as_null() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830821");
+        let app = router(state);
+        seed_coach(&pool, "web-area-a", 830821, "Web Area").await;
+        seed_coachee(&pool, "web-area-coachee", 820921, "Web Player").await;
+        sqlx::query(
+            "INSERT INTO coaching.requests \
+             (request_uid, website_request_id, discord_user_id, rank, hero, status, created_at) \
+             VALUES ('web:area-w1', 'area-w1', 820921, 'Oracle', 'Ivy', 'pending', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("website request");
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, request_uid, coach_id, discord_user_id, coachee_id, status, created_at) \
+             VALUES ('web-area-s1', 'web:area-w1', 'web-area-a', 820921, 'web-area-coachee', \
+                     'active', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("website session");
+
+        let (status, detail) = get_json(
+            &app,
+            "/api/coaching/platform/coach/coachings/web-area-s1",
+            &coach,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(detail["request"].is_object());
+        assert!(detail["request"]["bot_request_id"].is_null());
+        assert_eq!(detail["request"]["hero"], "Ivy");
+    }
+
     fn user_token(state: &AppState, discord_id: &str) -> String {
         state
             .auth

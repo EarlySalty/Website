@@ -52,8 +52,10 @@ Existing, changed:
 - `/api/coaching/requests/{id}/match` stays bot-token only. `platform_queue` and every "reserve"/"claim" field is unused by
   the SPA; no website path claims a request.
 
-Field types (backend is the source): every `bot_request_id` is a JSON number (`i64`), `null` only on
-`/platform/me` requests without a bot id. `coach/coachings/{session_id}` returns `session` in the same shape as one
+Field types (backend is the source): every `bot_request_id` is a JSON number (`i64`) or `null` when the request has
+no bot id yet (website request the bot has not mirrored). This holds for `/platform/me` requests, the `request` of
+`coach/coachings/{session_id}` and `coach/anfragen`. The SPA offers the pre-check and the `#anfrage-<id>` anchor only
+for a number. `coach/coachings/{session_id}` returns `session` in the same shape as one
 `coach/coachings` list entry.
 
 New (coach unless marked):

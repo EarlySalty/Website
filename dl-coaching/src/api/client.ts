@@ -565,7 +565,7 @@ export interface CoachCoaching {
 }
 
 export interface CoachingRequestInfo {
-  bot_request_id: number
+  bot_request_id: number | null
   hero: string | null
   rank: string | null
   experience_key: string | null
@@ -584,7 +584,7 @@ export interface CoachCoachingDetail {
 }
 
 export interface OpenRequest {
-  bot_request_id: number
+  bot_request_id: number | null
   created_at: string
   hero: string | null
   rank: string | null

@@ -51,8 +51,9 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
   )
 }
 
-export default function Precheck({ botRequestId, steamLinked }: { botRequestId: number; steamLinked: boolean }) {
+export default function Precheck({ botRequestId, steamLinked }: { botRequestId: number | null; steamLinked: boolean }) {
   const [open, setOpen] = useState(false)
+  if (botRequestId === null) return <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Kein Pre-Check, solange die Anfrage noch nicht in Discord angekommen ist.</p>
   if (!steamLinked) return <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Kein Pre-Check, weil der Spieler Steam nicht verknüpft hat.</p>
   return (
     <details className="disclosure" onToggle={(e) => setOpen(e.currentTarget.open)}>
