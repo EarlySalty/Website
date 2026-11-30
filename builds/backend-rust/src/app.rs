@@ -6097,4 +6097,89 @@ mod tests {
         assert_eq!(owner_view["sessions"].as_array().map(Vec::len), Some(1));
         assert_eq!(owner_view["appointments"].as_array().map(Vec::len), Some(1));
     }
+
+    #[tokio::test]
+    async fn coachee_list_shows_coach_only_coachees_with_own_sessions() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach_a = user_token(&state, "830701");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "coach-list-a", 830701, "List Coach A").await;
+        seed_coach(&pool, "coach-list-b", 830702, "List Coach B").await;
+        seed_coachee(&pool, "coachee-list-x", 820701, "Liste X").await;
+        seed_coachee(&pool, "coachee-list-y", 820702, "Liste Y").await;
+        seed_coachee(&pool, "coachee-list-z", 820703, "Liste Z").await;
+        for (id, coach_id, player, coachee_id) in [
+            ("list-s1", "coach-list-a", 820701, Some("coachee-list-x")),
+            ("list-s2", "830701", 820701, None),
+            ("list-s3", "coach-list-b", 820701, Some("coachee-list-x")),
+            ("list-s4", "830702", 820702, None),
+        ] {
+            seed_session(
+                &pool,
+                SeedSession {
+                    id,
+                    coach_id,
+                    player,
+                    coachee_id,
+                    status: "completed",
+                    started_at: Some("2026-11-20T10:00:00Z"),
+                    created_at: "2026-11-20T09:00:00Z",
+                },
+            )
+            .await;
+        }
+
+        let listed = |body: Value| -> Vec<(String, i64)> {
+            let mut rows: Vec<(String, i64)> = body["coachees"]
+                .as_array()
+                .expect("coachees")
+                .iter()
+                .map(|c| {
+                    (
+                        c["id"].as_str().unwrap_or_default().to_string(),
+                        c["sessions"].as_i64().unwrap_or(-1),
+                    )
+                })
+                .collect();
+            rows.sort();
+            rows
+        };
+        let own = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/coachees",
+                &coach_a,
+                None,
+            ))
+            .await
+            .expect("coach list");
+        assert_eq!(own.status(), StatusCode::OK);
+        assert_eq!(
+            listed(to_json(own).await),
+            vec![("coachee-list-x".to_string(), 2)]
+        );
+
+        let all = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/coachees",
+                &owner,
+                None,
+            ))
+            .await
+            .expect("owner list");
+        assert_eq!(all.status(), StatusCode::OK);
+        assert_eq!(
+            listed(to_json(all).await),
+            vec![
+                ("coachee-list-x".to_string(), 3),
+                ("coachee-list-y".to_string(), 1),
+                ("coachee-list-z".to_string(), 0),
+            ]
+        );
+    }
 }

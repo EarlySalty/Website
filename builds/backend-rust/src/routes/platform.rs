@@ -345,16 +345,24 @@ pub async fn list_coachees(
     headers: HeaderMap,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
-    let rows = sqlx::query(
+    let actor = coach_actor(&state, &headers, peer).await?;
+    let rows = sqlx::query(concat!(
         "SELECT co.id, co.discord_username, co.display_name, co.rank, co.current_focus, \
                 (SELECT COUNT(*) FROM coaching.goals g \
-                 WHERE g.coachee_id=co.id AND g.status IN ('open','active')) AS open_goals, \
-                (SELECT COUNT(*) FROM coaching.sessions s WHERE s.coachee_id=co.id) AS sessions \
+                 WHERE g.coachee_id=co.id AND g.status IN ('open','active') \
+                   AND ($1::text[] IS NULL OR g.coach_id = ANY($1))) AS open_goals, \
+                own.sessions \
          FROM coaching.coachees co \
+         CROSS JOIN LATERAL ( \
+             SELECT COUNT(*) AS sessions FROM coaching.sessions s \
+             WHERE ",
+        session_of_coachee!(),
+        " AND ($1::text[] IS NULL OR s.coach_id = ANY($1))) own \
+         WHERE $1::text[] IS NULL OR own.sessions > 0 \
          ORDER BY co.updated_at DESC NULLS LAST \
          LIMIT 200",
-    )
+    ))
+    .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(
