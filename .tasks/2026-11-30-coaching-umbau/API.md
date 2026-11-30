@@ -9,7 +9,9 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
 The backend has no migrator; the `coaching` schema comes from Deadlock-Bots `dl-central-db`. This branch reads and writes
 columns and tables added by area A's `20261130120000_coaching_rework.sql` (`requests.experience_key`, `time_keys`,
 `card_*`, `coaches.vacation_*`, `main_heroes`, `suggestion_log`, ...). It must not be merged to `main` or deployed before
-that migration is applied to the live `deadlock` DB. Evidence: `proof/live-schema-gap.txt`.
+that migration is applied to the live `deadlock` DB. Evidence: `proof/live-schema-gap.txt`. The backend enforces this:
+`db::init` lists `20261130120000` in `REQUIRED_CENTRAL_MIGRATIONS` and refuses to start until that migration is in
+`_sqlx_migrations`, so a deploy of `main` before area A's migration fails at startup instead of answering 500.
 
 ## Facts measured on live data (2026-11-30, aggregates)
 
@@ -17,7 +19,7 @@ that migration is applied to the live `deadlock` DB. Evidence: `proof/live-schem
   coach join must match both: `(s.coach_id = c.id OR s.coach_id = c.discord_user_id::text)`. One shared SQL fragment.
 - Session status values: `active`, `waiting_survey`, `completed`, `survey_completed`, `cancelled`. Completed = `completed`
   or `survey_completed`. Request status values: `pending`, `analyzing`, `analyzed`, `matched`, `completed`, `cancelled`, `invalid`.
-- `core.meta_users` has no `admin` row; the owner is recognised only through the Caddy admin header today.
+- `core.meta_users` has no `admin` row.
 
 ## Roles
 

@@ -43,12 +43,14 @@ cd /home/naniadm/Documents/Deadlock-Bots/rust
   'unset SQLX_OFFLINE; export DATABASE_URL_TEST="$CENTRAL_TEST_DSN" DATABASE_URL="$CENTRAL_TEST_DSN"; cargo test --manifest-path /home/naniadm/Documents/Website/builds/backend-rust/Cargo.toml --all-features'
 ```
 
-Das zentrale Scrim-Schema gehört ausschließlich dem Repo `Deadlock-Bots`; die
-Website dupliziert diese Migrationen absichtlich nicht. Vor diesem Stand müssen
-dort `2026071601`, `2026071602`, `2026071603` und `2026071662` erfolgreich über
-`dl-central-migrate` angewendet sein. Das Website-Backend prüft diese vier
+Das zentrale Scrim- und Coaching-Schema gehört ausschließlich dem Repo
+`Deadlock-Bots`; die Website dupliziert diese Migrationen absichtlich nicht. Vor
+diesem Stand müssen dort `2026071601`, `2026071602`, `2026071603`, `2026071662`
+und `20261130120000` (`20261130120000_coaching_rework.sql`) erfolgreich über
+`dl-central-migrate` angewendet sein. Das Website-Backend prüft diese fünf
 Versionen beim Start und verweigert einen Betrieb gegen ein veraltetes Schema,
-bevor Scrim-Routen oder der Aushilfen-Sweeper laufen.
+bevor Scrim-, Coaching-Routen oder der Aushilfen-Sweeper laufen. Fehlt eine
+davon, startet der Dienst nicht und `/api/health` antwortet nicht.
 
 ## Backend deployen
 

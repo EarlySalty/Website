@@ -15,8 +15,8 @@ Integration worker steps 1 to 7: done (see PROOF.md for every AC row and the evi
 ## Merge and deploy blocker
 
 Do not merge to `main` before area A's migration `20261130120000_coaching_rework.sql` is applied to the live `deadlock`
-DB: any later deploy of `origin/main` would break the coaching routes (`proof/live-schema-gap.txt`). Next step once A
-has landed it: rerun the `proof/live-schema-gap.txt` checks (expect no errors), then merge, deploy, live check.
+DB (`proof/live-schema-gap.txt`). The backend now refuses to start until that migration is applied (`db.rs`
+`REQUIRED_CENTRAL_MIGRATIONS`), so a deploy of `origin/main` before it fails at startup. Next step once A has landed it: rerun the `proof/live-schema-gap.txt` checks (expect no errors), then merge, deploy, live check.
 
 ## Sub-orchestrator B, after the integration worker
 
