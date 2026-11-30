@@ -262,7 +262,10 @@ async fn takeaways(
     .bind(session_id)
     .fetch_all(&state.pool)
     .await?;
-    Ok(notes.iter().map(|note| takeaway_json(actor, note)).collect())
+    Ok(notes
+        .iter()
+        .map(|note| takeaway_json(actor, note))
+        .collect())
 }
 
 fn takeaway_json(actor: &CoachActor, note: &rows::DbRow) -> Value {
