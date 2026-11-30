@@ -5544,6 +5544,65 @@ mod tests {
         assert_eq!(row["total"], 4);
     }
 
+    #[tokio::test]
+    async fn public_coach_profile_exposes_profile_fields_but_never_vacation() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let app = router(state);
+        seed_coach(&pool, "coach-profile-pub", 830301, "Profile Coach").await;
+        sqlx::query(
+            "UPDATE coaching.coaches SET main_heroes = ARRAY['Haze','Mo & Krill'], \
+             wanted_heroes = ARRAY['Ivy'], rank_min = 'Seeker', rank_max = 'Oracle', \
+             coach_experience = 'einige', time_keys = ARRAY['werktags_abend'], \
+             vacation_from = CURRENT_DATE, vacation_until = CURRENT_DATE + 3 \
+             WHERE id = 'coach-profile-pub'",
+        )
+        .execute(&pool)
+        .await
+        .expect("profile fields");
+
+        let list = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/coaches",
+                "",
+                None,
+            ))
+            .await
+            .expect("coach list");
+        let list = to_json(list).await;
+        let listed = list
+            .as_array()
+            .and_then(|coaches| {
+                coaches
+                    .iter()
+                    .find(|coach| coach["id"] == "coach-profile-pub")
+            })
+            .cloned()
+            .expect("coach listed");
+        let detail = app
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/coaches/coach-profile-pub",
+                "",
+                None,
+            ))
+            .await
+            .expect("coach detail");
+        let detail = to_json(detail).await;
+        for coach in [&listed, &detail] {
+            assert_eq!(coach["main_heroes"], json!(["Haze", "Mo & Krill"]));
+            assert_eq!(coach["wanted_heroes"], json!(["Ivy"]));
+            assert_eq!(coach["rank_min"], "Seeker");
+            assert_eq!(coach["rank_max"], "Oracle");
+            assert_eq!(coach["coach_experience"], "einige");
+            assert_eq!(coach["time_keys"], json!(["werktags_abend"]));
+            let keys = coach.as_object().expect("object");
+            assert!(keys.keys().all(|key| !key.contains("vacation")));
+        }
+    }
+
     fn player_token(state: &AppState, discord_id: &str) -> String {
         state
             .auth

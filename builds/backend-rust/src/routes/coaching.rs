@@ -75,6 +75,10 @@ const COACH_SELECT: &str = concat!(
     "SELECT c.id, c.discord_user_id, c.discord_username, c.display_name, c.avatar_url, c.bio, \
             c.specialties_json, c.availability_json, c.status, c.avg_rating, c.total_reviews, \
             c.total_sessions, c.twitch_url, c.created_at, c.updated_at, \
+            COALESCE(to_jsonb(c.main_heroes), '[]'::jsonb) AS main_heroes, \
+            COALESCE(to_jsonb(c.wanted_heroes), '[]'::jsonb) AS wanted_heroes, \
+            c.rank_min, c.rank_max, c.coach_experience, \
+            COALESCE(to_jsonb(c.time_keys), '[]'::jsonb) AS time_keys, \
             (SELECT COUNT(*) FROM coaching.sessions s WHERE ",
     session_of_coach!(),
     " AND ",
@@ -784,6 +788,12 @@ fn coach_from_row(row: &rows::DbRow) -> Value {
         "total_sessions": rows::i64(row, "total_sessions").unwrap_or(0),
         "completed_sessions": rows::i64(row, "completed_sessions").unwrap_or(0),
         "twitch_url": rows::value_from_row(row, "twitch_url"),
+        "main_heroes": rows::json_or(row, &["main_heroes"], json!([])),
+        "wanted_heroes": rows::json_or(row, &["wanted_heroes"], json!([])),
+        "rank_min": rows::value_from_row(row, "rank_min"),
+        "rank_max": rows::value_from_row(row, "rank_max"),
+        "coach_experience": rows::value_from_row(row, "coach_experience"),
+        "time_keys": rows::json_or(row, &["time_keys"], json!([])),
     })
 }
 
