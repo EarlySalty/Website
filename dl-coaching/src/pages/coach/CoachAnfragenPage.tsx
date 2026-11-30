@@ -39,11 +39,19 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
   )
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 function useScrollToHash(ready: boolean) {
   const { hash } = useLocation()
   useEffect(() => {
     if (!ready || !hash) return
-    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    const target = document.getElementById(safeDecode(hash.slice(1)))
     if (!target) return
     target.scrollIntoView({ block: 'start' })
     target.focus({ preventScroll: true })
