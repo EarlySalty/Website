@@ -8,7 +8,7 @@ export const coachHilfe: ContentPage = {
       id: 'profil',
       title: 'Dein Profil',
       items: [
-        'Trag in deinem Profil Main Heroes, Wunsch-Helden, Rangbereich, Erfahrung und Zeiten ein. Daran entscheidet der Bot, welche Anfragen er dir vorschlägt.',
+        'Trag in deinem Profil Main Heroes, Wunsch-Helden, Rangbereich, Erfahrung und Zeiten ein. Ob dir eine Anfrage vorgeschlagen wird, entscheiden deine Helden und dein Rangbereich.',
         'Eine Anfrage passt zu dir, wenn ihr Held in deinen Main Heroes oder Wunsch-Helden steht und ihr Rang in deinem Bereich liegt. Fehlt im Profil eines von beiden, zählt nur das andere.',
         'Erfahrung und Zeiten stehen in der Vorschlags-DM, entscheiden aber nicht über den Vorschlag.',
         'Mit leerem Profil bekommst du jede Anfrage vorgeschlagen. Ein unvollständiges Profil sperrt nichts, du kannst trotzdem Anfragen übernehmen.',
@@ -103,7 +103,7 @@ export const coachHilfe: ContentPage = {
     {
       id: 'fragen',
       title: 'Fragen',
-      items: ['Fragen rund ums Coachen stellst du im Coach-FAQ-Kanal im Discord. Mitglieder ohne Coach-Rolle sehen ihn nicht.'],
+      items: ['Fragen rund ums Coachen stellst du im Coach-FAQ-Kanal im Discord.'],
     },
   ],
 }
