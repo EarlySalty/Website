@@ -2698,6 +2698,7 @@ mod tests {
             scrim_reserve_role_id: None,
             ddl_creator_role_id: None,
             youtube_api_key: None,
+            coaching_owner_discord_ids: Vec::new(),
             auth_session_secret: Some("test-session-secret".into()),
             discord_api_base: "https://discord.com/api/v10".into(),
             discord_bot_token: Some("bot-token".into()),

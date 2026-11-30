@@ -63,7 +63,13 @@ macro_rules! request_of_coach {
     };
 }
 
-pub(crate) use {request_of_coach, session_completed, session_of_coach};
+macro_rules! session_of_coachee {
+    () => {
+        "(s.coachee_id = co.id OR s.discord_user_id = co.discord_user_id)"
+    };
+}
+
+pub(crate) use {request_of_coach, session_completed, session_of_coach, session_of_coachee};
 
 const COACH_SELECT: &str = concat!(
     "SELECT c.id, c.discord_user_id, c.discord_username, c.display_name, c.avatar_url, c.bio, \
@@ -166,7 +172,7 @@ pub async fn create_or_update_coach_profile(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_authenticated_user(&state, &headers, Some(peer)).await?;
+    let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
     let discord_user_id = body
         .get("discord_user_id")
         .and_then(Value::as_i64)
@@ -433,8 +439,11 @@ pub async fn create_coaching_request(
 
 pub async fn list_coaching_requests(
     State(state): State<AppState>,
+    headers: HeaderMap,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Query(query): Query<RequestsQuery>,
 ) -> AppResult<Json<Value>> {
+    auth::require_owner_user(&state, &headers, Some(peer)).await?;
     let rows = if let Some(status) = query.status {
         let sql = format!("{REQUEST_SELECT} WHERE status=$1 ORDER BY created_at DESC NULLS LAST");
         sqlx::query(&sql)
@@ -661,7 +670,7 @@ pub async fn review_application(
     Path(application_id): Path<String>,
     Query(query): Query<ApplicationReviewQuery>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_admin_user(&state, &headers, Some(peer)).await?;
+    let user = auth::require_owner_user(&state, &headers, Some(peer)).await?;
     if !matches!(query.status.as_str(), "approved" | "rejected") {
         return Err(AppError::bad_request("Status must be approved or rejected"));
     }

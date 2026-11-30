@@ -12,10 +12,13 @@ use sqlx::{Postgres, QueryBuilder};
 
 use crate::{
     app::AppState,
-    auth::{self, User},
+    auth,
     error::{AppError, AppResult},
     ids,
-    routes::coaching::{request_of_coach, require_bot_token, session_completed, session_of_coach},
+    routes::coaching::{
+        request_of_coach, require_bot_token, session_completed, session_of_coach,
+        session_of_coachee,
+    },
     rows,
 };
 
@@ -261,7 +264,7 @@ pub async fn platform_overview(
     headers: HeaderMap,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
     let coaches = sqlx::query(concat!(
         "SELECT c.id, c.display_name, c.discord_username, \
                 COUNT(*) FILTER (WHERE s.status='active') AS active, \
@@ -272,10 +275,11 @@ pub async fn platform_overview(
          FROM coaching.coaches c \
          LEFT JOIN coaching.sessions s ON ",
         session_of_coach!(),
-        " WHERE c.status='active' \
+        " WHERE c.status='active' AND ($1::text[] IS NULL OR c.id = ANY($1)) \
          GROUP BY c.id \
          ORDER BY total DESC, c.display_name",
     ))
+    .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
     let recent = sqlx::query(concat!(
@@ -286,9 +290,11 @@ pub async fn platform_overview(
          LEFT JOIN coaching.coaches c ON ",
         session_of_coach!(),
         " LEFT JOIN coaching.coachees co ON s.coachee_id=co.id \
+         WHERE ($1::text[] IS NULL OR s.coach_id = ANY($1)) \
          ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id \
          LIMIT 40",
     ))
+    .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(json!({
@@ -362,30 +368,35 @@ pub async fn get_coachee(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(coachee_id): Path<String>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_coachee(&state, &actor, &coachee_id).await?;
     let coachee = sqlx::query("SELECT * FROM coaching.coachees WHERE id=$1")
         .bind(&coachee_id)
         .fetch_optional(&state.pool)
         .await?
         .ok_or_else(|| AppError::not_found("Coachee nicht gefunden"))?;
-    let goals = goals_with_milestones(&state, &coachee_id).await?;
+    let goals = goals_with_milestones(&state, &coachee_id, actor.visible_ids()).await?;
     let notes = sqlx::query(
         "SELECT * FROM coaching.session_notes \
-             WHERE coachee_id=$1 \
+             WHERE coachee_id=$1 AND ($2::text[] IS NULL OR coach_id = ANY($2)) \
              ORDER BY created_at DESC NULLS LAST",
     )
     .bind(&coachee_id)
+    .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
     let sessions = sqlx::query(concat!(
         "SELECT s.*, c.display_name AS coach_display \
-         FROM coaching.sessions s \
-         LEFT JOIN coaching.coaches c ON ",
+         FROM coaching.coachees co \
+         JOIN coaching.sessions s ON ",
+        session_of_coachee!(),
+        " LEFT JOIN coaching.coaches c ON ",
         session_of_coach!(),
-        " WHERE s.coachee_id=$1 \
+        " WHERE co.id=$1 AND ($2::text[] IS NULL OR s.coach_id = ANY($2)) \
          ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id",
     ))
     .bind(&coachee_id)
+    .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
     let appointments = sqlx::query(
@@ -393,10 +404,11 @@ pub async fn get_coachee(
                 a.created_at, COALESCE(c.display_name, c.discord_username) AS coach_display \
          FROM coaching.appointments a \
          LEFT JOIN coaching.coaches c ON a.coach_id=c.id \
-         WHERE a.coachee_id=$1 \
+         WHERE a.coachee_id=$1 AND ($2::text[] IS NULL OR a.coach_id = ANY($2)) \
          ORDER BY a.scheduled_at DESC",
     )
     .bind(&coachee_id)
+    .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(json!({
@@ -415,7 +427,8 @@ pub async fn update_coachee(
     Path(coachee_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_coachee(&state, &actor, &coachee_id).await?;
     update_known_fields(
         &state,
         PlatformTable::Coachees,
@@ -442,8 +455,10 @@ pub async fn create_goal(
     Path(coachee_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
-    let coach_id = acting_coach_id(&state, &user).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_coachee(&state, &actor, &coachee_id).await?;
+    let session_id = body_string(&body, "session_id");
+    ensure_session_of_coachee(&state, &actor, &coachee_id, session_id).await?;
     let id = ids::id12();
     let target_date = optional_date_body(&body, "target_date")?;
     sqlx::query(
@@ -452,9 +467,9 @@ pub async fn create_goal(
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'open', now(), now())",
     )
         .bind(&id)
-        .bind(coachee_id)
-        .bind(coach_id)
-        .bind(body.get("session_id").and_then(Value::as_str))
+        .bind(&coachee_id)
+        .bind(actor.coach_id.as_deref())
+        .bind(session_id)
         .bind(body.get("title").and_then(Value::as_str).unwrap_or_default())
         .bind(body.get("description").and_then(Value::as_str))
         .bind(target_date)
@@ -470,7 +485,8 @@ pub async fn update_goal(
     Path(goal_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_goal(&state, &actor, &goal_id).await?;
     let mut values = Vec::new();
     for key in [
         ("title", UpdateColumn::Title),
@@ -512,7 +528,8 @@ pub async fn delete_goal(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(goal_id): Path<String>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_goal(&state, &actor, &goal_id).await?;
     sqlx::query("DELETE FROM coaching.milestones WHERE goal_id=$1")
         .bind(&goal_id)
         .execute(&state.pool)
@@ -531,7 +548,8 @@ pub async fn create_milestone(
     Path(goal_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_goal(&state, &actor, &goal_id).await?;
     let id = ids::id12();
     sqlx::query(
         "INSERT INTO coaching.milestones \
@@ -558,7 +576,8 @@ pub async fn update_milestone(
     Path(milestone_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_milestone(&state, &actor, &milestone_id).await?;
     let mut values = Vec::new();
     if let Some(value) = body.get("title").filter(|v| !v.is_null()) {
         values.push(UpdateAssignment::body(UpdateColumn::Title, value.clone()));
@@ -599,7 +618,8 @@ pub async fn delete_milestone(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(milestone_id): Path<String>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_milestone(&state, &actor, &milestone_id).await?;
     sqlx::query("DELETE FROM coaching.milestones WHERE id=$1")
         .bind(milestone_id)
         .execute(&state.pool)
@@ -614,8 +634,10 @@ pub async fn create_note(
     Path(coachee_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
-    let coach_id = acting_coach_id(&state, &user).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_coachee(&state, &actor, &coachee_id).await?;
+    let session_id = body_string(&body, "session_id");
+    ensure_session_of_coachee(&state, &actor, &coachee_id, session_id).await?;
     let id = ids::id12();
     let visibility = match body.get("visibility").and_then(Value::as_str) {
         Some("shared_with_user") => "shared_with_user",
@@ -627,9 +649,9 @@ pub async fn create_note(
          VALUES ($1, $2, $3, $4, $5, $6, now(), now())",
     )
     .bind(&id)
-    .bind(body.get("session_id").and_then(Value::as_str))
-    .bind(coachee_id)
-    .bind(coach_id)
+    .bind(session_id)
+    .bind(&coachee_id)
+    .bind(actor.coach_id.as_deref())
     .bind(
         body.get("content")
             .and_then(Value::as_str)
@@ -648,7 +670,8 @@ pub async fn update_note(
     Path(note_id): Path<String>,
     Json(mut body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_note(&state, &actor, &note_id).await?;
     if !matches!(
         body.get("visibility").and_then(Value::as_str),
         Some("coach_only" | "shared_with_user") | None
@@ -676,7 +699,8 @@ pub async fn delete_note(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(note_id): Path<String>,
 ) -> AppResult<Json<Value>> {
-    auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
+    ensure_note(&state, &actor, &note_id).await?;
     sqlx::query("DELETE FROM coaching.session_notes WHERE id=$1")
         .bind(note_id)
         .execute(&state.pool)
@@ -711,7 +735,7 @@ pub async fn my_coaching(
         return Ok(Json(empty));
     };
     let coachee_id = rows::required_string(&coachee, "id");
-    let goals = goals_with_milestones(&state, &coachee_id).await?;
+    let goals = goals_with_milestones(&state, &coachee_id, None).await?;
     let notes = sqlx::query(
         "SELECT * FROM coaching.session_notes \
          WHERE coachee_id=$1 AND visibility='shared_with_user' \
@@ -842,7 +866,7 @@ pub async fn create_appointment(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
     let scheduled_at = body
         .get("scheduled_at")
         .and_then(Value::as_str)
@@ -852,14 +876,7 @@ pub async fn create_appointment(
         .get("coachee_id")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let exists: Option<String> = sqlx::query_scalar("SELECT id FROM coaching.coachees WHERE id=$1")
-        .bind(coachee_id)
-        .fetch_optional(&state.pool)
-        .await?;
-    if exists.is_none() {
-        return Err(AppError::not_found("Coachee nicht gefunden"));
-    }
-    let coach_id = acting_coach_id(&state, &user).await?;
+    ensure_coachee(&state, &actor, coachee_id).await?;
     let id = ids::id12();
     let scheduled_at = parse_datetime_utc(scheduled_at)?;
     let duration_minutes = i32_body_or_default(&body, "duration_minutes", 60)?;
@@ -869,7 +886,7 @@ pub async fn create_appointment(
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'scheduled', now(), now())",
     )
         .bind(&id)
-        .bind(coach_id)
+        .bind(actor.coach_id.as_deref())
         .bind(coachee_id)
         .bind(scheduled_at)
         .bind(duration_minutes)
@@ -886,10 +903,9 @@ pub async fn list_appointments(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Query(query): Query<AppointmentQuery>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
     let cutoff = Utc::now() - Duration::days(7);
-    let rows = if query.scope.as_deref().unwrap_or("mine") == "mine" {
-        let coach_id = acting_coach_id(&state, &user).await?;
+    let rows = if query.scope.as_deref().unwrap_or("mine") == "mine" || !actor.is_owner {
         sqlx::query(
             "SELECT a.id, a.coach_id, a.coachee_id, a.scheduled_at, a.duration_minutes, \
                     a.title, a.note, a.status, a.created_at, \
@@ -898,10 +914,10 @@ pub async fn list_appointments(
              FROM coaching.appointments a \
              LEFT JOIN coaching.coachees co ON a.coachee_id=co.id \
              LEFT JOIN coaching.coaches c ON a.coach_id=c.id \
-             WHERE a.coach_id=$1 AND a.scheduled_at >= $2 \
+             WHERE a.coach_id = ANY($1) AND a.scheduled_at >= $2 \
              ORDER BY a.scheduled_at ASC",
         )
-        .bind(coach_id)
+        .bind(&actor.own_ids)
         .bind(cutoff)
         .fetch_all(&state.pool)
         .await?
@@ -933,7 +949,7 @@ pub async fn update_appointment(
     Path(appointment_id): Path<String>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    let user = auth::require_coach_user(&state, &headers, Some(peer)).await?;
+    let actor = coach_actor(&state, &headers, peer).await?;
     if let Some(status) = body.get("status").and_then(Value::as_str) {
         if !matches!(status, "scheduled" | "done" | "cancelled") {
             return Err(AppError::bad_request(
@@ -944,13 +960,12 @@ pub async fn update_appointment(
     if let Some(scheduled_at) = body.get("scheduled_at").and_then(Value::as_str) {
         validate_iso(scheduled_at)?;
     }
-    let appt = sqlx::query("SELECT coach_id, status FROM coaching.appointments WHERE id=$1")
+    let appt = sqlx::query("SELECT coach_id FROM coaching.appointments WHERE id=$1")
         .bind(&appointment_id)
         .fetch_optional(&state.pool)
         .await?
         .ok_or_else(|| AppError::not_found("Termin nicht gefunden"))?;
-    let acting = acting_coach_id(&state, &user).await?;
-    if user.role != "admin" && rows::string(&appt, "coach_id") != acting {
+    if !actor.may_touch(rows::string(&appt, "coach_id").as_deref()) {
         return Err(AppError::forbidden(
             "Nur der zuständige Coach darf diesen Termin ändern",
         ));
@@ -1388,22 +1403,153 @@ async fn upsert_coachee(
     Ok(id)
 }
 
-async fn acting_coach_id(state: &AppState, user: &User) -> AppResult<Option<String>> {
-    let Ok(discord_id) = user.sub.parse::<i64>() else {
-        return Ok(None);
-    };
-    upsert_coach(state, discord_id, Some(&user.display_name))
-        .await
-        .map(Some)
+struct CoachActor {
+    is_owner: bool,
+    coach_id: Option<String>,
+    own_ids: Vec<String>,
 }
 
-async fn goals_with_milestones(state: &AppState, coachee_id: &str) -> AppResult<Vec<Value>> {
+impl CoachActor {
+    fn visible_ids(&self) -> Option<&[String]> {
+        (!self.is_owner).then_some(self.own_ids.as_slice())
+    }
+
+    fn may_touch(&self, coach_id: Option<&str>) -> bool {
+        self.is_owner || coach_id.is_some_and(|id| self.own_ids.iter().any(|own| own == id))
+    }
+}
+
+async fn coach_actor(
+    state: &AppState,
+    headers: &HeaderMap,
+    peer: SocketAddr,
+) -> AppResult<CoachActor> {
+    let user = auth::require_coach_user(state, headers, Some(peer)).await?;
+    let is_owner = auth::is_owner(state, &user);
+    let Ok(discord_id) = auth::parse_discord_user_id(&user.sub) else {
+        return Ok(CoachActor {
+            is_owner,
+            coach_id: None,
+            own_ids: Vec::new(),
+        });
+    };
+    let coach_id: Option<String> =
+        sqlx::query_scalar("SELECT id FROM coaching.coaches WHERE discord_user_id=$1")
+            .bind(discord_id)
+            .fetch_optional(&state.pool)
+            .await?;
+    let mut own_ids = vec![discord_id.to_string()];
+    own_ids.extend(coach_id.clone());
+    Ok(CoachActor {
+        is_owner,
+        coach_id,
+        own_ids,
+    })
+}
+
+async fn ensure_coachee(state: &AppState, actor: &CoachActor, coachee_id: &str) -> AppResult<()> {
+    let visible: Option<i32> = sqlx::query_scalar(concat!(
+        "SELECT 1 FROM coaching.coachees co \
+         WHERE co.id=$1 \
+           AND ($2::text[] IS NULL OR EXISTS ( \
+               SELECT 1 FROM coaching.sessions s WHERE ",
+        session_of_coachee!(),
+        " AND s.coach_id = ANY($2)))",
+    ))
+    .bind(coachee_id)
+    .bind(actor.visible_ids())
+    .fetch_optional(&state.pool)
+    .await?;
+    visible
+        .map(|_| ())
+        .ok_or_else(|| AppError::not_found("Coachee nicht gefunden"))
+}
+
+async fn ensure_session_of_coachee(
+    state: &AppState,
+    actor: &CoachActor,
+    coachee_id: &str,
+    session_id: Option<&str>,
+) -> AppResult<()> {
+    let Some(session_id) = session_id else {
+        return Ok(());
+    };
+    let visible: Option<i32> = sqlx::query_scalar(concat!(
+        "SELECT 1 FROM coaching.sessions s \
+         JOIN coaching.coachees co ON co.id=$2 \
+         WHERE s.id=$1 AND ",
+        session_of_coachee!(),
+        " AND ($3::text[] IS NULL OR s.coach_id = ANY($3))",
+    ))
+    .bind(session_id)
+    .bind(coachee_id)
+    .bind(actor.visible_ids())
+    .fetch_optional(&state.pool)
+    .await?;
+    visible
+        .map(|_| ())
+        .ok_or_else(|| AppError::not_found("Session nicht gefunden"))
+}
+
+async fn ensure_goal(state: &AppState, actor: &CoachActor, goal_id: &str) -> AppResult<()> {
+    let visible: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM coaching.goals \
+         WHERE id=$1 AND ($2::text[] IS NULL OR coach_id = ANY($2))",
+    )
+    .bind(goal_id)
+    .bind(actor.visible_ids())
+    .fetch_optional(&state.pool)
+    .await?;
+    visible
+        .map(|_| ())
+        .ok_or_else(|| AppError::not_found("Ziel nicht gefunden"))
+}
+
+async fn ensure_milestone(
+    state: &AppState,
+    actor: &CoachActor,
+    milestone_id: &str,
+) -> AppResult<()> {
+    let visible: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM coaching.milestones m \
+         JOIN coaching.goals g ON g.id=m.goal_id \
+         WHERE m.id=$1 AND ($2::text[] IS NULL OR g.coach_id = ANY($2))",
+    )
+    .bind(milestone_id)
+    .bind(actor.visible_ids())
+    .fetch_optional(&state.pool)
+    .await?;
+    visible
+        .map(|_| ())
+        .ok_or_else(|| AppError::not_found("Meilenstein nicht gefunden"))
+}
+
+async fn ensure_note(state: &AppState, actor: &CoachActor, note_id: &str) -> AppResult<()> {
+    let visible: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM coaching.session_notes \
+         WHERE id=$1 AND ($2::text[] IS NULL OR coach_id = ANY($2))",
+    )
+    .bind(note_id)
+    .bind(actor.visible_ids())
+    .fetch_optional(&state.pool)
+    .await?;
+    visible
+        .map(|_| ())
+        .ok_or_else(|| AppError::not_found("Notiz nicht gefunden"))
+}
+
+async fn goals_with_milestones(
+    state: &AppState,
+    coachee_id: &str,
+    coach_ids: Option<&[String]>,
+) -> AppResult<Vec<Value>> {
     let goals = sqlx::query(
         "SELECT * FROM coaching.goals \
-         WHERE coachee_id=$1 \
+         WHERE coachee_id=$1 AND ($2::text[] IS NULL OR coach_id = ANY($2)) \
          ORDER BY sort_order NULLS LAST, created_at",
     )
     .bind(coachee_id)
+    .bind(coach_ids)
     .fetch_all(&state.pool)
     .await?;
     let mut out = Vec::new();

@@ -5691,4 +5691,410 @@ mod tests {
         assert!(sessions[0]["completed_at"].is_string());
         assert!(sessions[0]["created_at"].is_string());
     }
+
+    fn user_token(state: &AppState, discord_id: &str) -> String {
+        state
+            .auth
+            .create_session_jwt(discord_id, discord_id, "user", Some("Nutzer"), None)
+            .expect("user session")
+    }
+
+    async fn status_of(app: &Router, request: Request<Body>) -> StatusCode {
+        app.clone()
+            .oneshot(request)
+            .await
+            .expect("response")
+            .status()
+    }
+
+    #[tokio::test]
+    async fn coaching_roles_gate_coach_and_owner_endpoints() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let player = user_token(&state, "820501");
+        let coach = user_token(&state, "830501");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "coach-role-a", 830501, "Role Coach").await;
+
+        let coach_paths = [
+            (Method::GET, "/api/coaching/platform/overview", None),
+            (Method::GET, "/api/coaching/platform/coachees", None),
+            (Method::GET, "/api/coaching/platform/appointments", None),
+            (
+                Method::POST,
+                "/api/coaching/coaches/profile",
+                Some(json!({ "discord_user_id": 820501, "display_name": "Neu" })),
+            ),
+        ];
+        for (method, path, body) in coach_paths.iter().cloned() {
+            let anonymous = Request::builder()
+                .method(method.clone())
+                .uri(path)
+                .header("Host", "deutsche-deadlock-community.de")
+                .header("Origin", "https://deutsche-deadlock-community.de")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    body.clone().map(|v| v.to_string()).unwrap_or_default(),
+                ))
+                .map(|mut req| {
+                    req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+                        IpAddr::V4(Ipv4Addr::LOCALHOST),
+                        12345,
+                    )));
+                    req
+                })
+                .expect("anonymous request");
+            assert_eq!(
+                status_of(&app, anonymous).await,
+                StatusCode::UNAUTHORIZED,
+                "{path} ohne Session"
+            );
+            assert_eq!(
+                status_of(&app, authenticated_request(method, path, &player, body)).await,
+                StatusCode::FORBIDDEN,
+                "{path} als Spieler"
+            );
+        }
+        let profile_rows: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM coaching.coaches WHERE discord_user_id=820501",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("profile rows");
+        assert_eq!(profile_rows, 0);
+
+        let owner_paths = [
+            (Method::GET, "/api/coaching/requests"),
+            (
+                Method::PATCH,
+                "/api/coaching/admin/applications/role-app?status=approved",
+            ),
+        ];
+        for (method, path) in owner_paths.iter().cloned() {
+            for (who, token) in [("Spieler", &player), ("Coach", &coach)] {
+                assert_eq!(
+                    status_of(
+                        &app,
+                        authenticated_request(method.clone(), path, token, None)
+                    )
+                    .await,
+                    StatusCode::FORBIDDEN,
+                    "{path} als {who}"
+                );
+            }
+        }
+
+        for path in [
+            "/api/coaching/platform/overview",
+            "/api/coaching/platform/appointments?scope=all",
+            "/api/coaching/requests",
+        ] {
+            assert_eq!(
+                status_of(&app, authenticated_request(Method::GET, path, &owner, None)).await,
+                StatusCode::OK,
+                "{path} als Leitung ohne Coach-Zeile"
+            );
+        }
+        assert_eq!(
+            status_of(
+                &app,
+                authenticated_request(Method::GET, "/api/coaching/platform/overview", &coach, None)
+            )
+            .await,
+            StatusCode::OK
+        );
+
+        for (token, is_coach, is_owner) in [
+            (&player, false, false),
+            (&coach, true, false),
+            (&owner, true, true),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(authenticated_request(
+                    Method::GET,
+                    "/api/auth/me",
+                    token,
+                    None,
+                ))
+                .await
+                .expect("me");
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = to_json(response).await;
+            assert_eq!(body["user"]["is_coach"], is_coach);
+            assert_eq!(body["user"]["is_owner"], is_owner);
+        }
+    }
+
+    #[tokio::test]
+    async fn coach_sees_only_own_coachee_data_by_id() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach_a = user_token(&state, "830601");
+        let coach_b = user_token(&state, "830602");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "coach-own-a", 830601, "Own Coach A").await;
+        seed_coach(&pool, "coach-own-b", 830602, "Own Coach B").await;
+        seed_coachee(&pool, "coachee-own-x", 820601, "Spieler X").await;
+        seed_coachee(&pool, "coachee-own-y", 820602, "Spieler Y").await;
+        for (id, coach_id, player, coachee_id) in [
+            ("own-sa", "coach-own-a", 820601, Some("coachee-own-x")),
+            ("own-sb", "830602", 820602, None),
+        ] {
+            seed_session(
+                &pool,
+                SeedSession {
+                    id,
+                    coach_id,
+                    player,
+                    coachee_id,
+                    status: "completed",
+                    started_at: Some("2026-11-20T10:00:00Z"),
+                    created_at: "2026-11-20T09:00:00Z",
+                },
+            )
+            .await;
+        }
+
+        let goal = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::POST,
+                "/api/coaching/platform/coachees/coachee-own-y/goals",
+                &coach_b,
+                Some(json!({ "title": "Ziel B", "session_id": "own-sb" })),
+            ))
+            .await
+            .expect("goal b");
+        assert_eq!(goal.status(), StatusCode::OK);
+        let goal_id = to_json(goal).await["id"]
+            .as_str()
+            .expect("goal id")
+            .to_string();
+        let milestone = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::POST,
+                &format!("/api/coaching/platform/goals/{goal_id}/milestones"),
+                &coach_b,
+                Some(json!({ "title": "Schritt B" })),
+            ))
+            .await
+            .expect("milestone b");
+        assert_eq!(milestone.status(), StatusCode::OK);
+        let milestone_id = to_json(milestone).await["id"]
+            .as_str()
+            .expect("milestone id")
+            .to_string();
+        let note = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::POST,
+                "/api/coaching/platform/coachees/coachee-own-y/notes",
+                &coach_b,
+                Some(json!({ "content": "Notiz B" })),
+            ))
+            .await
+            .expect("note b");
+        assert_eq!(note.status(), StatusCode::OK);
+        let note_id = to_json(note).await["id"]
+            .as_str()
+            .expect("note id")
+            .to_string();
+        let appointment = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::POST,
+                "/api/coaching/platform/appointments",
+                &coach_b,
+                Some(json!({
+                    "coachee_id": "coachee-own-y",
+                    "scheduled_at": "2027-01-10T18:00:00Z"
+                })),
+            ))
+            .await
+            .expect("appointment b");
+        assert_eq!(appointment.status(), StatusCode::OK);
+        let appointment_id = to_json(appointment).await["id"]
+            .as_str()
+            .expect("appointment id")
+            .to_string();
+
+        let foreign = [
+            (
+                Method::GET,
+                "/api/coaching/platform/coachees/coachee-own-y".to_string(),
+                None,
+            ),
+            (
+                Method::PATCH,
+                "/api/coaching/platform/coachees/coachee-own-y".to_string(),
+                Some(json!({ "notes": "x" })),
+            ),
+            (
+                Method::POST,
+                "/api/coaching/platform/coachees/coachee-own-y/goals".to_string(),
+                Some(json!({ "title": "fremd" })),
+            ),
+            (
+                Method::POST,
+                "/api/coaching/platform/coachees/coachee-own-x/notes".to_string(),
+                Some(json!({ "content": "fremde Session", "session_id": "own-sb" })),
+            ),
+            (
+                Method::PATCH,
+                format!("/api/coaching/platform/goals/{goal_id}"),
+                Some(json!({ "title": "fremd" })),
+            ),
+            (
+                Method::DELETE,
+                format!("/api/coaching/platform/goals/{goal_id}"),
+                None,
+            ),
+            (
+                Method::POST,
+                format!("/api/coaching/platform/goals/{goal_id}/milestones"),
+                Some(json!({ "title": "fremd" })),
+            ),
+            (
+                Method::PATCH,
+                format!("/api/coaching/platform/milestones/{milestone_id}"),
+                Some(json!({ "title": "fremd" })),
+            ),
+            (
+                Method::DELETE,
+                format!("/api/coaching/platform/milestones/{milestone_id}"),
+                None,
+            ),
+            (
+                Method::PATCH,
+                format!("/api/coaching/platform/notes/{note_id}"),
+                Some(json!({ "content": "fremd" })),
+            ),
+            (
+                Method::DELETE,
+                format!("/api/coaching/platform/notes/{note_id}"),
+                None,
+            ),
+            (
+                Method::POST,
+                "/api/coaching/platform/appointments".to_string(),
+                Some(json!({
+                    "coachee_id": "coachee-own-y",
+                    "scheduled_at": "2027-01-11T18:00:00Z"
+                })),
+            ),
+        ];
+        for (method, path, body) in foreign {
+            let status = status_of(
+                &app,
+                authenticated_request(method.clone(), &path, &coach_a, body),
+            )
+            .await;
+            assert!(
+                matches!(status, StatusCode::NOT_FOUND | StatusCode::FORBIDDEN),
+                "{method} {path} als fremder Coach: {status}"
+            );
+        }
+        let appointment_patch = status_of(
+            &app,
+            authenticated_request(
+                Method::PATCH,
+                &format!("/api/coaching/platform/appointments/{appointment_id}"),
+                &coach_a,
+                Some(json!({ "status": "cancelled" })),
+            ),
+        )
+        .await;
+        assert_eq!(appointment_patch, StatusCode::FORBIDDEN);
+
+        let untouched: (String, i64, i64) = sqlx::query_as(
+            "SELECT g.title, \
+                    (SELECT COUNT(*) FROM coaching.milestones WHERE goal_id=g.id), \
+                    (SELECT COUNT(*) FROM coaching.session_notes WHERE coachee_id='coachee-own-x') \
+             FROM coaching.goals g WHERE g.id=$1",
+        )
+        .bind(&goal_id)
+        .fetch_one(&pool)
+        .await
+        .expect("goal untouched");
+        assert_eq!(untouched, ("Ziel B".to_string(), 1, 0));
+
+        let own = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/coachees/coachee-own-x",
+                &coach_a,
+                None,
+            ))
+            .await
+            .expect("own coachee");
+        assert_eq!(own.status(), StatusCode::OK);
+        let own = to_json(own).await;
+        let own_sessions = own["sessions"].as_array().expect("sessions");
+        assert_eq!(own_sessions.len(), 1);
+        assert_eq!(own_sessions[0]["id"], "own-sa");
+
+        let overview = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/overview",
+                &coach_a,
+                None,
+            ))
+            .await
+            .expect("overview a");
+        let overview = to_json(overview).await;
+        let coaches: Vec<&str> = overview["coaches"]
+            .as_array()
+            .expect("coaches")
+            .iter()
+            .filter_map(|c| c["id"].as_str())
+            .collect();
+        assert_eq!(coaches, vec!["coach-own-a"]);
+        let recent: Vec<&str> = overview["recent_sessions"]
+            .as_array()
+            .expect("recent")
+            .iter()
+            .filter_map(|s| s["id"].as_str())
+            .collect();
+        assert_eq!(recent, vec!["own-sa"]);
+
+        let all_for_coach = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/appointments?scope=all",
+                &coach_a,
+                None,
+            ))
+            .await
+            .expect("appointments a");
+        assert_eq!(
+            to_json(all_for_coach).await["appointments"]
+                .as_array()
+                .map(Vec::len),
+            Some(0)
+        );
+
+        let owner_view = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/coachees/coachee-own-y",
+                &owner,
+                None,
+            ))
+            .await
+            .expect("owner coachee");
+        assert_eq!(owner_view.status(), StatusCode::OK);
+        let owner_view = to_json(owner_view).await;
+        assert_eq!(owner_view["goals"].as_array().map(Vec::len), Some(1));
+        assert_eq!(owner_view["sessions"].as_array().map(Vec::len), Some(1));
+        assert_eq!(owner_view["appointments"].as_array().map(Vec::len), Some(1));
+    }
 }

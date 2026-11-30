@@ -213,13 +213,43 @@ pub async fn require_admin_user(
     Ok(user)
 }
 
+pub fn is_owner(state: &AppState, user: &User) -> bool {
+    user.role == "admin"
+        || user
+            .sub
+            .parse::<i64>()
+            .is_ok_and(|id| state.cfg.coaching_owner_discord_ids.contains(&id))
+}
+
+pub async fn is_coach(state: &AppState, user: &User) -> AppResult<bool> {
+    if is_owner(state, user) {
+        return Ok(true);
+    }
+    if parse_discord_user_id(&user.sub).is_err() {
+        return Ok(false);
+    }
+    is_active_coach(state, &user.sub).await
+}
+
+pub async fn require_owner_user(
+    state: &AppState,
+    headers: &HeaderMap,
+    peer: Option<SocketAddr>,
+) -> AppResult<User> {
+    let user = require_authenticated_user(state, headers, peer).await?;
+    if is_owner(state, &user) {
+        return Ok(user);
+    }
+    Err(AppError::forbidden("Nur für die Coaching-Leitung."))
+}
+
 pub async fn require_coach_user(
     state: &AppState,
     headers: &HeaderMap,
     peer: Option<SocketAddr>,
 ) -> AppResult<User> {
     let user = require_authenticated_user(state, headers, peer).await?;
-    if user.role == "admin" || is_active_coach(state, &user.sub).await? {
+    if is_coach(state, &user).await? {
         return Ok(user);
     }
     Err(AppError::forbidden("Coach only"))
@@ -520,7 +550,7 @@ fn same_site_label(value: &str) -> &'static str {
     }
 }
 
-pub fn json_user(user: User, is_coach: bool) -> Value {
+pub fn json_user(user: User, is_coach: bool, is_owner: bool) -> Value {
     json!({
         "id": user.id,
         "username": user.username,
@@ -528,6 +558,7 @@ pub fn json_user(user: User, is_coach: bool) -> Value {
         "avatarUrl": user.avatar_url,
         "role": user.role,
         "is_coach": is_coach,
+        "is_owner": is_owner,
     })
 }
 

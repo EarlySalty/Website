@@ -130,6 +130,7 @@ pub struct Config {
     pub scrim_ai_base: String,
     pub scrim_ai_token: Option<String>,
     pub scrim_upstream_timeout_ms: u64,
+    pub coaching_owner_discord_ids: Vec<i64>,
 }
 
 impl Config {
@@ -141,6 +142,10 @@ impl Config {
     pub fn try_from_env() -> anyhow::Result<Self> {
         let scrim_backend_mode =
             ScrimBackendMode::from_env_value(env::var("SCRIM_BACKEND_MODE").ok())?;
+        let coaching_owner_discord_ids = discord_id_list(&env_or(
+            "COACHING_OWNER_DISCORD_IDS",
+            DEFAULT_COACHING_OWNER_DISCORD_IDS,
+        ))?;
         Self {
             host: env_or("WEBSITE_BACKEND_HOST", "127.0.0.1"),
             port: env::var("WEBSITE_BACKEND_PORT")
@@ -306,6 +311,7 @@ impl Config {
                 .and_then(|v| v.trim().parse().ok())
                 .filter(|v| *v > 0)
                 .unwrap_or(3_000),
+            coaching_owner_discord_ids,
         }
         .tap_validate()
     }
@@ -455,6 +461,23 @@ pub fn first_env(names: &[&str]) -> Option<String> {
         }
     }
     None
+}
+
+const DEFAULT_COACHING_OWNER_DISCORD_IDS: &str = "662995601738170389";
+
+fn discord_id_list(raw: &str) -> anyhow::Result<Vec<i64>> {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            part.parse::<i64>()
+                .ok()
+                .filter(|id| *id > 0)
+                .ok_or_else(|| {
+                    anyhow::anyhow!("COACHING_OWNER_DISCORD_IDS: invalid Discord id {part:?}")
+                })
+        })
+        .collect()
 }
 
 fn env_or(name: &str, fallback: &str) -> String {
