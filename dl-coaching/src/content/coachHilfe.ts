@@ -33,7 +33,7 @@ export const coachHilfe: ContentPage = {
         'Jede neue Anfrage erscheint als Karte in 🎓coaching-anfragen. Passt sie zu dir, bekommst du sofort zusätzlich eine DM. Passt eine Anfrage auf niemanden, geht die DM an alle Coaches.',
         'Die DM nennt den Grund für den Vorschlag (Held, Rang, leeres Profil, Wunschcoach oder passt auf niemanden) und hat die Knöpfe „Coaching übernehmen“ und „Keine Zeit“.',
         'Vorschlags- und Zuweisungs-DMs bekommst du auch, wenn du dich von Bot-DMs abgemeldet hast. Sind deine DMs geschlossen, erwähnt dich der Bot stattdessen im 🏴‍☠️coach-chat.',
-        'Hat dich ein Spieler als Wunschcoach angegeben, bekommst du eine eigene DM mit diesem Hinweis. Vorrang hast du dadurch nicht, die Anfrage bleibt für alle anderen annehmbar.',
+        'Hat dich ein Spieler als Wunschcoach angegeben, bekommst du eine eigene DM mit diesem Hinweis, außer du bist gerade im Urlaub. Vorrang hast du dadurch nicht, die Anfrage bleibt für alle anderen annehmbar.',
         'Hat der Spieler Steam verknüpft, stehen die Zahlen aus dem Pre-Check in der DM.',
       ],
     },
