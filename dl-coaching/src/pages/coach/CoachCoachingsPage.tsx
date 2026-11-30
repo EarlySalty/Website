@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coachingPlatform, type CoachCoaching } from '@/api/client'
 import { RequireCoach } from '@/components/coaching/Guards'
+import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 
 const TITLE = 'Meine Coachings'
 const PURPOSE = 'Hier findest du alle Coachings, die du übernommen hast, und öffnest jedes für Takeaways und Ziele.'
+const OWNER_PURPOSE = 'Als Leitung siehst du hier die Coachings aller Coaches und öffnest jedes für Takeaways und Ziele.'
 
 function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
   const started = coaching.started_at ?? coaching.created_at
@@ -31,6 +33,7 @@ function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
 }
 
 function CoachCoachings() {
+  const { isOwner } = useAuth()
   const [params, setParams] = useSearchParams()
   const player = params.get('spieler')
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
@@ -40,7 +43,7 @@ function CoachCoachings() {
 
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
-      <PageIntro title={TITLE} purpose={PURPOSE} />
+      <PageIntro title={TITLE} purpose={isOwner ? OWNER_PURPOSE : PURPOSE} />
       {player && (
         <p className="route-notice mb-4 flex flex-wrap items-center gap-3" role="status">
           <span>Gefiltert auf {playerName || 'einen Spieler'}.</span>
