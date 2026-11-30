@@ -6817,6 +6817,7 @@ mod tests {
         let (_db, state) = test_state().await;
         let pool = state.pool.clone();
         let owner = user_token(&state, "662995601738170389");
+        let coach = user_token(&state, "830701");
         let app = router(state);
         seed_coach(&pool, "coach-author-a", 830701, "Author Coach").await;
         seed_coachee(&pool, "coachee-author-x", 820701, "Spieler Author").await;
@@ -6874,6 +6875,12 @@ mod tests {
         .await
         .expect("orphans");
         assert_eq!(orphans, 0);
+        let (_, owner_summary) =
+            get_json(&app, "/api/coaching/platform/coach/summary", &owner).await;
+        assert_eq!(owner_summary["can_author"], false);
+        let (_, coach_summary) =
+            get_json(&app, "/api/coaching/platform/coach/summary", &coach).await;
+        assert_eq!(coach_summary["can_author"], true);
     }
 
     #[tokio::test]

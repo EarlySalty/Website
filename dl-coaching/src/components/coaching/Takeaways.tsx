@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { coachingPlatform, type SessionNote } from '@/api/client'
+import { NoProfileNote } from '@/components/coaching/Authoring'
 import { EmptyState } from '@/components/ui'
 import { writeErrorText } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
@@ -40,7 +41,7 @@ function TakeawayItem({ note, onChange }: { note: SessionNote; onChange: () => v
   )
 }
 
-export default function Takeaways({ coacheeId, sessionId, notes, onChange }: { coacheeId: string; sessionId: string; notes: SessionNote[]; onChange: () => void }) {
+export default function Takeaways({ coacheeId, sessionId, notes, canCreate, onChange }: { coacheeId: string; sessionId: string; notes: SessionNote[]; canCreate: boolean | undefined; onChange: () => void }) {
   const [text, setText] = useState('')
   const create = useMutation({
     mutationFn: () => coachingPlatform.createNote(coacheeId, { content: text.trim(), visibility: 'shared_with_user', session_id: sessionId }),
@@ -48,16 +49,17 @@ export default function Takeaways({ coacheeId, sessionId, notes, onChange }: { c
   })
   return (
     <div>
-      <form className="card mb-4 space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); if (text.trim()) create.mutate() }}>
+      {canCreate === false && <NoProfileNote />}
+      {canCreate && <form className="card mb-4 space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); if (text.trim()) create.mutate() }}>
         <label className="request-field block"><span className="!text-sm">Neues Key Takeaway <small>Sieht der Spieler unter Mein Coaching</small></span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Zum Beispiel: Nach dem ersten Kill direkt die Jungle-Camps nehmen." className="input-field w-full resize-y" />
         </label>
         <button type="submit" className="btn-amber !text-xs" disabled={!text.trim() || create.isPending}>Takeaway speichern</button>
         {create.isError && <p className="request-error" role="alert">{writeErrorText(create.error, 'Das Takeaway konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
-      </form>
+      </form>}
       {notes.length > 0
         ? <ul className="space-y-2">{notes.map((n) => <TakeawayItem key={n.id} note={n} onChange={onChange} />)}</ul>
-        : <EmptyState title="Noch keine Takeaways" copy="Halte oben fest, was der Spieler aus der Session mitnehmen soll." />}
+        : <EmptyState title="Noch keine Takeaways" copy={canCreate ? 'Halte oben fest, was der Spieler aus der Session mitnehmen soll.' : 'Für dieses Coaching gibt es noch keine Takeaways.'} />}
     </div>
   )
 }

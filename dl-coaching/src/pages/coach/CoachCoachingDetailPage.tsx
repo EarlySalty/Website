@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
+import { useCanAuthor } from '@/lib/authoring'
 import { RequireCoach } from '@/components/coaching/Guards'
 import GoalsEditor from '@/components/coaching/GoalsEditor'
 import Precheck from '@/components/coaching/Precheck'
@@ -12,6 +13,7 @@ import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
 
 const TITLE = 'Coaching'
 const PURPOSE = 'Hier trägst du für dieses Coaching Key Takeaways, Ziele und Meilensteine ein.'
+const READ_PURPOSE = 'Hier siehst du Key Takeaways, Ziele und Meilensteine dieses Coachings.'
 
 function RequestFacts({ detail }: { detail: CoachCoachingDetail }) {
   const request = detail.request
@@ -64,6 +66,7 @@ function EarlierProtocols({ focus, protocols }: { focus: string | null; protocol
 function CoachCoachingDetailView() {
   const { sessionId = '' } = useParams()
   const qc = useQueryClient()
+  const canAuthor = useCanAuthor()
   const key = ['coach-coaching', sessionId]
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
   const refresh = () => {
@@ -85,22 +88,22 @@ function CoachCoachingDetailView() {
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
-      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={PURPOSE} />
+      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
       <RequestFacts detail={data} />
       {coacheeId ? (
         <>
           <section className="mb-10">
             <SectionHead label="Key Takeaways" count={(data.takeaways ?? []).length} />
-            <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} onChange={refresh} />
+            <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} canCreate={canAuthor} onChange={refresh} />
           </section>
           <section>
             <SectionHead label="Ziele" count={(data.goals ?? []).length} />
-            <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} onChange={refresh} />
+            <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} canCreate={canAuthor} onChange={refresh} />
           </section>
           <EarlierProtocols focus={data.player.current_focus} protocols={data.protocols ?? []} />
         </>
       ) : (
-        <EmptyState title="Kein Spieler zugeordnet" copy="Zu diesem Coaching ist kein Discord-Konto hinterlegt. Takeaways und Ziele kannst du erst eintragen, wenn der Spieler zugeordnet ist." />
+        <EmptyState title="Kein Spieler zugeordnet" copy={canAuthor === false ? 'Zu diesem Coaching ist kein Discord-Konto hinterlegt.' : 'Zu diesem Coaching ist kein Discord-Konto hinterlegt. Takeaways und Ziele kannst du erst eintragen, wenn der Spieler zugeordnet ist.'} />
       )}
     </div>
   )

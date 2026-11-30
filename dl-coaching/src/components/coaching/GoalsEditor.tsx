@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { coachingPlatform, type Goal, type Milestone } from '@/api/client'
+import { NoProfileNote } from '@/components/coaching/Authoring'
 import { EmptyState } from '@/components/ui'
 import { writeErrorText } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
@@ -97,7 +98,7 @@ function GoalCard({ goal, onChange }: { goal: Goal; onChange: () => void }) {
   )
 }
 
-export default function GoalsEditor({ coacheeId, sessionId, goals, onChange }: { coacheeId: string; sessionId?: string; goals: Goal[]; onChange: () => void }) {
+export default function GoalsEditor({ coacheeId, sessionId, goals, canCreate, onChange }: { coacheeId: string; sessionId?: string; goals: Goal[]; canCreate: boolean | undefined; onChange: () => void }) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const addGoal = useMutation({
@@ -106,7 +107,8 @@ export default function GoalsEditor({ coacheeId, sessionId, goals, onChange }: {
   })
   return (
     <div>
-      <form className="card mb-4 space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); if (title.trim()) addGoal.mutate() }}>
+      {canCreate === false && <NoProfileNote />}
+      {canCreate && <form className="card mb-4 space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); if (title.trim()) addGoal.mutate() }}>
         <label className="request-field block"><span className="!text-sm">Neues Ziel</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Zum Beispiel: Lane bis Minute 10 halten" className="input-field w-full" />
         </label>
@@ -115,11 +117,11 @@ export default function GoalsEditor({ coacheeId, sessionId, goals, onChange }: {
         </label>
         <button type="submit" disabled={!title.trim() || addGoal.isPending} className="btn-amber !text-xs">Ziel hinzufügen</button>
         {addGoal.isError && <p className="request-error" role="alert">{writeErrorText(addGoal.error, 'Das Ziel konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
-      </form>
+      </form>}
       <div className="space-y-3">
         {goals.length > 0
           ? goals.map((g) => <GoalCard key={g.id} goal={g} onChange={onChange} />)
-          : <EmptyState title="Noch keine Ziele" copy="Lege oben das erste Ziel an. Mit Meilensteinen sieht der Spieler seinen Fortschritt." />}
+          : <EmptyState title="Noch keine Ziele" copy={canCreate ? 'Lege oben das erste Ziel an. Mit Meilensteinen sieht der Spieler seinen Fortschritt.' : 'Für diesen Spieler gibt es noch keine Ziele.'} />}
       </div>
     </div>
   )

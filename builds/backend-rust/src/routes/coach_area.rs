@@ -105,7 +105,12 @@ pub async fn coach_summary(
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
     let Some(coach_id) = actor.coach_id.as_deref() else {
-        return Ok(Json(summary_json(CoachNumbers::default(), 0, None)));
+        return Ok(Json(summary_json(
+            CoachNumbers::default(),
+            0,
+            None,
+            actor.can_author(),
+        )));
     };
     let numbers = coach_stats::coach_numbers(&state, Some(coach_id))
         .await?
@@ -116,12 +121,23 @@ pub async fn coach_summary(
         .bind(coach_id)
         .fetch_optional(&state.pool)
         .await?;
-    Ok(Json(summary_json(numbers, active, coach.as_ref())))
+    Ok(Json(summary_json(
+        numbers,
+        active,
+        coach.as_ref(),
+        actor.can_author(),
+    )))
 }
 
-fn summary_json(numbers: CoachNumbers, active: i64, coach: Option<&rows::DbRow>) -> Value {
+fn summary_json(
+    numbers: CoachNumbers,
+    active: i64,
+    coach: Option<&rows::DbRow>,
+    can_author: bool,
+) -> Value {
     let mut out = numbers.to_json();
     out["active_coachings"] = json!(active);
+    out["can_author"] = json!(can_author);
     out["profile_complete"] = json!(coach
         .and_then(|row| rows::bool(row, "profile_complete"))
         .unwrap_or(false));

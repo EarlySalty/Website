@@ -1460,6 +1460,10 @@ impl CoachActor {
         self.is_owner || coach_id.is_some_and(|id| self.own_ids.iter().any(|own| own == id))
     }
 
+    pub(crate) fn can_author(&self) -> bool {
+        self.author_coach_id().is_ok()
+    }
+
     fn author_coach_id(&self) -> AppResult<Option<&str>> {
         match (self.coach_id.as_deref(), self.own_ids.is_empty()) {
             (Some(id), _) => Ok(Some(id)),

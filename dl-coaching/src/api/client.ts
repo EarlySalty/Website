@@ -551,6 +551,7 @@ export interface CoachSummary {
   active_coachings: number
   profile_complete: boolean
   on_vacation: boolean
+  can_author: boolean
 }
 
 export interface CoachCoaching {

@@ -2,26 +2,31 @@ import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform } from '@/api/client'
 import { AppointmentPlanner, AppointmentRow } from '@/components/coaching/Appointments'
 import { sortAppointments } from '@/lib/appointments'
+import { NoProfileNote } from '@/components/coaching/Authoring'
+import { useCanAuthor } from '@/lib/authoring'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
 
 const TITLE = 'Termine'
 const PURPOSE = 'Hier planst du Termine mit deinen Spielern und hältst fest, ob sie stattgefunden haben.'
+const READ_PURPOSE = 'Hier siehst du deine Termine und hältst fest, ob sie stattgefunden haben.'
 
 function CoachTermine() {
   const appointments = useQuery({ queryKey: ['appointments'], queryFn: () => coachingPlatform.listAppointments('mine') })
   const coachees = useQuery({ queryKey: ['coaching-coachees'], queryFn: () => coachingPlatform.listCoachees() })
+  const canAuthor = useCanAuthor()
   const { upcoming, past } = sortAppointments(appointments.data?.appointments ?? [])
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
-      <PageIntro title={TITLE} purpose={PURPOSE} />
-      <AppointmentPlanner coachees={coachees.data?.coachees ?? []} />
+      <PageIntro title={TITLE} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
+      {canAuthor === false && <NoProfileNote />}
+      {canAuthor && <AppointmentPlanner coachees={coachees.data?.coachees ?? []} />}
       <section className="mb-10">
         <SectionHead label="Anstehende Termine" count={appointments.isLoading ? undefined : upcoming.length} />
         {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" plural onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
           <div className="space-y-2">{upcoming.map((a) => <AppointmentRow key={a.id} appt={a} />)}</div>
         ) : (
-          <EmptyState title="Nichts geplant" copy="Plane oben einen Termin mit einem deiner Spieler. Er bekommt dazu eine Nachricht in Discord." />
+          <EmptyState title="Nichts geplant" copy={canAuthor ? 'Plane oben einen Termin mit einem deiner Spieler. Er bekommt dazu eine Nachricht in Discord.' : 'Gerade ist kein Termin geplant.'} />
         )}
       </section>
       {past.length > 0 && (

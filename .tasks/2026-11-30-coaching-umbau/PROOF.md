@@ -26,13 +26,18 @@ Status values: **proven in rig** (local stack, real backend, real migration, see
 ## Other checks on this state
 
 - `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings` (via `cargo-slot`): clean.
-- `builds/backend-rust/scripts/test-with-coaching-rework.sh`: 190 passed, 0 failed, 1 ignored.
+- `builds/backend-rust/scripts/test-with-coaching-rework.sh`: 191 passed, 0 failed, 1 ignored.
 - `dl-coaching`: `npm run build`, `npm run lint`, `npm test` (36 of 36) green.
 - `proof/screens-check.txt`: 123 shots, 0 failures: every shot without em dash, without horizontal page overflow,
   without failed response, with the expected final URL. Two tolerances, both checked by eye on the shots: the Leitung
   coach table is wider than the viewport inside its `overflow-x: auto` wrapper (`.data-table-wrap`), and the owner gets
   a 404 on `platform/coaches/me` because the owner has no coach row (Übersicht shows zeros, Mein Profil the
   „Kein Coach-Profil“ empty state).
+- Gate round 3: shots `{coach,owner}_coaching_coach_coachings_rig_session_9003_{390,1440}.png`,
+  `{coach,owner}_coaching_coach_termine_{390,1440}.png`, `{coach,owner}_coaching_coach_coachings_{390,1440}.png`
+  viewed: coach sees the create forms and only own „Frühere Protokolle“ (1) plus „Aktueller Fokus“, owner without
+  coach row sees no create form, the profile note and every coach's protocols (2); scrollWidth equals innerWidth, no
+  em dash, no wide element, no failed response on all 12. API: owner `coach/summary` `can_author=false`, coach `true`.
 - `proof/roles.txt` (137 OK, 0 failures), `proof/ac27.txt`, `proof/ac21.txt`, `proof/precheck-db.txt`, `proof/ac29.txt`
   rerun against the current backend build.
 

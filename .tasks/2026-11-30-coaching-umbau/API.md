@@ -21,7 +21,8 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
   OR an active coach row, never owner by Discord id alone. The SPA opens the coach area for `is_owner || is_coach` and
   gates scrim pages and menu items on `is_coach` only.
 - An owner with a Discord id but without a coach row reads every coach view but cannot author goals, notes or
-  appointments: those writes answer 403 because the author coach would be NULL. The admin-host header admin (no Discord
+  appointments: those writes answer 403 because the author coach would be NULL. `coach/summary` reports this as
+  `can_author = false`. The admin-host header admin (no Discord
   id) keeps the behaviour of main and writes with coach_id NULL.
 - Coach endpoints: 401 without session, 403 for a non-coach. Owner endpoints: 403 for a coach. A coach only ever gets
   own data: own sessions, coachees with at least one own session, own appointments, own numbers. Owner gets all.
@@ -65,7 +66,10 @@ for a number. `coach/coachings/{session_id}` returns `session` in the same shape
 
 New (coach unless marked):
 - `GET /api/coaching/platform/coach/summary`: own 30-day numbers `{ suggestions, claimed, no_time, no_reaction,
-  assignments, releases, completions, completions_with_takeaways, active_coachings, profile_complete, on_vacation }`.
+  assignments, releases, completions, completions_with_takeaways, active_coachings, profile_complete, on_vacation,
+  can_author }`. `can_author` is `CoachActor::can_author`, the same predicate that answers 403 on creating goals,
+  notes and appointments. The SPA (`useCanAuthor`) hides the three create forms and every text that promises them
+  when it is false, and shows a German note instead.
 - `GET /api/coaching/platform/coach/coachings`: `[{ session_id, coachee_id, player_display, status, started_at,
   completed_at, created_at, has_takeaways, thread_url }]`, own only, newest first.
 - `GET /api/coaching/platform/coach/coachings/{session_id}`: `{ session, player: { coachee_id, display_name, rank,

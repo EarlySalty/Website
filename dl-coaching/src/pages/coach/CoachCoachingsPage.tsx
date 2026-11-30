@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coachingPlatform, type CoachCoaching } from '@/api/client'
+import { useCanAuthor } from '@/lib/authoring'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -9,7 +10,14 @@ import { fmtDate } from '@/lib/format'
 
 const TITLE = 'Meine Coachings'
 const PURPOSE = 'Hier findest du alle Coachings, die du übernommen hast, und öffnest jedes für Takeaways und Ziele.'
-const OWNER_PURPOSE = 'Als Leitung siehst du hier die Coachings aller Coaches. Takeaways, Ziele und Termine trägst du nur mit eigenem Coach-Profil ein.'
+const READ_PURPOSE = 'Hier findest du alle Coachings, die du übernommen hast, und liest jedes nach.'
+const OWNER_PURPOSE = 'Als Leitung siehst du hier die Coachings aller Coaches und öffnest jedes für Takeaways und Ziele.'
+const OWNER_READ_PURPOSE = 'Als Leitung siehst du hier die Coachings aller Coaches. Takeaways, Ziele und Termine trägst du nur mit eigenem Coach-Profil ein.'
+
+function purposeFor(isOwner: boolean, canAuthor: boolean | undefined) {
+  if (isOwner) return canAuthor === false ? OWNER_READ_PURPOSE : OWNER_PURPOSE
+  return canAuthor === false ? READ_PURPOSE : PURPOSE
+}
 
 function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
   const started = coaching.started_at ?? coaching.created_at
@@ -34,6 +42,7 @@ function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
 
 function CoachCoachings() {
   const { isOwner } = useAuth()
+  const canAuthor = useCanAuthor()
   const [params, setParams] = useSearchParams()
   const player = params.get('spieler')
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
@@ -43,7 +52,7 @@ function CoachCoachings() {
 
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
-      <PageIntro title={TITLE} purpose={isOwner ? OWNER_PURPOSE : PURPOSE} />
+      <PageIntro title={TITLE} purpose={purposeFor(isOwner, canAuthor)} />
       {player && (
         <p className="route-notice mb-4 flex flex-wrap items-center gap-3" role="status">
           <span>Gefiltert auf {playerName || 'einen Spieler'}.</span>
