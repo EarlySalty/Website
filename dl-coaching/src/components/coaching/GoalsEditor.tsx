@@ -14,7 +14,7 @@ function MilestoneRow({ milestone, onChange }: { milestone: Milestone; onChange:
   const remove = useMutation({ mutationFn: () => coachingPlatform.deleteMilestone(milestone.id), onSuccess: onChange })
   const done = !!milestone.achieved
   return (
-    <li className="flex items-center gap-3 py-1.5">
+    <li className="flex flex-wrap items-center gap-3 py-1.5">
       <input
         type="checkbox"
         checked={done}
@@ -28,6 +28,7 @@ function MilestoneRow({ milestone, onChange }: { milestone: Milestone; onChange:
       </span>
       {milestone.achieved_at && <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(milestone.achieved_at)}</span>}
       <button onClick={() => remove.mutate()} className="btn-ghost !min-h-0 !px-2 !py-1 !text-xs" aria-label={`Meilenstein ${milestone.title} löschen`}>Löschen</button>
+      {(toggle.isError || remove.isError) && <p className="request-error basis-full" role="alert">Der Meilenstein konnte nicht geändert werden. Bitte erneut versuchen.</p>}
     </li>
   )
 }
@@ -56,6 +57,7 @@ function GoalCard({ goal, onChange }: { goal: Goal; onChange: () => void }) {
         </div>
         <button onClick={() => remove.mutate()} className="btn-danger-ghost !px-2.5 !py-1 !text-xs">Ziel löschen</button>
       </div>
+      {(setStatus.isError || remove.isError) && <p className="request-error mt-2" role="alert">Das Ziel konnte nicht geändert werden. Bitte erneut versuchen.</p>}
       <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Status des Ziels">
         {(['open', 'active', 'done', 'dropped'] as const).map((key) => (
           <button
@@ -89,6 +91,7 @@ function GoalCard({ goal, onChange }: { goal: Goal; onChange: () => void }) {
           <input id={`milestone-${goal.id}`} value={newMilestone} onChange={(e) => setNewMilestone(e.target.value)} placeholder="Neuer Meilenstein" className="input-field min-w-0 flex-1" />
           <button type="submit" disabled={!newMilestone.trim() || addMilestone.isPending} className="btn-ghost !px-3">Hinzufügen</button>
         </form>
+        {addMilestone.isError && <p className="request-error mt-2" role="alert">Der Meilenstein konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       </div>
     </div>
   )
