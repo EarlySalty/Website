@@ -6542,6 +6542,76 @@ mod tests {
         assert!(orphan["player"]["coachee_id"].is_null());
     }
 
+    #[tokio::test]
+    async fn coach_detail_marks_only_own_takeaways_as_editable() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830841");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "own-area-a", 830841, "Own Area A").await;
+        seed_coach(&pool, "own-area-b", 830842, "Own Area B").await;
+        seed_coachee(&pool, "own-area-coachee", 820941, "Own Player").await;
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, coach_id, discord_user_id, coachee_id, status, created_at) \
+             VALUES ('own-area-s1', 'own-area-a', 820941, 'own-area-coachee', 'completed', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("own session");
+        sqlx::query(
+            "INSERT INTO coaching.session_notes \
+             (id, session_id, coachee_id, coach_id, content, visibility, created_at) \
+             VALUES ('own-n1', 'own-area-s1', 'own-area-coachee', 'own-area-a', 'Eigen', \
+                     'shared_with_user', now()), \
+                    ('own-n2', 'own-area-s1', 'own-area-coachee', 'own-area-b', 'Fremd', \
+                     'shared_with_user', now() - interval '1 hour'), \
+                    ('own-n3', 'own-area-s1', 'own-area-coachee', NULL, 'Ohne Coach', \
+                     'shared_with_user', now() - interval '2 hours')",
+        )
+        .execute(&pool)
+        .await
+        .expect("own notes");
+
+        let uri = "/api/coaching/platform/coach/coachings/own-area-s1";
+        let flags = |detail: &Value| -> Vec<(String, bool)> {
+            detail["takeaways"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|n| {
+                    (
+                        n["id"].as_str().unwrap_or_default().to_string(),
+                        n["is_own"].as_bool().unwrap_or_default(),
+                    )
+                })
+                .collect()
+        };
+        let (_, detail) = get_json(&app, uri, &coach).await;
+        assert_eq!(
+            flags(&detail),
+            vec![
+                ("own-n1".to_string(), true),
+                ("own-n2".to_string(), false),
+                ("own-n3".to_string(), false),
+            ]
+        );
+        let (_, detail) = get_json(&app, uri, &owner).await;
+        assert!(flags(&detail).iter().all(|(_, own)| *own));
+        let foreign = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::DELETE,
+                "/api/coaching/platform/notes/own-n2",
+                &coach,
+                None,
+            ))
+            .await
+            .expect("delete response");
+        assert_eq!(foreign.status(), StatusCode::NOT_FOUND);
+    }
+
     fn user_token(state: &AppState, discord_id: &str) -> String {
         state
             .auth

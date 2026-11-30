@@ -15,7 +15,9 @@ use crate::{
     ids,
     routes::{
         coach_stats::{self, CoachNumbers},
-        platform::{coach_actor, goals_with_milestones, thread_url, COMMUNITY_GUILD_ID},
+        platform::{
+            coach_actor, goals_with_milestones, thread_url, CoachActor, COMMUNITY_GUILD_ID,
+        },
     },
     rows,
 };
@@ -190,7 +192,7 @@ pub async fn coach_coaching_detail(
         .await?
         .ok_or_else(|| AppError::not_found("Coaching nicht gefunden"))?;
     let coachee_id = session_coachee_id(&state, &row).await?;
-    let takeaways = takeaways(&state, &session_id).await?;
+    let takeaways = takeaways(&state, &actor, &session_id).await?;
     let goals = match coachee_id.as_deref() {
         Some(id) => goals_with_milestones(&state, id, actor.visible_ids()).await?,
         None => Vec::new(),
@@ -247,7 +249,11 @@ fn detail_request(row: &rows::DbRow) -> Value {
     })
 }
 
-async fn takeaways(state: &AppState, session_id: &str) -> AppResult<Vec<Value>> {
+async fn takeaways(
+    state: &AppState,
+    actor: &CoachActor,
+    session_id: &str,
+) -> AppResult<Vec<Value>> {
     let notes = sqlx::query(
         "SELECT * FROM coaching.session_notes \
          WHERE session_id = $1 AND visibility = 'shared_with_user' \
@@ -256,7 +262,13 @@ async fn takeaways(state: &AppState, session_id: &str) -> AppResult<Vec<Value>> 
     .bind(session_id)
     .fetch_all(&state.pool)
     .await?;
-    Ok(notes.iter().map(rows::row_json).collect())
+    Ok(notes.iter().map(|note| takeaway_json(actor, note)).collect())
+}
+
+fn takeaway_json(actor: &CoachActor, note: &rows::DbRow) -> Value {
+    let mut out = rows::row_json(note);
+    out["is_own"] = json!(actor.may_touch(rows::string(note, "coach_id").as_deref()));
+    out
 }
 
 pub async fn coach_anfragen(

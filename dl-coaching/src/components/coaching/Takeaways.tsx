@@ -16,12 +16,16 @@ function TakeawayItem({ note, onChange }: { note: SessionNote; onChange: () => v
     <li className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(note.created_at)}</span>
-        <div className="flex gap-2">
-          <button className="btn-ghost !px-2.5 !py-1 !text-xs" aria-expanded={editing} onClick={() => { setText(note.content); setEditing(!editing) }}>Bearbeiten</button>
-          <button className="btn-danger-ghost !px-2.5 !py-1 !text-xs" onClick={() => remove.mutate()} disabled={remove.isPending}>Löschen</button>
-        </div>
+        {note.is_own ? (
+          <div className="flex gap-2">
+            <button className="btn-ghost !px-2.5 !py-1 !text-xs" aria-expanded={editing} onClick={() => { setText(note.content); setEditing(!editing) }}>Bearbeiten</button>
+            <button className="btn-danger-ghost !px-2.5 !py-1 !text-xs" onClick={() => remove.mutate()} disabled={remove.isPending}>Löschen</button>
+          </div>
+        ) : (
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Von einem anderen Coach</span>
+        )}
       </div>
-      {editing ? (
+      {editing && note.is_own ? (
         <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) save.mutate() }}>
           <label className="sr-only" htmlFor={`takeaway-${note.id}`}>Takeaway bearbeiten</label>
           <textarea id={`takeaway-${note.id}`} value={text} onChange={(e) => setText(e.target.value)} rows={3} className="input-field w-full resize-y" />

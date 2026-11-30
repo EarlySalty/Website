@@ -1420,7 +1420,7 @@ impl CoachActor {
         (!self.is_owner).then_some(self.own_ids.as_slice())
     }
 
-    fn may_touch(&self, coach_id: Option<&str>) -> bool {
+    pub(crate) fn may_touch(&self, coach_id: Option<&str>) -> bool {
         self.is_owner || coach_id.is_some_and(|id| self.own_ids.iter().any(|own| own == id))
     }
 }

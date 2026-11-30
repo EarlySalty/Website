@@ -65,7 +65,8 @@ New (coach unless marked):
   completed_at, created_at, has_takeaways, thread_url }]`, own only, newest first.
 - `GET /api/coaching/platform/coach/coachings/{session_id}`: `{ session, player: { coachee_id, display_name, rank },
   request: { bot_request_id, hero, rank, experience_key, time_keys, current_problems, steam_linked } | null,
-  takeaways: [note], goals: [goal with milestones], thread_url }`. 404 for someone else's session (owner sees all).
+  takeaways: [note with is_own], goals: [goal with milestones], thread_url }`. `is_own` is true when the caller may
+  edit or delete that note (own note, or owner); the SPA shows Bearbeiten and Löschen only then. 404 for someone else's session (owner sees all).
   Takeaways are written with the existing notes endpoints (`visibility = 'shared_with_user'`). `player.coachee_id`
   is resolved from the session's Discord id; a bot session without a coachee row gets one on the first detail read
   (same row the website request path creates). It is `null` only when the session has no Discord id, and the SPA then

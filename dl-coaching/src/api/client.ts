@@ -455,6 +455,7 @@ export interface SessionNote {
   visibility: 'coach_only' | 'shared_with_user'
   created_at: string
   updated_at: string
+  is_own?: boolean
 }
 
 export interface PlatformSession {
