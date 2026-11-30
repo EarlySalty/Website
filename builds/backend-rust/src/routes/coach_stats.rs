@@ -12,6 +12,8 @@ pub const WINDOW: &str = "interval '30 days'";
 
 pub type PerCoach = HashMap<String, i64>;
 
+type NumberField = fn(&mut CoachNumbers) -> &mut i64;
+
 #[derive(Default, Clone, Copy)]
 pub struct CoachNumbers {
     pub suggestions: i64,
@@ -139,7 +141,7 @@ pub async fn coach_numbers(
     coach_id: Option<&str>,
 ) -> AppResult<HashMap<String, CoachNumbers>> {
     let mut out: HashMap<String, CoachNumbers> = HashMap::new();
-    let columns: [(PerCoach, fn(&mut CoachNumbers) -> &mut i64); 8] = [
+    let columns: [(PerCoach, NumberField); 8] = [
         (suggestions(state, coach_id).await?, |n| &mut n.suggestions),
         (claimed(state, coach_id).await?, |n| &mut n.claimed),
         (no_time(state, coach_id).await?, |n| &mut n.no_time),
