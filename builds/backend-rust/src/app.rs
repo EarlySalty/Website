@@ -6460,8 +6460,8 @@ mod tests {
         seed_coachee(&pool, "web-area-coachee", 820921, "Web Player").await;
         sqlx::query(
             "INSERT INTO coaching.requests \
-             (request_uid, website_request_id, discord_user_id, rank, hero, status, created_at) \
-             VALUES ('web:area-w1', 'area-w1', 820921, 'Oracle', 'Ivy', 'pending', now())",
+             (request_uid, website_request_id, discord_user_id, rank, subrank, hero, status, created_at) \
+             VALUES ('web:area-w1', 'area-w1', 820921, 'Oracle', '2', 'Ivy', 'pending', now())",
         )
         .execute(&pool)
         .await
