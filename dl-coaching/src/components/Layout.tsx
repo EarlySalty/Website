@@ -72,6 +72,10 @@ const communityLinks = [
   { href: '/beitreten/', label: 'Discord beitreten' },
 ]
 
+function menuGroupId(title: string): string {
+  return `menu-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+}
+
 function matches(pathname: string, path: string, exact: boolean): boolean {
   if (exact) return pathname === path
   return pathname === path || pathname.startsWith(path + '/')
@@ -176,8 +180,8 @@ export default function Layout() {
           <nav aria-label="Coaching-Menü">
             {groups.map((group) => (
               <div key={group.title} className="side-menu-group">
-                <p className="side-menu-title" id={`menu-${group.title}`}>{group.title}</p>
-                <ul aria-labelledby={`menu-${group.title}`}>
+                <p className="side-menu-title" id={menuGroupId(group.title)}>{group.title}</p>
+                <ul aria-labelledby={menuGroupId(group.title)}>
                   {group.items.map((item) => {
                     const active = isItemActive(location.pathname, item)
                     return (
