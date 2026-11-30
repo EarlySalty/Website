@@ -32,6 +32,10 @@ coachee `current_focus`. `GET coach/coachings/{session_id}` now returns `protoco
 notes of that coachee, own only for a coach, all for the owner) and `player.current_focus`; the coaching page shows
 them read-only under „Frühere Protokolle“. Guard: backend test
 `coaching_detail_shows_only_own_private_protocols_and_focus`.
+Open: a `shared_with_user` note without `session_id` (the old Spieler-Akte could write one, `POST coachees/{id}/notes`
+still accepts it) appears in neither `takeaways` (per session) nor `protocols` (private only) for the coach. Live
+`coaching.session_notes` holds 0 rows (read-only aggregate, 2026-11-30) and no current UI writes one, so nothing is
+hidden today; decide whether the API should require `session_id` for shared notes.
 
 Backlog (gate NITs left on purpose):
 - #86, #88, #92, #95, #106 from the round 1 gate output

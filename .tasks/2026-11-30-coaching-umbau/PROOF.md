@@ -38,6 +38,9 @@ Status values: **proven in rig** (local stack, real backend, real migration, see
   viewed: coach sees the create forms and only own „Frühere Protokolle“ (1) plus „Aktueller Fokus“, owner without
   coach row sees no create form, the profile note and every coach's protocols (2); scrollWidth equals innerWidth, no
   em dash, no wide element, no failed response on all 12. API: owner `coach/summary` `can_author=false`, coach `true`.
+  Owner Termine reshot after the intro fix (its own list is always empty without a coach row, since `scope=mine`
+  matches `appointments.coach_id` against `own_ids`). `shoot-all.sh` was not rerun for round 3, so the 123-shot
+  line above is the state before round 3.
 - `proof/roles.txt` (137 OK, 0 failures), `proof/ac27.txt`, `proof/ac21.txt`, `proof/precheck-db.txt`, `proof/ac29.txt`
   rerun against the current backend build.
 

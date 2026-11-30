@@ -9,7 +9,7 @@ import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/co
 
 const TITLE = 'Termine'
 const PURPOSE = 'Hier planst du Termine mit deinen Spielern und hältst fest, ob sie stattgefunden haben.'
-const READ_PURPOSE = 'Hier siehst du deine Termine und hältst fest, ob sie stattgefunden haben.'
+const READ_PURPOSE = 'Hier stehen die Termine, die du als Coach geplant hast. Ohne eigenes Coach-Profil bleibt die Liste leer.'
 
 function CoachTermine() {
   const appointments = useQuery({ queryKey: ['appointments'], queryFn: () => coachingPlatform.listAppointments('mine') })
@@ -26,7 +26,7 @@ function CoachTermine() {
         {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" plural onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
           <div className="space-y-2">{upcoming.map((a) => <AppointmentRow key={a.id} appt={a} />)}</div>
         ) : (
-          <EmptyState title="Nichts geplant" copy={canAuthor ? 'Plane oben einen Termin mit einem deiner Spieler. Er bekommt dazu eine Nachricht in Discord.' : 'Gerade ist kein Termin geplant.'} />
+          <EmptyState title="Nichts geplant" copy={canAuthor === false ? 'Für dein Konto gibt es keine eigenen Termine.' : canAuthor ? 'Plane oben einen Termin mit einem deiner Spieler. Er bekommt dazu eine Nachricht in Discord.' : 'Gerade ist kein Termin geplant.'} />
         )}
       </section>
       {past.length > 0 && (
