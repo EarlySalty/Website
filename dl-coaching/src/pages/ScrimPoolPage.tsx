@@ -164,7 +164,7 @@ function groupPool(pool: ScrimPoolParticipant[]) {
 }
 
 export default function ScrimPoolPage() {
-  const { isCoach } = useAuth()
+  const { isScrimCoach: isCoach } = useAuth()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [showCreate, setShowCreate] = useState(false)

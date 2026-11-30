@@ -16,8 +16,10 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
 
 - `is_owner`: `user.role == "admin"` OR Discord id in config list `COACHING_OWNER_DISCORD_IDS` (comma list; unset means
   the default `662995601738170389`, set but empty means no Discord-id owner). One helper `require_owner_user`. Owner passes every coach check too.
-- `is_coach`: active row in `coaching.coaches` (existing `is_active_coach`) OR owner.
-- `GET /api/auth/me` returns `user.is_coach` and `user.is_owner`.
+- Coach area access: active row in `coaching.coaches` (existing `is_active_coach`) OR owner.
+- `GET /api/auth/me` returns `user.is_coach` and `user.is_owner`. `user.is_coach` keeps its scrim meaning: `role == "admin"`
+  OR an active coach row, never owner by Discord id alone. The SPA opens the coach area for `is_owner || is_coach` and
+  gates scrim pages and menu items on `is_coach` only.
 - An owner with a Discord id but without a coach row reads every coach view but cannot author goals, notes or
   appointments: those writes answer 403 because the author coach would be NULL. The admin-host header admin (no Discord
   id) keeps the behaviour of main and writes with coach_id NULL.

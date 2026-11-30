@@ -20,10 +20,11 @@ interface MenuGroup {
 interface MenuRoles {
   loggedIn: boolean
   isCoach: boolean
+  isScrimCoach: boolean
   isOwner: boolean
 }
 
-function menuGroups({ loggedIn, isCoach, isOwner }: MenuRoles): MenuGroup[] {
+function menuGroups({ loggedIn, isCoach, isScrimCoach, isOwner }: MenuRoles): MenuGroup[] {
   const groups: MenuGroup[] = [{
     title: 'Coaching',
     items: [
@@ -55,7 +56,7 @@ function menuGroups({ loggedIn, isCoach, isOwner }: MenuRoles): MenuGroup[] {
     title: 'Scrims',
     items: [
       { to: '/scrims/signup', label: 'Scrims' },
-      ...(isCoach ? [
+      ...(isScrimCoach ? [
         { to: '/scrims', label: 'Scrim-Pool', exact: true, also: ['/scrims/teams'] },
         { to: '/scrims/lage', label: 'Scrim-Lage' },
       ] : []),
@@ -105,7 +106,7 @@ function useDocumentMetadata(pathname: string) {
 }
 
 export default function Layout() {
-  const { user, login, logout, isCoach, isOwner } = useAuth()
+  const { user, login, logout, isCoach, isScrimCoach, isOwner } = useAuth()
   const location = useLocation()
   const [open, setOpen] = useState<'account' | 'navigation' | null>(null)
   const header = useRef<HTMLElement>(null)
@@ -113,7 +114,7 @@ export default function Layout() {
   const accountButton = useRef<HTMLButtonElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const notice = routeNotice(location.state)
-  const groups = menuGroups({ loggedIn: !!user, isCoach, isOwner })
+  const groups = menuGroups({ loggedIn: !!user, isCoach, isScrimCoach, isOwner })
 
   useDocumentMetadata(location.pathname)
 

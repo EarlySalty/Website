@@ -8,6 +8,7 @@ interface AuthContextType {
   logout: () => void
   isAdmin: boolean
   isCoach: boolean
+  isScrimCoach: boolean
   isOwner: boolean
 }
 
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAdmin = user?.role === 'admin'
   const isOwner = isAdmin || !!user?.is_owner
+  const isScrimCoach = isAdmin || !!user?.is_coach
 
   return (
     <AuthContext.Provider value={{
@@ -59,7 +61,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       isAdmin,
       isOwner,
-      isCoach: isOwner || !!user?.is_coach
+      isCoach: isOwner || isScrimCoach,
+      isScrimCoach
     }}>
       {children}
     </AuthContext.Provider>

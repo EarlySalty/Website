@@ -174,7 +174,7 @@ pub async fn me(
         return Ok(http::json(json!({ "user": null })));
     };
     let is_owner = auth::is_owner(&state, &user);
-    let is_coach = auth::is_coach(&state, &user).await?;
+    let is_coach = user.role == "admin" || auth::is_active_coach(&state, &user.sub).await?;
     Ok(http::json(
         json!({ "user": auth::json_user(user, is_coach, is_owner) }),
     ))

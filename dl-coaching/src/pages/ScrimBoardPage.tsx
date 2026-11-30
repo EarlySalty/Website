@@ -74,7 +74,7 @@ function draftWindow(draft: WindowDraft): ScrimWindow | null {
 }
 
 export default function ScrimBoardPage() {
-  const { isCoach } = useAuth()
+  const { isScrimCoach: isCoach } = useAuth()
   const qc = useQueryClient()
   const params = useParams()
   const location = useLocation()

@@ -60,7 +60,7 @@ const TEMPLATE_LABEL: Record<string, string> = {
 }
 
 export default function ScrimCommandCenterPage() {
-  const { isCoach } = useAuth()
+  const { isScrimCoach: isCoach } = useAuth()
 
   const query = useQuery({
     queryKey: ['scrim-command-center'],

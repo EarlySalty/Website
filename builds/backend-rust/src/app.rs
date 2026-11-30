@@ -6728,7 +6728,7 @@ mod tests {
         for (token, is_coach, is_owner) in [
             (&player, false, false),
             (&coach, true, false),
-            (&owner, true, true),
+            (&owner, false, true),
         ] {
             let response = app
                 .clone()
