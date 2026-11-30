@@ -89,7 +89,7 @@ function groupTakeaways(notes: SessionNote[], sessions: PlatformSession[]): Take
 
 function TakeawayGroupView({ group, onDeleted }: { group: TakeawayGroup; onDeleted: () => void }) {
   return (
-    <li>
+    <li className="pt-3 first:pt-0">
       <h3 className="stat-label mb-2">{group.label}</h3>
       <ul className="space-y-2">{group.notes.map((n) => <TakeawayRow key={n.id} note={n} onDeleted={onDeleted} />)}</ul>
     </li>
