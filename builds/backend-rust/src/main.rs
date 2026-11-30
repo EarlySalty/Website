@@ -1,6 +1,7 @@
 mod app;
 mod auth;
 mod brain_db;
+mod coaching_domain;
 mod config;
 mod db;
 mod discord_broker;

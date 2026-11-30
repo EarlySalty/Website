@@ -15,9 +15,12 @@ use crate::{
     auth,
     error::{AppError, AppResult},
     ids,
-    routes::coaching::{
-        request_of_coach, require_bot_token, session_completed, session_of_coach,
-        session_of_coachee,
+    routes::{
+        coach_profile,
+        coaching::{
+            request_of_coach, require_bot_token, session_completed, session_of_coach,
+            session_of_coachee,
+        },
     },
     rows,
 };
@@ -1168,24 +1171,7 @@ pub async fn get_my_coach_profile(
         .sub
         .parse::<i64>()
         .map_err(|_| AppError::not_found("Coach-Profil nicht gefunden"))?;
-    let row = sqlx::query("SELECT * FROM coaching.coaches WHERE discord_user_id=$1")
-        .bind(discord_id)
-        .fetch_optional(&state.pool)
-        .await?
-        .ok_or_else(|| AppError::not_found("Coach-Profil nicht gefunden"))?;
-    let mut obj = rows::row_json(&row)
-        .as_object()
-        .cloned()
-        .unwrap_or_default();
-    obj.insert(
-        "specialties".to_string(),
-        rows::parse_json_or(rows::string(&row, "specialties_json"), json!([])),
-    );
-    obj.insert(
-        "availability".to_string(),
-        rows::parse_json_or(rows::string(&row, "availability_json"), json!({})),
-    );
-    Ok(Json(Value::Object(obj)))
+    Ok(Json(coach_profile::profile_json(&state, discord_id).await?))
 }
 
 pub async fn update_my_coach_profile(
@@ -1207,6 +1193,7 @@ pub async fn update_my_coach_profile(
     if exists.is_none() {
         return Err(AppError::not_found("Coach-Profil nicht gefunden"));
     }
+    coach_profile::apply_profile_patch(&state, discord_id, &body).await?;
     let mut values = Vec::new();
     if let Some(v) = body.get("bio").filter(|v| !v.is_null()) {
         values.push(UpdateAssignment::body(UpdateColumn::Bio, v.clone()));
@@ -1220,19 +1207,22 @@ pub async fn update_my_coach_profile(
     if let Some(v) = body.get("twitch_url").filter(|v| !v.is_null()) {
         values.push(UpdateAssignment::body(UpdateColumn::TwitchUrl, v.clone()));
     }
-    if values.is_empty() {
-        return Ok(Json(json!({ "ok": true })));
+    if !values.is_empty() {
+        values.push(UpdateAssignment::now(UpdateColumn::UpdatedAt));
+        run_update(
+            &state,
+            PlatformTable::Coaches,
+            IdColumn::DiscordUserId,
+            UpdateId::I64(discord_id),
+            values,
+        )
+        .await?;
     }
-    values.push(UpdateAssignment::now(UpdateColumn::UpdatedAt));
-    run_update(
-        &state,
-        PlatformTable::Coaches,
-        IdColumn::DiscordUserId,
-        UpdateId::I64(discord_id),
-        values,
-    )
-    .await?;
-    Ok(Json(json!({ "ok": true })))
+    let mut profile = coach_profile::profile_json(&state, discord_id).await?;
+    if let Some(obj) = profile.as_object_mut() {
+        obj.insert("ok".to_string(), Value::Bool(true));
+    }
+    Ok(Json(profile))
 }
 
 async fn find_request_by_references(

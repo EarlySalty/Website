@@ -1,0 +1,260 @@
+use sqlx::Row;
+
+use crate::error::{AppError, AppResult};
+
+macro_rules! coach_heroes_set {
+    () => {
+        "(cardinality(c.main_heroes) > 0 OR cardinality(c.wanted_heroes) > 0)"
+    };
+}
+
+macro_rules! coach_ranks_set {
+    () => {
+        "(c.rank_min IS NOT NULL AND c.rank_max IS NOT NULL)"
+    };
+}
+
+macro_rules! coach_experience_set {
+    () => {
+        "(c.coach_experience IS NOT NULL)"
+    };
+}
+
+macro_rules! coach_times_set {
+    () => {
+        "(cardinality(c.time_keys) > 0)"
+    };
+}
+
+macro_rules! coach_profile_complete {
+    () => {
+        concat!(
+            "(",
+            $crate::coaching_domain::coach_heroes_set!(),
+            " AND ",
+            $crate::coaching_domain::coach_ranks_set!(),
+            " AND ",
+            $crate::coaching_domain::coach_experience_set!(),
+            " AND ",
+            $crate::coaching_domain::coach_times_set!(),
+            ")"
+        )
+    };
+}
+
+macro_rules! coach_on_vacation {
+    () => {
+        "(c.vacation_from IS NOT NULL AND c.vacation_until IS NOT NULL \
+          AND (now() AT TIME ZONE 'Europe/Berlin')::date BETWEEN c.vacation_from AND c.vacation_until)"
+    };
+}
+
+pub(crate) use {
+    coach_experience_set, coach_heroes_set, coach_on_vacation, coach_profile_complete,
+    coach_ranks_set, coach_times_set,
+};
+
+pub const ONBOARDING_COLUMNS: &str = concat!(
+    coach_profile_complete!(),
+    " AS profile_complete, ",
+    coach_heroes_set!(),
+    " AS heroes_set, ",
+    coach_ranks_set!(),
+    " AS ranks_set, ",
+    coach_experience_set!(),
+    " AS experience_set, ",
+    coach_times_set!(),
+    " AS times_set"
+);
+
+pub const ONBOARDING_KEYS: [&str; 5] = [
+    "profile_complete",
+    "heroes_set",
+    "ranks_set",
+    "experience_set",
+    "times_set",
+];
+
+pub fn onboarding_from_row(row: &crate::rows::DbRow) -> serde_json::Value {
+    let flags: serde_json::Map<String, serde_json::Value> = ONBOARDING_KEYS
+        .iter()
+        .map(|key| {
+            let set = row.try_get::<bool, _>(*key).unwrap_or(false);
+            ((*key).to_string(), serde_json::Value::Bool(set))
+        })
+        .collect();
+    serde_json::Value::Object(flags)
+}
+
+pub const HEROES: &[&str] = &[
+    "Abrams",
+    "Apollo",
+    "Bebop",
+    "Billy",
+    "Calico",
+    "Celeste",
+    "Drifter",
+    "Dynamo",
+    "Graves",
+    "Grey Talon",
+    "Haze",
+    "Holliday",
+    "Infernus",
+    "Ivy",
+    "Kelvin",
+    "Lady Geist",
+    "Lash",
+    "McGinnis",
+    "Mina",
+    "Mirage",
+    "Mo & Krill",
+    "Paige",
+    "Paradox",
+    "Pocket",
+    "Rem",
+    "Seven",
+    "Shiv",
+    "Silver",
+    "Sinclair",
+    "The Doorman",
+    "Venator",
+    "Victor",
+    "Vindicta",
+    "Viscous",
+    "Vyper",
+    "Warden",
+    "Wraith",
+    "Yamato",
+];
+
+pub const RANKS: &[&str] = &[
+    "Initiate",
+    "Seeker",
+    "Acolyte",
+    "Sentinel",
+    "Mystic",
+    "Ritualist",
+    "Emissary",
+    "Oracle",
+    "Phantom",
+    "Ascendant",
+    "Eternus",
+];
+
+pub const PLAYER_EXPERIENCE: &[(&str, &str)] = &[
+    ("neu", "Neu (unter 50 Spiele)"),
+    ("fortgeschritten", "Fortgeschritten (50 bis 300 Spiele)"),
+    ("erfahren", "Erfahren (300 bis 1000 Spiele)"),
+    ("veteran", "Veteran (über 1000 Spiele)"),
+];
+
+pub const COACH_EXPERIENCE: &[(&str, &str)] = &[
+    ("einsteiger", "Neu als Coach"),
+    ("einige", "Einige Coachings gegeben"),
+    ("erfahren", "Erfahrener Coach"),
+];
+
+pub const TIMES: &[(&str, &str)] = &[
+    ("werktags_nachmittag", "Werktags nachmittags"),
+    ("werktags_abend", "Werktags abends"),
+    ("wochenende_tagsueber", "Wochenende tagsüber"),
+    ("wochenende_abend", "Wochenende abends"),
+    ("flexibel", "Flexibel"),
+];
+
+pub fn label(table: &[(&'static str, &'static str)], key: &str) -> Option<&'static str> {
+    table
+        .iter()
+        .find(|(candidate, _)| *candidate == key)
+        .map(|(_, label)| *label)
+}
+
+pub fn rank_position(rank: &str) -> Option<usize> {
+    RANKS.iter().position(|candidate| *candidate == rank)
+}
+
+pub fn player_experience(key: &str) -> AppResult<String> {
+    label(PLAYER_EXPERIENCE, key)
+        .map(|_| key.to_string())
+        .ok_or_else(|| AppError::bad_request("Bitte wähle eine gültige Spielerfahrung aus."))
+}
+
+pub fn coach_experience(key: &str) -> AppResult<String> {
+    label(COACH_EXPERIENCE, key)
+        .map(|_| key.to_string())
+        .ok_or_else(|| AppError::bad_request("Bitte wähle eine gültige Coach-Erfahrung aus."))
+}
+
+pub fn rank(name: &str) -> AppResult<String> {
+    rank_position(name)
+        .map(|_| name.to_string())
+        .ok_or_else(|| AppError::bad_request(format!("Unbekannter Rang: {name}")))
+}
+
+pub fn time_keys(keys: &[String]) -> AppResult<Vec<String>> {
+    let mut out: Vec<String> = Vec::new();
+    for key in keys {
+        if label(TIMES, key).is_none() {
+            return Err(AppError::bad_request(format!(
+                "Unbekannte Zeitangabe: {key}"
+            )));
+        }
+        if !out.contains(key) {
+            out.push(key.clone());
+        }
+    }
+    Ok(out)
+}
+
+pub fn heroes(names: &[String]) -> AppResult<Vec<String>> {
+    let mut out: Vec<String> = Vec::new();
+    for name in names {
+        if !HEROES.contains(&name.as_str()) {
+            return Err(AppError::bad_request(format!("Unbekannter Held: {name}")));
+        }
+        if !out.contains(name) {
+            out.push(name.clone());
+        }
+    }
+    Ok(out)
+}
+
+pub fn joined_time_labels(keys: &[String]) -> String {
+    keys.iter()
+        .filter_map(|key| label(TIMES, key))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn time_keys_are_deduplicated_and_unknown_keys_rejected() {
+        let keys = vec![
+            "flexibel".to_string(),
+            "werktags_abend".to_string(),
+            "flexibel".to_string(),
+        ];
+        assert_eq!(
+            time_keys(&keys).expect("valid"),
+            vec!["flexibel".to_string(), "werktags_abend".to_string()]
+        );
+        assert!(time_keys(&["abends".to_string()]).is_err());
+    }
+
+    #[test]
+    fn experience_domains_are_separate() {
+        assert!(player_experience("veteran").is_ok());
+        assert!(coach_experience("veteran").is_err());
+        assert!(coach_experience("einige").is_ok());
+        assert!(player_experience("einige").is_err());
+    }
+
+    #[test]
+    fn rank_order_follows_canonical_list() {
+        assert!(rank_position("Initiate") < rank_position("Eternus"));
+        assert_eq!(rank_position("Archon"), None);
+    }
+}

@@ -5759,6 +5759,115 @@ mod tests {
         assert!(sessions[0]["created_at"].is_string());
     }
 
+    async fn patch_profile(app: &Router, token: &str, body: Value) -> (StatusCode, Value) {
+        let response = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::PATCH,
+                "/api/coaching/platform/coaches/me",
+                token,
+                Some(body),
+            ))
+            .await
+            .expect("patch profile");
+        let status = response.status();
+        (status, to_json(response).await)
+    }
+
+    #[tokio::test]
+    async fn coach_profile_patch_validates_domains_and_reports_onboarding() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830601");
+        let app = router(state);
+        seed_coach(&pool, "coach-profile-me", 830601, "Me Coach").await;
+
+        let initial = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/coaches/me",
+                &coach,
+                None,
+            ))
+            .await
+            .expect("get profile");
+        assert_eq!(initial.status(), StatusCode::OK);
+        let initial = to_json(initial).await;
+        assert_eq!(initial["profile_complete"], false);
+        assert_eq!(
+            initial["onboarding"],
+            json!({
+                "profile_complete": false,
+                "heroes_set": false,
+                "ranks_set": false,
+                "experience_set": false,
+                "times_set": false
+            })
+        );
+        assert_eq!(initial["main_heroes"], json!([]));
+
+        for (body, needle) in [
+            (json!({ "main_heroes": ["Batman"] }), "Batman"),
+            (json!({ "rank_min": "Archon" }), "Archon"),
+            (
+                json!({ "rank_min": "Oracle", "rank_max": "Seeker" }),
+                "Mindestrang",
+            ),
+            (json!({ "coach_experience": "veteran" }), "Coach-Erfahrung"),
+            (json!({ "time_keys": ["nachts"] }), "nachts"),
+            (json!({ "time_keys": "flexibel" }), "Liste"),
+            (json!({ "vacation_from": "2026-12-01" }), "Beginn und Ende"),
+            (
+                json!({ "vacation_from": "2026-12-10", "vacation_until": "2026-12-01" }),
+                "Urlaubsende",
+            ),
+            (
+                json!({ "vacation_from": "01.12.2026", "vacation_until": "2026-12-03" }),
+                "JJJJ-MM-TT",
+            ),
+        ] {
+            let (status, error) = patch_profile(&app, &coach, body.clone()).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+            assert!(error.to_string().contains(needle), "{body}: {error}");
+        }
+
+        let (status, saved) = patch_profile(
+            &app,
+            &coach,
+            json!({
+                "main_heroes": ["Haze", "Haze", "Mo & Krill"],
+                "rank_min": "Seeker",
+                "rank_max": "Oracle",
+                "coach_experience": "einige",
+                "time_keys": ["werktags_abend", "flexibel", "werktags_abend"],
+                "vacation_from": "2026-12-01",
+                "vacation_until": "2026-12-01"
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(saved["main_heroes"], json!(["Haze", "Mo & Krill"]));
+        assert_eq!(saved["time_keys"], json!(["werktags_abend", "flexibel"]));
+        assert_eq!(saved["vacation_until"], "2026-12-01");
+        assert_eq!(saved["profile_complete"], true);
+        assert_eq!(saved["onboarding"]["times_set"], true);
+
+        let (status, cleared) = patch_profile(
+            &app,
+            &coach,
+            json!({ "rank_max": null, "vacation_from": null, "vacation_until": null }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(cleared["rank_max"], Value::Null);
+        assert_eq!(cleared["vacation_from"], Value::Null);
+        assert_eq!(cleared["rank_min"], "Seeker");
+        assert_eq!(cleared["profile_complete"], false);
+        assert_eq!(cleared["onboarding"]["ranks_set"], false);
+        assert_eq!(cleared["onboarding"]["heroes_set"], true);
+    }
+
     fn user_token(state: &AppState, discord_id: &str) -> String {
         state
             .auth
