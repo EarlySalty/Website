@@ -9,7 +9,7 @@ import { fmtDate } from '@/lib/format'
 
 const TITLE = 'Meine Coachings'
 const PURPOSE = 'Hier findest du alle Coachings, die du übernommen hast, und öffnest jedes für Takeaways und Ziele.'
-const OWNER_PURPOSE = 'Als Leitung siehst du hier die Coachings aller Coaches und öffnest jedes für Takeaways und Ziele.'
+const OWNER_PURPOSE = 'Als Leitung siehst du hier die Coachings aller Coaches. Takeaways, Ziele und Termine trägst du nur mit eigenem Coach-Profil ein.'
 
 function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
   const started = coaching.started_at ?? coaching.created_at
