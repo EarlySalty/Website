@@ -9,6 +9,8 @@ fetch() { curl -s -b "ddc_session=$("$RIG_DIR/session.sh" "$1")" "$API$2"; }
 leitung="$(fetch owner /coaching/platform/leitung)"
 summaries="{\"rig-coach-voll\":$(fetch coach /coaching/platform/coach/summary),\"rig-coach-leer\":$(fetch coach-empty /coaching/platform/coach/summary),\"rig-coach-urlaub\":$(fetch coach-vacation /coaching/platform/coach/summary)}"
 
+: >"$OUT"
+echo "# AC 27 run on $(git -C "$WEB_ROOT" rev-parse --short HEAD) against the rig, $(date -u +%FT%TZ)" >>"$OUT"
 python3 -I - "$leitung" "$summaries" >>"$OUT" <<'PY'
 import json, sys
 leitung, summaries = json.loads(sys.argv[1]), json.loads(sys.argv[2])

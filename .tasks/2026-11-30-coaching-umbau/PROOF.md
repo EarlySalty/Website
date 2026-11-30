@@ -26,13 +26,15 @@ Status values: **proven in rig** (local stack, real backend, real migration, see
 ## Other checks on this state
 
 - `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings` (via `cargo-slot`): clean.
-- `builds/backend-rust/scripts/test-with-coaching-rework.sh`: 191 passed, 0 failed, 1 ignored.
-- `dl-coaching`: `npm run build`, `npm run lint`, `npm test` (36 of 36) green.
+- `builds/backend-rust/scripts/test-with-coaching-rework.sh`: 193 passed, 0 failed, 1 ignored (round 4, includes
+  `coach_queue_matches_both_assignment_id_forms` and the extended `db.rs` migration guard test).
+- `dl-coaching`: `npm run build`, `npm run lint`, `npm test` (38 of 38, round 4) green.
 - `proof/screens-check.txt`: 123 shots, 0 failures: every shot without em dash, without horizontal page overflow,
   without failed response, with the expected final URL. Two tolerances, both checked by eye on the shots: the Leitung
   coach table is wider than the viewport inside its `overflow-x: auto` wrapper (`.data-table-wrap`), and the owner gets
-  a 404 on `platform/coaches/me` because the owner has no coach row (Übersicht shows zeros, Mein Profil the
-  „Kein Coach-Profil“ empty state).
+  a 404 on `platform/coaches/me` because the owner has no coach row (round 4: Übersicht shows only the
+  „Kein Coach-Profil“ note and no numbers, the menu hides Mein Profil for an owner without scrim coach rights; shots
+  `owner_coaching_coach_{390,1440}.png` and `coach_coaching_coach_{390,1440}.png` reshot on 77c52e2 and viewed).
 - Gate round 3: shots `{coach,owner}_coaching_coach_coachings_rig_session_9003_{390,1440}.png`,
   `{coach,owner}_coaching_coach_termine_{390,1440}.png`, `{coach,owner}_coaching_coach_coachings_{390,1440}.png`
   viewed: coach sees the create forms and only own „Frühere Protokolle“ (1) plus „Aktueller Fokus“, owner without
@@ -41,8 +43,10 @@ Status values: **proven in rig** (local stack, real backend, real migration, see
   Owner Termine reshot after the intro fix (its own list is always empty without a coach row, since `scope=mine`
   matches `appointments.coach_id` against `own_ids`). `shoot-all.sh` was not rerun for round 3, so the 123-shot
   line above is the state before round 3.
-- `proof/roles.txt` (141 OK, 0 failures), `proof/ac27.txt`, `proof/ac21.txt`, `proof/precheck-db.txt`, `proof/ac29.txt`
-  rerun on the rig built from ab429f2 (2026-11-30T15:57Z).
+- `proof/ac21.txt`, `proof/precheck-db.txt`, `proof/ac29.txt` rerun on the rig built from ab429f2 (2026-11-30T15:57Z).
+  `proof/roles.txt` (141 OK, 0 failures) and `proof/ac27.txt` (header names the SHA, 0 failures) rerun in round 4 on
+  the rig built from 77c52e2; the backend started there, so the migration guard accepts the migrated rig DB.
+  `player_coaching_anfrage_{390,1440}.png` reshot on 77c52e2 with the new wish-coach hint.
 - `proof/live-schema-gap.txt`: the live `deadlock` DB the website backend uses lacks the columns of area A's migration
   `20261130120000_coaching_rework.sql`; branch SQL fails there with `column ... does not exist`.
 
