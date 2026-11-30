@@ -14,6 +14,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
 import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { apiErrorText } from '@/lib/apiError'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const STATUS_OPTIONS = [
@@ -426,7 +427,7 @@ function AnnounceModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
             {post.data.detail}
           </p>
         )}
-        {post.isError && <p className="text-sm" style={{ color: 'var(--red)' }}>{post.error.message}</p>}
+        {post.isError && <p className="text-sm" style={{ color: 'var(--red)' }}>{apiErrorText(post.error, 'Die Ankündigung konnte nicht gesendet werden. Bitte erneut versuchen.')}</p>}
 
         {!post.data?.ok && (
           <button
@@ -522,7 +523,7 @@ function EditTeamModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
           {invalid && <p className="text-xs" style={{ color: 'var(--red)' }}>{COPY.invalidWindow}</p>}
         </div>
 
-        {save.isError && <p className="text-sm" style={{ color: 'var(--red)' }}>{save.error.message}</p>}
+        {save.isError && <p className="text-sm" style={{ color: 'var(--red)' }}>{apiErrorText(save.error, 'Das Team konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
         <button type="submit" className="btn-amber rounded-sm px-4 py-2 text-sm" disabled={save.isPending || invalid}>
           Speichern
         </button>
@@ -625,7 +626,7 @@ function FindSubstituteModal({ teams, onClose }: { teams: ScrimTeam[]; onClose: 
           {search.isPending ? COPY.searching : COPY.search}
         </button>
 
-        {search.isError && <p className="text-xs" style={{ color: 'var(--red)' }}>{search.error.message}</p>}
+        {search.isError && <p className="text-xs" style={{ color: 'var(--red)' }}>{apiErrorText(search.error, 'Die Suche hat nicht geklappt. Bitte erneut versuchen.')}</p>}
 
         {search.data && (
           search.data.candidates.length === 0 ? (
@@ -663,7 +664,7 @@ function FindSubstituteModal({ teams, onClose }: { teams: ScrimTeam[]; onClose: 
           )
         )}
 
-        {confirm.isError && <p className="text-xs" style={{ color: 'var(--red)' }}>{confirm.error.message}</p>}
+        {confirm.isError && <p className="text-xs" style={{ color: 'var(--red)' }}>{apiErrorText(confirm.error, 'Die Aushilfe konnte nicht eingetragen werden. Bitte erneut versuchen.')}</p>}
         {confirm.data?.dm.ok === false && (
           <p className="text-xs" style={{ color: 'var(--red)' }}>{confirm.data.dm.detail}</p>
         )}
@@ -771,7 +772,7 @@ function CreateTeamModal({
           </p>
         )}
         {invalidWindow && <p className="text-xs" style={{ color: 'var(--red)' }}>{COPY.invalidWindow}</p>}
-        {mutation.isError && <p className="text-xs" style={{ color: 'var(--red)' }}>{mutation.error.message}</p>}
+        {mutation.isError && <p className="text-xs" style={{ color: 'var(--red)' }}>{apiErrorText(mutation.error, 'Das Team konnte nicht angelegt werden. Bitte erneut versuchen.')}</p>}
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-ghost rounded-sm px-4 py-2 text-sm">
@@ -931,7 +932,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             )}
             {(mutation.isError || resyncMutation.isError) && (
               <span style={{ color: 'var(--red)' }}>
-                {((mutation.error ?? resyncMutation.error) as Error)?.message}
+                {apiErrorText(mutation.error ?? resyncMutation.error, 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.')}
               </span>
             )}
           </div>

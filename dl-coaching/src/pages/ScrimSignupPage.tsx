@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { scrims, type ScrimParticipant, type ScrimSignupRequest, type WeeklyAvailability } from '@/api/client'
+import { apiErrorText } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
 import { Avatar, EmptyState, PageSpinner } from '@/components/ui'
@@ -102,9 +103,7 @@ function ScrimSignupForm({ user, initialForm }: { user: User; initialForm: Signu
     )
   }
 
-  const submitError = submit.error instanceof Error && submit.error.message
-    ? submit.error.message
-    : 'Anmeldung konnte nicht gespeichert werden.'
+  const submitError = apiErrorText(submit.error, 'Anmeldung konnte nicht gespeichert werden.')
 
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
@@ -243,9 +242,7 @@ export default function ScrimSignupPage() {
   if (meQuery.isLoading) return <PageSpinner />
 
   if (meQuery.isError) {
-    const message = meQuery.error instanceof Error
-      ? meQuery.error.message
-      : 'Anmeldung konnte nicht geladen werden.'
+    const message = apiErrorText(meQuery.error, 'Anmeldung konnte nicht geladen werden.')
     return (
       <div className="content-grid pb-16 pt-10 md:pt-14">
         <EmptyState title="Fehler beim Laden" copy={message} />

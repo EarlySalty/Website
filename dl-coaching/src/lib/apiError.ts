@@ -1,5 +1,6 @@
 import { ApiError } from '@/api/client'
+import { serverErrorText } from '@/lib/errorText'
 
-export function writeErrorText(error: unknown, fallback: string): string {
-  return error instanceof ApiError && error.status === 403 ? error.message : fallback
+export function apiErrorText(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? serverErrorText(error.status, error.message, fallback) : fallback
 }

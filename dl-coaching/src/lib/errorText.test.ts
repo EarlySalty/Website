@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { REQUEST_FAILED_DETAIL, serverErrorText } from './errorText.ts'
+
+const FALLBACK = 'Das hat nicht geklappt.'
+
+test('server text shows only for 400 and 403', () => {
+  assert.equal(serverErrorText(400, 'Bitte wähle eine gültige Spielerfahrung aus.', FALLBACK), 'Bitte wähle eine gültige Spielerfahrung aus.')
+  assert.equal(serverErrorText(403, 'Nur der Spieler löscht diese Notiz.', FALLBACK), 'Nur der Spieler löscht diese Notiz.')
+  for (const status of [401, 404, 409, 500, 502, 503]) {
+    assert.equal(serverErrorText(status, 'Database error', FALLBACK), FALLBACK, String(status))
+  }
+})
+
+test('empty or synthesised client detail falls back', () => {
+  assert.equal(serverErrorText(400, '', FALLBACK), FALLBACK)
+  assert.equal(serverErrorText(403, '   ', FALLBACK), FALLBACK)
+  assert.equal(serverErrorText(400, REQUEST_FAILED_DETAIL, FALLBACK), FALLBACK)
+})

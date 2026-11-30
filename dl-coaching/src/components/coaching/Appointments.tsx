@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Appointment, type CoacheeListItem } from '@/api/client'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { writeErrorText } from '@/lib/apiError'
+import { apiErrorText } from '@/lib/apiError'
 import { fmtDateTime, isUpcoming, localInputToIso, parseUtc, toLocalInputValue } from '@/lib/format'
 
 const DURATIONS = [30, 45, 60, 90, 120]
@@ -129,7 +129,7 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
         </label>
         <button type="submit" className="btn-amber" disabled={!coacheeId || !time || create.isPending}>Planen</button>
       </div>
-      {create.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">{writeErrorText(create.error, 'Der Termin konnte nicht angelegt werden. Bitte erneut versuchen.')}</p>}
+      {create.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">{apiErrorText(create.error, 'Der Termin konnte nicht angelegt werden. Bitte erneut versuchen.')}</p>}
       {create.isSuccess && <p className="mt-2 text-xs" style={{ color: 'var(--green)' }} role="status">Termin angelegt. Der Spieler bekommt eine Nachricht in Discord.</p>}
     </form>
   )

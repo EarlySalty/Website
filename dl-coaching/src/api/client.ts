@@ -1,5 +1,6 @@
 import type { User } from '@/types'
 import type { ScrimCommandCenter } from '@/lib/commandCenter'
+import { REQUEST_FAILED_DETAIL } from '@/lib/errorText'
 
 export type { ScrimCommandCenter }
 
@@ -22,8 +23,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: 'Request failed' }))
-    throw new ApiError(err.detail || 'Request failed', res.status)
+    const err = await res.json().catch(() => null)
+    const detail = typeof err?.detail === 'string' && err.detail ? err.detail : REQUEST_FAILED_DETAIL
+    throw new ApiError(detail, res.status)
   }
   return res.json()
 }

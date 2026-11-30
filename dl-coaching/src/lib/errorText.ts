@@ -1,0 +1,9 @@
+export const REQUEST_FAILED_DETAIL = 'Request failed'
+
+const SERVER_TEXT_STATUSES = new Set([400, 403])
+
+export function serverErrorText(status: number, detail: string, fallback: string): string {
+  if (!SERVER_TEXT_STATUSES.has(status)) return fallback
+  const text = detail.trim()
+  return text && text !== REQUEST_FAILED_DETAIL ? text : fallback
+}

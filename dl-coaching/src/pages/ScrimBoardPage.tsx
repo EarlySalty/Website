@@ -13,6 +13,7 @@ import type {
   WeeklyOverlap,
 } from '@/api/client'
 import { scrims } from '@/api/client'
+import { apiErrorText } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
 import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
@@ -135,7 +136,7 @@ export default function ScrimBoardPage() {
   if (isError || !data) {
     return (
       <div className="content-grid py-12">
-        <EmptyState title="Team-Board nicht verfügbar" copy={(error as Error)?.message ?? 'Bitte später erneut versuchen.'}>
+        <EmptyState title="Team-Board nicht verfügbar" copy={apiErrorText(error, 'Bitte später erneut versuchen.')}>
           <Link to="/scrims" className="btn-ghost rounded-sm px-4 py-2 text-sm">Zurück zum Pool</Link>
         </EmptyState>
       </div>
@@ -257,7 +258,7 @@ export default function ScrimBoardPage() {
           </button>
         </div>
         {invalidWindow && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{COPY.invalidWindow}</p>}
-        {suggestMutation.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{suggestMutation.error.message}</p>}
+        {suggestMutation.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{apiErrorText(suggestMutation.error, 'Der Vorschlag konnte nicht geladen werden. Bitte erneut versuchen.')}</p>}
         <SuggestionResult
           result={suggestMutation.data}
           window={suggestMutation.data?.best_window ?? selectedWindow}
@@ -296,8 +297,8 @@ export default function ScrimBoardPage() {
             />
           ))}
         </div>
-        {participantMutation.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{participantMutation.error.message}</p>}
-        {substituteMutation.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{substituteMutation.error.message}</p>}
+        {participantMutation.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{apiErrorText(participantMutation.error, 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
+        {substituteMutation.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }}>{apiErrorText(substituteMutation.error, 'Die Aushilfe konnte nicht eingetragen werden. Bitte erneut versuchen.')}</p>}
       </div>
     </div>
   )

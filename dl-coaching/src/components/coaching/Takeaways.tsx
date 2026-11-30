@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { coachingPlatform, type SessionNote } from '@/api/client'
 import { NoProfileNote } from '@/components/coaching/Authoring'
 import { EmptyState } from '@/components/ui'
-import { writeErrorText } from '@/lib/apiError'
+import { apiErrorText } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
 
 function TakeawayItem({ note, onChange }: { note: SessionNote; onChange: () => void }) {
@@ -32,7 +32,7 @@ function TakeawayItem({ note, onChange }: { note: SessionNote; onChange: () => v
       ) : (
         <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{note.content}</p>
       )}
-      {save.isError && <p className="request-error mt-2" role="alert">{writeErrorText(save.error, 'Das hat nicht geklappt. Bitte erneut versuchen.')}</p>}
+      {save.isError && <p className="request-error mt-2" role="alert">{apiErrorText(save.error, 'Das hat nicht geklappt. Bitte erneut versuchen.')}</p>}
     </li>
   )
 }
@@ -51,7 +51,7 @@ export default function Takeaways({ coacheeId, sessionId, notes, canCreate, onCh
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Zum Beispiel: Nach dem ersten Kill direkt die Jungle-Camps nehmen." className="input-field w-full resize-y" />
         </label>
         <button type="submit" className="btn-amber !text-xs" disabled={!text.trim() || create.isPending}>Takeaway speichern</button>
-        {create.isError && <p className="request-error" role="alert">{writeErrorText(create.error, 'Das Takeaway konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
+        {create.isError && <p className="request-error" role="alert">{apiErrorText(create.error, 'Das Takeaway konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
       </form>}
       {notes.length > 0
         ? <ul className="space-y-2">{notes.map((n) => <TakeawayItem key={n.id} note={n} onChange={onChange} />)}</ul>

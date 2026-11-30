@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { ApiError, scrims } from '@/api/client'
+import { apiErrorText } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import {
@@ -79,7 +80,7 @@ export default function ScrimCommandCenterPage() {
       <div className="content-grid py-16">
         <EmptyState
           title={notMounted ? COPY.unavailableTitle : COPY.errorTitle}
-          copy={notMounted ? COPY.unavailableCopy : query.error.message}
+          copy={notMounted ? COPY.unavailableCopy : apiErrorText(query.error, 'Die Scrim-Lage konnte nicht geladen werden. Bitte später erneut versuchen.')}
         >
           <Link to="/scrims" className="btn-amber rounded-sm px-4 py-2 text-sm">
             {COPY.toPool}

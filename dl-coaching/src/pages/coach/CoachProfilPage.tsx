@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, coachingPlatform, type CoachSelf } from '@/api/client'
+import { apiErrorText } from '@/lib/apiError'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
 import { dateOnly, validateProfileRanges } from '@/lib/coachProfile'
@@ -142,7 +143,7 @@ function ProfileForm({ me }: { me: CoachSelf }) {
         {(vacationFrom || vacationUntil) && <button type="button" className="btn-ghost mt-3 !text-xs" onClick={() => { setVacationFrom(''); setVacationUntil('') }}>Urlaub entfernen</button>}
         {errorMessage('vacation')}
       </fieldset>
-      {save.isError && <p className="request-error" role="alert">{save.error instanceof Error ? save.error.message : 'Dein Profil konnte nicht gespeichert werden. Bitte erneut versuchen.'}</p>}
+      {save.isError && <p className="request-error" role="alert">{apiErrorText(save.error, 'Dein Profil konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
       {save.isSuccess && <p className="request-hint" role="status" style={{ color: 'var(--green)' }}>Dein Profil ist gespeichert.</p>}
       <div className="request-actions"><button type="submit" className="btn-amber" aria-busy={save.isPending} disabled={save.isPending}>{save.isPending ? 'Wird gespeichert' : 'Profil speichern'}</button></div>
     </form>

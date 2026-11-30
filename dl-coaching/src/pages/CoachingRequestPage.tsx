@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coaching, type CreateCoachingRequest } from '@/api/client'
+import { apiErrorText } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import { Avatar, PageSpinner } from '@/components/ui'
 import { HEROES, heroImage } from '@/lib/heroes'
@@ -154,7 +155,7 @@ export default function CoachingRequestPage() {
           <p className="request-hint mt-2">Ist dein Wunschcoach nicht im Urlaub, bekommt er eine eigene Nachricht. Vorrang hat er nicht, übernehmen kann jeder Coach.</p>
         </div>
         <p className="request-hint">Steam musst du für die Anfrage nicht verknüpfen.</p>
-        {submit.isError && <p className="request-error" role="alert">{submit.error instanceof Error ? submit.error.message : 'Deine Anfrage konnte nicht gespeichert werden. Versuch es bitte erneut.'}</p>}
+        {submit.isError && <p className="request-error" role="alert">{apiErrorText(submit.error, 'Deine Anfrage konnte nicht gespeichert werden. Versuch es bitte erneut.')}</p>}
         <div className="request-actions"><Link to="/" className="btn-ghost">Abbrechen</Link><button type="submit" className="btn-amber" aria-disabled={submit.isPending} aria-busy={submit.isPending}>{submit.isPending ? 'Wird gesendet' : 'Anfrage senden'}<span aria-hidden="true">→</span></button></div>
       </form>}
     </div>
