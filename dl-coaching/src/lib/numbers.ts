@@ -1,7 +1,6 @@
 export function percent(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return 'Keine Daten'
-  const share = value > 1 ? value : value * 100
-  return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(share)} %`
+  return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(value * 100)} %`
 }
 
 export function hours(value: number | null | undefined): string {
