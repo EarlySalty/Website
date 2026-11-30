@@ -468,6 +468,7 @@ pub async fn create_goal(
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
+    let author_coach_id = actor.author_coach_id()?;
     ensure_coachee(&state, &actor, &coachee_id).await?;
     let session_id = body_string(&body, "session_id");
     ensure_session_of_coachee(&state, &actor, &coachee_id, session_id).await?;
@@ -480,7 +481,7 @@ pub async fn create_goal(
     )
         .bind(&id)
         .bind(&coachee_id)
-        .bind(actor.coach_id.as_deref())
+        .bind(author_coach_id)
         .bind(session_id)
         .bind(body.get("title").and_then(Value::as_str).unwrap_or_default())
         .bind(body.get("description").and_then(Value::as_str))
@@ -647,6 +648,7 @@ pub async fn create_note(
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
+    let author_coach_id = actor.author_coach_id()?;
     ensure_coachee(&state, &actor, &coachee_id).await?;
     let session_id = body_string(&body, "session_id");
     ensure_session_of_coachee(&state, &actor, &coachee_id, session_id).await?;
@@ -663,7 +665,7 @@ pub async fn create_note(
     .bind(&id)
     .bind(session_id)
     .bind(&coachee_id)
-    .bind(actor.coach_id.as_deref())
+    .bind(author_coach_id)
     .bind(
         body.get("content")
             .and_then(Value::as_str)
@@ -879,6 +881,7 @@ pub async fn create_appointment(
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
+    let author_coach_id = actor.author_coach_id()?;
     let scheduled_at = body
         .get("scheduled_at")
         .and_then(Value::as_str)
@@ -898,7 +901,7 @@ pub async fn create_appointment(
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'scheduled', now(), now())",
     )
         .bind(&id)
-        .bind(actor.coach_id.as_deref())
+        .bind(author_coach_id)
         .bind(coachee_id)
         .bind(scheduled_at)
         .bind(duration_minutes)
@@ -1423,7 +1426,18 @@ impl CoachActor {
     pub(crate) fn may_touch(&self, coach_id: Option<&str>) -> bool {
         self.is_owner || coach_id.is_some_and(|id| self.own_ids.iter().any(|own| own == id))
     }
+
+    fn author_coach_id(&self) -> AppResult<Option<&str>> {
+        match (self.coach_id.as_deref(), self.own_ids.is_empty()) {
+            (Some(id), _) => Ok(Some(id)),
+            (None, true) => Ok(None),
+            (None, false) => Err(AppError::forbidden(NO_COACH_PROFILE_MESSAGE)),
+        }
+    }
 }
+
+const NO_COACH_PROFILE_MESSAGE: &str =
+    "Dafür brauchst du ein eigenes Coach-Profil. Für dein Konto ist kein Coach eingetragen.";
 
 pub(crate) async fn coach_actor(
     state: &AppState,

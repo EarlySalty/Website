@@ -6748,6 +6748,70 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn owner_without_coach_row_cannot_author_appointments_goals_or_notes() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "coach-author-a", 830701, "Author Coach").await;
+        seed_coachee(&pool, "coachee-author-x", 820701, "Spieler Author").await;
+        seed_session(
+            &pool,
+            SeedSession {
+                id: "author-s1",
+                coach_id: "coach-author-a",
+                player: 820701,
+                coachee_id: Some("coachee-author-x"),
+                status: "completed",
+                started_at: Some("2026-11-20T10:00:00Z"),
+                created_at: "2026-11-20T09:00:00Z",
+            },
+        )
+        .await;
+
+        for (path, body) in [
+            (
+                "/api/coaching/platform/appointments",
+                json!({ "coachee_id": "coachee-author-x", "scheduled_at": "2026-12-10T18:00:00Z" }),
+            ),
+            (
+                "/api/coaching/platform/coachees/coachee-author-x/goals",
+                json!({ "title": "Ziel", "session_id": "author-s1" }),
+            ),
+            (
+                "/api/coaching/platform/coachees/coachee-author-x/notes",
+                json!({ "content": "Notiz", "session_id": "author-s1", "visibility": "shared_with_user" }),
+            ),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(authenticated_request(
+                    Method::POST,
+                    path,
+                    &owner,
+                    Some(body),
+                ))
+                .await
+                .expect("owner write");
+            assert_eq!(response.status(), StatusCode::FORBIDDEN, "{path}");
+            let detail = to_json(response).await["detail"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            assert!(detail.contains("Coach-Profil"), "{path}: {detail}");
+        }
+        let orphans: i64 = sqlx::query_scalar(
+            "SELECT (SELECT COUNT(*) FROM coaching.appointments WHERE coach_id IS NULL) \
+                  + (SELECT COUNT(*) FROM coaching.goals WHERE coach_id IS NULL) \
+                  + (SELECT COUNT(*) FROM coaching.session_notes WHERE coach_id IS NULL)",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("orphans");
+        assert_eq!(orphans, 0);
+    }
+
+    #[tokio::test]
     async fn coach_sees_only_own_coachee_data_by_id() {
         let (_db, state) = test_state().await;
         let pool = state.pool.clone();

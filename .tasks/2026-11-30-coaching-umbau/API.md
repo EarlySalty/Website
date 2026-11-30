@@ -18,6 +18,9 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
   the default `662995601738170389`, set but empty means no Discord-id owner). One helper `require_owner_user`. Owner passes every coach check too.
 - `is_coach`: active row in `coaching.coaches` (existing `is_active_coach`) OR owner.
 - `GET /api/auth/me` returns `user.is_coach` and `user.is_owner`.
+- An owner with a Discord id but without a coach row reads every coach view but cannot author goals, notes or
+  appointments: those writes answer 403 because the author coach would be NULL. The admin-host header admin (no Discord
+  id) keeps the behaviour of main and writes with coach_id NULL.
 - Coach endpoints: 401 without session, 403 for a non-coach. Owner endpoints: 403 for a coach. A coach only ever gets
   own data: own sessions, coachees with at least one own session, own appointments, own numbers. Owner gets all.
 - Every by-id handler (coachee, goal, milestone, note, appointment, session) checks ownership, not only the list.

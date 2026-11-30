@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { coachingPlatform, type Goal, type Milestone } from '@/api/client'
 import { EmptyState } from '@/components/ui'
+import { writeErrorText } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
 import { GOAL_STATUS } from '@/lib/goals'
 
@@ -110,7 +111,7 @@ export default function GoalsEditor({ coacheeId, sessionId, goals, onChange }: {
           <input value={description} onChange={(e) => setDescription(e.target.value)} className="input-field w-full" />
         </label>
         <button type="submit" disabled={!title.trim() || addGoal.isPending} className="btn-amber !text-xs">Ziel hinzufügen</button>
-        {addGoal.isError && <p className="request-error" role="alert">Das Ziel konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
+        {addGoal.isError && <p className="request-error" role="alert">{writeErrorText(addGoal.error, 'Das Ziel konnte nicht gespeichert werden. Bitte erneut versuchen.')}</p>}
       </form>
       <div className="space-y-3">
         {goals.length > 0
