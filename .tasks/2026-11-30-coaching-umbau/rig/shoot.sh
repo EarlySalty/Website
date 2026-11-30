@@ -8,7 +8,7 @@ role="$1" path="$2" width="$3" height="${4:-900}"
 cookie="$("$RIG_DIR/session.sh" "$role")"
 mkdir -p "$RIG_DIR/shots"
 slug="$(printf '%s' "$path" | tr -c 'A-Za-z0-9' '_' | sed 's/^_*//;s/_*$//')"
-out="$RIG_DIR/shots/${role}_${slug:-root}_${width}.png"
+out="$RIG_DIR/shots/${role}_${slug:-root}_${width}${RIG_CLICK:+_menu}.png"
 port="$(free_port)"
 moli_log="$STATE/moli-$port.log"
 setsid /home/nathanael/.local/bin/moli serve --host 127.0.0.1 --port "$port" --layout --image --font \

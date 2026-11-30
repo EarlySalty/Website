@@ -1,0 +1,3 @@
+# Reproduction for 3b6278a: a website request starts as 'pending'
+POST /coaching/requests (player2): 200
+GET /coaching/platform/me requests[].status: ['pending', 'analyzed', 'completed']
