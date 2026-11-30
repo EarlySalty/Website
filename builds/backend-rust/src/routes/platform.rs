@@ -1409,14 +1409,14 @@ async fn upsert_coachee(
     Ok(id)
 }
 
-struct CoachActor {
+pub(crate) struct CoachActor {
     is_owner: bool,
-    coach_id: Option<String>,
-    own_ids: Vec<String>,
+    pub(crate) coach_id: Option<String>,
+    pub(crate) own_ids: Vec<String>,
 }
 
 impl CoachActor {
-    fn visible_ids(&self) -> Option<&[String]> {
+    pub(crate) fn visible_ids(&self) -> Option<&[String]> {
         (!self.is_owner).then_some(self.own_ids.as_slice())
     }
 
@@ -1425,7 +1425,7 @@ impl CoachActor {
     }
 }
 
-async fn coach_actor(
+pub(crate) async fn coach_actor(
     state: &AppState,
     headers: &HeaderMap,
     peer: SocketAddr,
@@ -1544,7 +1544,7 @@ async fn ensure_note(state: &AppState, actor: &CoachActor, note_id: &str) -> App
         .ok_or_else(|| AppError::not_found("Notiz nicht gefunden"))
 }
 
-async fn goals_with_milestones(
+pub(crate) async fn goals_with_milestones(
     state: &AppState,
     coachee_id: &str,
     coach_ids: Option<&[String]>,
@@ -2045,9 +2045,9 @@ fn empty_my_coaching() -> Value {
     })
 }
 
-const COMMUNITY_GUILD_ID: u64 = 1_289_721_245_281_292_288;
+pub(crate) const COMMUNITY_GUILD_ID: u64 = 1_289_721_245_281_292_288;
 
-fn thread_url(thread_id: Option<i64>) -> Value {
+pub(crate) fn thread_url(thread_id: Option<i64>) -> Value {
     thread_id.filter(|id| *id > 0).map_or(Value::Null, |id| {
         json!(format!(
             "https://discord.com/channels/{COMMUNITY_GUILD_ID}/{id}"

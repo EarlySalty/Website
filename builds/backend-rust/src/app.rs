@@ -459,6 +459,26 @@ pub fn router(state: AppState) -> Router {
             post(routes::platform::notifications_ack),
         )
         .route(
+            "/api/coaching/platform/coach/summary",
+            get(routes::coach_area::coach_summary),
+        )
+        .route(
+            "/api/coaching/platform/coach/coachings",
+            get(routes::coach_area::coach_coachings),
+        )
+        .route(
+            "/api/coaching/platform/coach/coachings/{session_id}",
+            get(routes::coach_area::coach_coaching_detail),
+        )
+        .route(
+            "/api/coaching/platform/coach/anfragen",
+            get(routes::coach_area::coach_anfragen),
+        )
+        .route(
+            "/api/coaching/platform/leitung",
+            get(routes::coach_area::leitung),
+        )
+        .route(
             "/api/coaching/platform/coaches/me",
             get(routes::platform::get_my_coach_profile)
                 .patch(routes::platform::update_my_coach_profile),
@@ -5949,6 +5969,485 @@ mod tests {
         assert_eq!(cleared["profile_complete"], false);
         assert_eq!(cleared["onboarding"]["ranks_set"], false);
         assert_eq!(cleared["onboarding"]["heroes_set"], true);
+    }
+
+    async fn seed_stats_request(
+        pool: &sqlx::PgPool,
+        bot_request_id: i32,
+        status: &str,
+        created_ago: &str,
+        claimed_ago: Option<&str>,
+        is_legacy: bool,
+    ) {
+        sqlx::query(
+            "INSERT INTO coaching.requests \
+             (request_uid, bot_request_id, discord_user_id, rank, subrank, hero, status, \
+              created_at, claimed_at, is_legacy) \
+             VALUES ($1, $2, 820900, 'Oracle', '1', 'Haze', $3, now() - $4::interval, \
+                     now() - $5::interval, $6)",
+        )
+        .bind(format!("bot:{bot_request_id}"))
+        .bind(bot_request_id)
+        .bind(status)
+        .bind(created_ago)
+        .bind(claimed_ago)
+        .bind(is_legacy)
+        .execute(pool)
+        .await
+        .expect("seed stats request");
+    }
+
+    struct SeedLog<'a> {
+        bot_request_id: i32,
+        coach: &'a str,
+        kind: &'a str,
+        sent_ago: &'a str,
+        reaction: Option<&'a str>,
+        respond_by_in: Option<&'a str>,
+    }
+
+    async fn seed_log(pool: &sqlx::PgPool, log: SeedLog<'_>) {
+        sqlx::query(
+            "INSERT INTO coaching.suggestion_log \
+             (bot_request_id, coach_discord_id, kind, sent_at, channel, reaction, reacted_at, respond_by) \
+             VALUES ($1, $2, $3, now() - $4::interval, 'dm', $5, \
+                     CASE WHEN $5::text IS NULL THEN NULL ELSE now() - $4::interval END, \
+                     now() + $6::interval)",
+        )
+        .bind(log.bot_request_id)
+        .bind(log.coach)
+        .bind(log.kind)
+        .bind(log.sent_ago)
+        .bind(log.reaction)
+        .bind(log.respond_by_in)
+        .execute(pool)
+        .await
+        .expect("seed suggestion log");
+    }
+
+    async fn seed_stats_session(
+        pool: &sqlx::PgPool,
+        id: &str,
+        coach_id: &str,
+        status: &str,
+        completed_ago: Option<&str>,
+        note_visibility: Option<&str>,
+    ) {
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, coach_id, discord_user_id, status, completed_at, created_at) \
+             VALUES ($1, $2, 820900, $3, now() - $4::interval, now() - interval '60 days')",
+        )
+        .bind(id)
+        .bind(coach_id)
+        .bind(status)
+        .bind(completed_ago)
+        .execute(pool)
+        .await
+        .expect("seed stats session");
+        let Some(visibility) = note_visibility else {
+            return;
+        };
+        sqlx::query(
+            "INSERT INTO coaching.session_notes (id, session_id, coach_id, content, visibility, created_at) \
+             VALUES ($1, $2, $3, 'Takeaway', $4, now())",
+        )
+        .bind(format!("note-{id}"))
+        .bind(id)
+        .bind(coach_id)
+        .bind(visibility)
+        .execute(pool)
+        .await
+        .expect("seed note");
+    }
+
+    async fn get_json(app: &Router, uri: &str, token: &str) -> (StatusCode, Value) {
+        let response = app
+            .clone()
+            .oneshot(authenticated_request(Method::GET, uri, token, None))
+            .await
+            .expect("get json");
+        let status = response.status();
+        (status, to_json(response).await)
+    }
+
+    #[tokio::test]
+    async fn coach_summary_and_leitung_match_suggestion_log_counts() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach_a = user_token(&state, "830801");
+        let coach_b = user_token(&state, "830802");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "stats-a", 830801, "Stats A").await;
+        seed_coach(&pool, "stats-b", 830802, "Stats B").await;
+        sqlx::query(
+            "UPDATE coaching.coaches SET main_heroes = ARRAY['Haze'], rank_min = 'Seeker', \
+             rank_max = 'Oracle', coach_experience = 'einige', time_keys = ARRAY['flexibel'], \
+             vacation_from = CURRENT_DATE - 1, vacation_until = CURRENT_DATE + 1 \
+             WHERE id = 'stats-a'",
+        )
+        .execute(&pool)
+        .await
+        .expect("profile a");
+
+        for (id, status, created, claimed, legacy) in [
+            (9101, "matched", "30 hours", Some("24 hours"), false),
+            (9102, "matched", "3 days", None, false),
+            (9103, "matched", "32 days", Some("31 days"), false),
+            (9104, "analyzed", "29 days", None, false),
+            (9105, "matched", "3 hours", None, false),
+            (9106, "matched", "4 days", None, false),
+            (9107, "analyzed", "23 hours", None, false),
+            (9108, "matched", "26 hours", None, false),
+            (9109, "matched", "3 days", None, false),
+            (9110, "matched", "6 days", None, false),
+            (9111, "matched", "106 hours", Some("96 hours"), false),
+            (9112, "matched", "26 hours", Some("24 hours"), false),
+            (9120, "matched", "100 hours", Some("1 hour"), true),
+        ] {
+            seed_stats_request(&pool, id, status, created, claimed, legacy).await;
+        }
+        let none = None;
+        for log in [
+            SeedLog {
+                bot_request_id: 9101,
+                coach: "830801",
+                kind: "suggestion",
+                sent_ago: "24 hours",
+                reaction: Some("claimed"),
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9102,
+                coach: "830801",
+                kind: "wish",
+                sent_ago: "2 days",
+                reaction: Some("no_time"),
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9103,
+                coach: "830801",
+                kind: "suggestion",
+                sent_ago: "31 days",
+                reaction: Some("claimed"),
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9104,
+                coach: "830801",
+                kind: "suggestion",
+                sent_ago: "29 days",
+                reaction: None,
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9105,
+                coach: "830801",
+                kind: "assignment",
+                sent_ago: "2 hours",
+                reaction: None,
+                respond_by_in: Some("20 hours"),
+            },
+            SeedLog {
+                bot_request_id: 9106,
+                coach: "830801",
+                kind: "handoff",
+                sent_ago: "3 days",
+                reaction: None,
+                respond_by_in: Some("-2 days"),
+            },
+            SeedLog {
+                bot_request_id: 9107,
+                coach: "830801",
+                kind: "suggestion",
+                sent_ago: "23 hours",
+                reaction: None,
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9108,
+                coach: "830801",
+                kind: "suggestion",
+                sent_ago: "25 hours",
+                reaction: None,
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9109,
+                coach: "830801",
+                kind: "owner_fallback",
+                sent_ago: "2 days",
+                reaction: None,
+                respond_by_in: none,
+            },
+            SeedLog {
+                bot_request_id: 9110,
+                coach: "830801",
+                kind: "assignment",
+                sent_ago: "5 days",
+                reaction: Some("released"),
+                respond_by_in: Some("-4 days"),
+            },
+            SeedLog {
+                bot_request_id: 9111,
+                coach: "830801",
+                kind: "assignment",
+                sent_ago: "96 hours",
+                reaction: Some("claimed"),
+                respond_by_in: Some("-3 days"),
+            },
+            SeedLog {
+                bot_request_id: 9112,
+                coach: "830802",
+                kind: "suggestion",
+                sent_ago: "24 hours",
+                reaction: Some("claimed"),
+                respond_by_in: none,
+            },
+        ] {
+            seed_log(&pool, log).await;
+        }
+        seed_stats_session(
+            &pool,
+            "stats-s1",
+            "stats-a",
+            "completed",
+            Some("2 days"),
+            Some("shared_with_user"),
+        )
+        .await;
+        seed_stats_session(
+            &pool,
+            "stats-s2",
+            "830801",
+            "survey_completed",
+            Some("3 days"),
+            Some("coach_only"),
+        )
+        .await;
+        seed_stats_session(
+            &pool,
+            "stats-s3",
+            "stats-a",
+            "completed",
+            Some("40 days"),
+            Some("shared_with_user"),
+        )
+        .await;
+        seed_stats_session(&pool, "stats-s4", "stats-a", "active", None, None).await;
+        seed_stats_session(
+            &pool,
+            "stats-s5",
+            "stats-b",
+            "completed",
+            Some("1 day"),
+            Some("shared_with_user"),
+        )
+        .await;
+
+        let expected_a = json!({
+            "suggestions": 5, "claimed": 2, "no_time": 1, "no_reaction": 3,
+            "assignments": 4, "releases": 1, "completions": 2, "completions_with_takeaways": 1
+        });
+        let expected_b = json!({
+            "suggestions": 1, "claimed": 1, "no_time": 0, "no_reaction": 0,
+            "assignments": 0, "releases": 0, "completions": 1, "completions_with_takeaways": 1
+        });
+
+        let (status, summary) =
+            get_json(&app, "/api/coaching/platform/coach/summary", &coach_a).await;
+        assert_eq!(status, StatusCode::OK);
+        for (key, value) in expected_a.as_object().expect("expected a") {
+            assert_eq!(&summary[key], value, "summary {key}");
+        }
+        assert_eq!(summary["active_coachings"], 1);
+        assert_eq!(summary["profile_complete"], true);
+        assert_eq!(summary["on_vacation"], true);
+
+        let (_, summary_b) = get_json(&app, "/api/coaching/platform/coach/summary", &coach_b).await;
+        for (key, value) in expected_b.as_object().expect("expected b") {
+            assert_eq!(&summary_b[key], value, "summary b {key}");
+        }
+        assert_eq!(summary_b["profile_complete"], false);
+        assert_eq!(summary_b["on_vacation"], false);
+
+        let (status, owner_summary) =
+            get_json(&app, "/api/coaching/platform/coach/summary", &owner).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(owner_summary["suggestions"], 0);
+
+        let (status, _) = get_json(&app, "/api/coaching/platform/leitung", &coach_a).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        let (status, leitung) = get_json(&app, "/api/coaching/platform/leitung", &owner).await;
+        assert_eq!(status, StatusCode::OK);
+        let row = |id: &str| {
+            leitung["coaches"]
+                .as_array()
+                .and_then(|coaches| coaches.iter().find(|coach| coach["coach_id"] == id))
+                .cloned()
+                .expect("coach row")
+        };
+        let row_a = row("stats-a");
+        let row_b = row("stats-b");
+        for (key, value) in expected_a.as_object().expect("expected a") {
+            assert_eq!(&row_a[key], value, "leitung a {key}");
+            assert_eq!(&row_a[key], &summary[key], "summary equals leitung {key}");
+        }
+        for (key, value) in expected_b.as_object().expect("expected b") {
+            assert_eq!(&row_b[key], value, "leitung b {key}");
+        }
+        assert_eq!(row_a["display_name"], "Stats A");
+        assert_eq!(row_a["profile_complete"], true);
+        assert!(row_a["vacation_from"].is_string());
+        assert!(row_b["vacation_until"].is_null());
+
+        let oldest: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
+            "SELECT created_at FROM coaching.requests WHERE bot_request_id = 9104",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("oldest");
+        let heads = &leitung["heads"];
+        assert_eq!(heads["open_requests"], 2);
+        assert_eq!(heads["oldest_open_at"], oldest.to_rfc3339());
+        let median = heads["median_claim_hours"].as_f64().expect("median");
+        assert!((median - 6.0).abs() < 0.01, "median {median}");
+        let assignment = heads["assignment_share"]
+            .as_f64()
+            .expect("assignment share");
+        assert!(
+            (assignment - 1.0 / 3.0).abs() < 0.001,
+            "assignment {assignment}"
+        );
+        let takeaway = heads["takeaway_share"].as_f64().expect("takeaway share");
+        assert!((takeaway - 2.0 / 3.0).abs() < 0.001, "takeaway {takeaway}");
+    }
+
+    #[tokio::test]
+    async fn coach_area_lists_own_coachings_and_open_requests() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach_a = user_token(&state, "830811");
+        let coach_b = user_token(&state, "830812");
+        let player = user_token(&state, "820911");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "area-a", 830811, "Area A").await;
+        seed_coach(&pool, "area-b", 830812, "Area B").await;
+        seed_coachee(&pool, "area-coachee", 820911, "Area Player").await;
+        seed_precheck_player(&pool, 9201, 820911, Some(9201)).await;
+        seed_precheck_player(&pool, 9202, 820912, None).await;
+        sqlx::query(
+            "UPDATE coaching.requests SET created_at = now() - interval '2 days', \
+             experience_key = 'neu', time_keys = ARRAY['flexibel'], preferred_coach_id = 'area-b', \
+             card_channel_id = '1300000000000000001', card_message_id = '1300000000000000002', \
+             current_problems = 'Laning' WHERE bot_request_id = 9201",
+        )
+        .execute(&pool)
+        .await
+        .expect("open request a");
+        sqlx::query(
+            "INSERT INTO coaching.request_opt_outs (bot_request_id, coach_discord_id, created_at) \
+             VALUES (9201, 830812, now() - interval '1 day'), (9201, 830811, now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("opt outs");
+        sqlx::query(
+            "INSERT INTO coaching.requests \
+             (request_uid, bot_request_id, discord_user_id, rank, subrank, hero, status, \
+              experience_key, time_keys, thread_id, created_at) \
+             VALUES ('bot:9203', 9203, 820911, 'Oracle', '2', 'Ivy', 'matched', 'veteran', \
+                     ARRAY['werktags_abend'], '1400000000000009203', now() - interval '5 days')",
+        )
+        .execute(&pool)
+        .await
+        .expect("matched request");
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, request_uid, bot_request_id, coach_id, discord_user_id, coachee_id, \
+              discord_thread_id, status, created_at) \
+             VALUES ('area-s1', 'bot:9203', 9203, '830811', 820911, 'area-coachee', \
+                     1400000000000000077, 'active', now() - interval '4 days'), \
+                    ('area-s2', NULL, NULL, 'area-b', 820911, NULL, NULL, 'completed', \
+                     now() - interval '3 days')",
+        )
+        .execute(&pool)
+        .await
+        .expect("area sessions");
+        sqlx::query(
+            "INSERT INTO coaching.session_notes (id, session_id, coachee_id, coach_id, content, visibility, created_at) \
+             VALUES ('area-n1', 'area-s1', 'area-coachee', 'area-a', 'Mehr Map schauen', 'shared_with_user', now()), \
+                    ('area-n2', 'area-s1', 'area-coachee', 'area-a', 'Intern', 'coach_only', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("area notes");
+
+        let (status, mine) =
+            get_json(&app, "/api/coaching/platform/coach/coachings", &coach_a).await;
+        assert_eq!(status, StatusCode::OK);
+        let mine = mine.as_array().cloned().expect("coachings");
+        assert_eq!(mine.len(), 1);
+        assert_eq!(mine[0]["session_id"], "area-s1");
+        assert_eq!(mine[0]["player_display"], "Area Player");
+        assert_eq!(mine[0]["has_takeaways"], true);
+        assert_eq!(
+            mine[0]["thread_url"],
+            "https://discord.com/channels/1289721245281292288/1400000000000009203"
+        );
+        let (_, all) = get_json(&app, "/api/coaching/platform/coach/coachings", &owner).await;
+        assert_eq!(all.as_array().map(Vec::len), Some(2));
+
+        let (status, detail) = get_json(
+            &app,
+            "/api/coaching/platform/coach/coachings/area-s1",
+            &coach_a,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(detail["player"]["coachee_id"], "area-coachee");
+        assert_eq!(detail["request"]["bot_request_id"], 9203);
+        assert_eq!(detail["request"]["experience_key"], "veteran");
+        assert_eq!(detail["request"]["time_keys"], json!(["werktags_abend"]));
+        assert_eq!(detail["request"]["steam_linked"], true);
+        let takeaways = detail["takeaways"].as_array().cloned().expect("takeaways");
+        assert_eq!(takeaways.len(), 1);
+        assert_eq!(takeaways[0]["content"], "Mehr Map schauen");
+        assert!(detail["thread_url"].is_string());
+        let (status, _) = get_json(
+            &app,
+            "/api/coaching/platform/coach/coachings/area-s1",
+            &coach_b,
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _) = get_json(&app, "/api/coaching/platform/coach/coachings", &player).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+
+        let (status, anfragen) =
+            get_json(&app, "/api/coaching/platform/coach/anfragen", &coach_b).await;
+        assert_eq!(status, StatusCode::OK);
+        let anfragen = anfragen.as_array().cloned().expect("anfragen");
+        assert_eq!(anfragen.len(), 2);
+        let first = &anfragen[0];
+        assert_eq!(first["bot_request_id"], 9201);
+        assert_eq!(first["experience_key"], "neu");
+        assert_eq!(first["time_keys"], json!(["flexibel"]));
+        assert_eq!(first["wish_coach_display"], "Area B");
+        assert_eq!(first["steam_linked"], true);
+        assert_eq!(first["no_time"], json!(["Area B", "Area A"]));
+        assert_eq!(
+            first["card_url"],
+            "https://discord.com/channels/1289721245281292288/1300000000000000001/1300000000000000002"
+        );
+        assert_eq!(anfragen[1]["bot_request_id"], 9202);
+        assert_eq!(anfragen[1]["steam_linked"], false);
+        assert!(anfragen[1]["card_url"].is_null());
+        assert_eq!(anfragen[1]["no_time"], json!([]));
     }
 
     fn user_token(state: &AppState, discord_id: &str) -> String {
