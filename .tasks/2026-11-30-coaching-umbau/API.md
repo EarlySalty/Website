@@ -52,6 +52,10 @@ Existing, changed:
 - `/api/coaching/requests/{id}/match` stays bot-token only. `platform_queue` and every "reserve"/"claim" field is unused by
   the SPA; no website path claims a request.
 
+Field types (backend is the source): every `bot_request_id` is a JSON number (`i64`), `null` only on
+`/platform/me` requests without a bot id. `coach/coachings/{session_id}` returns `session` in the same shape as one
+`coach/coachings` list entry.
+
 New (coach unless marked):
 - `GET /api/coaching/platform/coach/summary`: own 30-day numbers `{ suggestions, claimed, no_time, no_reaction,
   assignments, releases, completions, completions_with_takeaways, active_coachings, profile_complete, on_vacation }`.

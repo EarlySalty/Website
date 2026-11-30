@@ -473,7 +473,7 @@ export interface PlatformSession {
 
 export interface MyRequest {
   id: string
-  bot_request_id: string | null
+  bot_request_id: number | null
   status: string
   hero: string | null
   rank: string | null
@@ -565,7 +565,7 @@ export interface CoachCoaching {
 }
 
 export interface CoachingRequestInfo {
-  bot_request_id: string
+  bot_request_id: number
   hero: string | null
   rank: string | null
   experience_key: string | null
@@ -575,7 +575,7 @@ export interface CoachingRequestInfo {
 }
 
 export interface CoachCoachingDetail {
-  session: PlatformSession
+  session: CoachCoaching
   player: { coachee_id: string; display_name: string | null; rank: string | null }
   request: CoachingRequestInfo | null
   takeaways: SessionNote[]
@@ -584,7 +584,7 @@ export interface CoachCoachingDetail {
 }
 
 export interface OpenRequest {
-  bot_request_id: string
+  bot_request_id: number
   created_at: string
   hero: string | null
   rank: string | null
@@ -690,8 +690,8 @@ export const coachingPlatform = {
   coachCoaching: (sessionId: string) =>
     request<CoachCoachingDetail>(`/coaching/platform/coach/coachings/${encodeURIComponent(sessionId)}`),
   openRequests: () => request<OpenRequest[]>('/coaching/platform/coach/anfragen'),
-  precheck: (botRequestId: string) =>
-    request<Precheck>(`/coaching/platform/requests/${encodeURIComponent(botRequestId)}/precheck`),
+  precheck: (botRequestId: number) =>
+    request<Precheck>(`/coaching/platform/requests/${botRequestId}/precheck`),
   leitung: () => request<Leitung>('/coaching/platform/leitung'),
 
   createNote: (coacheeId: string, data: { content: string; visibility?: string; session_id?: string }) =>

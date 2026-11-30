@@ -6,7 +6,7 @@ import { minutes, percent } from '@/lib/numbers'
 
 const RESULTS: Record<string, string> = { win: 'Sieg', loss: 'Niederlage' }
 
-function PrecheckBody({ botRequestId }: { botRequestId: string }) {
+function PrecheckBody({ botRequestId }: { botRequestId: number }) {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['precheck', botRequestId],
     queryFn: () => coachingPlatform.precheck(botRequestId),
@@ -51,7 +51,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: string }) {
   )
 }
 
-export default function Precheck({ botRequestId, steamLinked }: { botRequestId: string; steamLinked: boolean }) {
+export default function Precheck({ botRequestId, steamLinked }: { botRequestId: number; steamLinked: boolean }) {
   const [open, setOpen] = useState(false)
   if (!steamLinked) return <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Kein Pre-Check, weil der Spieler Steam nicht verknüpft hat.</p>
   return (
