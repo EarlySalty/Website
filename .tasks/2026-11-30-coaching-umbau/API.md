@@ -1,0 +1,85 @@
+# Area B internal API contract (backend <-> SPA)
+
+Binding inside area B. Upstream contract: Deadlock-Bots `.tasks/2026-11-30-coaching-umbau/CONTRACT.md` (read from
+`~/.worktrees/coaching-umbau-bot/.tasks/2026-11-30-coaching-umbau/`). Change only via the area B sub-orchestrator.
+All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSON keys snake_case.
+
+## Facts measured on live data (2026-11-30, aggregates)
+
+- `coaching.sessions.coach_id` holds `coaches.id` for 75 rows and the coach's Discord id as text for 41 rows. Every
+  coach join must match both: `(s.coach_id = c.id OR s.coach_id = c.discord_user_id::text)`. One shared SQL fragment.
+- Session status values: `active`, `waiting_survey`, `completed`, `survey_completed`, `cancelled`. Completed = `completed`
+  or `survey_completed`. Request status values: `analyzed`, `matched`, `completed`, `cancelled`, `invalid`.
+- `core.meta_users` has no `admin` row; the owner is recognised only through the Caddy admin header today.
+
+## Roles
+
+- `is_owner`: `user.role == "admin"` OR Discord id in config list `COACHING_OWNER_DISCORD_IDS` (comma list, default
+  `662995601738170389`). One helper `require_owner_user`. Owner passes every coach check too.
+- `is_coach`: active row in `coaching.coaches` (existing `is_active_coach`) OR owner.
+- `GET /api/auth/me` returns `user.is_coach` and `user.is_owner`.
+- Coach endpoints: 401 without session, 403 for a non-coach. Owner endpoints: 403 for a coach. A coach only ever gets
+  own data: own sessions, coachees with at least one own session, own appointments, own numbers. Owner gets all.
+- Every by-id handler (coachee, goal, milestone, note, appointment, session) checks ownership, not only the list.
+
+## Labels (SPA `src/lib/labels.ts`, owned by the SPA worker)
+
+CONTRACT 3 tables verbatim, plus status:
+session `active` "Läuft", `waiting_survey` "Wartet auf Umfrage", `completed`/`survey_completed` "Abgeschlossen",
+`cancelled` "Abgebrochen"; request `analyzed` "Offen", `matched` "Angenommen", `completed` "Abgeschlossen",
+`cancelled` "Geschlossen", `invalid` "Ungültig". Unknown keys render as the key.
+Ranks: existing `RANKS` in `src/lib/coachingRequest.ts`. Heroes: `scripts/data/heroes.json` names.
+
+## Endpoints
+
+Existing, changed:
+- `GET /api/coaching/coaches`, `GET /api/coaching/coaches/{id}` (public): add `main_heroes`, `wanted_heroes`, `rank_min`,
+  `rank_max`, `coach_experience`, `time_keys`, `completed_sessions` (count of completed sessions via the shared join).
+  Never vacation. Explicit column lists only.
+- `POST /api/coaching/requests`: body adds `experience_key` (required, CONTRACT 3 player domain), `time_keys` (non-empty,
+  CONTRACT 3 domain, deduplicated), `preferred_coach_id` (optional, `coaching.coaches.id` of an active coach).
+  Unknown keys = 400 with German message. Free text columns still filled with joined labels. Notification
+  `request_created` gains `experience_key`, `time_keys`, `steam_linked`.
+- `GET /api/coaching/platform/me` (player, Mein Coaching): `requests: [{ id, bot_request_id, status, hero, rank,
+  created_at, coach_display, thread_url }]`, `sessions: [{ id, status, started_at, completed_at, created_at,
+  coach_display }]` (coach name via shared join, newest first by `COALESCE(started_at, created_at)`), `notes` = takeaways
+  only (`shared_with_user`), goals, appointments as today.
+- `GET/PATCH /api/coaching/platform/coaches/me` (coach): adds the profile fields above plus `vacation_from`,
+  `vacation_until` (ISO dates, both or none, until >= from), `profile_complete`, `onboarding: { profile_complete,
+  heroes_set, ranks_set, experience_set, times_set }`. PATCH validates every key against the domains; rank_min <= rank_max
+  by `RANKS` order.
+- `GET /api/coaching/platform/appointments`: coach gets own only.
+- `/api/coaching/requests/{id}/match` stays bot-token only. `platform_queue` and every "reserve"/"claim" field is unused by
+  the SPA; no website path claims a request.
+
+New (coach unless marked):
+- `GET /api/coaching/platform/coach/summary`: own 30-day numbers `{ suggestions, claimed, no_time, no_reaction,
+  assignments, releases, completions, completions_with_takeaways, active_coachings, profile_complete, on_vacation }`.
+- `GET /api/coaching/platform/coach/coachings`: `[{ session_id, coachee_id, player_display, status, started_at,
+  completed_at, created_at, has_takeaways, thread_url }]`, own only, newest first.
+- `GET /api/coaching/platform/coach/coachings/{session_id}`: `{ session, player: { coachee_id, display_name, rank },
+  request: { bot_request_id, hero, rank, experience_key, time_keys, current_problems, steam_linked } | null,
+  takeaways: [note], goals: [goal with milestones], thread_url }`. 404 for someone else's session (owner sees all).
+  Takeaways are written with the existing notes endpoints (`visibility = 'shared_with_user'`).
+- `GET /api/coaching/platform/coach/anfragen`: open requests (`status='analyzed'`), oldest first: `[{ bot_request_id,
+  created_at, hero, rank, experience_key, time_keys, current_problems, wish_coach_display, steam_linked,
+  no_time: [display_name], card_url }]`. `card_url` from CONTRACT 7 or null. Read only.
+- `GET /api/coaching/platform/requests/{bot_request_id}/precheck` (coach) and
+  `GET /api/coaching/platform/internal/requests/{bot_request_id}/precheck` (bot token): CONTRACT 5 shape.
+- `GET /api/coaching/platform/leitung` (owner): `{ heads: { open_requests, oldest_open_at, median_claim_hours,
+  assignment_share, takeaway_share }, coaches: [{ coach_id, display_name, suggestions, claimed, no_time, no_reaction,
+  assignments, releases, completions, completions_with_takeaways, profile_complete, vacation_from, vacation_until }] }`.
+  30-day window, `is_legacy` excluded from the median, numbers only from CONTRACT 7 sources.
+
+Thread URL: `https://discord.com/channels/1289721245281292288/<thread_id>` from `coaching.requests.thread_id`, falling back
+to `coaching.sessions.discord_thread_id`; null when neither exists.
+Endpoints that need new columns are built and tested only against the real migration file from area A, never a stand-in.
+
+## SPA routes (CONTRACT 6)
+
+`/` (Coaches), `/coaches/:id`, `/anfrage`, `/so-laeufts`, `/mein-coaching`, `/coach`, `/coach/coachings`,
+`/coach/coachings/:sessionId`, `/coach/anfragen` (anchor `#anfrage-<bot_request_id>`), `/coach/termine`, `/coach/profil`,
+`/coach/hilfe`, `/leitung`, scrim paths unchanged (`/me/scrims`, `/scrims`, `/scrims/teams/:id`, `/scrims/signup`,
+`/scrims/lage`).
+Redirects keep query and hash: `/me` (exact) -> `/mein-coaching`, `/dashboard` -> `/coach`, `/overview` -> `/coach`
+(owner: `/leitung`), `/coachees/:id` -> `/coach/coachings?spieler=<id>`. `/` and `/coaches` both render the coach list.
