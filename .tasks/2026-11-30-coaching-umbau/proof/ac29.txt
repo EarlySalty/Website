@@ -1,0 +1,77 @@
+# AC 29 and AC 25 greps on 3087339 against origin/main, 2026-11-30T09:48:53Z
+## added lines in git diff origin/main...HEAD that name the admin host, outside .tasks (want none)
+     0
+## admin host anywhere in the SPA source and the rig build (want none)
+     none
+## SPA paths /match, /claim, /assign, /reserve in any source file (want none)
+     none
+## SPA words claim/übernehmen/reserve/match, for review (text and Leitung numbers only)
+     dl-coaching/src/api/client.ts:268:export type ScrimPoolSource = 'players' | 'reserve'
+     dl-coaching/src/api/client.ts:543:  claimed: number
+     dl-coaching/src/api/client.ts:618:  claimed: number
+     dl-coaching/src/api/client.ts:634:    median_claim_hours: number | null
+     dl-coaching/src/pages/ScrimBoardPage.tsx:104:        size: pool === 'reserve' ? 1 : requestedSize,
+     dl-coaching/src/pages/ScrimBoardPage.tsx:253:            onClick={() => suggestMutation.mutate('reserve')}
+     dl-coaching/src/pages/ScrimBoardPage.tsx:267:            if (lastPool === 'reserve') {
+     dl-coaching/src/pages/ScrimBoardPage.tsx:347:          {pool === 'reserve' ? COPY.noSubs : COPY.noCandidates}
+     dl-coaching/src/pages/ScrimBoardPage.tsx:357:              assignable={pool !== 'reserve' || window !== null}
+     dl-coaching/src/pages/coach/CoachHomePage.tsx:13:  ['claimed', 'Übernommen'],
+     dl-coaching/src/pages/CoachingRequestPage.tsx:148:          <p className="request-hint mt-2">Dein Wunschcoach erfährt von deiner Anfrage. Übernehmen kann sie aber auch ein anderer Coach.</p>
+     dl-coaching/src/pages/ScrimPoolPage.tsx:22:  { value: 'reserve', label: 'Auswechselspieler' },
+     dl-coaching/src/pages/ScrimPoolPage.tsx:40:    key: 'reserve' as const,
+     dl-coaching/src/pages/ScrimPoolPage.tsx:152:  const groups = { new: [], waitlist: [], reserve: [], assigned: [], inactive: [] } as
+     dl-coaching/src/pages/ScrimPoolPage.tsx:153:    Record<'new' | 'waitlist' | 'reserve' | 'assigned' | 'inactive', ScrimPoolParticipant[]>
+     dl-coaching/src/pages/ScrimPoolPage.tsx:158:    else if (status === 'reserve') groups.reserve.push(p)
+     dl-coaching/src/pages/ScrimPoolPage.tsx:556:    mutationFn: () => scrims.suggestRoster(Number(teamId), { window, size: 1, pool: 'reserve' }),
+     dl-coaching/src/pages/LeitungPage.tsx:13:  ['claimed', 'Übernommen'],
+     dl-coaching/src/pages/LeitungPage.tsx:25:    ['Zeit bis zur Übernahme', hours(heads.median_claim_hours), 'Median'],
+     dl-coaching/src/content/coachHilfe.ts:14:        'Mit leerem Profil bekommst du jede Anfrage vorgeschlagen. Ein unvollständiges Profil sperrt nichts, du kannst trotzdem Anfragen übernehmen.',
+     dl-coaching/src/content/coachHilfe.ts:34:        'Die DM nennt den Grund für den Vorschlag (Held, Rang, leeres Profil, Wunschcoach oder passt auf niemanden) und hat die Knöpfe „Coaching übernehmen“ und „Keine Zeit“.',
+     dl-coaching/src/content/coachHilfe.ts:49:      id: 'uebernehmen',
+     dl-coaching/src/content/coachHilfe.ts:50:      title: 'Anfrage übernehmen',
+     dl-coaching/src/content/coachHilfe.ts:53:        'Wer zuerst „Coaching übernehmen“ drückt, bekommt die Anfrage. Alle späteren Klicks, auch auf ältere DMs, bekommen die Antwort „bereits vergeben“.',
+     dl-coaching/src/content/soLaeufts.ts:29:        'Hast du schon einen Coach im Blick, kannst du ihn freiwillig als Wunschcoach angeben. Übernehmen kann deine Anfrage aber auch ein anderer Coach.',
+## backend routes that change a request's coach, with their guard
+     366:            "/api/coaching/requests/{request_id}/match",
+     367-            patch(routes::coaching::match_coach_to_request),
+     557:pub async fn match_coach_to_request(
+     563-    require_bot_token(&headers)?;
+     live check: proof/roles.txt section 'no website path claims a request' (coach and owner get 401)
+## full coaching route list in app.rs
+     343:        .route("/api/coaching/coaches", get(routes::coaching::list_coaches))
+     345:            "/api/coaching/coaches/profile",
+     349:            "/api/coaching/coaches/apply",
+     353:            "/api/coaching/coaches/{coach_id}",
+     357:            "/api/coaching/coaches/{coach_id}/reviews",
+     361:            "/api/coaching/requests",
+     366:            "/api/coaching/requests/{request_id}/match",
+     370:            "/api/coaching/surveys",
+     374:            "/api/coaching/dashboard",
+     378:            "/api/coaching/sessions/{session_id}/end",
+     382:            "/api/coaching/admin/applications/{application_id}",
+     386:            "/api/coaching/platform/sync",
+     390:            "/api/coaching/platform/overview",
+     394:            "/api/coaching/platform/queue",
+     398:            "/api/coaching/platform/coachees",
+     402:            "/api/coaching/platform/coachees/{coachee_id}",
+     406:            "/api/coaching/platform/coachees/{coachee_id}/goals",
+     410:            "/api/coaching/platform/goals/{goal_id}",
+     414:            "/api/coaching/platform/goals/{goal_id}/milestones",
+     418:            "/api/coaching/platform/milestones/{milestone_id}",
+     422:            "/api/coaching/platform/coachees/{coachee_id}/notes",
+     426:            "/api/coaching/platform/notes/{note_id}",
+     430:            "/api/coaching/platform/me",
+     434:            "/api/coaching/platform/requests/{bot_request_id}/precheck",
+     438:            "/api/coaching/platform/internal/requests/{bot_request_id}/precheck",
+     442:            "/api/coaching/platform/coaches/sync",
+     446:            "/api/coaching/platform/appointments",
+     450:            "/api/coaching/platform/appointments/{appointment_id}",
+     454:            "/api/coaching/platform/notifications/due",
+     458:            "/api/coaching/platform/notifications/ack",
+     462:            "/api/coaching/platform/coach/summary",
+     466:            "/api/coaching/platform/coach/coachings",
+     470:            "/api/coaching/platform/coach/coachings/{session_id}",
+     474:            "/api/coaching/platform/coach/anfragen",
+     478:            "/api/coaching/platform/leitung",
+     482:            "/api/coaching/platform/coaches/me",
+# failures: 0

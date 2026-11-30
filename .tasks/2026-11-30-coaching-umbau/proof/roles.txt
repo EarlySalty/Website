@@ -1,4 +1,4 @@
-# Role proof against the rig (2026-11-30T03:31:54Z), API base /coaching/api
+# Role proof against the rig (2026-11-30T10:38:22Z), API base /coaching/api
 # columns: verdict role method path status (wanted) body head
 ## visitor and player on every coach and owner GET
 OK   visitor        GET    /coaching/platform/overview                                    401 (want 401) {"detail":"Not authenticated"}
@@ -34,22 +34,22 @@ OK   coach          GET    /coaching/requests                                   
 OK   coach          GET    /coaching/platform/overview                                    200 (want 200) {"coaches":[{"active":1,"completed":1,"discord_username":"rig_coach_voll","display_name":"Coach Voll","id":"rig-coach-voll","total":2}],"recent_sessions":[{"coa
 OK   coach          GET    /coaching/platform/queue                                       200 (want 200) {"requests":[{"ai_insights_json":null,"ai_summary":null,"assigned_coach_id":null,"assigned_coach_username":null,"availability":null,"bot_request_id":9004,"card_
 OK   coach          GET    /coaching/platform/coachees                                    200 (want 200) {"coachees":[{"current_focus":null,"discord_username":"rig_spieler_eins","display_name":"Spieler Eins","id":"rig-coachee-1","open_goals":0,"rank":"Ritualist","s
-OK   coach          GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","created_at":"2026-11-30T03:31:38.170311+00:00","duration_minutes":60,"id":"qf0pRPfldFuny894","note":null,"schedu
+OK   coach          GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","created_at":"2026-11-30T10:38:00.894009+00:00","duration_minutes":60,"id":"JlBi_PdVCicdT406","note":null,"schedu
 OK   coach          GET    /coaching/platform/coach/summary                               200 (want 200) {"active_coachings":1,"assignments":1,"claimed":2,"completions":1,"completions_with_takeaways":1,"no_reaction":2,"no_time":0,"on_vacation":false,"profile_comple
-OK   coach          GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-23T03:30:00.718649+00:00","has_takeaways":false,"player_display":"Spieler Eins","sessio
+OK   coach          GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-23T10:02:31.806140+00:00","has_takeaways":false,"player_display":"Spieler Eins","sessio
 OK   coach          GET    /coaching/platform/coach/coachings/rig-session-9003            200 (want 200) {"goals":[],"player":{"coachee_id":"rig-coachee-1","display_name":"Spieler Eins","rank":"Ritualist"},"request":{"bot_request_id":9003,"current_problems":"Build-
-OK   coach          GET    /coaching/platform/coach/anfragen                              200 (want 200) [{"bot_request_id":9001,"card_url":"https://discord.com/channels/1289721245281292288/990000000000000500/990000000000019001","created_at":"2026-11-27T03:30:00.71
+OK   coach          GET    /coaching/platform/coach/anfragen                              200 (want 200) [{"bot_request_id":9001,"card_url":"https://discord.com/channels/1289721245281292288/990000000000000500/990000000000019001","created_at":"2026-11-27T10:02:31.80
 OK   coach          GET    /coaching/platform/requests/9004/precheck                      200 (want 200) {"available":true,"matches":[{"duration_s":2200,"hero":"Haze","kda":"9/3/11","played_at":"2025-11-29T07:06:40+00:00","result":"win"},{"duration_s":1800,"hero":"
 OK   coach          GET    /coaching/platform/appointments?scope=mine                     200 (want 200) {"appointments":[{"coach_display":"Coach Voll","coach_id":"rig-coach-voll","coachee_display":"Spieler Eins","coachee_id":"rig-coachee-1","created_at":"2026-11-3
 OK   coach          GET    /coaching/platform/coaches/me                                  200 (want 200) {"availability":{},"availability_json":null,"avatar_url":null,"avg_rating":null,"bio":"Testcoach mit vollständigem Profil. Schwerpunkt Laning und Build-Entsche
 OK   owner          GET    /coaching/platform/overview                                    200 (want 200) {"coaches":[{"active":0,"completed":1,"discord_username":"rig_coach_leer","display_name":"Coach Leer","id":"rig-coach-leer","total":2},{"active":0,"completed":2
 OK   owner          GET    /coaching/platform/queue                                       200 (want 200) {"requests":[{"ai_insights_json":null,"ai_summary":null,"assigned_coach_id":null,"assigned_coach_username":null,"availability":null,"bot_request_id":9004,"card_
 OK   owner          GET    /coaching/platform/coachees                                    200 (want 200) {"coachees":[{"current_focus":null,"discord_username":"rig_spieler_zwei","display_name":"Spieler Zwei","id":"rig-coachee-2","open_goals":0,"rank":"Seeker","sess
-OK   owner          GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","created_at":"2026-11-30T03:31:38.170311+00:00","duration_minutes":60,"id":"qf0pRPfldFuny894","note":null,"schedu
+OK   owner          GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","created_at":"2026-11-30T10:38:00.894009+00:00","duration_minutes":60,"id":"JlBi_PdVCicdT406","note":null,"schedu
 OK   owner          GET    /coaching/platform/coach/summary                               200 (want 200) {"active_coachings":0,"assignments":0,"claimed":0,"completions":0,"completions_with_takeaways":0,"no_reaction":0,"no_time":0,"on_vacation":false,"profile_comple
-OK   owner          GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-23T03:30:00.718649+00:00","has_takeaways":false,"player_display":"Spieler Eins","sessio
+OK   owner          GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-23T10:02:31.806140+00:00","has_takeaways":false,"player_display":"Spieler Eins","sessio
 OK   owner          GET    /coaching/platform/coach/coachings/rig-session-9003            200 (want 200) {"goals":[],"player":{"coachee_id":"rig-coachee-1","display_name":"Spieler Eins","rank":"Ritualist"},"request":{"bot_request_id":9003,"current_problems":"Build-
-OK   owner          GET    /coaching/platform/coach/anfragen                              200 (want 200) [{"bot_request_id":9001,"card_url":"https://discord.com/channels/1289721245281292288/990000000000000500/990000000000019001","created_at":"2026-11-27T03:30:00.71
+OK   owner          GET    /coaching/platform/coach/anfragen                              200 (want 200) [{"bot_request_id":9001,"card_url":"https://discord.com/channels/1289721245281292288/990000000000000500/990000000000019001","created_at":"2026-11-27T10:02:31.80
 OK   owner          GET    /coaching/platform/requests/9004/precheck                      200 (want 200) {"available":true,"matches":[{"duration_s":2200,"hero":"Haze","kda":"9/3/11","played_at":"2025-11-29T07:06:40+00:00","result":"win"},{"duration_s":1800,"hero":"
 OK   owner          GET    /coaching/platform/appointments?scope=mine                     200 (want 200) {"appointments":[]}
 OK   owner          GET    /coaching/platform/leitung                                     200 (want 200) {"coaches":[{"assignments":1,"claimed":0,"coach_id":"rig-coach-leer","completions":1,"completions_with_takeaways":0,"display_name":"Coach Leer","no_reaction":0,
@@ -62,70 +62,70 @@ OK   coach-empty    GET    /coaching/platform/requests/9003/precheck            
 OK   coach          GET    /coaching/platform/requests/9003/precheck                      200 (want 200) {"available":true,"matches":[{"duration_s":2200,"hero":"Haze","kda":"9/3/11","played_at":"2025-11-29T07:06:40+00:00","result":"win"},{"duration_s":1800,"hero":"
 OK   coach-vacation GET    /coaching/platform/requests/9001/precheck                      200 (want 200) {"available":false,"matches":[],"summary":null}
 ## writes: own coach succeeds, foreign coach and player are refused
-OK   coach          POST   /coaching/platform/coachees/rig-coachee-1/notes                200 (want 200) {"id":"iy3uvKPspqgipRzM"}
-OK   coach          POST   /coaching/platform/coachees/rig-coachee-1/goals                200 (want 200) {"id":"9Dz8PPACPMrNFuKo"}
-OK   coach          POST   /coaching/platform/goals/9Dz8PPACPMrNFuKo/milestones           200 (want 200) {"id":"dZa9RrHurMXbElqh"}
-OK   coach          POST   /coaching/platform/appointments                                200 (want 200) {"id":"fTY5eApZJUCjsFeh"}
+OK   coach          POST   /coaching/platform/coachees/rig-coachee-1/notes                200 (want 200) {"id":"CNrEzVfrIuGfYK0I"}
+OK   coach          POST   /coaching/platform/coachees/rig-coachee-1/goals                200 (want 200) {"id":"ncdkwvL180ioHiI5"}
+OK   coach          POST   /coaching/platform/goals/ncdkwvL180ioHiI5/milestones           200 (want 200) {"id":"bZwW2tBudpyRbAjR"}
+OK   coach          POST   /coaching/platform/appointments                                200 (want 200) {"id":"zIPrF0Mw-qGdHz32"}
 OK   coach-empty    POST   /coaching/platform/coachees/rig-coachee-1/notes                404 (want 403|404) {"detail":"Coachee nicht gefunden"}
-OK   coach-empty    PATCH  /coaching/platform/notes/iy3uvKPspqgipRzM                      404 (want 403|404) {"detail":"Notiz nicht gefunden"}
-OK   coach-empty    DELETE /coaching/platform/notes/iy3uvKPspqgipRzM                      404 (want 403|404) {"detail":"Notiz nicht gefunden"}
+OK   coach-empty    PATCH  /coaching/platform/notes/CNrEzVfrIuGfYK0I                      404 (want 403|404) {"detail":"Notiz nicht gefunden"}
+OK   coach-empty    DELETE /coaching/platform/notes/CNrEzVfrIuGfYK0I                      404 (want 403|404) {"detail":"Notiz nicht gefunden"}
 OK   coach-empty    POST   /coaching/platform/coachees/rig-coachee-1/goals                404 (want 403|404) {"detail":"Coachee nicht gefunden"}
-OK   coach-empty    PATCH  /coaching/platform/goals/9Dz8PPACPMrNFuKo                      404 (want 403|404) {"detail":"Ziel nicht gefunden"}
-OK   coach-empty    DELETE /coaching/platform/goals/9Dz8PPACPMrNFuKo                      404 (want 403|404) {"detail":"Ziel nicht gefunden"}
-OK   coach-empty    POST   /coaching/platform/goals/9Dz8PPACPMrNFuKo/milestones           404 (want 403|404) {"detail":"Ziel nicht gefunden"}
-OK   coach-empty    PATCH  /coaching/platform/milestones/dZa9RrHurMXbElqh                 404 (want 403|404) {"detail":"Meilenstein nicht gefunden"}
-OK   coach-empty    DELETE /coaching/platform/milestones/dZa9RrHurMXbElqh                 404 (want 403|404) {"detail":"Meilenstein nicht gefunden"}
-OK   coach-empty    PATCH  /coaching/platform/appointments/fTY5eApZJUCjsFeh               403 (want 403|404) {"detail":"Nur der zuständige Coach darf diesen Termin ändern"}
+OK   coach-empty    PATCH  /coaching/platform/goals/ncdkwvL180ioHiI5                      404 (want 403|404) {"detail":"Ziel nicht gefunden"}
+OK   coach-empty    DELETE /coaching/platform/goals/ncdkwvL180ioHiI5                      404 (want 403|404) {"detail":"Ziel nicht gefunden"}
+OK   coach-empty    POST   /coaching/platform/goals/ncdkwvL180ioHiI5/milestones           404 (want 403|404) {"detail":"Ziel nicht gefunden"}
+OK   coach-empty    PATCH  /coaching/platform/milestones/bZwW2tBudpyRbAjR                 404 (want 403|404) {"detail":"Meilenstein nicht gefunden"}
+OK   coach-empty    DELETE /coaching/platform/milestones/bZwW2tBudpyRbAjR                 404 (want 403|404) {"detail":"Meilenstein nicht gefunden"}
+OK   coach-empty    PATCH  /coaching/platform/appointments/zIPrF0Mw-qGdHz32               403 (want 403|404) {"detail":"Nur der zuständige Coach darf diesen Termin ändern"}
 OK   coach-empty    PATCH  /coaching/platform/coachees/rig-coachee-1                      404 (want 403|404) {"detail":"Coachee nicht gefunden"}
 OK   player         POST   /coaching/platform/coachees/rig-coachee-1/notes                403 (want 403|404) {"detail":"Coach only"}
-OK   player         PATCH  /coaching/platform/notes/iy3uvKPspqgipRzM                      403 (want 403|404) {"detail":"Coach only"}
-OK   player         DELETE /coaching/platform/notes/iy3uvKPspqgipRzM                      403 (want 403|404) {"detail":"Coach only"}
+OK   player         PATCH  /coaching/platform/notes/CNrEzVfrIuGfYK0I                      403 (want 403|404) {"detail":"Coach only"}
+OK   player         DELETE /coaching/platform/notes/CNrEzVfrIuGfYK0I                      403 (want 403|404) {"detail":"Coach only"}
 OK   player         POST   /coaching/platform/coachees/rig-coachee-1/goals                403 (want 403|404) {"detail":"Coach only"}
-OK   player         PATCH  /coaching/platform/goals/9Dz8PPACPMrNFuKo                      403 (want 403|404) {"detail":"Coach only"}
-OK   player         DELETE /coaching/platform/goals/9Dz8PPACPMrNFuKo                      403 (want 403|404) {"detail":"Coach only"}
-OK   player         POST   /coaching/platform/goals/9Dz8PPACPMrNFuKo/milestones           403 (want 403|404) {"detail":"Coach only"}
-OK   player         PATCH  /coaching/platform/milestones/dZa9RrHurMXbElqh                 403 (want 403|404) {"detail":"Coach only"}
-OK   player         DELETE /coaching/platform/milestones/dZa9RrHurMXbElqh                 403 (want 403|404) {"detail":"Coach only"}
-OK   player         PATCH  /coaching/platform/appointments/fTY5eApZJUCjsFeh               403 (want 403|404) {"detail":"Coach only"}
+OK   player         PATCH  /coaching/platform/goals/ncdkwvL180ioHiI5                      403 (want 403|404) {"detail":"Coach only"}
+OK   player         DELETE /coaching/platform/goals/ncdkwvL180ioHiI5                      403 (want 403|404) {"detail":"Coach only"}
+OK   player         POST   /coaching/platform/goals/ncdkwvL180ioHiI5/milestones           403 (want 403|404) {"detail":"Coach only"}
+OK   player         PATCH  /coaching/platform/milestones/bZwW2tBudpyRbAjR                 403 (want 403|404) {"detail":"Coach only"}
+OK   player         DELETE /coaching/platform/milestones/bZwW2tBudpyRbAjR                 403 (want 403|404) {"detail":"Coach only"}
+OK   player         PATCH  /coaching/platform/appointments/zIPrF0Mw-qGdHz32               403 (want 403|404) {"detail":"Coach only"}
 OK   player         PATCH  /coaching/platform/coachees/rig-coachee-1                      403 (want 403|404) {"detail":"Coach only"}
 OK   visitor        POST   /coaching/platform/coachees/rig-coachee-1/notes                401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        PATCH  /coaching/platform/notes/iy3uvKPspqgipRzM                      401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        DELETE /coaching/platform/notes/iy3uvKPspqgipRzM                      401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        PATCH  /coaching/platform/notes/CNrEzVfrIuGfYK0I                      401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        DELETE /coaching/platform/notes/CNrEzVfrIuGfYK0I                      401 (want 401) {"detail":"Not authenticated"}
 OK   visitor        POST   /coaching/platform/coachees/rig-coachee-1/goals                401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        PATCH  /coaching/platform/goals/9Dz8PPACPMrNFuKo                      401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        DELETE /coaching/platform/goals/9Dz8PPACPMrNFuKo                      401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        POST   /coaching/platform/goals/9Dz8PPACPMrNFuKo/milestones           401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        PATCH  /coaching/platform/milestones/dZa9RrHurMXbElqh                 401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        DELETE /coaching/platform/milestones/dZa9RrHurMXbElqh                 401 (want 401) {"detail":"Not authenticated"}
-OK   visitor        PATCH  /coaching/platform/appointments/fTY5eApZJUCjsFeh               401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        PATCH  /coaching/platform/goals/ncdkwvL180ioHiI5                      401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        DELETE /coaching/platform/goals/ncdkwvL180ioHiI5                      401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        POST   /coaching/platform/goals/ncdkwvL180ioHiI5/milestones           401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        PATCH  /coaching/platform/milestones/bZwW2tBudpyRbAjR                 401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        DELETE /coaching/platform/milestones/bZwW2tBudpyRbAjR                 401 (want 401) {"detail":"Not authenticated"}
+OK   visitor        PATCH  /coaching/platform/appointments/zIPrF0Mw-qGdHz32               401 (want 401) {"detail":"Not authenticated"}
 OK   visitor        PATCH  /coaching/platform/coachees/rig-coachee-1                      401 (want 401) {"detail":"Not authenticated"}
 OK   coach-empty    POST   /coaching/platform/appointments                                404 (want 403|404) {"detail":"Coachee nicht gefunden"}
 OK   coach          GET    /coaching/platform/appointments?scope=all                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","coach_id":"rig-coach-voll","coachee_display":"Spieler Eins","coachee_id":"rig-coachee-1","created_at":"2026-11-3
 OK   coach-empty    GET    /coaching/platform/appointments?scope=all                      200 (want 200) {"appointments":[]}
      coach-empty scope=all sees 0 appointments (want 0)
 ## takeaways: visible to own player, coach, owner; not to another player or another coach
-OK   player         GET    /coaching/platform/me                                          200 (want 200) {"appointments":[{"coach_display":"Coach Voll","duration_minutes":60,"id":"fTY5eApZJUCjsFeh","scheduled_at":"2026-12-02T03:32:00+00:00","status":"scheduled","ti
+OK   player         GET    /coaching/platform/me                                          200 (want 200) {"appointments":[{"coach_display":"Coach Voll","duration_minutes":60,"id":"zIPrF0Mw-qGdHz32","scheduled_at":"2026-12-02T10:38:26+00:00","status":"scheduled","ti
      player notes: 3, visibilities ['shared_with_user'] (want only shared_with_user)
-OK   player2        GET    /coaching/platform/me                                          200 (want 200) {"appointments":[],"goals":[],"notes":[],"profile":{"created_at":"2026-10-31T03:30:00.718649+00:00","current_focus":null,"discord_user_id":900000000000000102,"d
+OK   player2        GET    /coaching/platform/me                                          200 (want 200) {"appointments":[],"goals":[],"notes":[],"profile":{"created_at":"2026-10-31T10:02:31.806140+00:00","current_focus":null,"discord_user_id":900000000000000102,"d
      player2 notes: 0 (want 0, takeaways belong to Spieler Eins)
-OK   owner          GET    /coaching/platform/coach/coachings/rig-session-9003            200 (want 200) {"goals":[{"coach_id":"rig-coach-voll","coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-30T03:31:59.980227+00:00","description":null,"id":
+OK   owner          GET    /coaching/platform/coach/coachings/rig-session-9003            200 (want 200) {"goals":[{"coach_id":"rig-coach-voll","coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-30T10:38:26.180797+00:00","description":null,"id":
 OK   coach-empty    GET    /coaching/platform/coach/coachings/rig-session-9003            404 (want 404) {"detail":"Coaching nicht gefunden"}
 ## coach sees only own coachings and coachees
-OK   coach          GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-23T03:30:00.718649+00:00","has_takeaways":true,"player_display":"Spieler Eins","session
+OK   coach          GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-23T10:02:31.806140+00:00","has_takeaways":true,"player_display":"Spieler Eins","session
      coach coachings: ['rig-session-9002', 'rig-session-9003']
 OK   coach          GET    /coaching/platform/coachees                                    200 (want 200) {"coachees":[{"current_focus":null,"discord_username":"rig_spieler_eins","display_name":"Spieler Eins","id":"rig-coachee-1","open_goals":1,"rank":"Ritualist","s
      coach coachees: ['rig-coachee-1']
-OK   coach-empty    GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-2","completed_at":"2026-11-28T03:30:00.718649+00:00","created_at":"2026-11-26T03:30:00.718649+00:00","has_takeaways":false,"player_d
+OK   coach-empty    GET    /coaching/platform/coach/coachings                             200 (want 200) [{"coachee_id":"rig-coachee-2","completed_at":"2026-11-28T10:02:31.806140+00:00","created_at":"2026-11-26T10:02:31.806140+00:00","has_takeaways":false,"player_d
      coach-empty coachings: ['rig-session-leer-done', 'rig-session-cancel']
 ## two coaches on one coachee: each sees only own session notes
 OK   coach-vacation GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[],"goals":[],"notes":[{"coach_id":"rig-coach-urlaub","coachee_id":"rig-coachee-1","content":"Takeaway von Coach Urlaub: Seven-Ult nur hinter De
      coach-vacation notes on coachee-1: ['rig-note-urlaub', 'rig-note-urlaub-private']
-OK   coach          GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","created_at":"2026-11-30T03:32:00.534986+00:00","duration_minutes":60,"id":"fTY5eApZJUCjsFeh","note":null,"schedu
-     coach notes on coachee-1: ['iy3uvKPspqgipRzM', 'rig-note-private', 'rig-note-shared']
+OK   coach          GET    /coaching/platform/coachees/rig-coachee-1                      200 (want 200) {"appointments":[{"coach_display":"Coach Voll","created_at":"2026-11-30T10:38:26.521964+00:00","duration_minutes":60,"id":"zIPrF0Mw-qGdHz32","note":null,"schedu
+     coach notes on coachee-1: ['CNrEzVfrIuGfYK0I', 'rig-note-private', 'rig-note-shared']
 OK   coach-vacation GET    /coaching/platform/coach/coachings/rig-session-9003            404 (want 404) {"detail":"Coaching nicht gefunden"}
 OK   coach          GET    /coaching/platform/coach/coachings/rig-session-urlaub-1        404 (want 404) {"detail":"Coaching nicht gefunden"}
-OK   player         GET    /coaching/platform/me                                          200 (want 200) {"appointments":[{"coach_display":"Coach Voll","duration_minutes":60,"id":"fTY5eApZJUCjsFeh","scheduled_at":"2026-12-02T03:32:00+00:00","status":"scheduled","ti
-     player takeaways: ['iy3uvKPspqgipRzM', 'rig-note-shared', 'rig-note-urlaub'] (want both coaches, no private note)
+OK   player         GET    /coaching/platform/me                                          200 (want 200) {"appointments":[{"coach_display":"Coach Voll","duration_minutes":60,"id":"zIPrF0Mw-qGdHz32","scheduled_at":"2026-12-02T10:38:26+00:00","status":"scheduled","ti
+     player takeaways: ['CNrEzVfrIuGfYK0I', 'rig-note-shared', 'rig-note-urlaub'] (want both coaches, no private note)
 ## remaining coach, owner and bot routes
 OK   visitor        POST   /coaching/coaches/profile                                      401 (want 401) {"detail":"Not authenticated"}
 OK   player         POST   /coaching/coaches/profile                                      403 (want 403) {"detail":"Coach only"}
@@ -145,7 +145,7 @@ OK   owner          POST   /coaching/platform/notifications/ack                 
 OK   player         GET    /coaching/dashboard                                            200 (want 200) {"applications":[],"profile":null,"reviews":[],"sessions":[]}
      player dashboard profile: None (want null, no coach data)
 OK   coach          GET    /coaching/platform/requests/9002/precheck                      200 (want 200) {"available":true,"matches":[{"duration_s":2200,"hero":"Haze","kda":"9/3/11","played_at":"2025-11-29T07:06:40+00:00","result":"win"},{"duration_s":1800,"hero":"
-OK   coach          GET    /coaching/platform/coach/coachings/rig-session-9002            200 (want 200) {"goals":[{"coach_id":"rig-coach-voll","coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-30T03:31:59.980227+00:00","description":null,"id":
+OK   coach          GET    /coaching/platform/coach/coachings/rig-session-9002            200 (want 200) {"goals":[{"coach_id":"rig-coach-voll","coachee_id":"rig-coachee-1","completed_at":null,"created_at":"2026-11-30T10:38:26.180797+00:00","description":null,"id":
 ## internal pre-check on the backend port (the proxy strips X-Internal-Token)
      no token: 401 (want 401)
      owner cookie only: 401 (want 401)
@@ -159,8 +159,8 @@ OK   owner          POST   /coaching/platform/sync                              
 OK   owner          POST   /coaching/sessions/rig-session-9002/end                        401 (want 401) {"detail":"Invalid internal token"}
      request 9001 after the claim attempts: analyzed:- (want analyzed:-)
 ## cleanup of rows written by this script
-OK   coach          DELETE /coaching/platform/notes/iy3uvKPspqgipRzM                      200 (want 200) {"ok":true}
-OK   coach          DELETE /coaching/platform/milestones/dZa9RrHurMXbElqh                 200 (want 200) {"ok":true}
-OK   coach          DELETE /coaching/platform/goals/9Dz8PPACPMrNFuKo                      200 (want 200) {"ok":true}
-OK   coach          PATCH  /coaching/platform/appointments/fTY5eApZJUCjsFeh               200 (want 200) {"ok":true}
+OK   coach          DELETE /coaching/platform/notes/CNrEzVfrIuGfYK0I                      200 (want 200) {"ok":true}
+OK   coach          DELETE /coaching/platform/milestones/bZwW2tBudpyRbAjR                 200 (want 200) {"ok":true}
+OK   coach          DELETE /coaching/platform/goals/ncdkwvL180ioHiI5                      200 (want 200) {"ok":true}
+OK   coach          PATCH  /coaching/platform/appointments/zIPrF0Mw-qGdHz32               200 (want 200) {"ok":true}
 # failures: 0

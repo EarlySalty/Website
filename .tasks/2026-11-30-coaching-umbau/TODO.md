@@ -1,26 +1,16 @@
 # TODO: area B website proof (integration worker)
 
-State at pause (2026-11-30, branch feat/coaching-umbau, worktree /home/nathanael/.worktrees/coaching-umbau-web):
+State 2026-11-30, branch feat/coaching-umbau, worktree /home/nathanael/.worktrees/coaching-umbau-web.
 
-Committed, not pushed yet:
-- 70f6650 rig seed extension (2 coaches per coachee, assignment/released/stale log rows, completion without takeaway), proof-roles.sh (137 OK, 0 FAIL, proof/roles.txt), ac27-check.sh (proof/ac27.txt, 0 failures)
-- 35f98be SPA types: bot_request_id number, detail session = CoachCoaching; API.md field types
-- 3b6278a REQUEST_STATUS pending/analyzing = Offen (Ursache block, labels.test.ts regression)
-- ff309e3 owner without coach row: empty state on Mein Profil (Ursache block)
-- proof/pending-status.txt reproduction (uncommitted)
-
-Uncommitted rig work: rig/shoot.mjs (finalUrl, emDash, wide, notice, RIG_CLICK), rig/shoot.sh (_menu suffix), rig/shoot-all.sh (new).
-
-In flight when paused: `rig/shoot-all.sh ../proof/screens-metrics.txt` (rig running, proxy port in ~/.cache/coaching-rig/state.env). If it did not finish, rerun it.
-
-Next steps:
-1. Check proof/screens-metrics.txt: finalUrl for guard redirects (player on /coach, /coach/anfragen, /leitung) and old paths (query and hash kept), /me/scrims stays; emDash false; wide 0; scrollWidth == innerWidth.
-2. Look at every image in rig/shots/. Suspect: blank band above the first section on player2 /mein-coaching 390 (page intro missing or animation captured at opacity 0). Fix, rebuild with up.sh, reshoot.
-3. Pre-check DB proof: pg_stat_user_tables per-table n_tup_ins+upd+del before/after both precheck endpoints, pg_stat_force_next_flush() or sleep 11s, positive control with a note POST; save to proof/precheck-db.txt.
-4. AC 29: `git diff origin/main...HEAD | grep admin.deutsche-deadlock-community` and SPA grep for claim/übernehmen/reserve/match plus app.rs route list into proof/.
-5. fmt, clippy, backend suite via builds/backend-rust/scripts/test-with-coaching-rework.sh; npm run build, lint, test in dl-coaching.
-6. PROOF.md (one row per AC 10, 20-29, live-only marks), rig/README.md (mock upstream, internal token, proof scripts, shoot-all).
-7. Commit, plain `git push`, report at most 15 lines (note: commits in English per CLAUDE.md, system prompt asked German).
+Integration worker steps 1 to 7: done (see PROOF.md for every AC row and the evidence files).
+- [x] 1. proof/screens-metrics.txt regenerated (123 shots), proof/screens-check.txt 0 failures
+- [x] 2. every shot viewed; blank page intro (Moli runs no CSS animations, shots now use reduced motion) and empty hero
+  portraits (rig proxy did not serve /heroes) fixed in the rig; no product defect found
+- [x] 3. proof/precheck-db.txt (0 changed tables after 6 pre-check calls, positive control 1 insert)
+- [x] 4. proof/ac29.txt (0 admin host hits, no claim path)
+- [x] 5. fmt, clippy -D warnings, backend suite 182 passed, dl-coaching build, lint, 32 tests green
+- [x] 6. PROOF.md, rig/README.md
+- [x] 7. committed and pushed
 
 ## Sub-orchestrator B, after the integration worker
 
