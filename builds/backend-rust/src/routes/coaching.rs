@@ -45,11 +45,31 @@ pub struct ApplicationReviewQuery {
     status: String,
 }
 
-const COACH_SELECT: &str = "\
-    SELECT id, discord_user_id, discord_username, display_name, avatar_url, bio, \
-           specialties_json, availability_json, status, avg_rating, total_reviews, \
-           total_sessions, twitch_url, created_at, updated_at \
-    FROM coaching.coaches";
+macro_rules! session_of_coach {
+    () => {
+        "(s.coach_id = c.id OR s.coach_id = c.discord_user_id::text)"
+    };
+}
+
+macro_rules! session_completed {
+    () => {
+        "s.status IN ('completed', 'survey_completed')"
+    };
+}
+
+pub(crate) use {session_completed, session_of_coach};
+
+const COACH_SELECT: &str = concat!(
+    "SELECT c.id, c.discord_user_id, c.discord_username, c.display_name, c.avatar_url, c.bio, \
+            c.specialties_json, c.availability_json, c.status, c.avg_rating, c.total_reviews, \
+            c.total_sessions, c.twitch_url, c.created_at, c.updated_at, \
+            (SELECT COUNT(*) FROM coaching.sessions s WHERE ",
+    session_of_coach!(),
+    " AND ",
+    session_completed!(),
+    ") AS completed_sessions \
+     FROM coaching.coaches c"
+);
 
 const REQUEST_SELECT: &str = "\
     SELECT COALESCE(website_request_id, bot_request_id::text, request_uid) AS id, \
@@ -67,7 +87,7 @@ pub async fn list_coaches(
         (Some(specialty), Some(min_rating)) => {
             let sql = format!(
                 "{COACH_SELECT} WHERE status='active' AND specialties_json::text ILIKE $1 \
-                 AND avg_rating >= $2 ORDER BY avg_rating DESC, total_sessions DESC"
+                 AND avg_rating >= $2 ORDER BY avg_rating DESC, completed_sessions DESC"
             );
             sqlx::query(&sql)
                 .bind(format!("%{specialty}%"))
@@ -78,7 +98,7 @@ pub async fn list_coaches(
         (Some(specialty), None) => {
             let sql = format!(
                 "{COACH_SELECT} WHERE status='active' AND specialties_json::text ILIKE $1 \
-                 ORDER BY avg_rating DESC, total_sessions DESC"
+                 ORDER BY avg_rating DESC, completed_sessions DESC"
             );
             sqlx::query(&sql)
                 .bind(format!("%{specialty}%"))
@@ -88,7 +108,7 @@ pub async fn list_coaches(
         (None, Some(min_rating)) => {
             let sql = format!(
                 "{COACH_SELECT} WHERE status='active' AND avg_rating >= $1 \
-                 ORDER BY avg_rating DESC, total_sessions DESC"
+                 ORDER BY avg_rating DESC, completed_sessions DESC"
             );
             sqlx::query(&sql)
                 .bind(min_rating)
@@ -97,7 +117,7 @@ pub async fn list_coaches(
         }
         (None, None) => {
             let sql =
-                format!("{COACH_SELECT} WHERE status='active' ORDER BY avg_rating DESC, total_sessions DESC");
+                format!("{COACH_SELECT} WHERE status='active' ORDER BY avg_rating DESC, completed_sessions DESC");
             sqlx::query(&sql).fetch_all(&state.pool).await?
         }
     };
@@ -494,7 +514,9 @@ pub async fn submit_survey(
         .fetch_optional(&state.pool)
         .await?
         .ok_or_else(|| AppError::not_found("Session not found"))?;
-    let coach_id = rows::required_string(&session, "coach_id");
+    let coach_id = session_coach_id(&state, &session_id)
+        .await?
+        .unwrap_or_else(|| rows::required_string(&session, "coach_id"));
     let survey_id = ids::id16();
     let rating = i32_body_or_default(&body, "rating", 0)?;
     let would_recommend = body.get("would_recommend").and_then(Value::as_bool);
@@ -517,11 +539,14 @@ pub async fn submit_survey(
         .bind(&session_id)
         .execute(&state.pool)
         .await?;
-    let stats = sqlx::query(
+    let stats = sqlx::query(concat!(
         "SELECT AVG(rating)::float8 AS avg, COUNT(*)::bigint AS cnt \
          FROM coaching.surveys \
-         WHERE session_id IN (SELECT id FROM coaching.sessions WHERE coach_id=$1)",
-    )
+         WHERE session_id IN (SELECT s.id FROM coaching.sessions s \
+                              JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " WHERE c.id=$1)",
+    ))
     .bind(&coach_id)
     .fetch_one(&state.pool)
     .await?;
@@ -577,9 +602,11 @@ pub async fn get_coach_dashboard(
         ));
     };
     let coach_id = rows::required_string(&coach, "id");
-    let sessions = sqlx::query(
-        "SELECT * FROM coaching.sessions WHERE coach_id=$1 ORDER BY created_at DESC NULLS LAST LIMIT 10",
-    )
+    let sessions = sqlx::query(concat!(
+        "SELECT s.* FROM coaching.sessions s JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " WHERE c.id=$1 ORDER BY s.created_at DESC NULLS LAST LIMIT 10",
+    ))
     .bind(&coach_id)
     .fetch_all(&state.pool)
     .await?;
@@ -594,6 +621,18 @@ pub async fn get_coach_dashboard(
         "sessions": sessions.iter().map(rows::row_json).collect::<Vec<_>>(),
         "reviews": reviews.iter().map(review_from_row).collect::<Vec<_>>(),
     })))
+}
+
+async fn session_coach_id(state: &AppState, session_id: &str) -> AppResult<Option<String>> {
+    let coach_id = sqlx::query_scalar(concat!(
+        "SELECT c.id FROM coaching.sessions s JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " WHERE s.id=$1 LIMIT 1",
+    ))
+    .bind(session_id)
+    .fetch_optional(&state.pool)
+    .await?;
+    Ok(coach_id)
 }
 
 pub async fn end_session(
@@ -728,6 +767,7 @@ fn coach_from_row(row: &rows::DbRow) -> Value {
         "avg_rating": rows::f64(row, "avg_rating").unwrap_or(0.0),
         "total_reviews": rows::i64(row, "total_reviews").unwrap_or(0),
         "total_sessions": rows::i64(row, "total_sessions").unwrap_or(0),
+        "completed_sessions": rows::i64(row, "completed_sessions").unwrap_or(0),
         "twitch_url": rows::value_from_row(row, "twitch_url"),
     })
 }

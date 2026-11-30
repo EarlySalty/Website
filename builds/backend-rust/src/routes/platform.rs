@@ -15,7 +15,7 @@ use crate::{
     auth::{self, User},
     error::{AppError, AppResult},
     ids,
-    routes::coaching::require_bot_token,
+    routes::coaching::{require_bot_token, session_completed, session_of_coach},
     rows,
 };
 
@@ -262,29 +262,33 @@ pub async fn platform_overview(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> AppResult<Json<Value>> {
     auth::require_coach_user(&state, &headers, Some(peer)).await?;
-    let coaches = sqlx::query(
+    let coaches = sqlx::query(concat!(
         "SELECT c.id, c.display_name, c.discord_username, \
-                SUM(CASE WHEN s.status='active' THEN 1 ELSE 0 END) AS active, \
-                SUM(CASE WHEN s.status='completed' THEN 1 ELSE 0 END) AS completed, \
+                COUNT(*) FILTER (WHERE s.status='active') AS active, \
+                COUNT(*) FILTER (WHERE ",
+        session_completed!(),
+        ") AS completed, \
                 COUNT(s.id) AS total \
          FROM coaching.coaches c \
-         LEFT JOIN coaching.sessions s ON s.coach_id=c.id \
-         WHERE c.status='active' \
+         LEFT JOIN coaching.sessions s ON ",
+        session_of_coach!(),
+        " WHERE c.status='active' \
          GROUP BY c.id \
          ORDER BY total DESC, c.display_name",
-    )
+    ))
     .fetch_all(&state.pool)
     .await?;
-    let recent = sqlx::query(
+    let recent = sqlx::query(concat!(
         "SELECT s.id, s.status, s.started_at, s.completed_at, s.discord_username, \
                 co.id AS coachee_id, co.display_name AS coachee_display, \
                 c.display_name AS coach_display \
          FROM coaching.sessions s \
-         LEFT JOIN coaching.coaches c ON s.coach_id=c.id \
-         LEFT JOIN coaching.coachees co ON s.coachee_id=co.id \
+         LEFT JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " LEFT JOIN coaching.coachees co ON s.coachee_id=co.id \
          ORDER BY s.started_at DESC NULLS LAST, s.created_at DESC NULLS LAST \
          LIMIT 40",
-    )
+    ))
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(json!({
@@ -373,13 +377,14 @@ pub async fn get_coachee(
     .bind(&coachee_id)
     .fetch_all(&state.pool)
     .await?;
-    let sessions = sqlx::query(
+    let sessions = sqlx::query(concat!(
         "SELECT s.*, c.display_name AS coach_display \
          FROM coaching.sessions s \
-         LEFT JOIN coaching.coaches c ON s.coach_id=c.id \
-         WHERE s.coachee_id=$1 \
+         LEFT JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " WHERE s.coachee_id=$1 \
          ORDER BY s.started_at DESC NULLS LAST, s.created_at DESC NULLS LAST",
-    )
+    ))
     .bind(&coachee_id)
     .fetch_all(&state.pool)
     .await?;
@@ -710,13 +715,14 @@ pub async fn my_coaching(
     .bind(&coachee_id)
     .fetch_all(&state.pool)
     .await?;
-    let sessions = sqlx::query(
+    let sessions = sqlx::query(concat!(
         "SELECT s.status, s.started_at, s.completed_at, c.display_name AS coach_display \
          FROM coaching.sessions s \
-         LEFT JOIN coaching.coaches c ON s.coach_id=c.id \
-         WHERE s.discord_user_id=$1 \
+         LEFT JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " WHERE s.discord_user_id=$1 \
          ORDER BY s.started_at DESC NULLS LAST, s.created_at DESC NULLS LAST",
-    )
+    ))
     .bind(discord_id)
     .fetch_all(&state.pool)
     .await?;

@@ -5400,4 +5400,125 @@ mod tests {
             .expect("body");
         serde_json::from_slice(&bytes).expect("json")
     }
+
+    async fn seed_coach(pool: &sqlx::PgPool, id: &str, discord_id: i64, name: &str) {
+        sqlx::query(
+            "INSERT INTO coaching.coaches \
+             (id, discord_user_id, discord_username, display_name, status, total_sessions, created_at, updated_at) \
+             VALUES ($1, $2, $3, $3, 'active', 0, now(), now())",
+        )
+        .bind(id)
+        .bind(discord_id)
+        .bind(name)
+        .execute(pool)
+        .await
+        .expect("seed coach");
+    }
+
+    struct SeedSession<'a> {
+        id: &'a str,
+        coach_id: &'a str,
+        player: i64,
+        coachee_id: Option<&'a str>,
+        status: &'a str,
+        started_at: Option<&'a str>,
+        created_at: &'a str,
+    }
+
+    async fn seed_session(pool: &sqlx::PgPool, session: SeedSession<'_>) {
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, coach_id, discord_user_id, coachee_id, status, started_at, created_at) \
+             VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz)",
+        )
+        .bind(session.id)
+        .bind(session.coach_id)
+        .bind(session.player)
+        .bind(session.coachee_id)
+        .bind(session.status)
+        .bind(session.started_at)
+        .bind(session.created_at)
+        .execute(pool)
+        .await
+        .expect("seed session");
+    }
+
+    #[tokio::test]
+    async fn coach_session_counts_match_both_coach_id_forms_and_completed_statuses() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let app = router(state);
+        seed_coach(&pool, "coach-count-a", 830201, "Count Coach").await;
+        for (id, coach_id, status) in [
+            ("count-s1", "coach-count-a", "completed"),
+            ("count-s2", "830201", "survey_completed"),
+            ("count-s3", "830201", "completed"),
+            ("count-s4", "830201", "active"),
+        ] {
+            seed_session(
+                &pool,
+                SeedSession {
+                    id,
+                    coach_id,
+                    player: 820201,
+                    coachee_id: None,
+                    status,
+                    started_at: None,
+                    created_at: "2026-11-01T10:00:00Z",
+                },
+            )
+            .await;
+        }
+
+        let list = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/coaches",
+                "",
+                None,
+            ))
+            .await
+            .expect("coach list");
+        assert_eq!(list.status(), StatusCode::OK);
+        let list = to_json(list).await;
+        let listed = list
+            .as_array()
+            .and_then(|coaches| coaches.iter().find(|coach| coach["id"] == "coach-count-a"))
+            .cloned()
+            .expect("seeded coach listed");
+        assert_eq!(listed["completed_sessions"], 3);
+
+        let detail = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/coaches/coach-count-a",
+                "",
+                None,
+            ))
+            .await
+            .expect("coach detail");
+        assert_eq!(detail.status(), StatusCode::OK);
+        assert_eq!(to_json(detail).await["completed_sessions"], 3);
+
+        let overview = app
+            .oneshot(admin_request(
+                Method::GET,
+                "/api/coaching/platform/overview",
+                None,
+            ))
+            .await
+            .expect("overview");
+        assert_eq!(overview.status(), StatusCode::OK);
+        let overview = to_json(overview).await;
+        let row = overview["coaches"]
+            .as_array()
+            .and_then(|coaches| coaches.iter().find(|coach| coach["id"] == "coach-count-a"))
+            .cloned()
+            .expect("coach in overview");
+        assert_eq!(row["completed"], 3);
+        assert_eq!(row["active"], 1);
+        assert_eq!(row["total"], 4);
+    }
 }
