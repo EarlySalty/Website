@@ -12,6 +12,7 @@ use crate::{
     auth,
     coaching_domain::{coach_on_vacation, coach_profile_complete, request_steam_linked},
     error::{AppError, AppResult},
+    ids,
     routes::{
         coach_stats::{self, CoachNumbers},
         platform::{coach_actor, goals_with_milestones, thread_url, COMMUNITY_GUILD_ID},
@@ -65,7 +66,8 @@ const COACHING_DETAIL_SQL: &str = concat!(
     "SELECT ",
     coaching_columns!(),
     ", s.coach_id, co.rank AS player_rank, r.bot_request_id, r.hero, r.rank, r.experience_key, \
-       to_jsonb(r.time_keys) AS time_keys, r.current_problems, r.discord_user_id AS request_player, ",
+       to_jsonb(r.time_keys) AS time_keys, r.current_problems, r.discord_user_id AS request_player, \
+       s.discord_user_id AS session_player, s.discord_username AS session_username, ",
     request_steam_linked!(),
     " AS steam_linked FROM coaching.sessions s ",
     session_request!(),
@@ -187,7 +189,7 @@ pub async fn coach_coaching_detail(
         .fetch_optional(&state.pool)
         .await?
         .ok_or_else(|| AppError::not_found("Coaching nicht gefunden"))?;
-    let coachee_id = rows::string(&row, "coachee_id");
+    let coachee_id = session_coachee_id(&state, &row).await?;
     let takeaways = takeaways(&state, &session_id).await?;
     let goals = match coachee_id.as_deref() {
         Some(id) => goals_with_milestones(&state, id, actor.visible_ids()).await?,
@@ -205,6 +207,29 @@ pub async fn coach_coaching_detail(
         "goals": goals,
         "thread_url": thread_url(rows::i64(&row, "thread_id")),
     })))
+}
+
+async fn session_coachee_id(state: &AppState, row: &rows::DbRow) -> AppResult<Option<String>> {
+    if let Some(id) = rows::string(row, "coachee_id") {
+        return Ok(Some(id));
+    }
+    let Some(discord_user_id) = rows::i64(row, "session_player") else {
+        return Ok(None);
+    };
+    let username = rows::string(row, "session_username");
+    let id: String = sqlx::query_scalar(
+        "INSERT INTO coaching.coachees \
+         (id, discord_user_id, discord_username, display_name, created_at, updated_at) \
+         VALUES ($1, $2, $3, $3, now(), now()) \
+         ON CONFLICT (discord_user_id) DO UPDATE SET discord_user_id = EXCLUDED.discord_user_id \
+         RETURNING id",
+    )
+    .bind(ids::id12())
+    .bind(discord_user_id)
+    .bind(username)
+    .fetch_one(&state.pool)
+    .await?;
+    Ok(Some(id))
 }
 
 fn detail_request(row: &rows::DbRow) -> Value {

@@ -554,7 +554,7 @@ export interface CoachSummary {
 
 export interface CoachCoaching {
   session_id: string
-  coachee_id: string
+  coachee_id: string | null
   player_display: string | null
   status: string
   started_at: string | null
@@ -576,7 +576,7 @@ export interface CoachingRequestInfo {
 
 export interface CoachCoachingDetail {
   session: CoachCoaching
-  player: { coachee_id: string; display_name: string | null; rank: string | null }
+  player: { coachee_id: string | null; display_name: string | null; rank: string | null }
   request: CoachingRequestInfo | null
   takeaways: SessionNote[]
   goals: Goal[]

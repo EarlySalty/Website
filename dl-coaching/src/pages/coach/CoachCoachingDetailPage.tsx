@@ -65,14 +65,20 @@ function CoachCoachingDetailView() {
       <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
       <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={PURPOSE} />
       <RequestFacts detail={data} />
-      <section className="mb-10">
-        <SectionHead label="Key Takeaways" count={(data.takeaways ?? []).length} />
-        <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} onChange={refresh} />
-      </section>
-      <section>
-        <SectionHead label="Ziele" count={(data.goals ?? []).length} />
-        <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} onChange={refresh} />
-      </section>
+      {coacheeId ? (
+        <>
+          <section className="mb-10">
+            <SectionHead label="Key Takeaways" count={(data.takeaways ?? []).length} />
+            <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} onChange={refresh} />
+          </section>
+          <section>
+            <SectionHead label="Ziele" count={(data.goals ?? []).length} />
+            <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} onChange={refresh} />
+          </section>
+        </>
+      ) : (
+        <EmptyState title="Kein Spieler zugeordnet" copy="Zu diesem Coaching ist kein Discord-Konto hinterlegt. Takeaways und Ziele kannst du erst eintragen, wenn der Spieler zugeordnet ist." />
+      )}
     </div>
   )
 }

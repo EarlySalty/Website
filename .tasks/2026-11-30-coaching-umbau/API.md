@@ -66,7 +66,10 @@ New (coach unless marked):
 - `GET /api/coaching/platform/coach/coachings/{session_id}`: `{ session, player: { coachee_id, display_name, rank },
   request: { bot_request_id, hero, rank, experience_key, time_keys, current_problems, steam_linked } | null,
   takeaways: [note], goals: [goal with milestones], thread_url }`. 404 for someone else's session (owner sees all).
-  Takeaways are written with the existing notes endpoints (`visibility = 'shared_with_user'`).
+  Takeaways are written with the existing notes endpoints (`visibility = 'shared_with_user'`). `player.coachee_id`
+  is resolved from the session's Discord id; a bot session without a coachee row gets one on the first detail read
+  (same row the website request path creates). It is `null` only when the session has no Discord id, and the SPA then
+  shows a German state instead of the takeaway and goal forms. `coachee_id` in the list can be `null` as well.
 - `GET /api/coaching/platform/coach/anfragen`: open requests (`status='analyzed'`), oldest first: `[{ bot_request_id,
   created_at, hero, rank, experience_key, time_keys, current_problems, wish_coach_display, steam_linked,
   no_time: [display_name], card_url }]`. `card_url` from CONTRACT 7 or null. Read only.

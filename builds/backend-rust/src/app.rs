@@ -6488,6 +6488,60 @@ mod tests {
         assert_eq!(detail["request"]["hero"], "Ivy");
     }
 
+    #[tokio::test]
+    async fn coach_detail_resolves_coachee_for_bot_session_so_takeaways_can_be_written() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830831");
+        let app = router(state);
+        seed_coach(&pool, "bot-area-a", 830831, "Bot Area").await;
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, bot_request_id, coach_id, discord_user_id, discord_username, status, created_at) \
+             VALUES ('bot-area-s1', 9331, '830831', 820931, 'bot_player', 'active', now()), \
+                    ('bot-area-s2', NULL, 'bot-area-a', NULL, NULL, 'active', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("bot sessions");
+
+        let uri = "/api/coaching/platform/coach/coachings/bot-area-s1";
+        let (status, detail) = get_json(&app, uri, &coach).await;
+        assert_eq!(status, StatusCode::OK);
+        let coachee_id = detail["player"]["coachee_id"]
+            .as_str()
+            .expect("coachee resolved")
+            .to_string();
+        let (_, again) = get_json(&app, uri, &coach).await;
+        assert_eq!(again["player"]["coachee_id"], coachee_id.as_str());
+        let note = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::POST,
+                &format!("/api/coaching/platform/coachees/{coachee_id}/notes"),
+                &coach,
+                Some(json!({
+                    "content": "Takeaway",
+                    "visibility": "shared_with_user",
+                    "session_id": "bot-area-s1"
+                })),
+            ))
+            .await
+            .expect("note response");
+        assert_eq!(note.status(), StatusCode::OK);
+        let (_, detail) = get_json(&app, uri, &coach).await;
+        assert_eq!(detail["takeaways"].as_array().map(Vec::len), Some(1));
+
+        let (status, orphan) = get_json(
+            &app,
+            "/api/coaching/platform/coach/coachings/bot-area-s2",
+            &coach,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(orphan["player"]["coachee_id"].is_null());
+    }
+
     fn user_token(state: &AppState, discord_id: &str) -> String {
         state
             .auth

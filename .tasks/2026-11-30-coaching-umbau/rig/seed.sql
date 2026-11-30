@@ -8,7 +8,7 @@ DELETE FROM coaching.goals WHERE coachee_id LIKE 'rig-%';
 DELETE FROM coaching.appointments WHERE coachee_id LIKE 'rig-%';
 DELETE FROM coaching.sessions WHERE id LIKE 'rig-%';
 DELETE FROM coaching.requests WHERE request_uid LIKE 'rig-%' OR discord_user_id BETWEEN 900000000000000000 AND 900000000000000999;
-DELETE FROM coaching.coachees WHERE id LIKE 'rig-%';
+DELETE FROM coaching.coachees WHERE id LIKE 'rig-%' OR discord_user_id BETWEEN 900000000000000000 AND 900000000000000999;
 DELETE FROM coaching.coaches WHERE id LIKE 'rig-%';
 DELETE FROM core.steam_links WHERE discord_id BETWEEN 900000000000000000 AND 900000000000000999;
 DELETE FROM core.users WHERE discord_id BETWEEN 900000000000000000 AND 900000000000000999;
