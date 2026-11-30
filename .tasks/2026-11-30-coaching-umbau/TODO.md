@@ -18,6 +18,14 @@ Do not merge to `main` before area A's migration `20261130120000_coaching_rework
 DB (`proof/live-schema-gap.txt`). The backend now refuses to start until that migration is applied (`db.rs`
 `REQUIRED_CENTRAL_MIGRATIONS`), so a deploy of `origin/main` before it fails at startup. Next step once A has landed it: rerun the `proof/live-schema-gap.txt` checks (expect no errors), then merge, deploy, live check.
 
+## Gate state (2026-11-30)
+
+Round 4 BLOCK on fa99543. Round-four review done: triage, Fable second opinion, one fixer pass (536db79..95f5873), plus
+4dbd047 (German 404/409 server texts stay visible). The next gate round is the FINAL one. Start it only after area A's
+migration is live and `proof/live-schema-gap.txt` reruns without errors (gate finding 9 needs that proof).
+Open outside this branch: the docs branch `feat/coaching-so-laeufts` may carry the old wish-coach texts (owner and
+vacation exceptions missing); align it before launch.
+
 ## Sub-orchestrator B, after the integration worker
 
 Already on the branch: BE-1, BE-2, FE-1, FE-2, rig. Docs branch feat/coaching-so-laeufts at f795c5e.
