@@ -152,7 +152,7 @@ export default function CoachingRequestPage() {
             {coachId && !activeCoaches.some((coach) => coach.id === coachId) && <option value={coachId}>Ausgewählter Coach</option>}
           </select>
         </label>
-          <p className="request-hint mt-2">Ist dein Wunschcoach nicht im Urlaub, bekommt er eine eigene Nachricht. Vorrang hat er nicht, übernehmen kann jeder Coach.</p>
+          <p className="request-hint mt-2">Dein Wunschcoach bekommt eine eigene Nachricht, außer er ist gerade im Urlaub oder gehört zur Leitung. Vorrang hat er nicht, übernehmen kann jeder Coach.</p>
         </div>
         <p className="request-hint">Steam musst du für die Anfrage nicht verknüpfen.</p>
         {submit.isError && <p className="request-error" role="alert">{apiErrorText(submit.error, 'Deine Anfrage konnte nicht gespeichert werden. Versuch es bitte erneut.')}</p>}

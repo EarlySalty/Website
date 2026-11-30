@@ -26,7 +26,7 @@ export const soLaeufts: ContentPage = {
       items: [
         'Du stellst deine Anfrage hier auf der Website und meldest dich dafür mit Discord an.',
         'Deine Spielerfahrung und die Zeiten, zu denen du kannst, wählst du aus festen Antworten aus.',
-        'Hast du schon einen Coach im Blick, kannst du ihn freiwillig als Wunschcoach angeben. Ist er nicht im Urlaub, bekommt er eine eigene Nachricht. Vorrang hat er nicht, übernehmen kann deine Anfrage jeder Coach.',
+        'Hast du schon einen Coach im Blick, kannst du ihn freiwillig als Wunschcoach angeben. Er bekommt dann eine eigene Nachricht, außer er ist gerade im Urlaub oder gehört zur Leitung. Vorrang hat er nicht, übernehmen kann deine Anfrage jeder Coach.',
         'Steam musst du für eine Anfrage nicht verknüpfen.',
       ],
       links: [{ label: 'Coaching anfragen', to: '/anfrage' }],
