@@ -15,7 +15,7 @@ use crate::{
     auth::{self, User},
     error::{AppError, AppResult},
     ids,
-    routes::coaching::{require_bot_token, session_completed, session_of_coach},
+    routes::coaching::{request_of_coach, require_bot_token, session_completed, session_of_coach},
     rows,
 };
 
@@ -693,6 +693,8 @@ pub async fn my_coaching(
     let Ok(discord_id) = user.sub.parse::<i64>() else {
         return Ok(Json(empty_my_coaching()));
     };
+    let requests = my_requests(&state, discord_id).await?;
+    let sessions = my_sessions(&state, discord_id).await?;
     let coachee = sqlx::query(
         "SELECT id, discord_user_id, discord_username, display_name, rank, main_heroes_json, \
                 current_focus, created_at, updated_at \
@@ -703,7 +705,10 @@ pub async fn my_coaching(
     .fetch_optional(&state.pool)
     .await?;
     let Some(coachee) = coachee else {
-        return Ok(Json(empty_my_coaching()));
+        let mut empty = empty_my_coaching();
+        empty["requests"] = json!(requests);
+        empty["sessions"] = json!(sessions);
+        return Ok(Json(empty));
     };
     let coachee_id = rows::required_string(&coachee, "id");
     let goals = goals_with_milestones(&state, &coachee_id).await?;
@@ -713,17 +718,6 @@ pub async fn my_coaching(
          ORDER BY created_at DESC NULLS LAST",
     )
     .bind(&coachee_id)
-    .fetch_all(&state.pool)
-    .await?;
-    let sessions = sqlx::query(concat!(
-        "SELECT s.status, s.started_at, s.completed_at, c.display_name AS coach_display \
-         FROM coaching.sessions s \
-         LEFT JOIN coaching.coaches c ON ",
-        session_of_coach!(),
-        " WHERE s.discord_user_id=$1 \
-         ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id",
-    ))
-    .bind(discord_id)
     .fetch_all(&state.pool)
     .await?;
     let cutoff = Utc::now() - Duration::hours(6);
@@ -764,7 +758,8 @@ pub async fn my_coaching(
         "profile": rows::row_json(&coachee),
         "goals": goals,
         "notes": notes.iter().map(rows::row_json).collect::<Vec<_>>(),
-        "sessions": sessions.iter().map(rows::row_json).collect::<Vec<_>>(),
+        "requests": requests,
+        "sessions": sessions,
         "appointments": scheduled,
     })))
 }
@@ -1888,5 +1883,75 @@ fn validate_iso(value: &str) -> AppResult<()> {
 }
 
 fn empty_my_coaching() -> Value {
-    json!({ "profile": null, "goals": [], "notes": [], "sessions": [], "appointments": [] })
+    json!({
+        "profile": null,
+        "goals": [],
+        "notes": [],
+        "requests": [],
+        "sessions": [],
+        "appointments": [],
+    })
+}
+
+const COMMUNITY_GUILD_ID: u64 = 1_289_721_245_281_292_288;
+
+fn thread_url(thread_id: Option<i64>) -> Value {
+    thread_id.filter(|id| *id > 0).map_or(Value::Null, |id| {
+        json!(format!(
+            "https://discord.com/channels/{COMMUNITY_GUILD_ID}/{id}"
+        ))
+    })
+}
+
+async fn my_requests(state: &AppState, discord_id: i64) -> AppResult<Vec<Value>> {
+    let rows = sqlx::query(concat!(
+        "SELECT COALESCE(r.website_request_id, r.bot_request_id::text, r.request_uid) AS id, \
+                r.bot_request_id, r.status, r.hero, r.rank, r.created_at, \
+                COALESCE(c.display_name, c.discord_username) AS coach_display, \
+                (SELECT s.discord_thread_id FROM coaching.sessions s \
+                 WHERE s.discord_thread_id IS NOT NULL \
+                   AND (s.request_uid = r.request_uid \
+                        OR (r.bot_request_id IS NOT NULL AND s.bot_request_id = r.bot_request_id)) \
+                 ORDER BY s.created_at DESC NULLS LAST LIMIT 1) AS thread_id \
+         FROM coaching.requests r \
+         LEFT JOIN coaching.coaches c ON ",
+        request_of_coach!(),
+        " WHERE r.discord_user_id = $1 \
+         ORDER BY r.created_at DESC NULLS LAST, r.request_uid \
+         LIMIT 50",
+    ))
+    .bind(discord_id)
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(rows
+        .iter()
+        .map(|row| {
+            json!({
+                "id": rows::value_from_row(row, "id"),
+                "bot_request_id": rows::value_from_row(row, "bot_request_id"),
+                "status": rows::value_from_row(row, "status"),
+                "hero": rows::value_from_row(row, "hero"),
+                "rank": rows::value_from_row(row, "rank"),
+                "created_at": rows::value_from_row(row, "created_at"),
+                "coach_display": rows::value_from_row(row, "coach_display"),
+                "thread_url": thread_url(rows::i64(row, "thread_id")),
+            })
+        })
+        .collect())
+}
+
+async fn my_sessions(state: &AppState, discord_id: i64) -> AppResult<Vec<Value>> {
+    let rows = sqlx::query(concat!(
+        "SELECT s.id, s.status, s.started_at, s.completed_at, s.created_at, \
+                COALESCE(c.display_name, c.discord_username) AS coach_display \
+         FROM coaching.sessions s \
+         LEFT JOIN coaching.coaches c ON ",
+        session_of_coach!(),
+        " WHERE s.discord_user_id = $1 \
+         ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id",
+    ))
+    .bind(discord_id)
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(rows.iter().map(rows::row_json).collect())
 }

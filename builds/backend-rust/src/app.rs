@@ -5620,4 +5620,75 @@ mod tests {
             .collect();
         assert_eq!(statuses, expected);
     }
+
+    #[tokio::test]
+    async fn my_coaching_lists_requests_and_sessions_without_coachee_row() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let token = player_token(&state, "820401");
+        let app = router(state);
+        seed_coach(&pool, "coach-mine-a", 830401, "Mine Coach").await;
+        sqlx::query(
+            "INSERT INTO coaching.requests \
+             (request_uid, bot_request_id, discord_user_id, rank, subrank, hero, status, \
+              assigned_coach_id, created_at) \
+             VALUES \
+             ('bot:7401', 7401, 820401, 'Archon', '2', 'Haze', 'matched', '830401', '2026-11-20T10:00:00Z'), \
+             ('bot:7402', 7402, 820401, 'Emissary', '1', NULL, 'analyzed', NULL, '2026-11-25T10:00:00Z')",
+        )
+        .execute(&pool)
+        .await
+        .expect("seed requests");
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, request_uid, bot_request_id, coach_id, discord_user_id, discord_thread_id, status, \
+              started_at, completed_at, created_at) \
+             VALUES ('mine-s1', 'bot:7401', 7401, '830401', 820401, 1400000000000007401, \
+                     'survey_completed', '2026-11-21T10:00:00Z', '2026-11-21T11:00:00Z', \
+                     '2026-11-21T09:00:00Z')",
+        )
+        .execute(&pool)
+        .await
+        .expect("seed session");
+
+        let response = app
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/me",
+                &token,
+                None,
+            ))
+            .await
+            .expect("my coaching");
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_json(response).await;
+        assert!(body["profile"].is_null());
+
+        let requests = body["requests"].as_array().expect("requests");
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests[0]["bot_request_id"], 7402);
+        assert_eq!(requests[0]["status"], "analyzed");
+        assert!(requests[0]["coach_display"].is_null());
+        assert!(requests[0]["thread_url"].is_null());
+        assert_eq!(requests[1]["id"], "7401");
+        assert_eq!(requests[1]["bot_request_id"], 7401);
+        assert_eq!(requests[1]["status"], "matched");
+        assert_eq!(requests[1]["hero"], "Haze");
+        assert_eq!(requests[1]["rank"], "Archon");
+        assert_eq!(requests[1]["coach_display"], "Mine Coach");
+        assert_eq!(
+            requests[1]["thread_url"],
+            "https://discord.com/channels/1289721245281292288/1400000000000007401"
+        );
+        assert!(requests[1]["created_at"].is_string());
+
+        let sessions = body["sessions"].as_array().expect("sessions");
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0]["id"], "mine-s1");
+        assert_eq!(sessions[0]["status"], "survey_completed");
+        assert_eq!(sessions[0]["coach_display"], "Mine Coach");
+        assert!(sessions[0]["started_at"].is_string());
+        assert!(sessions[0]["completed_at"].is_string());
+        assert!(sessions[0]["created_at"].is_string());
+    }
 }

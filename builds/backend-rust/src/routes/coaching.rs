@@ -57,7 +57,13 @@ macro_rules! session_completed {
     };
 }
 
-pub(crate) use {session_completed, session_of_coach};
+macro_rules! request_of_coach {
+    () => {
+        "(r.assigned_coach_id = c.id OR r.assigned_coach_id = c.discord_user_id::text)"
+    };
+}
+
+pub(crate) use {request_of_coach, session_completed, session_of_coach};
 
 const COACH_SELECT: &str = concat!(
     "SELECT c.id, c.discord_user_id, c.discord_username, c.display_name, c.avatar_url, c.bio, \
