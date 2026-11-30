@@ -144,10 +144,8 @@ impl Config {
     pub fn try_from_env() -> anyhow::Result<Self> {
         let scrim_backend_mode =
             ScrimBackendMode::from_env_value(env::var("SCRIM_BACKEND_MODE").ok())?;
-        let coaching_owner_discord_ids = discord_id_list(&env_or(
-            "COACHING_OWNER_DISCORD_IDS",
-            DEFAULT_COACHING_OWNER_DISCORD_IDS,
-        ))?;
+        let coaching_owner_discord_ids =
+            owner_discord_ids(env::var("COACHING_OWNER_DISCORD_IDS").ok().as_deref())?;
         Self {
             host: env_or("WEBSITE_BACKEND_HOST", "127.0.0.1"),
             port: env::var("WEBSITE_BACKEND_PORT")
@@ -469,6 +467,10 @@ pub fn first_env(names: &[&str]) -> Option<String> {
 
 const DEFAULT_COACHING_OWNER_DISCORD_IDS: &str = "662995601738170389";
 
+fn owner_discord_ids(raw: Option<&str>) -> anyhow::Result<Vec<i64>> {
+    discord_id_list(raw.unwrap_or(DEFAULT_COACHING_OWNER_DISCORD_IDS))
+}
+
 fn discord_id_list(raw: &str) -> anyhow::Result<Vec<i64>> {
     raw.split(',')
         .map(str::trim)
@@ -514,7 +516,7 @@ fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{steam_app_with, Config, ScrimBackendMode};
+    use super::{owner_discord_ids, steam_app_with, Config, ScrimBackendMode};
     use serial_test::serial;
 
     /// Nachschlag aus einer festen Tabelle statt aus der Prozess-Umgebung — die
@@ -528,6 +530,17 @@ mod tests {
                     .map(|(_, value)| (*value).to_string())
             })
         }
+    }
+
+    #[test]
+    fn owner_ids_default_only_when_the_variable_is_unset() {
+        assert_eq!(owner_discord_ids(None).ok(), Some(vec![662995601738170389]));
+        assert_eq!(owner_discord_ids(Some("")).ok(), Some(Vec::new()));
+        assert_eq!(owner_discord_ids(Some("  ")).ok(), Some(Vec::new()));
+        assert_eq!(owner_discord_ids(Some(",")).ok(), Some(Vec::new()));
+        assert_eq!(owner_discord_ids(Some(" 7, 8 ")).ok(), Some(vec![7, 8]));
+        assert!(owner_discord_ids(Some("abc")).is_err());
+        assert!(owner_discord_ids(Some("0")).is_err());
     }
 
     #[test]

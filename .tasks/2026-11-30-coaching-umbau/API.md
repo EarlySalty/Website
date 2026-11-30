@@ -14,8 +14,8 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
 
 ## Roles
 
-- `is_owner`: `user.role == "admin"` OR Discord id in config list `COACHING_OWNER_DISCORD_IDS` (comma list, default
-  `662995601738170389`). One helper `require_owner_user`. Owner passes every coach check too.
+- `is_owner`: `user.role == "admin"` OR Discord id in config list `COACHING_OWNER_DISCORD_IDS` (comma list; unset means
+  the default `662995601738170389`, set but empty means no Discord-id owner). One helper `require_owner_user`. Owner passes every coach check too.
 - `is_coach`: active row in `coaching.coaches` (existing `is_active_coach`) OR owner.
 - `GET /api/auth/me` returns `user.is_coach` and `user.is_owner`.
 - Coach endpoints: 401 without session, 403 for a non-coach. Owner endpoints: 403 for a coach. A coach only ever gets
