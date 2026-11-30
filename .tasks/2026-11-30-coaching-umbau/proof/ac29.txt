@@ -1,4 +1,4 @@
-# AC 29 and AC 25 greps on 3087339 against origin/main, 2026-11-30T09:48:53Z
+# AC 29 and AC 25 greps on e3d5327 against origin/main, 2026-11-30T12:03:41Z
 ## added lines in git diff origin/main...HEAD that name the admin host, outside .tasks (want none)
      0
 ## admin host anywhere in the SPA source and the rig build (want none)
@@ -7,16 +7,16 @@
      none
 ## SPA words claim/übernehmen/reserve/match, for review (text and Leitung numbers only)
      dl-coaching/src/api/client.ts:268:export type ScrimPoolSource = 'players' | 'reserve'
-     dl-coaching/src/api/client.ts:543:  claimed: number
-     dl-coaching/src/api/client.ts:618:  claimed: number
-     dl-coaching/src/api/client.ts:634:    median_claim_hours: number | null
+     dl-coaching/src/api/client.ts:544:  claimed: number
+     dl-coaching/src/api/client.ts:619:  claimed: number
+     dl-coaching/src/api/client.ts:635:    median_claim_hours: number | null
      dl-coaching/src/pages/ScrimBoardPage.tsx:104:        size: pool === 'reserve' ? 1 : requestedSize,
      dl-coaching/src/pages/ScrimBoardPage.tsx:253:            onClick={() => suggestMutation.mutate('reserve')}
      dl-coaching/src/pages/ScrimBoardPage.tsx:267:            if (lastPool === 'reserve') {
      dl-coaching/src/pages/ScrimBoardPage.tsx:347:          {pool === 'reserve' ? COPY.noSubs : COPY.noCandidates}
      dl-coaching/src/pages/ScrimBoardPage.tsx:357:              assignable={pool !== 'reserve' || window !== null}
      dl-coaching/src/pages/coach/CoachHomePage.tsx:13:  ['claimed', 'Übernommen'],
-     dl-coaching/src/pages/CoachingRequestPage.tsx:148:          <p className="request-hint mt-2">Dein Wunschcoach erfährt von deiner Anfrage. Übernehmen kann sie aber auch ein anderer Coach.</p>
+     dl-coaching/src/pages/CoachingRequestPage.tsx:154:          <p className="request-hint mt-2">Ist dein Wunschcoach nicht im Urlaub, bekommt er eine eigene Nachricht. Vorrang hat er nicht, übernehmen kann jeder Coach.</p>
      dl-coaching/src/pages/ScrimPoolPage.tsx:22:  { value: 'reserve', label: 'Auswechselspieler' },
      dl-coaching/src/pages/ScrimPoolPage.tsx:40:    key: 'reserve' as const,
      dl-coaching/src/pages/ScrimPoolPage.tsx:152:  const groups = { new: [], waitlist: [], reserve: [], assigned: [], inactive: [] } as
@@ -30,12 +30,12 @@
      dl-coaching/src/content/coachHilfe.ts:49:      id: 'uebernehmen',
      dl-coaching/src/content/coachHilfe.ts:50:      title: 'Anfrage übernehmen',
      dl-coaching/src/content/coachHilfe.ts:53:        'Wer zuerst „Coaching übernehmen“ drückt, bekommt die Anfrage. Alle späteren Klicks, auch auf ältere DMs, bekommen die Antwort „bereits vergeben“.',
-     dl-coaching/src/content/soLaeufts.ts:29:        'Hast du schon einen Coach im Blick, kannst du ihn freiwillig als Wunschcoach angeben. Übernehmen kann deine Anfrage aber auch ein anderer Coach.',
+     dl-coaching/src/content/soLaeufts.ts:29:        'Hast du schon einen Coach im Blick, kannst du ihn freiwillig als Wunschcoach angeben. Ist er nicht im Urlaub, bekommt er eine eigene Nachricht. Vorrang hat er nicht, übernehmen kann deine Anfrage jeder Coach.',
 ## backend routes that change a request's coach, with their guard
      366:            "/api/coaching/requests/{request_id}/match",
      367-            patch(routes::coaching::match_coach_to_request),
-     557:pub async fn match_coach_to_request(
-     563-    require_bot_token(&headers)?;
+     569:pub async fn match_coach_to_request(
+     575-    require_bot_token(&headers)?;
      live check: proof/roles.txt section 'no website path claims a request' (coach and owner get 401)
 ## full coaching route list in app.rs
      343:        .route("/api/coaching/coaches", get(routes::coaching::list_coaches))

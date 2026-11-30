@@ -24,3 +24,23 @@ Already on the branch: BE-1, BE-2, FE-1, FE-2, rig. Docs branch feat/coaching-so
    - 1c0338c closed two public holes (GET /api/coaching/requests, POST coaches/profile) without an Ursache block
    - the bot stores sessions without coachee_id (area A)
    - Brain audit hashes of the docs pages need a re-audit at launch
+
+## Gate round 1 fixer, contract points and backlog
+
+Contract point for the main orchestrator (gate #41): the removed Spieler-Akte was the only view of `coach_only`
+session protocols and of the coachee `current_focus`. SPEC section 5 lists the coaching page content as „Je Coaching
+eine Seite mit Takeaways, Zielen, Meilensteinen, Pre-Check und Link zum Thread“ and keeps only „Ziele, Meilensteine,
+Terminplaner bleiben erhalten“; takeaways are „über die bestehenden Session-Protokolle mit „Für Spieler sichtbar““.
+Neither private protocols nor current_focus are named, so they stay out of the SPA. The data stays in
+`coaching.session_notes` and `coaching.coachees`; `GET /api/coaching/platform/coachees/{id}` still returns them. Needs a
+user decision whether coaches get a read-only view.
+
+Backlog (gate NITs left on purpose):
+- #86, #88, #92, #95, #106 from the round 1 gate output
+- #78/#85/#105: the coach profile PATCH writes `apply_profile_patch` and the column update in two statements without a
+  transaction; a failure between them leaves a half saved profile
+- scrim evidence links (`ScrimCommandCenterPage.tsx`, `evidence.url`) render a scrim backend URL as href without a
+  scheme check; scrim code is outside this branch
+- rows with coach_id NULL (written by the admin-host header admin, as on main through `acting_coach_id`, and legacy
+  rows) still drop out of `notifications_due` (INNER JOIN on coaches) and the 'mine' appointment list
+- upstream calls that still drop the reqwest error: `scrim_upstream.rs:82`, `video.rs:276/390/400` (outside this branch)

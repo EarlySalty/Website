@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+/**
+ * Generiert dl-landing/public/sitemap.xml.
+ *
+ * Aufruf: node scripts/build-sitemap.mjs [ausgabedatei] [öffentlicher-dokumentationssnapshot]
+ *
+ * Bestehende locs aus der aktuellen sitemap.xml bleiben erhalten. Der Generator
+ * darf Docs, Blog und FAQ nicht löschen. Bekannte Hauptseiten bekommen lastmod
+ * aus der Source-Datei.
+ */
+
 import { readFileSync, writeFileSync, statSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, basename, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'

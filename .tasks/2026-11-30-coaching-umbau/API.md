@@ -9,7 +9,7 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
 - `coaching.sessions.coach_id` holds `coaches.id` for 75 rows and the coach's Discord id as text for 41 rows. Every
   coach join must match both: `(s.coach_id = c.id OR s.coach_id = c.discord_user_id::text)`. One shared SQL fragment.
 - Session status values: `active`, `waiting_survey`, `completed`, `survey_completed`, `cancelled`. Completed = `completed`
-  or `survey_completed`. Request status values: `analyzed`, `matched`, `completed`, `cancelled`, `invalid`.
+  or `survey_completed`. Request status values: `pending`, `analyzing`, `analyzed`, `matched`, `completed`, `cancelled`, `invalid`.
 - `core.meta_users` has no `admin` row; the owner is recognised only through the Caddy admin header today.
 
 ## Roles
@@ -31,7 +31,7 @@ All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSO
 
 CONTRACT 3 tables verbatim, plus status:
 session `active` "Läuft", `waiting_survey` "Wartet auf Umfrage", `completed`/`survey_completed` "Abgeschlossen",
-`cancelled` "Abgebrochen"; request `analyzed` "Offen", `matched` "Angenommen", `completed` "Abgeschlossen",
+`cancelled` "Abgebrochen"; request `pending`, `analyzing` and `analyzed` "Offen", `matched` "Angenommen", `completed` "Abgeschlossen",
 `cancelled` "Geschlossen", `invalid` "Ungültig". Unknown keys render as the key.
 Ranks: existing `RANKS` in `src/lib/coachingRequest.ts`. Heroes: `scripts/data/heroes.json` names.
 

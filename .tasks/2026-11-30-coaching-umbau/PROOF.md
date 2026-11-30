@@ -26,8 +26,8 @@ Status values: **proven in rig** (local stack, real backend, real migration, see
 ## Other checks on this state
 
 - `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings` (via `cargo-slot`): clean.
-- `builds/backend-rust/scripts/test-with-coaching-rework.sh`: 182 passed, 0 failed, 1 ignored.
-- `dl-coaching`: `npm run build`, `npm run lint`, `npm test` (32 of 32) green.
+- `builds/backend-rust/scripts/test-with-coaching-rework.sh`: 190 passed, 0 failed, 1 ignored.
+- `dl-coaching`: `npm run build`, `npm run lint`, `npm test` (36 of 36) green.
 - `proof/screens-check.txt`: 123 shots, 0 failures: every shot without em dash, without horizontal page overflow,
   without failed response, with the expected final URL. Two tolerances, both checked by eye on the shots: the Leitung
   coach table is wider than the viewport inside its `overflow-x: auto` wrapper (`.data-table-wrap`), and the owner gets
