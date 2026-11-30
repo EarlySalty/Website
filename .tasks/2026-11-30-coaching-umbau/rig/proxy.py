@@ -24,6 +24,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     backend_port = 0
     spa_root = ""
     brand_root = ""
+    heroes_root = ""
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.command, self.path))
@@ -36,6 +37,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.serve_static(self.spa_root, path[len("/coaching"):], True)
         if self.command in ("GET", "HEAD") and path.startswith("/brand/"):
             return self.serve_static(self.brand_root, path[len("/brand"):], False)
+        if self.command in ("GET", "HEAD") and path.startswith("/heroes/"):
+            return self.serve_static(self.heroes_root, path[len("/heroes"):], False)
         self.reply(404, b"Not Found", "text/plain")
 
     do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = route
@@ -91,6 +94,7 @@ def main():
     Handler.backend_port = int(sys.argv[2])
     Handler.spa_root = sys.argv[3]
     Handler.brand_root = sys.argv[4]
+    Handler.heroes_root = sys.argv[5]
     listen_port = int(sys.argv[1])
     http.server.ThreadingHTTPServer(("127.0.0.1", listen_port), Handler).serve_forever()
 

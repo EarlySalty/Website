@@ -184,6 +184,7 @@ start_proxy() {
   port="$(free_port)"
   state_set PROXY_PORT "$port"
   setsid python3 -I "$RIG_DIR/proxy.py" "$port" "$(state_get BACKEND_PORT)" "$STATE/spa" "$WEB_ROOT/dl-brand" \
+    "$WEB_ROOT/dl-landing/public/heroes" \
     >"$STATE/proxy.log" 2>&1 </dev/null &
   state_set PROXY_PID "$!"
   for _ in $(seq 1 20); do

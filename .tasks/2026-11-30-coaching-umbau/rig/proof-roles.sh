@@ -47,7 +47,7 @@ OWNER_GETS=(/coaching/platform/leitung /coaching/requests)
 {
   echo "# Role proof against the rig ($(date -u +%FT%TZ)), API base /coaching/api"
   echo "# columns: verdict role method path status (wanted) body head"
-} >>"$OUT"
+} >"$OUT"
 
 echo "## visitor and player on every coach and owner GET" >>"$OUT"
 for path in "${COACH_GETS[@]}" "${OWNER_GETS[@]}"; do
