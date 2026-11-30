@@ -64,6 +64,13 @@ function menuGroups({ loggedIn, isCoach, isOwner }: MenuRoles): MenuGroup[] {
   return groups
 }
 
+const communityLinks = [
+  { href: '/', label: 'Startseite' },
+  { href: '/mitspieler/', label: 'Mitspieler finden' },
+  { href: '/patchnotes/', label: 'Patchnotes' },
+  { href: '/beitreten/', label: 'Discord beitreten' },
+]
+
 function matches(pathname: string, path: string, exact: boolean): boolean {
   if (exact) return pathname === path
   return pathname === path || pathname.startsWith(path + '/')
@@ -181,6 +188,14 @@ export default function Layout() {
                 </ul>
               </div>
             ))}
+            <div className="side-menu-group side-menu-community">
+              <p className="side-menu-title" id="menu-Community">Community</p>
+              <ul aria-labelledby="menu-Community">
+                {communityLinks.map((link) => (
+                  <li key={link.href}><a href={link.href} className="side-menu-link">{link.label}</a></li>
+                ))}
+              </ul>
+            </div>
           </nav>
         </aside>
         <main id="inhalt" className="app-main" tabIndex={-1}>

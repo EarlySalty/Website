@@ -1448,6 +1448,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
 .side-menu-link:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
 .side-menu-link.is-active { color: var(--amber-light); background: var(--amber-glow); box-shadow: inset 2px 0 0 var(--amber-light); }
 .side-menu-link:focus-visible { outline: 2px solid var(--amber-light); outline-offset: 2px; }
+.side-menu-community { display: none; }
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .page-shell { padding-left: 64px; }
+}
 .route-notice { border: 1px solid var(--amber-border); border-radius: 8px; background: var(--amber-glow); padding: 12px 16px; font-size: 14px; color: var(--text-primary); }
 .page-intro { margin-bottom: 32px; }
 .page-intro .section-title { text-transform: none; letter-spacing: -0.02em; }
@@ -1489,6 +1493,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
   .side-menu { display: none; }
   .side-menu.is-open { display: block; position: fixed; z-index: 55; top: 84px; left: 8px; right: 8px; max-height: calc(100dvh - 96px); box-shadow: var(--shadow-card); background: #171614; }
   .side-menu-link { min-height: 44px; }
+  .side-menu-community { display: block; }
+  .brand-elevator-nav { display: none; }
 }
 @media (max-width: 640px) {
   .side-menu.is-open { top: 76px; max-height: calc(100dvh - 88px); }
