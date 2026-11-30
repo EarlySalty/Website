@@ -712,4 +712,6 @@ export const coachingPlatform = {
   deleteNote: (noteId: string) => request(`/coaching/platform/notes/${noteId}`, { method: 'DELETE' }),
 
   me: () => request<MyCoaching>('/coaching/platform/me'),
+  deleteMyNote: (noteId: string) =>
+    request(`/coaching/platform/me/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' }),
 }

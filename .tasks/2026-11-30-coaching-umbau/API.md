@@ -49,7 +49,16 @@ Existing, changed:
 - `GET /api/coaching/platform/me` (player, Mein Coaching): `requests: [{ id, bot_request_id, status, hero, rank,
   created_at, coach_display, thread_url }]`, `sessions: [{ id, status, started_at, completed_at, created_at,
   coach_display }]` (coach name via shared join, newest first by `COALESCE(started_at, created_at)`), `notes` = takeaways
-  only (`shared_with_user`), goals, appointments as today.
+  only (`shared_with_user`), goals, appointments as today. The SPA groups the notes by `session_id` under the matching
+  session and puts notes whose session is not in `sessions` under „Weitere Coachings“.
+- `POST /api/coaching/platform/coachees/{id}/notes`, `PATCH|DELETE /api/coaching/platform/notes/{id}` (coach): shared
+  notes follow the product rule „a shared note belongs to a session, coach and player see it, it stays until the player
+  deletes it“. POST with `visibility = 'shared_with_user'` needs a `session_id` of a session of that coachee that the
+  caller sees; missing, `null`, empty, blank, unknown or another coachee's session = 400 with a German message, nothing
+  written. Coach-only notes keep the old rule (optional session, unknown session 404). PATCH may change `content` of
+  any visible note; switching a session-less note to `shared_with_user` = 400, switching a shared note to `coach_only` =
+  403. DELETE of a shared note = 403 (German message); coach-only notes stay deletable by their coach and the owner.
+  Only website writer of `coaching.session_notes`; the bot writes none.
 - `GET/PATCH /api/coaching/platform/coaches/me` (coach): adds the profile fields above plus `vacation_from`,
   `vacation_until` (ISO dates, both or none, until >= from), `profile_complete`, `onboarding: { profile_complete,
   heroes_set, ranks_set, experience_set, times_set }`. PATCH validates every key against the domains; rank_min <= rank_max
@@ -79,11 +88,16 @@ New (coach unless marked):
   `'shared_with_user'` (`coach_only` and legacy NULL), of every session and session-less, newest first, filtered like
   `GET coachees/{id}`: a coach gets only notes whose `coach_id` is one of the own ids, the owner gets all. Read only;
   the SPA shows them with `current_focus` under „Frühere Protokolle“ and offers no write path for them. `is_own` is true when the caller may
-  edit or delete that note (own note, or owner); the SPA shows Bearbeiten and Löschen only then. 404 for someone else's session (owner sees all).
+  edit that note (own note, or owner); the SPA shows Bearbeiten only then and never a delete control, because only the
+  player deletes a takeaway. 404 for someone else's session (owner sees all).
   Takeaways are written with the existing notes endpoints (`visibility = 'shared_with_user'`). `player.coachee_id`
   is resolved from the session's Discord id; a bot session without a coachee row gets one on the first detail read
   (same row the website request path creates). It is `null` only when the session has no Discord id, and the SPA then
   shows a German state instead of the takeaway and goal forms. `coachee_id` in the list can be `null` as well.
+- `DELETE /api/coaching/platform/me/notes/{note_id}` (player, any signed-in user): deletes one shared note of the
+  caller's own coachee row (`coachees.discord_user_id` = session user). 404 for a coach-only note, someone else's note,
+  an unknown id or a session user without a numeric Discord id. `{ ok: true }` on success. Mein Coaching offers it as
+  „Notiz löschen“ with an inline confirmation.
 - `GET /api/coaching/platform/coach/anfragen`: open requests (`status='analyzed'`), oldest first: `[{ bot_request_id,
   created_at, hero, rank, experience_key, time_keys, current_problems, wish_coach_display, steam_linked,
   no_time: [display_name], card_url }]`. `card_url` from CONTRACT 7 or null. Read only.

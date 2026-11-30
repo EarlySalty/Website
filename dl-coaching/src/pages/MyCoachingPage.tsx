@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Appointment, type Goal, type MyRequest, type PlatformSession, type SessionNote } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
@@ -43,11 +43,55 @@ function SessionRow({ session }: { session: PlatformSession }) {
   )
 }
 
-function TakeawayRow({ note }: { note: SessionNote }) {
+function TakeawayRow({ note, onDeleted }: { note: SessionNote; onDeleted: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const remove = useMutation({ mutationFn: () => coachingPlatform.deleteMyNote(note.id), onSuccess: onDeleted })
   return (
     <li className="card p-4">
-      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(note.created_at)}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(note.created_at)}</span>
+        {!confirming && <button type="button" className="btn-danger-ghost !px-2.5 !py-1 !text-xs" onClick={() => setConfirming(true)}>Notiz löschen</button>}
+      </div>
       <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{note.content}</p>
+      {confirming && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3" style={{ borderColor: 'var(--border-dim)' }} role="group" aria-label="Löschen bestätigen">
+          <p className="min-w-0 flex-1 basis-48 text-sm" style={{ color: 'var(--text-secondary)' }}>Die Notiz verschwindet für dich und deinen Coach. Das lässt sich nicht rückgängig machen.</p>
+          <button type="button" className="btn-danger-ghost !px-2.5 !py-1 !text-xs" onClick={() => remove.mutate()} disabled={remove.isPending}>Ja, löschen</button>
+          <button type="button" className="btn-ghost !px-2.5 !py-1 !text-xs" onClick={() => setConfirming(false)} disabled={remove.isPending}>Abbrechen</button>
+        </div>
+      )}
+      {remove.isError && <p className="request-error mt-2" role="alert">Die Notiz konnte nicht gelöscht werden. Bitte erneut versuchen.</p>}
+    </li>
+  )
+}
+
+interface TakeawayGroup {
+  key: string
+  label: string
+  notes: SessionNote[]
+}
+
+function sessionLabel(session: PlatformSession): string {
+  const when = session.started_at ?? session.created_at
+  return `Coaching mit ${session.coach_display || 'deinem Coach'}${when ? ` vom ${fmtDate(when)}` : ''}`
+}
+
+function groupTakeaways(notes: SessionNote[], sessions: PlatformSession[]): TakeawayGroup[] {
+  const groups: TakeawayGroup[] = sessions
+    .filter((s): s is PlatformSession & { id: string } => !!s.id)
+    .map((s) => ({ key: s.id, label: sessionLabel(s), notes: notes.filter((n) => n.session_id === s.id) }))
+    .filter((g) => g.notes.length > 0)
+  const known = new Set(groups.map((g) => g.key))
+  const rest = notes.filter((n) => !n.session_id || !known.has(n.session_id))
+  if (rest.length > 0) groups.push({ key: 'weitere', label: 'Weitere Coachings', notes: rest })
+  return groups
+}
+
+function TakeawayGroupView({ group, onDeleted }: { group: TakeawayGroup; onDeleted: () => void }) {
+  return (
+    <li>
+      <h3 className="stat-label mb-2">{group.label}</h3>
+      <ul className="space-y-2">{group.notes.map((n) => <TakeawayRow key={n.id} note={n} onDeleted={onDeleted} />)}</ul>
     </li>
   )
 }
@@ -134,8 +178,8 @@ export default function MyCoachingPage() {
           <Section label="Meine Coachings" count={sessions.length} empty="Sobald ein Coach deine Anfrage übernommen hat, steht dein Coaching hier.">
             {sessions.map((s, i) => <SessionRow key={s.id ?? i} session={s} />)}
           </Section>
-          <Section label="Key Takeaways" count={takeaways.length} empty="Nach dem Coaching trägt dein Coach hier ein, was du mitnehmen sollst.">
-            {takeaways.map((n) => <TakeawayRow key={n.id} note={n} />)}
+          <Section label="Key Takeaways" count={takeaways.length} empty="Nach dem Coaching trägt dein Coach hier ein, was du mitnehmen sollst. Die Notizen bleiben, bis du sie löschst.">
+            {groupTakeaways(takeaways, sessions).map((g) => <TakeawayGroupView key={g.key} group={g} onDeleted={() => refetch()} />)}
           </Section>
           <Section label="Meine Ziele" count={goals.length} empty="Ziele legt dein Coach gemeinsam mit dir an.">
             {goals.map((g) => <GoalView key={g.id} goal={g} />)}

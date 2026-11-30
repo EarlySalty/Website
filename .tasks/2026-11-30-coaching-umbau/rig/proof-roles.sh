@@ -181,7 +181,11 @@ echo "     request 9001 after the claim attempts: $status_after (want analyzed:-
 [ "$status_after" = "analyzed:-" ] || fails=$((fails + 1))
 
 echo "## cleanup of rows written by this script" >>"$OUT"
-check coach DELETE "/coaching/platform/notes/$note_id" 200
+check coach PATCH "/coaching/platform/notes/$note_id" 403 '{"visibility":"coach_only"}'
+check coach DELETE "/coaching/platform/notes/$note_id" 403
+check player2 DELETE "/coaching/platform/me/notes/$note_id" 404
+check player DELETE "/coaching/platform/me/notes/rig-note-private" 404
+check player DELETE "/coaching/platform/me/notes/$note_id" 200
 check coach DELETE "/coaching/platform/milestones/$milestone_id" 200
 check coach DELETE "/coaching/platform/goals/$goal_id" 200
 check coach PATCH "/coaching/platform/appointments/$appt_id" 200 '{"status":"cancelled"}'

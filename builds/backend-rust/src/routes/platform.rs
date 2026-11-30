@@ -653,12 +653,16 @@ pub async fn create_note(
     let author_coach_id = actor.author_coach_id()?;
     ensure_coachee(&state, &actor, &coachee_id).await?;
     let session_id = body_string(&body, "session_id");
-    ensure_session_of_coachee(&state, &actor, &coachee_id, session_id).await?;
-    let id = ids::id12();
-    let visibility = match body.get("visibility").and_then(Value::as_str) {
-        Some("shared_with_user") => "shared_with_user",
+    let visibility = match requested_visibility(&body) {
+        Some(SHARED_VISIBILITY) => SHARED_VISIBILITY,
         _ => "coach_only",
     };
+    if visibility == SHARED_VISIBILITY {
+        ensure_shared_note_session(&state, &actor, &coachee_id, session_id).await?;
+    } else {
+        ensure_session_of_coachee(&state, &actor, &coachee_id, session_id).await?;
+    }
+    let id = ids::id12();
     sqlx::query(
         "INSERT INTO coaching.session_notes \
          (id, session_id, coachee_id, coach_id, content, visibility, created_at, updated_at) \
@@ -684,26 +688,35 @@ pub async fn update_note(
     headers: HeaderMap,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(note_id): Path<String>,
-    Json(mut body): Json<Value>,
+    Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
     ensure_note(&state, &actor, &note_id).await?;
-    if !matches!(
-        body.get("visibility").and_then(Value::as_str),
-        Some("coach_only" | "shared_with_user") | None
-    ) {
-        if let Some(obj) = body.as_object_mut() {
-            obj.remove("visibility");
-        }
+    let stored = stored_note(&state, &note_id).await?;
+    let mut values = Vec::new();
+    if let Some(content) = body.get("content").filter(|v| !v.is_null()) {
+        values.push(UpdateAssignment::body(
+            UpdateColumn::Content,
+            content.clone(),
+        ));
     }
-    update_known_fields(
+    if let Some(next) = requested_visibility(&body) {
+        stored.check_visibility_change(next)?;
+        values.push(UpdateAssignment::body(
+            UpdateColumn::Visibility,
+            json!(next),
+        ));
+    }
+    if values.is_empty() {
+        return Ok(Json(json!({ "ok": true })));
+    }
+    values.push(UpdateAssignment::now(UpdateColumn::UpdatedAt));
+    run_update(
         &state,
         PlatformTable::SessionNotes,
         IdColumn::Id,
         UpdateId::Text(&note_id),
-        &body,
-        &[UpdateColumn::Content, UpdateColumn::Visibility],
-        true,
+        values,
     )
     .await?;
     Ok(Json(json!({ "ok": true })))
@@ -717,10 +730,39 @@ pub async fn delete_note(
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
     ensure_note(&state, &actor, &note_id).await?;
+    if stored_note(&state, &note_id).await?.is_shared() {
+        return Err(AppError::forbidden(SHARED_NOTE_DELETE_MESSAGE));
+    }
     sqlx::query("DELETE FROM coaching.session_notes WHERE id=$1")
         .bind(note_id)
         .execute(&state.pool)
         .await?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+pub async fn delete_my_note(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Path(note_id): Path<String>,
+) -> AppResult<Json<Value>> {
+    let user = auth::require_authenticated_user(&state, &headers, Some(peer)).await?;
+    let Ok(discord_id) = user.sub.parse::<i64>() else {
+        return Err(AppError::not_found("Notiz nicht gefunden"));
+    };
+    let deleted = sqlx::query(
+        "DELETE FROM coaching.session_notes n \
+         USING coaching.coachees co \
+         WHERE n.id=$1 AND n.coachee_id=co.id AND co.discord_user_id=$2 \
+           AND n.visibility='shared_with_user'",
+    )
+    .bind(note_id)
+    .bind(discord_id)
+    .execute(&state.pool)
+    .await?;
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::not_found("Notiz nicht gefunden"));
+    }
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -1531,6 +1573,35 @@ async fn ensure_session_of_coachee(
     let Some(session_id) = session_id else {
         return Ok(());
     };
+    if session_belongs_to_coachee(state, actor, coachee_id, session_id).await? {
+        Ok(())
+    } else {
+        Err(AppError::not_found("Session nicht gefunden"))
+    }
+}
+
+async fn ensure_shared_note_session(
+    state: &AppState,
+    actor: &CoachActor,
+    coachee_id: &str,
+    session_id: Option<&str>,
+) -> AppResult<()> {
+    let Some(session_id) = session_id else {
+        return Err(AppError::bad_request(SHARED_NOTE_SESSION_MESSAGE));
+    };
+    if session_belongs_to_coachee(state, actor, coachee_id, session_id).await? {
+        Ok(())
+    } else {
+        Err(AppError::bad_request(SHARED_NOTE_SESSION_MESSAGE))
+    }
+}
+
+async fn session_belongs_to_coachee(
+    state: &AppState,
+    actor: &CoachActor,
+    coachee_id: &str,
+    session_id: &str,
+) -> AppResult<bool> {
     let visible: Option<i32> = sqlx::query_scalar(concat!(
         "SELECT 1 FROM coaching.sessions s \
          JOIN coaching.coachees co ON co.id=$2 \
@@ -1543,9 +1614,7 @@ async fn ensure_session_of_coachee(
     .bind(actor.visible_ids())
     .fetch_optional(&state.pool)
     .await?;
-    visible
-        .map(|_| ())
-        .ok_or_else(|| AppError::not_found("Session nicht gefunden"))
+    Ok(visible.is_some())
 }
 
 async fn ensure_goal(state: &AppState, actor: &CoachActor, goal_id: &str) -> AppResult<()> {
@@ -1593,6 +1662,60 @@ async fn ensure_note(state: &AppState, actor: &CoachActor, note_id: &str) -> App
     visible
         .map(|_| ())
         .ok_or_else(|| AppError::not_found("Notiz nicht gefunden"))
+}
+
+const SHARED_VISIBILITY: &str = "shared_with_user";
+const SHARED_NOTE_SESSION_MESSAGE: &str =
+    "Eine Notiz für den Spieler gehört immer zu einer Session dieses Spielers.";
+const SHARED_NOTE_UNSHARE_MESSAGE: &str =
+    "Eine geteilte Notiz bleibt für den Spieler sichtbar. Du kannst nur ihren Text ändern.";
+const SHARED_NOTE_DELETE_MESSAGE: &str = "Eine geteilte Notiz kann nur der Spieler selbst löschen.";
+
+struct StoredNote {
+    visibility: Option<String>,
+    session_id: Option<String>,
+}
+
+impl StoredNote {
+    fn is_shared(&self) -> bool {
+        self.visibility.as_deref() == Some(SHARED_VISIBILITY)
+    }
+
+    fn has_session(&self) -> bool {
+        self.session_id
+            .as_deref()
+            .is_some_and(|id| !id.trim().is_empty())
+    }
+
+    fn check_visibility_change(&self, next: &str) -> AppResult<()> {
+        if self.is_shared() && next != SHARED_VISIBILITY {
+            return Err(AppError::forbidden(SHARED_NOTE_UNSHARE_MESSAGE));
+        }
+        if next == SHARED_VISIBILITY && !self.has_session() {
+            return Err(AppError::bad_request(SHARED_NOTE_SESSION_MESSAGE));
+        }
+        Ok(())
+    }
+}
+
+async fn stored_note(state: &AppState, note_id: &str) -> AppResult<StoredNote> {
+    let row = sqlx::query("SELECT visibility, session_id FROM coaching.session_notes WHERE id=$1")
+        .bind(note_id)
+        .fetch_optional(&state.pool)
+        .await?
+        .ok_or_else(|| AppError::not_found("Notiz nicht gefunden"))?;
+    Ok(StoredNote {
+        visibility: rows::string(&row, "visibility"),
+        session_id: rows::string(&row, "session_id"),
+    })
+}
+
+fn requested_visibility(body: &Value) -> Option<&'static str> {
+    match body.get("visibility").and_then(Value::as_str) {
+        Some(SHARED_VISIBILITY) => Some(SHARED_VISIBILITY),
+        Some("coach_only") => Some("coach_only"),
+        _ => None,
+    }
 }
 
 pub(crate) async fn goals_with_milestones(

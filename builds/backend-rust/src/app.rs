@@ -431,6 +431,10 @@ pub fn router(state: AppState) -> Router {
             get(routes::platform::my_coaching),
         )
         .route(
+            "/api/coaching/platform/me/notes/{note_id}",
+            delete(routes::platform::delete_my_note),
+        )
+        .route(
             "/api/coaching/platform/requests/{bot_request_id}/precheck",
             get(routes::precheck::coach_precheck),
         )
@@ -4896,6 +4900,13 @@ mod tests {
         .execute(&pool)
         .await
         .expect("seed coachee");
+        sqlx::query(
+            "INSERT INTO coaching.sessions (id, discord_user_id, status, created_at) \
+             VALUES ('platform-smoke-s1', 930101, 'completed', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("seed session");
 
         let goal = admin_request(
             Method::POST,
@@ -4928,7 +4939,11 @@ mod tests {
         let note = admin_request(
             Method::POST,
             &format!("/api/coaching/platform/coachees/{coachee_id}/notes"),
-            Some(json!({ "content": "Shared homework", "visibility": "shared_with_user" })),
+            Some(json!({
+                "content": "Shared homework",
+                "visibility": "shared_with_user",
+                "session_id": "platform-smoke-s1"
+            })),
         );
         let response = app.clone().oneshot(note).await.expect("note response");
         assert_eq!(response.status(), StatusCode::OK);
@@ -6675,6 +6690,183 @@ mod tests {
             .await
             .expect("delete response");
         assert_eq!(foreign.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn shared_notes_need_a_session_and_only_the_player_deletes_them() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach = user_token(&state, "830861");
+        let player = user_token(&state, "820961");
+        let other_player = user_token(&state, "820962");
+        let app = router(state);
+        seed_coach(&pool, "shared-coach", 830861, "Shared Coach").await;
+        seed_coachee(&pool, "shared-coachee", 820961, "Shared Player").await;
+        seed_coachee(&pool, "shared-other", 820962, "Other Player").await;
+        sqlx::query(
+            "INSERT INTO coaching.sessions \
+             (id, coach_id, discord_user_id, coachee_id, status, created_at) \
+             VALUES ('shared-s1', 'shared-coach', 820961, 'shared-coachee', 'completed', now()), \
+                    ('shared-s2', 'shared-coach', 820962, 'shared-other', 'completed', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("sessions");
+        let notes_uri = "/api/coaching/platform/coachees/shared-coachee/notes";
+        let create =
+            |body: Value| authenticated_request(Method::POST, notes_uri, &coach, Some(body));
+
+        for session in [
+            None,
+            Some(Value::Null),
+            Some(json!("")),
+            Some(json!("   ")),
+            Some(json!("shared-unknown")),
+            Some(json!("shared-s2")),
+        ] {
+            let mut body = json!({ "content": "Takeaway", "visibility": "shared_with_user" });
+            if let Some(session) = session.clone() {
+                body["session_id"] = session;
+            }
+            assert_eq!(
+                status_of(&app, create(body)).await,
+                StatusCode::BAD_REQUEST,
+                "shared note with session {session:?}"
+            );
+        }
+        let rejected: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM coaching.session_notes")
+            .fetch_one(&pool)
+            .await
+            .expect("count");
+        assert_eq!(rejected, 0);
+
+        let created_id = |response: axum::response::Response| async move {
+            assert_eq!(response.status(), StatusCode::OK);
+            to_json(response).await["id"]
+                .as_str()
+                .expect("note id")
+                .to_string()
+        };
+        let shared = created_id(
+            app.clone()
+                .oneshot(create(json!({
+                    "content": "Takeaway",
+                    "visibility": "shared_with_user",
+                    "session_id": "shared-s1"
+                })))
+                .await
+                .expect("shared"),
+        )
+        .await;
+        let private = created_id(
+            app.clone()
+                .oneshot(create(json!({ "content": "Protokoll" })))
+                .await
+                .expect("private"),
+        )
+        .await;
+        sqlx::query(
+            "INSERT INTO coaching.session_notes \
+             (id, session_id, coachee_id, coach_id, content, visibility, created_at) \
+             VALUES ('shared-foreign', 'shared-s2', 'shared-other', 'shared-coach', 'Fremd', \
+                     'shared_with_user', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("foreign note");
+
+        let note_uri = |id: &str| format!("/api/coaching/platform/notes/{id}");
+        let coach_call = |method: Method, id: &str, body: Option<Value>| {
+            authenticated_request(method, &note_uri(id), &coach, body)
+        };
+        assert_eq!(
+            status_of(
+                &app,
+                coach_call(
+                    Method::PATCH,
+                    &private,
+                    Some(json!({ "visibility": "shared_with_user" }))
+                )
+            )
+            .await,
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            status_of(
+                &app,
+                coach_call(
+                    Method::PATCH,
+                    &shared,
+                    Some(json!({ "visibility": "coach_only" }))
+                )
+            )
+            .await,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            status_of(
+                &app,
+                coach_call(
+                    Method::PATCH,
+                    &shared,
+                    Some(json!({ "content": "Takeaway korrigiert", "visibility": "shared_with_user" }))
+                )
+            )
+            .await,
+            StatusCode::OK
+        );
+        assert_eq!(
+            status_of(&app, coach_call(Method::DELETE, &shared, None)).await,
+            StatusCode::FORBIDDEN
+        );
+        let stored: (String, String) =
+            sqlx::query_as("SELECT content, visibility FROM coaching.session_notes WHERE id=$1")
+                .bind(&shared)
+                .fetch_one(&pool)
+                .await
+                .expect("shared stays");
+        assert_eq!(
+            stored,
+            (
+                "Takeaway korrigiert".to_string(),
+                "shared_with_user".to_string()
+            )
+        );
+
+        let my_uri = |id: &str| format!("/api/coaching/platform/me/notes/{id}");
+        let player_delete =
+            |token: &str, id: &str| authenticated_request(Method::DELETE, &my_uri(id), token, None);
+        for id in [private.as_str(), "shared-foreign", "shared-unknown"] {
+            assert_eq!(
+                status_of(&app, player_delete(&player, id)).await,
+                StatusCode::NOT_FOUND,
+                "player deletes {id}"
+            );
+        }
+        assert_eq!(
+            status_of(&app, player_delete(&other_player, &shared)).await,
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            status_of(&app, player_delete(&player, &shared)).await,
+            StatusCode::OK
+        );
+        assert_eq!(
+            status_of(&app, player_delete(&player, &shared)).await,
+            StatusCode::NOT_FOUND
+        );
+        let left: Vec<String> =
+            sqlx::query_scalar("SELECT id FROM coaching.session_notes ORDER BY id")
+                .fetch_all(&pool)
+                .await
+                .expect("left");
+        let mut expected = vec![private.clone(), "shared-foreign".to_string()];
+        expected.sort();
+        assert_eq!(left, expected);
+        assert_eq!(
+            status_of(&app, coach_call(Method::DELETE, &private, None)).await,
+            StatusCode::OK
+        );
     }
 
     fn user_token(state: &AppState, discord_id: &str) -> String {
