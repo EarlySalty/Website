@@ -126,8 +126,49 @@ check coach GET /coaching/platform/coachees 200
 python3 -I -c 'import json,sys;r=json.load(open(sys.argv[1]))["coachees"];print("     coach coachees: %s"%[x["id"] for x in r]);sys.exit(0 if [x["id"] for x in r]==["rig-coachee-1"] else 1)' "$STATE/proof-body" >>"$OUT" \
   || fails=$((fails + 1))
 check coach-empty GET /coaching/platform/coach/coachings 200
-python3 -I -c 'import json,sys;r=json.load(open(sys.argv[1]));print("     coach-empty coachings: %s"%[x["session_id"] for x in r]);sys.exit(0 if [x["session_id"] for x in r]==["rig-session-cancel"] else 1)' "$STATE/proof-body" >>"$OUT" \
+python3 -I -c 'import json,sys;r=json.load(open(sys.argv[1]));print("     coach-empty coachings: %s"%[x["session_id"] for x in r]);sys.exit(0 if {x["session_id"] for x in r}=={"rig-session-cancel","rig-session-leer-done"} else 1)' "$STATE/proof-body" >>"$OUT" \
   || fails=$((fails + 1))
+
+echo "## two coaches on one coachee: each sees only own session notes" >>"$OUT"
+check coach-vacation GET /coaching/platform/coachees/rig-coachee-1 200
+python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));ids=sorted({n["id"] for n in d.get("notes",[])});print("     coach-vacation notes on coachee-1: %s"%ids);sys.exit(0 if ids and all(i.startswith("rig-note-urlaub") for i in ids) else 1)' "$STATE/proof-body" >>"$OUT" \
+  || fails=$((fails + 1))
+check coach GET /coaching/platform/coachees/rig-coachee-1 200
+python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));ids=sorted({n["id"] for n in d.get("notes",[])});print("     coach notes on coachee-1: %s"%ids);sys.exit(0 if ids and not any(i.startswith("rig-note-urlaub") for i in ids) else 1)' "$STATE/proof-body" >>"$OUT" \
+  || fails=$((fails + 1))
+check coach-vacation GET /coaching/platform/coach/coachings/rig-session-9003 404
+check coach GET /coaching/platform/coach/coachings/rig-session-urlaub-1 404
+check player GET /coaching/platform/me 200
+python3 -I -c 'import json,sys;n=json.load(open(sys.argv[1]))["notes"];ids=sorted(x["id"] for x in n);print("     player takeaways: %s (want both coaches, no private note)"%ids);sys.exit(0 if "rig-note-urlaub" in ids and "rig-note-urlaub-private" not in ids else 1)' "$STATE/proof-body" >>"$OUT" \
+  || fails=$((fails + 1))
+
+echo "## remaining coach, owner and bot routes" >>"$OUT"
+check visitor POST /coaching/coaches/profile 401 '{}'
+check player POST /coaching/coaches/profile 403 '{}'
+for role in player coach; do
+  check "$role" PATCH "/coaching/admin/applications/rig-none?status=approved" 403
+done
+check visitor PATCH "/coaching/admin/applications/rig-none?status=approved" 401
+for role in visitor player coach owner; do check "$role" POST /coaching/surveys 401 '{}'; done
+for role in coach owner; do
+  check "$role" POST /coaching/platform/coaches/sync 401 '{}'
+  check "$role" GET /coaching/platform/notifications/due 401
+  check "$role" POST /coaching/platform/notifications/ack 401 '{}'
+done
+check player GET /coaching/dashboard 200
+python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));print("     player dashboard profile: %s (want null, no coach data)"%d.get("profile"));sys.exit(0 if d.get("profile") is None else 1)' "$STATE/proof-body" >>"$OUT" \
+  || fails=$((fails + 1))
+check coach GET /coaching/platform/requests/9002/precheck 200
+check coach GET /coaching/platform/coach/coachings/rig-session-9002 200
+
+echo "## internal pre-check on the backend port (the proxy strips X-Internal-Token)" >>"$OUT"
+direct="http://127.0.0.1:$(state_get BACKEND_PORT)/api/coaching/platform/internal/requests/9001/precheck"
+code="$(curl -s -o "$STATE/proof-body" -w '%{http_code}' "$direct")"
+echo "     no token: $code (want 401)" >>"$OUT"; [ "$code" = 401 ] || fails=$((fails + 1))
+code="$(curl -s -o "$STATE/proof-body" -w '%{http_code}' -b "ddc_session=${COOKIES[owner]}" "$direct")"
+echo "     owner cookie only: $code (want 401)" >>"$OUT"; [ "$code" = 401 ] || fails=$((fails + 1))
+code="$(curl -s -o "$STATE/proof-body" -w '%{http_code}' -H "X-Internal-Token: $(cat "$STATE/internal_token")" "$direct")"
+echo "     internal token: $code (want 200) $(head -c 120 "$STATE/proof-body")" >>"$OUT"; [ "$code" = 200 ] || fails=$((fails + 1))
 
 echo "## no website path claims a request" >>"$OUT"
 for role in coach owner; do

@@ -2,9 +2,12 @@ BEGIN;
 
 DELETE FROM coaching.suggestion_log WHERE bot_request_id BETWEEN 9001 AND 9099;
 DELETE FROM coaching.request_opt_outs WHERE bot_request_id BETWEEN 9001 AND 9099;
-DELETE FROM coaching.session_notes WHERE id LIKE 'rig-%';
+DELETE FROM coaching.session_notes WHERE id LIKE 'rig-%' OR coachee_id LIKE 'rig-%';
+DELETE FROM coaching.milestones WHERE goal_id IN (SELECT id FROM coaching.goals WHERE coachee_id LIKE 'rig-%');
+DELETE FROM coaching.goals WHERE coachee_id LIKE 'rig-%';
+DELETE FROM coaching.appointments WHERE coachee_id LIKE 'rig-%';
 DELETE FROM coaching.sessions WHERE id LIKE 'rig-%';
-DELETE FROM coaching.requests WHERE request_uid LIKE 'rig-%';
+DELETE FROM coaching.requests WHERE request_uid LIKE 'rig-%' OR discord_user_id BETWEEN 900000000000000000 AND 900000000000000999;
 DELETE FROM coaching.coachees WHERE id LIKE 'rig-%';
 DELETE FROM coaching.coaches WHERE id LIKE 'rig-%';
 DELETE FROM core.steam_links WHERE discord_id BETWEEN 900000000000000000 AND 900000000000000999;
@@ -73,7 +76,11 @@ INSERT INTO coaching.sessions (id, request_uid, bot_request_id, coach_id, discor
   ('rig-session-9005', 'rig-req-9005', 9005, '900000000000000003', 900000000000000102, 'rig_spieler_zwei',
    NULL, 'survey_completed', now() - interval '110 days', now() - interval '100 days', now() - interval '119 days', 'rig-coachee-2'),
   ('rig-session-cancel', NULL, NULL, 'rig-coach-leer', 900000000000000102, 'rig_spieler_zwei',
-   NULL, 'cancelled', NULL, NULL, now() - interval '10 days', 'rig-coachee-2');
+   NULL, 'cancelled', NULL, NULL, now() - interval '10 days', 'rig-coachee-2'),
+  ('rig-session-urlaub-1', NULL, NULL, 'rig-coach-urlaub', 900000000000000101, 'rig_spieler_eins',
+   NULL, 'completed', now() - interval '13 days', now() - interval '12 days', now() - interval '14 days', 'rig-coachee-1'),
+  ('rig-session-leer-done', NULL, NULL, '900000000000000002', 900000000000000102, 'rig_spieler_zwei',
+   NULL, 'completed', now() - interval '3 days', now() - interval '2 days', now() - interval '4 days', 'rig-coachee-2');
 
 INSERT INTO coaching.session_notes (id, session_id, coachee_id, coach_id, content, visibility, created_at, updated_at) VALUES
   ('rig-note-shared', 'rig-session-9003', 'rig-coachee-1', 'rig-coach-voll',
@@ -81,7 +88,13 @@ INSERT INTO coaching.session_notes (id, session_id, coachee_id, coach_id, conten
    now() - interval '5 days', now() - interval '5 days'),
   ('rig-note-private', 'rig-session-9003', 'rig-coachee-1', 'rig-coach-voll',
    'Interne Notiz: wirkt unsicher beim Rotieren, beim nächsten Mal Replay anschauen.', 'coach_only',
-   now() - interval '5 days', now() - interval '5 days');
+   now() - interval '5 days', now() - interval '5 days'),
+  ('rig-note-urlaub', 'rig-session-urlaub-1', 'rig-coachee-1', 'rig-coach-urlaub',
+   'Takeaway von Coach Urlaub: Seven-Ult nur hinter Deckung starten.', 'shared_with_user',
+   now() - interval '12 days', now() - interval '12 days'),
+  ('rig-note-urlaub-private', 'rig-session-urlaub-1', 'rig-coachee-1', 'rig-coach-urlaub',
+   'Interne Notiz von Coach Urlaub, nur für ihn sichtbar.', 'coach_only',
+   now() - interval '12 days', now() - interval '12 days');
 
 INSERT INTO coaching.request_opt_outs (bot_request_id, coach_discord_id, created_at) VALUES
   (9001, 900000000000000002, now() - interval '2 days'),
@@ -91,7 +104,11 @@ INSERT INTO coaching.suggestion_log (bot_request_id, coach_discord_id, kind, cyc
     reaction, reacted_at, respond_by) VALUES
   (9001, '900000000000000001', 'wish', 0, now() - interval '3 days', 'dm', 'wish', NULL, NULL, now() - interval '2 days'),
   (9001, '900000000000000002', 'suggestion', 0, now() - interval '3 days', 'dm', 'empty_profile', 'no_time', now() - interval '2 days', now() - interval '2 days'),
-  (9002, '900000000000000001', 'suggestion', 0, now() - interval '8 days', 'dm', 'hero', 'claimed', now() - interval '7 days', now() - interval '7 days'),
+  (9001, '900000000000000003', 'suggestion', 0, now() - interval '3 days', 'dm', 'hero', 'released', now() - interval '60 hours', now() - interval '2 days'),
+  (9002, '900000000000000001', 'suggestion', 0, now() - interval '8 days', 'dm', 'hero', NULL, NULL, now() - interval '7 days 12 hours'),
+  (9002, '900000000000000001', 'assignment', 0, now() - interval '7 days 12 hours', 'mention', 'no_match', 'claimed', now() - interval '7 days', now() - interval '6 days 12 hours'),
+  (9004, '900000000000000002', 'assignment', 0, now() - interval '1 hour', 'dm', 'no_match', NULL, NULL, now() + interval '23 hours'),
+  (9005, '900000000000000003', 'suggestion', 0, now() - interval '120 days', 'dm', 'hero', 'claimed', now() - interval '119 days', now() - interval '119 days'),
   (9003, '900000000000000001', 'wish', 0, now() - interval '20 days', 'dm', 'wish', 'claimed', now() - interval '19 days', now() - interval '19 days');
 
 INSERT INTO core.users (discord_id, username, global_name) VALUES

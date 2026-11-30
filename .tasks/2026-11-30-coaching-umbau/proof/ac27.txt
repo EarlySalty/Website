@@ -1,0 +1,30 @@
+# AC 27: Leitung and coach summary against counts derived by hand from seed.sql
+OK   rig-coach-voll     suggestions                  seed=3 leitung=3 summary=3
+OK   rig-coach-voll     claimed                      seed=2 leitung=2 summary=2
+OK   rig-coach-voll     no_time                      seed=0 leitung=0 summary=0
+OK   rig-coach-voll     no_reaction                  seed=2 leitung=2 summary=2
+OK   rig-coach-voll     assignments                  seed=1 leitung=1 summary=1
+OK   rig-coach-voll     releases                     seed=0 leitung=0 summary=0
+OK   rig-coach-voll     completions                  seed=1 leitung=1 summary=1
+OK   rig-coach-voll     completions_with_takeaways   seed=1 leitung=1 summary=1
+OK   rig-coach-leer     suggestions                  seed=1 leitung=1 summary=1
+OK   rig-coach-leer     claimed                      seed=0 leitung=0 summary=0
+OK   rig-coach-leer     no_time                      seed=1 leitung=1 summary=1
+OK   rig-coach-leer     no_reaction                  seed=0 leitung=0 summary=0
+OK   rig-coach-leer     assignments                  seed=1 leitung=1 summary=1
+OK   rig-coach-leer     releases                     seed=0 leitung=0 summary=0
+OK   rig-coach-leer     completions                  seed=1 leitung=1 summary=1
+OK   rig-coach-leer     completions_with_takeaways   seed=0 leitung=0 summary=0
+OK   rig-coach-urlaub   suggestions                  seed=1 leitung=1 summary=1
+OK   rig-coach-urlaub   claimed                      seed=0 leitung=0 summary=0
+OK   rig-coach-urlaub   no_time                      seed=0 leitung=0 summary=0
+OK   rig-coach-urlaub   no_reaction                  seed=0 leitung=0 summary=0
+OK   rig-coach-urlaub   assignments                  seed=0 leitung=0 summary=0
+OK   rig-coach-urlaub   releases                     seed=1 leitung=1 summary=1
+OK   rig-coach-urlaub   completions                  seed=1 leitung=1 summary=1
+OK   rig-coach-urlaub   completions_with_takeaways   seed=1 leitung=1 summary=1
+OK   heads              open_requests                seed=2 leitung=2
+OK   heads              median_claim_hours           seed=24.0 leitung=24.0
+OK   heads              assignment_share             seed=0.5 leitung=0.5
+OK   heads              takeaway_share               seed=0.666667 leitung=0.666667
+# failures: 0
