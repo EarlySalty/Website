@@ -13,6 +13,7 @@ use sqlx::{Postgres, QueryBuilder};
 use crate::{
     app::AppState,
     auth,
+    coaching_domain::request_steam_linked,
     error::{AppError, AppResult},
     ids,
     routes::{
@@ -1061,16 +1062,20 @@ pub async fn notifications_due(
     .await?;
     let mut notifications: Vec<Value> = rows.iter().map(rows::row_json).collect();
 
-    let reqs = sqlx::query(
-        "SELECT website_request_id AS request_id, \
-                discord_user_id, discord_username, rank, subrank, hero, games_played, \
-                hours_played, availability, current_problems, preferred_coach_id \
-         FROM coaching.requests \
-         WHERE website_request_id IS NOT NULL /* request_created mirrors only website-originated requests. */ \
-           AND notify_discord_at IS NULL \
-           AND status IN ('pending', 'analyzed', 'open', 'new') \
-         ORDER BY created_at ASC NULLS LAST",
-    )
+    let reqs = sqlx::query(concat!(
+        "SELECT r.website_request_id AS request_id, \
+                r.discord_user_id, r.discord_username, r.rank, r.subrank, r.hero, \
+                r.games_played, r.hours_played, r.availability, r.current_problems, \
+                r.preferred_coach_id, r.experience_key, \
+                COALESCE(to_jsonb(r.time_keys), '[]'::jsonb) AS time_keys, ",
+        request_steam_linked!(),
+        " AS steam_linked \
+         FROM coaching.requests r \
+         WHERE r.website_request_id IS NOT NULL \
+           AND r.notify_discord_at IS NULL \
+           AND r.status IN ('pending', 'analyzed', 'open', 'new') \
+         ORDER BY r.created_at ASC NULLS LAST"
+    ))
     .fetch_all(&state.pool)
     .await?;
     for row in &reqs {
@@ -1094,6 +1099,9 @@ pub async fn notifications_due(
             "availability": rows::value_from_row(row, "availability"),
             "current_problems": rows::value_from_row(row, "current_problems"),
             "preferred_coach_id": rows::value_from_row(row, "preferred_coach_id"),
+            "experience_key": rows::value_from_row(row, "experience_key"),
+            "time_keys": rows::json_or(row, &["time_keys"], json!([])),
+            "steam_linked": rows::bool(row, "steam_linked").unwrap_or(false),
         }));
     }
     Ok(Json(json!({ "notifications": notifications })))

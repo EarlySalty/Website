@@ -4158,16 +4158,23 @@ mod tests {
                 "rank": "Archon",
                 "subrank": "4",
                 "hero": "Haze",
-                "availability": "abends"
+                "availability": "abends",
+                "experience_key": "veteran",
+                "time_keys": ["wochenende_abend", "werktags_abend", "wochenende_abend"]
             })),
         );
-        let response = app.oneshot(create).await.expect("website request response");
+        let response = app
+            .clone()
+            .oneshot(create)
+            .await
+            .expect("website request response");
         assert_eq!(response.status(), StatusCode::OK);
         let body = to_json(response).await;
         assert_eq!(body["id"], "website-request-t8");
 
         let row = sqlx::query(
-            "SELECT request_uid, website_request_id, bot_request_id, discord_user_id, discord_username \
+            "SELECT request_uid, website_request_id, bot_request_id, discord_user_id, discord_username, \
+                    experience_key, to_jsonb(time_keys) AS time_keys, games_played, availability \
              FROM coaching.requests WHERE website_request_id=$1",
         )
         .bind("website-request-t8")
@@ -4188,12 +4195,66 @@ mod tests {
             rows::required_string(&row, "discord_username"),
             "website_user"
         );
+        assert_eq!(rows::required_string(&row, "experience_key"), "veteran");
+        assert_eq!(
+            rows::json_or(&row, &["time_keys"], json!(null)),
+            json!(["wochenende_abend", "werktags_abend"])
+        );
+        assert_eq!(
+            rows::required_string(&row, "games_played"),
+            "Veteran (über 1000 Spiele)"
+        );
+        assert_eq!(
+            rows::required_string(&row, "availability"),
+            "Wochenende abends, Werktags abends"
+        );
+
+        for (body, needle) in [
+            (json!({ "time_keys": ["flexibel"] }), "Spielerfahrung"),
+            (
+                json!({ "experience_key": "profi", "time_keys": ["flexibel"] }),
+                "Spielerfahrung",
+            ),
+            (json!({ "experience_key": "neu", "time_keys": [] }), "Zeit"),
+            (
+                json!({ "experience_key": "neu", "time_keys": ["mittags"] }),
+                "mittags",
+            ),
+            (
+                json!({
+                    "experience_key": "neu",
+                    "time_keys": ["flexibel"],
+                    "preferred_coach_id": "coach-unknown"
+                }),
+                "gewünschte Coach",
+            ),
+        ] {
+            let mut payload = body.clone();
+            payload["rank"] = json!("Oracle");
+            payload["subrank"] = json!("1");
+            let response = app
+                .clone()
+                .oneshot(authenticated_request(
+                    Method::POST,
+                    "/api/coaching/requests",
+                    &token,
+                    Some(payload),
+                ))
+                .await
+                .expect("invalid request response");
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{body}");
+            let error = to_json(response).await;
+            assert!(error.to_string().contains(needle), "{body}: {error}");
+        }
     }
 
     #[tokio::test]
     async fn website_request_erscheint_bot_request_nicht_in_notification_queue() {
         let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
         let app = router(state);
+        seed_coach(&pool, "coach-pref-1", 830701, "Wish Coach").await;
+        seed_precheck_player(&pool, 8800, 424242, Some(4242)).await;
 
         let create = request(
             Method::POST,
@@ -4209,7 +4270,9 @@ mod tests {
                 "hours_played": "456",
                 "availability": "werktags abends",
                 "current_problems": "Laning und Teamfights",
-                "preferred_coach_id": "coach-pref-1"
+                "preferred_coach_id": "coach-pref-1",
+                "experience_key": "erfahren",
+                "time_keys": ["flexibel"]
             })),
         );
         let response = app.clone().oneshot(create).await.expect("create response");
@@ -4254,6 +4317,13 @@ mod tests {
         assert_eq!(request_notification["request_id"], "req-notify-1");
         assert_eq!(request_notification["discord_user_id"], 424242);
         assert_eq!(request_notification["preferred_coach_id"], "coach-pref-1");
+        assert_eq!(request_notification["experience_key"], "erfahren");
+        assert_eq!(request_notification["time_keys"], json!(["flexibel"]));
+        assert_eq!(request_notification["steam_linked"], true);
+        assert_eq!(
+            request_notification["games_played"],
+            "Erfahren (300 bis 1000 Spiele)"
+        );
 
         let bot_request_notification = notifications
             .iter()

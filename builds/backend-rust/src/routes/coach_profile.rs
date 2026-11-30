@@ -109,11 +109,14 @@ async fn load_profile(state: &AppState, discord_id: i64) -> AppResult<CoachProfi
 
 fn merge_patch(profile: &mut CoachProfile, patch: &Map<String, Value>) -> AppResult<()> {
     if let Some(value) = patch.get("main_heroes") {
-        profile.main_heroes = coaching_domain::heroes(&string_list(value, "Die Haupthelden")?)?;
+        profile.main_heroes =
+            coaching_domain::heroes(&coaching_domain::string_list(value, "Die Haupthelden")?)?;
     }
     if let Some(value) = patch.get("wanted_heroes") {
-        profile.wanted_heroes =
-            coaching_domain::heroes(&string_list(value, "Die gewünschten Helden")?)?;
+        profile.wanted_heroes = coaching_domain::heroes(&coaching_domain::string_list(
+            value,
+            "Die gewünschten Helden",
+        )?)?;
     }
     if let Some(value) = patch.get("rank_min") {
         profile.rank_min = optional_text(value, "Der Mindestrang")?
@@ -131,7 +134,8 @@ fn merge_patch(profile: &mut CoachProfile, patch: &Map<String, Value>) -> AppRes
             .transpose()?;
     }
     if let Some(value) = patch.get("time_keys") {
-        profile.time_keys = coaching_domain::time_keys(&string_list(value, "Die Zeiten")?)?;
+        profile.time_keys =
+            coaching_domain::time_keys(&coaching_domain::string_list(value, "Die Zeiten")?)?;
     }
     if let Some(value) = patch.get("vacation_from") {
         profile.vacation_from = optional_date(value, "Der Urlaubsbeginn")?;
@@ -180,21 +184,6 @@ async fn save_profile(state: &AppState, discord_id: i64, profile: &CoachProfile)
     .execute(&state.pool)
     .await?;
     Ok(())
-}
-
-fn string_list(value: &Value, field: &str) -> AppResult<Vec<String>> {
-    if value.is_null() {
-        return Ok(Vec::new());
-    }
-    value
-        .as_array()
-        .and_then(|items| {
-            items
-                .iter()
-                .map(|item| item.as_str().map(str::to_string))
-                .collect::<Option<Vec<_>>>()
-        })
-        .ok_or_else(|| AppError::bad_request(format!("{field} müssen eine Liste von Texten sein.")))
 }
 
 fn optional_text(value: &Value, field: &str) -> AppResult<Option<String>> {

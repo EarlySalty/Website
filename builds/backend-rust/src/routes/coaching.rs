@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     app::AppState,
-    auth, config,
+    auth, coaching_domain, config,
     error::{AppError, AppResult},
     ids, rows,
 };
@@ -390,6 +390,17 @@ pub async fn create_coaching_request(
         .clone()
         .or_else(|| bot_request_id.map(|id| id.to_string()))
         .unwrap_or_else(|| request_uid.clone());
+    let choices = request_choices(&state, &body, !has_bot_token_header(&headers)).await?;
+    let games_played = choices.experience_label().or_else(|| {
+        body.get("games_played")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
+    let availability = choices.availability_label().or_else(|| {
+        body.get("availability")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
     let rank = body.get("rank").and_then(Value::as_str).unwrap_or_default();
     let subrank = body
         .get("subrank")
@@ -400,9 +411,10 @@ pub async fn create_coaching_request(
         "INSERT INTO coaching.requests \
          (request_uid, bot_request_id, website_request_id, discord_user_id, discord_username, \
           rank, subrank, hero, games_played, hours_played, availability, current_problems, \
-          ai_summary, ai_insights_json, status, preferred_coach_id, created_at, updated_at) \
+          ai_summary, ai_insights_json, status, preferred_coach_id, experience_key, time_keys, \
+          created_at, updated_at) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, \
-                 'pending', $15, now(), now())",
+                 'pending', $15, $16, $17, now(), now())",
     )
     .bind(&request_uid)
     .bind(bot_request_id)
@@ -412,16 +424,18 @@ pub async fn create_coaching_request(
     .bind(rank)
     .bind(subrank)
     .bind(body.get("hero").and_then(Value::as_str))
-    .bind(body.get("games_played").and_then(Value::as_str))
+    .bind(games_played.as_deref())
     .bind(body.get("hours_played").and_then(Value::as_str))
-    .bind(body.get("availability").and_then(Value::as_str))
+    .bind(availability.as_deref())
     .bind(body.get("current_problems").and_then(Value::as_str))
     .bind(body.get("ai_summary").and_then(Value::as_str))
     .bind(json_body_value_opt(
         &body,
         &["ai_insights_json", "ai_insights"],
     ))
-    .bind(body.get("preferred_coach_id").and_then(Value::as_str))
+    .bind(choices.preferred_coach_id.as_deref())
+    .bind(choices.experience_key.as_deref())
+    .bind(choices.time_keys.as_deref())
     .execute(&state.pool)
     .await?;
 
@@ -431,14 +445,91 @@ pub async fn create_coaching_request(
         "rank": rank,
         "subrank": subrank,
         "hero": body.get("hero").cloned().unwrap_or(Value::Null),
-        "games_played": body.get("games_played").cloned().unwrap_or(Value::Null),
+        "games_played": games_played,
         "hours_played": body.get("hours_played").cloned().unwrap_or(Value::Null),
-        "availability": body.get("availability").cloned().unwrap_or(Value::Null),
+        "availability": availability,
+        "experience_key": choices.experience_key,
+        "time_keys": choices.time_keys,
+        "preferred_coach_id": choices.preferred_coach_id,
         "current_problems": body.get("current_problems").cloned().unwrap_or(Value::Null),
         "ai_summary": body.get("ai_summary").cloned().unwrap_or(Value::Null),
         "status": "pending",
         "created_at": iso_now(),
     })))
+}
+
+struct RequestChoices {
+    experience_key: Option<String>,
+    time_keys: Option<Vec<String>>,
+    preferred_coach_id: Option<String>,
+}
+
+impl RequestChoices {
+    fn experience_label(&self) -> Option<String> {
+        self.experience_key
+            .as_deref()
+            .and_then(|key| coaching_domain::label(coaching_domain::PLAYER_EXPERIENCE, key))
+            .map(str::to_string)
+    }
+
+    fn availability_label(&self) -> Option<String> {
+        self.time_keys
+            .as_deref()
+            .map(coaching_domain::joined_time_labels)
+    }
+}
+
+async fn request_choices(
+    state: &AppState,
+    body: &Value,
+    required: bool,
+) -> AppResult<RequestChoices> {
+    let experience_key = match body_string(body, "experience_key") {
+        Some(key) => Some(coaching_domain::player_experience(key)?),
+        None if required => {
+            return Err(AppError::bad_request(
+                "Bitte wähle deine Spielerfahrung aus.",
+            ))
+        }
+        None => None,
+    };
+    let time_keys = match body.get("time_keys").filter(|value| !value.is_null()) {
+        Some(value) => Some(coaching_domain::time_keys(&coaching_domain::string_list(
+            value,
+            "Die Zeiten",
+        )?)?),
+        None => None,
+    };
+    if required && time_keys.as_ref().is_none_or(Vec::is_empty) {
+        return Err(AppError::bad_request(
+            "Bitte wähle mindestens eine Zeit aus, zu der du kannst.",
+        ));
+    }
+    let preferred_coach_id = match body_string(body, "preferred_coach_id") {
+        Some(coach_id) => Some(active_coach_id(state, coach_id).await?),
+        None => None,
+    };
+    Ok(RequestChoices {
+        experience_key,
+        time_keys: time_keys.filter(|keys| !keys.is_empty()),
+        preferred_coach_id,
+    })
+}
+
+async fn active_coach_id(state: &AppState, coach_id: &str) -> AppResult<String> {
+    let active: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM coaching.coaches WHERE id=$1 AND status='active')",
+    )
+    .bind(coach_id)
+    .fetch_one(&state.pool)
+    .await?;
+    if active {
+        Ok(coach_id.to_string())
+    } else {
+        Err(AppError::bad_request(
+            "Der gewünschte Coach ist gerade nicht verfügbar. Bitte wähle einen anderen Coach.",
+        ))
+    }
 }
 
 pub async fn list_coaching_requests(

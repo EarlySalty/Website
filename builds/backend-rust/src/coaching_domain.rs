@@ -49,9 +49,17 @@ macro_rules! coach_on_vacation {
     };
 }
 
+macro_rules! request_steam_linked {
+    () => {
+        "EXISTS (SELECT 1 FROM core.steam_links sl \
+          WHERE sl.discord_id = r.discord_user_id AND sl.verified = TRUE \
+            AND sl.steam_id64 IS NOT NULL)"
+    };
+}
+
 pub(crate) use {
     coach_experience_set, coach_heroes_set, coach_on_vacation, coach_profile_complete,
-    coach_ranks_set, coach_times_set,
+    coach_ranks_set, coach_times_set, request_steam_linked,
 };
 
 pub const ONBOARDING_COLUMNS: &str = concat!(
@@ -217,6 +225,21 @@ pub fn heroes(names: &[String]) -> AppResult<Vec<String>> {
         }
     }
     Ok(out)
+}
+
+pub fn string_list(value: &serde_json::Value, field: &str) -> AppResult<Vec<String>> {
+    if value.is_null() {
+        return Ok(Vec::new());
+    }
+    value
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .map(|item| item.as_str().map(str::to_string))
+                .collect::<Option<Vec<_>>>()
+        })
+        .ok_or_else(|| AppError::bad_request(format!("{field} müssen eine Liste von Texten sein.")))
 }
 
 pub fn joined_time_labels(keys: &[String]) -> String {
