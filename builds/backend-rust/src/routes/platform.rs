@@ -286,7 +286,7 @@ pub async fn platform_overview(
          LEFT JOIN coaching.coaches c ON ",
         session_of_coach!(),
         " LEFT JOIN coaching.coachees co ON s.coachee_id=co.id \
-         ORDER BY s.started_at DESC NULLS LAST, s.created_at DESC NULLS LAST \
+         ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id \
          LIMIT 40",
     ))
     .fetch_all(&state.pool)
@@ -383,7 +383,7 @@ pub async fn get_coachee(
          LEFT JOIN coaching.coaches c ON ",
         session_of_coach!(),
         " WHERE s.coachee_id=$1 \
-         ORDER BY s.started_at DESC NULLS LAST, s.created_at DESC NULLS LAST",
+         ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id",
     ))
     .bind(&coachee_id)
     .fetch_all(&state.pool)
@@ -721,7 +721,7 @@ pub async fn my_coaching(
          LEFT JOIN coaching.coaches c ON ",
         session_of_coach!(),
         " WHERE s.discord_user_id=$1 \
-         ORDER BY s.started_at DESC NULLS LAST, s.created_at DESC NULLS LAST",
+         ORDER BY COALESCE(s.started_at, s.created_at) DESC NULLS LAST, s.id",
     ))
     .bind(discord_id)
     .fetch_all(&state.pool)

@@ -5415,6 +5415,20 @@ mod tests {
         .expect("seed coach");
     }
 
+    async fn seed_coachee(pool: &sqlx::PgPool, id: &str, discord_id: i64, name: &str) {
+        sqlx::query(
+            "INSERT INTO coaching.coachees \
+             (id, discord_user_id, discord_username, display_name, created_at, updated_at) \
+             VALUES ($1, $2, $3, $3, now(), now())",
+        )
+        .bind(id)
+        .bind(discord_id)
+        .bind(name)
+        .execute(pool)
+        .await
+        .expect("seed coachee");
+    }
+
     struct SeedSession<'a> {
         id: &'a str,
         coach_id: &'a str,
@@ -5520,5 +5534,90 @@ mod tests {
         assert_eq!(row["completed"], 3);
         assert_eq!(row["active"], 1);
         assert_eq!(row["total"], 4);
+    }
+
+    fn player_token(state: &AppState, discord_id: &str) -> String {
+        state
+            .auth
+            .create_session_jwt(discord_id, "player", "user", Some("Player"), None)
+            .expect("player session")
+    }
+
+    #[tokio::test]
+    async fn recent_sessions_order_by_started_or_created_newest_first() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let token = player_token(&state, "820301");
+        let app = router(state);
+        seed_coach(&pool, "coach-order-a", 830301, "Order Coach").await;
+        seed_coachee(&pool, "coachee-order", 820301, "Order Player").await;
+        for (id, status, started_at, created_at) in [
+            (
+                "order-old",
+                "completed",
+                Some("2026-10-01T10:00:00Z"),
+                "2026-10-01T09:00:00Z",
+            ),
+            ("order-new", "active", None, "2026-11-20T10:00:00Z"),
+            (
+                "order-mid",
+                "cancelled",
+                Some("2026-11-10T10:00:00Z"),
+                "2026-11-10T09:00:00Z",
+            ),
+        ] {
+            seed_session(
+                &pool,
+                SeedSession {
+                    id,
+                    coach_id: "coach-order-a",
+                    player: 820301,
+                    coachee_id: Some("coachee-order"),
+                    status,
+                    started_at,
+                    created_at,
+                },
+            )
+            .await;
+        }
+        let expected = vec!["active", "cancelled", "completed"];
+
+        let overview = app
+            .clone()
+            .oneshot(admin_request(
+                Method::GET,
+                "/api/coaching/platform/overview",
+                None,
+            ))
+            .await
+            .expect("overview");
+        assert_eq!(overview.status(), StatusCode::OK);
+        let overview = to_json(overview).await;
+        let statuses: Vec<&str> = overview["recent_sessions"]
+            .as_array()
+            .expect("recent sessions")
+            .iter()
+            .filter_map(|session| session["status"].as_str())
+            .collect();
+        assert_eq!(statuses, expected);
+
+        let mine = app
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/coaching/platform/me",
+                &token,
+                None,
+            ))
+            .await
+            .expect("my coaching");
+        assert_eq!(mine.status(), StatusCode::OK);
+        let mine = to_json(mine).await;
+        let statuses: Vec<&str> = mine["sessions"]
+            .as_array()
+            .expect("my sessions")
+            .iter()
+            .filter_map(|session| session["status"].as_str())
+            .collect();
+        assert_eq!(statuses, expected);
     }
 }
