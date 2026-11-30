@@ -6104,6 +6104,53 @@ mod tests {
         assert_eq!(owner_view["goals"].as_array().map(Vec::len), Some(1));
         assert_eq!(owner_view["sessions"].as_array().map(Vec::len), Some(1));
         assert_eq!(owner_view["appointments"].as_array().map(Vec::len), Some(1));
+
+        for (method, path, body) in [
+            (
+                Method::PATCH,
+                format!("/api/coaching/platform/appointments/{appointment_id}"),
+                json!({ "status": "done" }),
+            ),
+            (
+                Method::PATCH,
+                format!("/api/coaching/platform/goals/{goal_id}"),
+                json!({ "title": "Ziel B neu" }),
+            ),
+            (
+                Method::PATCH,
+                format!("/api/coaching/platform/notes/{note_id}"),
+                json!({ "content": "Notiz B neu" }),
+            ),
+        ] {
+            assert_eq!(
+                status_of(
+                    &app,
+                    authenticated_request(method, &path, &coach_b, Some(body))
+                )
+                .await,
+                StatusCode::OK,
+                "{path} als eigener Coach"
+            );
+        }
+        let own_changes: (String, String, String) = sqlx::query_as(
+            "SELECT (SELECT status FROM coaching.appointments WHERE id=$1), \
+                    (SELECT title FROM coaching.goals WHERE id=$2), \
+                    (SELECT content FROM coaching.session_notes WHERE id=$3)",
+        )
+        .bind(&appointment_id)
+        .bind(&goal_id)
+        .bind(&note_id)
+        .fetch_one(&pool)
+        .await
+        .expect("own changes");
+        assert_eq!(
+            own_changes,
+            (
+                "done".to_string(),
+                "Ziel B neu".to_string(),
+                "Notiz B neu".to_string()
+            )
+        );
     }
 
     #[tokio::test]
