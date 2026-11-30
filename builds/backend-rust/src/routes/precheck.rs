@@ -156,14 +156,24 @@ async fn match_history(state: &AppState, account_id: i64) -> AppResult<Vec<Histo
         .timeout(upstream_timeout(state))
         .send()
         .await
-        .map_err(|_| upstream_unavailable())?;
+        .map_err(|err| upstream_failed("match-history", &err))?;
     if !response.status().is_success() {
+        tracing::warn!(status = %response.status(), "Precheck-Matchhistorie: Upstream-Status");
         return Err(upstream_unavailable());
     }
     response
         .json::<Vec<HistoryEntry>>()
         .await
-        .map_err(|_| upstream_unavailable())
+        .map_err(|err| upstream_failed("match-history", &err))
+}
+
+fn upstream_failed(source: &str, err: &reqwest::Error) -> AppError {
+    log_upstream_error(source, err);
+    upstream_unavailable()
+}
+
+fn log_upstream_error(source: &str, err: &reqwest::Error) {
+    tracing::warn!(%err, source, "Precheck-Upstream fehlgeschlagen");
 }
 
 async fn hero_names(state: &AppState) -> HashMap<i64, String> {
@@ -171,23 +181,30 @@ async fn hero_names(state: &AppState) -> HashMap<i64, String> {
         "{}/assets/heroes?language=english",
         state.cfg.deadlock_api_base.trim_end_matches('/')
     );
-    let Ok(response) = state
+    let response = match state
         .http
         .get(url)
         .timeout(upstream_timeout(state))
         .send()
         .await
-    else {
-        return HashMap::new();
+    {
+        Ok(response) => response,
+        Err(err) => {
+            log_upstream_error("heroes", &err);
+            return HashMap::new();
+        }
     };
     if !response.status().is_success() {
+        tracing::warn!(status = %response.status(), "Precheck-Heldennamen: Upstream-Status");
         return HashMap::new();
     }
-    response
-        .json::<Vec<HeroAsset>>()
-        .await
-        .map(|heroes| heroes.into_iter().map(|h| (h.id, h.name)).collect())
-        .unwrap_or_default()
+    match response.json::<Vec<HeroAsset>>().await {
+        Ok(heroes) => heroes.into_iter().map(|h| (h.id, h.name)).collect(),
+        Err(err) => {
+            log_upstream_error("heroes", &err);
+            HashMap::new()
+        }
+    }
 }
 
 fn hero_name(heroes: &HashMap<i64, String>, hero_id: i64) -> String {
