@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, coachingPlatform, type CoachCoachingDetail } from '@/api/client'
+import { ApiError, coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
 import { RequireCoach } from '@/components/coaching/Guards'
 import GoalsEditor from '@/components/coaching/GoalsEditor'
 import Precheck from '@/components/coaching/Precheck'
@@ -35,6 +35,28 @@ function RequestFacts({ detail }: { detail: CoachCoachingDetail }) {
       </dl>
       {request?.current_problems && <p className="mt-3 text-sm" style={{ color: 'var(--text-secondary)' }}><b className="text-white">Thema: </b>{request.current_problems}</p>}
       {request && <div className="mt-4"><Precheck botRequestId={request.bot_request_id} steamLinked={request.steam_linked} /></div>}
+    </section>
+  )
+}
+
+function EarlierProtocols({ focus, protocols }: { focus: string | null; protocols: CoachProtocol[] }) {
+  return (
+    <section className="mt-10">
+      <SectionHead label="Frühere Protokolle" count={protocols.length} />
+      <p className="mb-4 text-sm" style={{ color: 'var(--text-secondary)' }}>Nur zum Nachlesen. Diese internen Notizen sieht der Spieler nicht.</p>
+      {focus && <p className="card mb-4 p-4 text-sm" style={{ color: 'var(--text-secondary)' }}><b className="text-white">Aktueller Fokus: </b>{focus}</p>}
+      {protocols.length > 0 ? (
+        <ul className="space-y-2">
+          {protocols.map((note) => (
+            <li key={note.id} className="card p-4">
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{[note.created_at ? fmtDate(note.created_at) : null, note.coach_display].filter(Boolean).join(' · ')}</span>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{note.content}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title="Keine internen Protokolle" copy="Zu diesem Spieler gibt es keine internen Notizen aus früheren Sessions." />
+      )}
     </section>
   )
 }
@@ -75,6 +97,7 @@ function CoachCoachingDetailView() {
             <SectionHead label="Ziele" count={(data.goals ?? []).length} />
             <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} onChange={refresh} />
           </section>
+          <EarlierProtocols focus={data.player.current_focus} protocols={data.protocols ?? []} />
         </>
       ) : (
         <EmptyState title="Kein Spieler zugeordnet" copy="Zu diesem Coaching ist kein Discord-Konto hinterlegt. Takeaways und Ziele kannst du erst eintragen, wenn der Spieler zugeordnet ist." />

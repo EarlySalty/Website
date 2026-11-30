@@ -575,12 +575,21 @@ export interface CoachingRequestInfo {
   steam_linked: boolean
 }
 
+export interface CoachProtocol {
+  id: string
+  session_id: string | null
+  content: string | null
+  created_at: string | null
+  coach_display: string | null
+}
+
 export interface CoachCoachingDetail {
   session: CoachCoaching
-  player: { coachee_id: string | null; display_name: string | null; rank: string | null }
+  player: { coachee_id: string | null; display_name: string | null; rank: string | null; current_focus: string | null }
   request: CoachingRequestInfo | null
   takeaways: SessionNote[]
   goals: Goal[]
+  protocols: CoachProtocol[]
   thread_url: string | null
 }
 

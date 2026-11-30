@@ -118,4 +118,6 @@ INSERT INTO core.users (discord_id, username, global_name) VALUES
 INSERT INTO core.steam_links (discord_id, steam_id64, verified, linked_at, steam_id, steam_display_name, primary_account, updated_at) VALUES
   (900000000000000101, 76561197960269970, true, now() - interval '30 days', '76561197960269970', 'Spieler Eins', true, now() - interval '30 days');
 
+UPDATE coaching.coachees SET current_focus = 'Rotationen nach dem ersten Kill' WHERE id = 'rig-coachee-1';
+
 COMMIT;

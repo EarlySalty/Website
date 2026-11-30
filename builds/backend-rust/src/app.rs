@@ -6451,6 +6451,71 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn coaching_detail_shows_only_own_private_protocols_and_focus() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let coach_a = user_token(&state, "830821");
+        let coach_b = user_token(&state, "830822");
+        let owner = user_token(&state, "662995601738170389");
+        let app = router(state);
+        seed_coach(&pool, "proto-a", 830821, "Proto A").await;
+        seed_coach(&pool, "proto-b", 830822, "Proto B").await;
+        seed_coachee(&pool, "proto-coachee", 820921, "Proto Player").await;
+        sqlx::query(
+            "UPDATE coaching.coachees SET current_focus = 'Laning' WHERE id = 'proto-coachee'",
+        )
+        .execute(&pool)
+        .await
+        .expect("focus");
+        sqlx::query(
+            "INSERT INTO coaching.sessions (id, coach_id, discord_user_id, coachee_id, status, created_at) \
+             VALUES ('proto-sa', '830821', 820921, 'proto-coachee', 'active', now()), \
+                    ('proto-sb', 'proto-b', 820921, 'proto-coachee', 'completed', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("proto sessions");
+        sqlx::query(
+            "INSERT INTO coaching.session_notes (id, session_id, coachee_id, coach_id, content, visibility, created_at) \
+             VALUES ('proto-a-private', 'proto-sa', 'proto-coachee', 'proto-a', 'A intern', 'coach_only', now()), \
+                    ('proto-a-legacy', NULL, 'proto-coachee', '830821', 'A ohne Session', NULL, now() - interval '1 day'), \
+                    ('proto-a-shared', 'proto-sa', 'proto-coachee', 'proto-a', 'A geteilt', 'shared_with_user', now()), \
+                    ('proto-b-private', 'proto-sb', 'proto-coachee', 'proto-b', 'B intern', 'coach_only', now())",
+        )
+        .execute(&pool)
+        .await
+        .expect("proto notes");
+
+        let contents = |detail: &Value| -> Vec<String> {
+            let mut out: Vec<String> = detail["protocols"]
+                .as_array()
+                .cloned()
+                .expect("protocols")
+                .iter()
+                .map(|note| note["content"].as_str().unwrap_or_default().to_string())
+                .collect();
+            out.sort();
+            out
+        };
+        let uri_a = "/api/coaching/platform/coach/coachings/proto-sa";
+        let uri_b = "/api/coaching/platform/coach/coachings/proto-sb";
+        let (status, detail_a) = get_json(&app, uri_a, &coach_a).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(contents(&detail_a), vec!["A intern", "A ohne Session"]);
+        assert_eq!(detail_a["protocols"][0]["coach_display"], "Proto A");
+        assert_eq!(detail_a["player"]["current_focus"], "Laning");
+        let (status, detail_b) = get_json(&app, uri_b, &coach_b).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(contents(&detail_b), vec!["B intern"]);
+        let (status, owner_view) = get_json(&app, uri_b, &owner).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            contents(&owner_view),
+            vec!["A intern", "A ohne Session", "B intern"]
+        );
+    }
+
+    #[tokio::test]
     async fn coach_detail_keeps_website_request_without_bot_id_as_null() {
         let (_db, state) = test_state().await;
         let pool = state.pool.clone();

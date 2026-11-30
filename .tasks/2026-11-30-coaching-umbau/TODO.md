@@ -27,13 +27,11 @@ Already on the branch: BE-1, BE-2, FE-1, FE-2, rig. Docs branch feat/coaching-so
 
 ## Gate round 1 fixer, contract points and backlog
 
-Contract point for the main orchestrator (gate #41): the removed Spieler-Akte was the only view of `coach_only`
-session protocols and of the coachee `current_focus`. SPEC section 5 lists the coaching page content as „Je Coaching
-eine Seite mit Takeaways, Zielen, Meilensteinen, Pre-Check und Link zum Thread“ and keeps only „Ziele, Meilensteine,
-Terminplaner bleiben erhalten“; takeaways are „über die bestehenden Session-Protokolle mit „Für Spieler sichtbar““.
-Neither private protocols nor current_focus are named, so they stay out of the SPA. The data stays in
-`coaching.session_notes` and `coaching.coachees`; `GET /api/coaching/platform/coachees/{id}` still returns them. Needs a
-user decision whether coaches get a read-only view.
+Gate #41 (done in round 3): the removed Spieler-Akte was the only view of `coach_only` session protocols and of the
+coachee `current_focus`. `GET coach/coachings/{session_id}` now returns `protocols` (private and legacy NULL-visibility
+notes of that coachee, own only for a coach, all for the owner) and `player.current_focus`; the coaching page shows
+them read-only under „Frühere Protokolle“. Guard: backend test
+`coaching_detail_shows_only_own_private_protocols_and_focus`.
 
 Backlog (gate NITs left on purpose):
 - #86, #88, #92, #95, #106 from the round 1 gate output

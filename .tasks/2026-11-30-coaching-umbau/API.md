@@ -68,9 +68,13 @@ New (coach unless marked):
   assignments, releases, completions, completions_with_takeaways, active_coachings, profile_complete, on_vacation }`.
 - `GET /api/coaching/platform/coach/coachings`: `[{ session_id, coachee_id, player_display, status, started_at,
   completed_at, created_at, has_takeaways, thread_url }]`, own only, newest first.
-- `GET /api/coaching/platform/coach/coachings/{session_id}`: `{ session, player: { coachee_id, display_name, rank },
-  request: { bot_request_id, hero, rank, experience_key, time_keys, current_problems, steam_linked } | null,
-  takeaways: [note with is_own], goals: [goal with milestones], thread_url }`. `is_own` is true when the caller may
+- `GET /api/coaching/platform/coach/coachings/{session_id}`: `{ session, player: { coachee_id, display_name, rank,
+  current_focus }, request: { bot_request_id, hero, rank, experience_key, time_keys, current_problems, steam_linked } | null,
+  takeaways: [note with is_own], goals: [goal with milestones], protocols: [{ id, session_id, content, created_at,
+  coach_display }], thread_url }`. `protocols` are the coachee's notes with `visibility` other than
+  `'shared_with_user'` (`coach_only` and legacy NULL), of every session and session-less, newest first, filtered like
+  `GET coachees/{id}`: a coach gets only notes whose `coach_id` is one of the own ids, the owner gets all. Read only;
+  the SPA shows them with `current_focus` under „Frühere Protokolle“ and offers no write path for them. `is_own` is true when the caller may
   edit or delete that note (own note, or owner); the SPA shows Bearbeiten and Löschen only then. 404 for someone else's session (owner sees all).
   Takeaways are written with the existing notes endpoints (`visibility = 'shared_with_user'`). `player.coachee_id`
   is resolved from the session's Discord id; a bot session without a coachee row gets one on the first detail read

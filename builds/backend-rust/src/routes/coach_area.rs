@@ -185,9 +185,13 @@ pub async fn coach_coaching_detail(
         .ok_or_else(|| AppError::not_found("Coaching nicht gefunden"))?;
     let coachee_id = session_coachee_id(&state, &row).await?;
     let takeaways = takeaways(&state, &actor, &session_id).await?;
-    let goals = match coachee_id.as_deref() {
-        Some(id) => goals_with_milestones(&state, id, actor.visible_ids()).await?,
-        None => Vec::new(),
+    let (goals, protocols, focus) = match coachee_id.as_deref() {
+        Some(id) => (
+            goals_with_milestones(&state, id, actor.visible_ids()).await?,
+            protocols(&state, &actor, id).await?,
+            current_focus(&state, id).await?,
+        ),
+        None => (Vec::new(), Vec::new(), None),
     };
     Ok(Json(json!({
         "session": coaching_from_row(&row),
@@ -195,10 +199,12 @@ pub async fn coach_coaching_detail(
             "coachee_id": coachee_id,
             "display_name": rows::value_from_row(&row, "player_display"),
             "rank": rows::value_from_row(&row, "player_rank"),
+            "current_focus": focus,
         },
         "request": detail_request(&row),
         "takeaways": takeaways,
         "goals": goals,
+        "protocols": protocols,
         "thread_url": thread_url(rows::i64(&row, "thread_id")),
     })))
 }
@@ -248,6 +254,38 @@ async fn takeaways(
         .iter()
         .map(|note| takeaway_json(actor, note))
         .collect())
+}
+
+async fn protocols(
+    state: &AppState,
+    actor: &CoachActor,
+    coachee_id: &str,
+) -> AppResult<Vec<Value>> {
+    let notes = sqlx::query(
+        "SELECT n.id, n.session_id, n.content, n.created_at, \
+                (SELECT COALESCE(c.display_name, c.discord_username) FROM coaching.coaches c \
+                 WHERE c.id = n.coach_id OR c.discord_user_id::text = n.coach_id \
+                 ORDER BY CASE WHEN c.id = n.coach_id THEN 0 ELSE 1 END LIMIT 1) AS coach_display \
+         FROM coaching.session_notes n \
+         WHERE n.coachee_id = $1 AND n.visibility IS DISTINCT FROM 'shared_with_user' \
+           AND ($2::text[] IS NULL OR n.coach_id = ANY($2)) \
+         ORDER BY n.created_at DESC NULLS LAST, n.id",
+    )
+    .bind(coachee_id)
+    .bind(actor.visible_ids())
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(notes.iter().map(rows::row_json).collect())
+}
+
+async fn current_focus(state: &AppState, coachee_id: &str) -> AppResult<Option<String>> {
+    Ok(sqlx::query_scalar::<_, Option<String>>(
+        "SELECT current_focus FROM coaching.coachees WHERE id = $1",
+    )
+    .bind(coachee_id)
+    .fetch_optional(&state.pool)
+    .await?
+    .flatten())
 }
 
 fn takeaway_json(actor: &CoachActor, note: &rows::DbRow) -> Value {
