@@ -1,4 +1,4 @@
-# AC 29 and AC 25 greps on e3d5327 against origin/main, 2026-11-30T12:03:41Z
+# AC 29 and AC 25 greps on ab429f2 against origin/main, 2026-11-30T15:57:45Z
 ## added lines in git diff origin/main...HEAD that name the admin host, outside .tasks (want none)
      0
 ## admin host anywhere in the SPA source and the rig build (want none)
@@ -8,8 +8,8 @@
 ## SPA words claim/übernehmen/reserve/match, for review (text and Leitung numbers only)
      dl-coaching/src/api/client.ts:268:export type ScrimPoolSource = 'players' | 'reserve'
      dl-coaching/src/api/client.ts:544:  claimed: number
-     dl-coaching/src/api/client.ts:619:  claimed: number
-     dl-coaching/src/api/client.ts:635:    median_claim_hours: number | null
+     dl-coaching/src/api/client.ts:629:  claimed: number
+     dl-coaching/src/api/client.ts:645:    median_claim_hours: number | null
      dl-coaching/src/pages/ScrimBoardPage.tsx:104:        size: pool === 'reserve' ? 1 : requestedSize,
      dl-coaching/src/pages/ScrimBoardPage.tsx:253:            onClick={() => suggestMutation.mutate('reserve')}
      dl-coaching/src/pages/ScrimBoardPage.tsx:267:            if (lastPool === 'reserve') {
@@ -61,17 +61,18 @@
      422:            "/api/coaching/platform/coachees/{coachee_id}/notes",
      426:            "/api/coaching/platform/notes/{note_id}",
      430:            "/api/coaching/platform/me",
-     434:            "/api/coaching/platform/requests/{bot_request_id}/precheck",
-     438:            "/api/coaching/platform/internal/requests/{bot_request_id}/precheck",
-     442:            "/api/coaching/platform/coaches/sync",
-     446:            "/api/coaching/platform/appointments",
-     450:            "/api/coaching/platform/appointments/{appointment_id}",
-     454:            "/api/coaching/platform/notifications/due",
-     458:            "/api/coaching/platform/notifications/ack",
-     462:            "/api/coaching/platform/coach/summary",
-     466:            "/api/coaching/platform/coach/coachings",
-     470:            "/api/coaching/platform/coach/coachings/{session_id}",
-     474:            "/api/coaching/platform/coach/anfragen",
-     478:            "/api/coaching/platform/leitung",
-     482:            "/api/coaching/platform/coaches/me",
+     434:            "/api/coaching/platform/me/notes/{note_id}",
+     438:            "/api/coaching/platform/requests/{bot_request_id}/precheck",
+     442:            "/api/coaching/platform/internal/requests/{bot_request_id}/precheck",
+     446:            "/api/coaching/platform/coaches/sync",
+     450:            "/api/coaching/platform/appointments",
+     454:            "/api/coaching/platform/appointments/{appointment_id}",
+     458:            "/api/coaching/platform/notifications/due",
+     462:            "/api/coaching/platform/notifications/ack",
+     466:            "/api/coaching/platform/coach/summary",
+     470:            "/api/coaching/platform/coach/coachings",
+     474:            "/api/coaching/platform/coach/coachings/{session_id}",
+     478:            "/api/coaching/platform/coach/anfragen",
+     482:            "/api/coaching/platform/leitung",
+     486:            "/api/coaching/platform/coaches/me",
 # failures: 0

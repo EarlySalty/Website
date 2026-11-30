@@ -41,8 +41,10 @@ Status values: **proven in rig** (local stack, real backend, real migration, see
   Owner Termine reshot after the intro fix (its own list is always empty without a coach row, since `scope=mine`
   matches `appointments.coach_id` against `own_ids`). `shoot-all.sh` was not rerun for round 3, so the 123-shot
   line above is the state before round 3.
-- `proof/roles.txt` (137 OK, 0 failures), `proof/ac27.txt`, `proof/ac21.txt`, `proof/precheck-db.txt`, `proof/ac29.txt`
-  rerun against the current backend build.
+- `proof/roles.txt` (141 OK, 0 failures), `proof/ac27.txt`, `proof/ac21.txt`, `proof/precheck-db.txt`, `proof/ac29.txt`
+  rerun on the rig built from ab429f2 (2026-11-30T15:57Z).
+- `proof/live-schema-gap.txt`: the live `deadlock` DB the website backend uses lacks the columns of area A's migration
+  `20261130120000_coaching_rework.sql`; branch SQL fails there with `column ... does not exist`.
 
 ## Rig artifacts seen in shots, not product defects
 

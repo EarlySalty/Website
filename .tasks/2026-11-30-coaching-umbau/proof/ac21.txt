@@ -1,4 +1,4 @@
-# AC 21: the server accepts only the fixed choices, 2026-11-30T12:03:42Z
+# AC 21: the server accepts only the fixed choices, 2026-11-30T15:57:44Z
 POST   /requests                    {"rank":"Seeker","current_problems":"x","experience_key":"profi","time_keys":["flexibel"]} 400 (want 400) {"detail":"Bitte wähle eine gültige Spielerfahrung aus."}
 POST   /requests                    {"rank":"Seeker","current_problems":"x","experience_key":"neu","time_keys":["nachts"]} 400 (want 400) {"detail":"Unbekannte Zeitangabe: nachts"}
 coaching.requests rows before=5 after=5 (want equal)

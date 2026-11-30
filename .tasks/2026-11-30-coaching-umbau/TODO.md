@@ -12,6 +12,12 @@ Integration worker steps 1 to 7: done (see PROOF.md for every AC row and the evi
 - [x] 6. PROOF.md, rig/README.md
 - [x] 7. committed and pushed
 
+## Merge and deploy blocker
+
+Do not merge to `main` before area A's migration `20261130120000_coaching_rework.sql` is applied to the live `deadlock`
+DB: any later deploy of `origin/main` would break the coaching routes (`proof/live-schema-gap.txt`). Next step once A
+has landed it: rerun the `proof/live-schema-gap.txt` checks (expect no errors), then merge, deploy, live check.
+
 ## Sub-orchestrator B, after the integration worker
 
 Already on the branch: BE-1, BE-2, FE-1, FE-2, rig. Docs branch feat/coaching-so-laeufts at f795c5e.

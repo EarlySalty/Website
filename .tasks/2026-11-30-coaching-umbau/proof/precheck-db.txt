@@ -1,4 +1,4 @@
-# pre-check DB proof against the throwaway rig DB 32774, 2026-11-30T12:03:43Z
+# pre-check DB proof against the throwaway rig DB 32780, 2026-11-30T15:57:46Z
 # 9001 belongs to a player without Steam link, 9002 and 9003 to one with a link; match data comes from mock_upstream.py
 # method: pg_stat_user_tables n_tup_ins/upd/del per table, 11s settle so backend stats flush
 coach    GET /coaching/platform/requests/9001/precheck -> 200 available=False matches=0

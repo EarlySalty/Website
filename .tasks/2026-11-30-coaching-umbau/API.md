@@ -4,6 +4,13 @@ Binding inside area B. Upstream contract: Deadlock-Bots `.tasks/2026-11-30-coach
 `~/.worktrees/coaching-umbau-bot/.tasks/2026-11-30-coaching-umbau/`). Change only via the area B sub-orchestrator.
 All paths are relative to `https://deutsche-deadlock-community.de/coaching`. JSON keys snake_case.
 
+## Deploy ordering
+
+The backend has no migrator; the `coaching` schema comes from Deadlock-Bots `dl-central-db`. This branch reads and writes
+columns and tables added by area A's `20261130120000_coaching_rework.sql` (`requests.experience_key`, `time_keys`,
+`card_*`, `coaches.vacation_*`, `main_heroes`, `suggestion_log`, ...). It must not be merged to `main` or deployed before
+that migration is applied to the live `deadlock` DB. Evidence: `proof/live-schema-gap.txt`.
+
 ## Facts measured on live data (2026-11-30, aggregates)
 
 - `coaching.sessions.coach_id` holds `coaches.id` for 75 rows and the coach's Discord id as text for 41 rows. Every
