@@ -5771,18 +5771,25 @@ mod tests {
               assigned_coach_id, created_at) \
              VALUES \
              ('bot:7401', 7401, 820401, 'Archon', '2', 'Haze', 'matched', '830401', '2026-11-20T10:00:00Z'), \
-             ('bot:7402', 7402, 820401, 'Emissary', '1', NULL, 'analyzed', NULL, '2026-11-25T10:00:00Z')",
+             ('bot:7402', 7402, 820401, 'Emissary', '1', NULL, 'analyzed', NULL, '2026-11-25T10:00:00Z'), \
+             ('bot:7403', 7403, 820401, 'Oracle', '3', 'Ivy', 'matched', 'coach-mine-a', '2026-11-15T10:00:00Z')",
         )
         .execute(&pool)
         .await
         .expect("seed requests");
+        sqlx::query("UPDATE coaching.requests SET thread_id='1400000000000007499' WHERE bot_request_id=7403")
+            .execute(&pool)
+            .await
+            .expect("request thread");
         sqlx::query(
             "INSERT INTO coaching.sessions \
              (id, request_uid, bot_request_id, coach_id, discord_user_id, discord_thread_id, status, \
               started_at, completed_at, created_at) \
              VALUES ('mine-s1', 'bot:7401', 7401, '830401', 820401, 1400000000000007401, \
                      'survey_completed', '2026-11-21T10:00:00Z', '2026-11-21T11:00:00Z', \
-                     '2026-11-21T09:00:00Z')",
+                     '2026-11-21T09:00:00Z'), \
+                    ('mine-s3', 'bot:7403', 7403, 'coach-mine-a', 820401, 1400000000000007403, \
+                     'active', NULL, NULL, '2026-11-16T09:00:00Z')",
         )
         .execute(&pool)
         .await
@@ -5802,7 +5809,13 @@ mod tests {
         assert!(body["profile"].is_null());
 
         let requests = body["requests"].as_array().expect("requests");
-        assert_eq!(requests.len(), 2);
+        assert_eq!(requests.len(), 3);
+        assert_eq!(requests[2]["bot_request_id"], 7403);
+        assert_eq!(requests[2]["coach_display"], "Mine Coach");
+        assert_eq!(
+            requests[2]["thread_url"],
+            "https://discord.com/channels/1289721245281292288/1400000000000007499"
+        );
         assert_eq!(requests[0]["bot_request_id"], 7402);
         assert_eq!(requests[0]["status"], "analyzed");
         assert!(requests[0]["coach_display"].is_null());
@@ -5820,7 +5833,7 @@ mod tests {
         assert!(requests[1]["created_at"].is_string());
 
         let sessions = body["sessions"].as_array().expect("sessions");
-        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions.len(), 2);
         assert_eq!(sessions[0]["id"], "mine-s1");
         assert_eq!(sessions[0]["status"], "survey_completed");
         assert_eq!(sessions[0]["coach_display"], "Mine Coach");

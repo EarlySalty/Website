@@ -2060,11 +2060,14 @@ async fn my_requests(state: &AppState, discord_id: i64) -> AppResult<Vec<Value>>
         "SELECT COALESCE(r.website_request_id, r.bot_request_id::text, r.request_uid) AS id, \
                 r.bot_request_id, r.status, r.hero, r.rank, r.created_at, \
                 COALESCE(c.display_name, c.discord_username) AS coach_display, \
-                (SELECT s.discord_thread_id FROM coaching.sessions s \
-                 WHERE s.discord_thread_id IS NOT NULL \
-                   AND (s.request_uid = r.request_uid \
-                        OR (r.bot_request_id IS NOT NULL AND s.bot_request_id = r.bot_request_id)) \
-                 ORDER BY s.created_at DESC NULLS LAST LIMIT 1) AS thread_id \
+                COALESCE( \
+                    CASE WHEN r.thread_id ~ '^[0-9]+$' THEN r.thread_id END, \
+                    (SELECT s.discord_thread_id::text FROM coaching.sessions s \
+                     WHERE s.discord_thread_id IS NOT NULL \
+                       AND (s.request_uid = r.request_uid \
+                            OR (r.bot_request_id IS NOT NULL AND s.bot_request_id = r.bot_request_id)) \
+                     ORDER BY s.created_at DESC NULLS LAST LIMIT 1) \
+                ) AS thread_id \
          FROM coaching.requests r \
          LEFT JOIN coaching.coaches c ON ",
         request_of_coach!(),
