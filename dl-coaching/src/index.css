@@ -1498,6 +1498,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
 }
 @media (max-width: 640px) {
   .side-menu.is-open { top: 76px; max-height: calc(100dvh - 88px); }
+  .deadlock-world .coaching-world .coach-row { grid-template-columns: minmax(0, 1fr); }
+  .deadlock-world .coaching-world .coach-row-side { grid-column: auto; }
   .page-intro { margin-bottom: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .side-menu-link { transition: none; } }
