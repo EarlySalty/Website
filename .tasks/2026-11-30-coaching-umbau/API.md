@@ -37,6 +37,21 @@ that migration is applied to the live `deadlock` DB. Evidence: `proof/live-schem
   own data: own sessions, coachees with at least one own session, own appointments, own numbers. Owner gets all.
 - Every by-id handler (coachee, goal, milestone, note, appointment, session) checks ownership, not only the list.
 
+## Error texts
+
+- The SPA shows the server `detail` verbatim for 400, 403, 404 and 409 (`dl-coaching/src/lib/errorText.ts`,
+  `serverErrorText`); 401, 5xx and bodies without a JSON `detail` show the page's German fallback. So every 400, 403,
+  404 and 409 detail a backend path reachable from dl-coaching can return is a German sentence a player or coach
+  understands, without field names or other jargon. This covers the shared guards and helpers, not only the handlers.
+- Guards: `require_coach_user` 403 "Nur für aktive Coaches und die Coaching-Leitung.", `require_owner_user` 403
+  "Nur für die Coaching-Leitung.", `require_admin_user` 403 "Nur für Admins.", `parse_discord_user_id` 400
+  "Die Discord-ID ist ungültig.". `AppError::Json` answers 400 "Die Angaben haben ein ungültiges Format." and logs the
+  serde error. Axum extractor rejections answer plain text, so the SPA falls back to its own text.
+- Guard: backend test `coaching_roles_gate_coach_and_owner_endpoints` asserts the coach guard detail.
+- Open outside this branch: `routes/scrim_proxy.rs` still answers English 400/403/404 details on SPA-reachable
+  `/scrim/*` paths (356-391, 538, 2233, 2240, 2336-2392, 2437-2449, 2521, 2548, the "Scrim route not found" fallback
+  at 3315 and the upstream passthrough at 2458). Repo-review backlog; `proof/roles.txt` was recorded before this change and still shows the old "Coach only" detail.
+
 ## Labels (SPA `src/lib/labels.ts`, owned by the SPA worker)
 
 CONTRACT 3 tables verbatim, plus status:

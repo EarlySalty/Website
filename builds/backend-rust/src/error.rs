@@ -55,11 +55,14 @@ impl IntoResponse for AppError {
                 )
                     .into_response()
             }
-            AppError::Json(err) => (
-                StatusCode::BAD_REQUEST,
-                Json(json!({ "detail": err.to_string() })),
-            )
-                .into_response(),
+            AppError::Json(err) => {
+                tracing::warn!(%err, "Ungültige JSON-Daten");
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({ "detail": "Die Angaben haben ein ungültiges Format." })),
+                )
+                    .into_response()
+            }
             AppError::Reqwest(err) => {
                 tracing::warn!(%err, "Interner HTTP-Aufruf fehlgeschlagen");
                 (

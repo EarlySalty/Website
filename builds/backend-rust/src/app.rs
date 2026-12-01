@@ -4622,7 +4622,10 @@ mod tests {
         let response = app.oneshot(sync).await.expect("collision sync");
         assert_eq!(response.status(), StatusCode::CONFLICT);
         let body = to_json(response).await;
-        assert_eq!(body["detail"], "conflicting request references");
+        assert_eq!(
+            body["detail"],
+            "Die Anfrage-IDs gehören zu verschiedenen Anfragen."
+        );
 
         let request_count: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM coaching.requests \
@@ -4703,7 +4706,10 @@ mod tests {
             .expect("explicit uid collision sync");
         assert_eq!(response.status(), StatusCode::CONFLICT);
         let body = to_json(response).await;
-        assert_eq!(body["detail"], "conflicting request references");
+        assert_eq!(
+            body["detail"],
+            "Die Anfrage-IDs gehören zu verschiedenen Anfragen."
+        );
 
         let bot_prefix_sync = request(
             Method::POST,
@@ -4723,10 +4729,7 @@ mod tests {
             .expect("bot prefix sync");
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         let body = to_json(response).await;
-        assert_eq!(
-            body["detail"],
-            "website_request_id must not start with bot:"
-        );
+        assert_eq!(body["detail"], "Die Anfrage-ID ist ungültig.");
 
         let bot_prefix_create = request(
             Method::POST,
@@ -6979,6 +6982,21 @@ mod tests {
                 "{path} als Spieler"
             );
         }
+        let guard = app
+            .clone()
+            .oneshot(authenticated_request(
+                Method::PATCH,
+                "/api/coaching/platform/coaches/me",
+                &player,
+                Some(json!({ "bio": "Neu" })),
+            ))
+            .await
+            .expect("coach guard response");
+        assert_eq!(guard.status(), StatusCode::FORBIDDEN);
+        assert_eq!(
+            to_json(guard).await["detail"],
+            "Nur für aktive Coaches und die Coaching-Leitung."
+        );
         let profile_rows: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM coaching.coaches WHERE discord_user_id=820501",
         )

@@ -208,7 +208,7 @@ pub async fn require_admin_user(
 ) -> AppResult<User> {
     let user = require_authenticated_user(state, headers, peer).await?;
     if user.role != "admin" {
-        return Err(AppError::forbidden("Admin only"));
+        return Err(AppError::forbidden("Nur für Admins."));
     }
     Ok(user)
 }
@@ -252,7 +252,9 @@ pub async fn require_coach_user(
     if is_coach(state, &user).await? {
         return Ok(user);
     }
-    Err(AppError::forbidden("Coach only"))
+    Err(AppError::forbidden(
+        "Nur für aktive Coaches und die Coaching-Leitung.",
+    ))
 }
 
 pub async fn is_active_coach(state: &AppState, user_id: &str) -> AppResult<bool> {
@@ -294,13 +296,13 @@ pub async fn upsert_meta_user(
 pub fn parse_discord_user_id(value: &str) -> AppResult<i64> {
     let value = value.trim();
     if value.is_empty() || !value.chars().all(|ch| ch.is_ascii_digit()) {
-        return Err(AppError::bad_request("Discord user id is invalid"));
+        return Err(AppError::bad_request("Die Discord-ID ist ungültig."));
     }
     let id = value
         .parse::<i64>()
-        .map_err(|_| AppError::bad_request("Discord user id is invalid"))?;
+        .map_err(|_| AppError::bad_request("Die Discord-ID ist ungültig."))?;
     if id <= 0 {
-        return Err(AppError::bad_request("Discord user id is invalid"));
+        return Err(AppError::bad_request("Die Discord-ID ist ungültig."));
     }
     Ok(id)
 }

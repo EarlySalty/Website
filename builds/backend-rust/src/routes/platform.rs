@@ -42,14 +42,12 @@ pub async fn platform_sync(
     validate_website_request_id(website_request_id.as_deref())?;
     let explicit_request_uid = body_string(&body, "request_uid").map(str::to_string);
     if bot_request_id.is_none() && website_request_id.is_none() && explicit_request_uid.is_none() {
-        return Err(AppError::bad_request(
-            "website_request_id, bot_request_id or request_uid is required",
-        ));
+        return Err(AppError::bad_request("Es fehlt eine Anfrage-ID."));
     }
     let discord_user_id = body
         .get("discord_user_id")
         .and_then(Value::as_i64)
-        .ok_or_else(|| AppError::bad_request("discord_user_id is required"))?;
+        .ok_or_else(|| AppError::bad_request("Die Discord-ID fehlt."))?;
     let discord_username = body.get("discord_username").and_then(Value::as_str);
     let assigned_id = body
         .get("assigned_coach_discord_id")
@@ -1024,7 +1022,7 @@ pub async fn update_appointment(
     if let Some(status) = body.get("status").and_then(Value::as_str) {
         if !matches!(status, "scheduled" | "done" | "cancelled") {
             return Err(AppError::bad_request(
-                "status muss scheduled | done | cancelled sein",
+                "Ein Termin kann nur geplant, erledigt oder abgesagt sein.",
             ));
         }
     }
@@ -1350,7 +1348,7 @@ async fn find_request_by_references(
             if first_request_uid != &row_request_uid {
                 return Err(AppError::http(
                     StatusCode::CONFLICT,
-                    "conflicting request references",
+                    "Die Anfrage-IDs gehören zu verschiedenen Anfragen.",
                 ));
             }
         } else {
@@ -1360,7 +1358,7 @@ async fn find_request_by_references(
     if has_external_reference && !matches.is_empty() && !matched_external_reference {
         return Err(AppError::http(
             StatusCode::CONFLICT,
-            "conflicting request references",
+            "Die Anfrage-IDs gehören zu verschiedenen Anfragen.",
         ));
     }
 
@@ -1414,9 +1412,7 @@ fn new_request_uid(
 
 fn validate_website_request_id(website_request_id: Option<&str>) -> AppResult<()> {
     if website_request_id.is_some_and(|value| value.starts_with("bot:")) {
-        return Err(AppError::bad_request(
-            "website_request_id must not start with bot:",
-        ));
+        return Err(AppError::bad_request("Die Anfrage-ID ist ungültig."));
     }
     Ok(())
 }
@@ -1809,7 +1805,9 @@ async fn run_update(
             query.push(", ");
         }
         if !table.allows(assignment.column) {
-            return Err(AppError::bad_request("invalid update column"));
+            return Err(AppError::bad_request(
+                "Dieses Feld kann hier nicht geändert werden.",
+            ));
         }
         query.push(assignment.column.sql()).push("=");
         bind_update_value(&mut query, assignment)?;
@@ -2051,16 +2049,20 @@ fn optional_i32_body(body: &Value, key: &str) -> AppResult<Option<i32>> {
     let raw = match value {
         Value::Number(number) => number
             .as_i64()
-            .ok_or_else(|| AppError::bad_request("invalid integer value"))?,
+            .ok_or_else(|| AppError::bad_request("Bitte gib eine gültige ganze Zahl ein."))?,
         Value::String(raw) => raw
             .trim()
             .parse::<i64>()
-            .map_err(|_| AppError::bad_request("invalid integer value"))?,
-        _ => return Err(AppError::bad_request("invalid integer value")),
+            .map_err(|_| AppError::bad_request("Bitte gib eine gültige ganze Zahl ein."))?,
+        _ => {
+            return Err(AppError::bad_request(
+                "Bitte gib eine gültige ganze Zahl ein.",
+            ))
+        }
     };
     i32::try_from(raw)
         .map(Some)
-        .map_err(|_| AppError::bad_request("invalid integer value"))
+        .map_err(|_| AppError::bad_request("Bitte gib eine gültige ganze Zahl ein."))
 }
 
 fn i32_body_or_default(body: &Value, key: &str, default: i32) -> AppResult<i32> {
@@ -2073,8 +2075,8 @@ fn optional_date_body(body: &Value, key: &str) -> AppResult<Option<NaiveDate>> {
         Some(Value::String(raw)) if raw.trim().is_empty() => Ok(None),
         Some(Value::String(raw)) => NaiveDate::parse_from_str(raw.trim(), "%Y-%m-%d")
             .map(Some)
-            .map_err(|_| AppError::bad_request("invalid date value")),
-        _ => Err(AppError::bad_request("invalid date value")),
+            .map_err(|_| AppError::bad_request("Bitte gib ein gültiges Datum ein.")),
+        _ => Err(AppError::bad_request("Bitte gib ein gültiges Datum ein.")),
     }
 }
 
@@ -2092,13 +2094,17 @@ fn datetime_from_value(value: &Value) -> AppResult<Option<DateTime<Utc>>> {
         Value::String(raw) => parse_datetime_utc(raw).map(Some),
         Value::Number(number) => {
             let Some(timestamp) = number.as_i64() else {
-                return Err(AppError::bad_request("invalid timestamp value"));
+                return Err(AppError::bad_request(
+                    "Bitte gib einen gültigen Zeitpunkt ein.",
+                ));
             };
             DateTime::from_timestamp(timestamp, 0)
-                .ok_or_else(|| AppError::bad_request("invalid timestamp value"))
+                .ok_or_else(|| AppError::bad_request("Bitte gib einen gültigen Zeitpunkt ein."))
                 .map(Some)
         }
-        _ => Err(AppError::bad_request("invalid timestamp value")),
+        _ => Err(AppError::bad_request(
+            "Bitte gib einen gültigen Zeitpunkt ein.",
+        )),
     }
 }
 
@@ -2153,7 +2159,7 @@ fn jsonb_from_value(value: Value) -> AppResult<Option<Value>> {
         Value::String(raw) if raw.trim().is_empty() => Ok(None),
         Value::String(raw) => serde_json::from_str::<Value>(&raw)
             .map(Some)
-            .map_err(|_| AppError::bad_request("invalid json value")),
+            .map_err(|_| AppError::bad_request("Die Angaben haben ein ungültiges Format.")),
         other => Ok(Some(other)),
     }
 }
@@ -2165,9 +2171,9 @@ fn bool_from_value(value: Value) -> AppResult<Option<bool>> {
         Value::String(raw) => match raw.to_ascii_lowercase().as_str() {
             "true" | "t" | "1" | "yes" => Ok(Some(true)),
             "false" | "f" | "0" | "no" => Ok(Some(false)),
-            _ => Err(AppError::bad_request("invalid boolean value")),
+            _ => Err(AppError::bad_request("Bitte wähle Ja oder Nein.")),
         },
-        _ => Err(AppError::bad_request("invalid boolean value")),
+        _ => Err(AppError::bad_request("Bitte wähle Ja oder Nein.")),
     }
 }
 
@@ -2177,8 +2183,8 @@ fn date_from_value(value: Value) -> AppResult<Option<NaiveDate>> {
         Value::String(raw) if raw.trim().is_empty() => Ok(None),
         Value::String(raw) => NaiveDate::parse_from_str(raw.trim(), "%Y-%m-%d")
             .map(Some)
-            .map_err(|_| AppError::bad_request("invalid date value")),
-        _ => Err(AppError::bad_request("invalid date value")),
+            .map_err(|_| AppError::bad_request("Bitte gib ein gültiges Datum ein.")),
+        _ => Err(AppError::bad_request("Bitte gib ein gültiges Datum ein.")),
     }
 }
 
@@ -2189,14 +2195,16 @@ fn i32_from_value(value: Value) -> AppResult<Option<i32>> {
             .as_i64()
             .and_then(|value| i32::try_from(value).ok())
             .map(Some)
-            .ok_or_else(|| AppError::bad_request("invalid integer value")),
+            .ok_or_else(|| AppError::bad_request("Bitte gib eine gültige ganze Zahl ein.")),
         Value::String(raw) if raw.trim().is_empty() => Ok(None),
         Value::String(raw) => raw
             .trim()
             .parse::<i32>()
             .map(Some)
-            .map_err(|_| AppError::bad_request("invalid integer value")),
-        _ => Err(AppError::bad_request("invalid integer value")),
+            .map_err(|_| AppError::bad_request("Bitte gib eine gültige ganze Zahl ein.")),
+        _ => Err(AppError::bad_request(
+            "Bitte gib eine gültige ganze Zahl ein.",
+        )),
     }
 }
 
@@ -2204,20 +2212,20 @@ fn string_from_value(value: Value) -> AppResult<Option<String>> {
     match value {
         Value::Null => Ok(None),
         Value::String(raw) => Ok(Some(raw)),
-        _ => Err(AppError::bad_request("invalid string value")),
+        _ => Err(AppError::bad_request("Bitte gib einen gültigen Text ein.")),
     }
 }
 
 fn parse_datetime_utc(value: &str) -> AppResult<DateTime<Utc>> {
     chrono::DateTime::parse_from_rfc3339(value)
         .map(|dt| dt.with_timezone(&Utc))
-        .map_err(|_| AppError::bad_request("invalid timestamp value"))
+        .map_err(|_| AppError::bad_request("Bitte gib einen gültigen Zeitpunkt ein."))
 }
 
 fn validate_iso(value: &str) -> AppResult<()> {
     chrono::DateTime::parse_from_rfc3339(&value.replace('Z', "+00:00"))
         .map(|_| ())
-        .map_err(|_| AppError::bad_request("scheduled_at muss ISO-8601 UTC sein"))
+        .map_err(|_| AppError::bad_request("Bitte gib einen gültigen Termin-Zeitpunkt ein."))
 }
 
 fn empty_my_coaching() -> Value {

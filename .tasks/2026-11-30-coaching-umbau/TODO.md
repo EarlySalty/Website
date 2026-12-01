@@ -24,8 +24,10 @@ matching numbers all describe new-bot behaviour). Web, docs and bot ship togethe
 ## Gate state (2026-11-30)
 
 Round 4 BLOCK on fa99543. Round-four review done: triage, Fable second opinion, one fixer pass (536db79..95f5873), plus
-4dbd047 (German 404/409 server texts stay visible). The next gate round is the FINAL one. Run it right before launch on the
-then-current origin/main (schema precondition is met since 2026-12-01).
+4dbd047 (German 404/409 server texts stay visible). Final round BLOCK (2026-12-01): English guard and helper details
+(`require_coach_user` "Coach only" and twins in auth.rs, coaching.rs, platform.rs, error.rs) reached the SPA; fixed as a
+class, see API.md "Error texts". That was the final round; another gate run needs the user's decision (ABLAUF.md).
+If approved, run it right before launch on the then-current origin/main (schema precondition is met since 2026-12-01).
 Open outside this branch: the docs branch `feat/coaching-so-laeufts` may carry the old wish-coach texts (owner and
 vacation exceptions missing); align it before launch.
 
@@ -61,4 +63,6 @@ Backlog (gate NITs left on purpose):
   scheme check; scrim code is outside this branch
 - rows with coach_id NULL (written by the admin-host header admin, as on main through `acting_coach_id`, and legacy
   rows) still drop out of `notifications_due` (INNER JOIN on coaches) and the 'mine' appointment list
+- English 400/403/404 details on SPA-reachable scrim proxy paths (`routes/scrim_proxy.rs`, list in API.md
+  "Error texts"); scrim code is outside this branch
 - upstream calls that still drop the reqwest error: `scrim_upstream.rs:82`, `video.rs:276/390/400` (outside this branch)

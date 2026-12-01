@@ -192,10 +192,10 @@ pub async fn create_or_update_coach_profile(
     let discord_user_id = body
         .get("discord_user_id")
         .and_then(Value::as_i64)
-        .ok_or_else(|| AppError::bad_request("discord_user_id is required"))?;
+        .ok_or_else(|| AppError::bad_request("Die Discord-ID fehlt."))?;
     if user.sub != discord_user_id.to_string() {
         return Err(AppError::forbidden(
-            "Cannot create profile for another user",
+            "Du kannst nur dein eigenes Coach-Profil bearbeiten.",
         ));
     }
     let new_id = ids::id16();
@@ -251,10 +251,10 @@ pub async fn apply_to_be_coach(
     let discord_user_id = body
         .get("discord_user_id")
         .and_then(Value::as_i64)
-        .ok_or_else(|| AppError::bad_request("discord_user_id is required"))?;
+        .ok_or_else(|| AppError::bad_request("Die Discord-ID fehlt."))?;
     if user.sub != discord_user_id.to_string() {
         return Err(AppError::forbidden(
-            "Cannot submit application for another user",
+            "Du kannst dich nur selbst als Coach bewerben.",
         ));
     }
 
@@ -366,10 +366,9 @@ pub async fn create_coaching_request(
         (id, username.to_string())
     } else {
         let user = auth::require_authenticated_user(&state, &headers, Some(peer)).await?;
-        let id = user
-            .sub
-            .parse::<i64>()
-            .map_err(|_| AppError::bad_request("Authenticated Discord user id is invalid"))?;
+        let id = user.sub.parse::<i64>().map_err(|_| {
+            AppError::bad_request("Deine Discord-ID ist ungültig. Bitte melde dich neu an.")
+        })?;
         let username = if user.username.trim().is_empty() {
             user.display_name
         } else {
@@ -779,7 +778,9 @@ pub async fn review_application(
 ) -> AppResult<Json<Value>> {
     let user = auth::require_owner_user(&state, &headers, Some(peer)).await?;
     if !matches!(query.status.as_str(), "approved" | "rejected") {
-        return Err(AppError::bad_request("Status must be approved or rejected"));
+        return Err(AppError::bad_request(
+            "Eine Bewerbung kann nur angenommen oder abgelehnt werden.",
+        ));
     }
     let app = sqlx::query("SELECT * FROM coaching.coach_applications WHERE id=$1")
         .bind(&application_id)
@@ -983,9 +984,7 @@ fn body_string<'a>(body: &'a Value, name: &str) -> Option<&'a str> {
 
 fn validate_website_request_id(website_request_id: Option<&str>) -> AppResult<()> {
     if website_request_id.is_some_and(|value| value.starts_with("bot:")) {
-        return Err(AppError::bad_request(
-            "website_request_id must not start with bot:",
-        ));
+        return Err(AppError::bad_request("Die Anfrage-ID ist ungültig."));
     }
     Ok(())
 }
@@ -1002,11 +1001,15 @@ fn optional_i32_body(body: &Value, name: &str) -> AppResult<Option<i32>> {
     } else if let Some(value) = raw.as_str().and_then(|value| value.parse::<i64>().ok()) {
         value
     } else {
-        return Err(AppError::bad_request(format!("{name} must be an integer")));
+        return Err(AppError::bad_request(format!(
+            "Im Feld {name} muss eine ganze Zahl stehen."
+        )));
     };
-    i32::try_from(value)
-        .map(Some)
-        .map_err(|_| AppError::bad_request(format!("{name} is out of range")))
+    i32::try_from(value).map(Some).map_err(|_| {
+        AppError::bad_request(format!(
+            "Die Zahl im Feld {name} ist zu groß oder zu klein."
+        ))
+    })
 }
 
 fn i32_body_or_default(body: &Value, name: &str, default: i32) -> AppResult<i32> {
