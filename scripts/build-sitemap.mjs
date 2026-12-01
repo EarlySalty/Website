@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Generiert dl-landing/public/sitemap.xml.
+ * Generiert die öffentliche Sitemap.
  *
- * Aufruf: node scripts/build-sitemap.mjs [ausgabedatei] [öffentlicher-dokumentationssnapshot]
+ * Aufruf: node scripts/build-sitemap.mjs [ausgabedatei]
  *
- * Bestehende locs aus der aktuellen sitemap.xml bleiben erhalten. Der Generator
- * darf Docs, Blog und FAQ nicht löschen. Bekannte Hauptseiten bekommen lastmod
- * aus der Source-Datei.
+ * Ohne Ausgabedatei wird dl-landing/dist/sitemap.xml geschrieben. Die
+ * Patchnotes kommen aus dem veröffentlichten Index der Patchnotes-Ausgabe und
+ * erscheinen ohne Handpflege. Bestehende locs aus der Quelle
+ * dl-landing/public/sitemap.xml bleiben erhalten.
  */
 
-import { readFileSync, writeFileSync, statSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, statSync, existsSync, renameSync } from 'node:fs'
 import { dirname, basename, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -19,8 +20,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
 const SITE = 'https://deutsche-deadlock-community.de'
 const SOURCE_SITEMAP = resolve(REPO_ROOT, 'dl-landing/public/sitemap.xml')
+const DIST_SITEMAP = resolve(REPO_ROOT, 'dl-landing/dist/sitemap.xml')
 const OUT = process.argv[2] ? resolve(process.argv[2]) : SOURCE_SITEMAP
-const DOCS_ROOT = process.argv[3] ? resolve(process.argv[3]) : '/opt/deadlock-docs-web/current'
+const PATCHNOTES_ROOT = process.env.PATCHNOTES_WEB ?? '/home/nathanael/Documents/Runtime/patchnotes-web'
 
 const ENTRIES = [
   { path: '/',                        src: resolve(REPO_ROOT, 'deco-elevator-new/index.html') },
@@ -39,7 +41,6 @@ const ENTRIES = [
   { path: '/transparenz/',            src: resolve(REPO_ROOT, 'dl-landing/transparenz/index.html') },
   { path: '/blog/',                   src: resolve(REPO_ROOT, 'dl-landing/blog/index.html') },
   { path: '/blog/twitch-szene-2026/', src: resolve(REPO_ROOT, 'dl-landing/blog/twitch-szene-2026/index.html') },
-  { path: '/faq/',                    src: resolve(DOCS_ROOT, 'site/index.html') },
 ]
 
 const todayIso = new Date().toISOString().slice(0, 10)
@@ -68,56 +69,41 @@ function existingLocs(xmlPath) {
   return locs
 }
 
-function walkHtml(root) {
-  if (!existsSync(root)) return []
-  const found = []
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    const absolute = resolve(root, entry.name)
-    if (entry.isDirectory()) {
-      found.push(...walkHtml(absolute))
-    } else if (entry.isFile() && entry.name.endsWith('.html')) {
-      found.push(absolute)
-    }
-  }
-  return found
-}
-
-function docsPath(absPath) {
-  const relative = absPath.slice(DOCS_ROOT.length + '/public/'.length).replaceAll('\\', '/')
-  if (relative === 'index.html') return '/docs/'
-  if (relative.endsWith('/index.html')) return `/docs/${relative.slice(0, -'index.html'.length)}`
-  return `/docs/${relative}`
-}
-
-function docsEntries() {
-  const publicRoot = resolve(DOCS_ROOT, 'public')
-  return walkHtml(publicRoot)
-    .map((src) => ({ path: docsPath(src), src }))
-    .filter(({ path }) => !path.startsWith('/docs/dokus/datenschutz/'))
-}
-
 const merged = existingLocs(SOURCE_SITEMAP)
 if (merged.has('/streamer/onboarding/')) {
   merged.set('/twitch/onboarding', merged.get('/streamer/onboarding/'))
   merged.delete('/streamer/onboarding/')
 }
 
-// Docs werden aus dem aktuellen public/-Baum neu aufgebaut. So verschwinden
-// gelöschte Dokumente aus der Sitemap und neue Seiten landen ohne Handpflege
-// mit ihrem echten Änderungsdatum darin.
-for (const path of [...merged.keys()]) {
-  if (path === '/docs/' || path.startsWith('/docs/')) merged.delete(path)
-}
-for (const { path, src } of docsEntries()) {
-  merged.set(path, lastmodOf(src))
-}
-
 for (const { path, src } of ENTRIES) {
   merged.set(path, lastmodOf(src))
 }
 
+const patchnotesIndexes = ['index.json', 'en/index.json']
+  .map((name) => resolve(PATCHNOTES_ROOT, name))
+  .filter((path) => existsSync(path))
+  .map((path) => JSON.parse(readFileSync(path, 'utf8')))
+
 for (const path of [...merged.keys()]) {
-  if (path === '/docs/' || excludedFromSitemap(path) || path === '/blog/discord-zukunft/') merged.delete(path)
+  if (path.startsWith('/patchnotes/')) merged.delete(path)
+}
+let newestPatch = todayIso
+for (const items of patchnotesIndexes) {
+  for (const item of items) {
+    if (typeof item?.url !== 'string') continue
+    const path = item.url.startsWith(SITE) ? item.url.slice(SITE.length) : item.url
+    const lastmod = typeof item.posted_at === 'string' ? item.posted_at.slice(0, 10) : todayIso
+    if (lastmod > newestPatch) newestPatch = lastmod
+    merged.set(path, lastmod)
+  }
+}
+if (patchnotesIndexes.length > 0) {
+  merged.set('/patchnotes/', newestPatch)
+  merged.set('/patchnotes/en/', newestPatch)
+}
+
+for (const path of [...merged.keys()]) {
+  if (path === '/docs/' || path.startsWith('/docs/') || path === '/faq/' || excludedFromSitemap(path) || path === '/blog/discord-zukunft/') merged.delete(path)
 }
 
 for (const noIndex of [
@@ -146,5 +132,10 @@ ${urls}
 </urlset>
 `
 
-writeFileSync(OUT, xml, 'utf8')
-console.log(`[build-sitemap] ${merged.size} URLs -> ${OUT}`)
+const outputs = process.argv[2] ? [OUT] : [DIST_SITEMAP]
+for (const output of outputs) {
+  const temp = `${output}.tmp-${process.pid}`
+  writeFileSync(temp, xml, 'utf8')
+  renameSync(temp, output)
+}
+console.log(`[build-sitemap] ${merged.size} URLs -> ${outputs.join(', ')}`)
