@@ -12,17 +12,20 @@ Integration worker steps 1 to 7: done (see PROOF.md for every AC row and the evi
 - [x] 6. PROOF.md, rig/README.md
 - [x] 7. committed and pushed
 
-## Merge and deploy blocker
+## Merge and deploy state (2026-12-01)
 
-Do not merge to `main` before area A's migration `20261130120000_coaching_rework.sql` is applied to the live `deadlock`
-DB (`proof/live-schema-gap.txt`). The backend now refuses to start until that migration is applied (`db.rs`
-`REQUIRED_CENTRAL_MIGRATIONS`), so a deploy of `origin/main` before it fails at startup. Next step once A has landed it: rerun the `proof/live-schema-gap.txt` checks (expect no errors), then merge, deploy, live check.
+Schema is live: Deadlock-Bots main 39b3a2c6 (all four coaching migrations, byte-identical to bot branch ca9701f9)
+applied via dl-central-migrate on 2026-12-01 22:04 CET; `proof/live-schema-gap.txt` reran with 0 errors, so gate
+finding 9 is closed. Old bot `deadlock-bot-rust` stayed up with an empty error journal.
+Main orchestrator decision (2026-12-01): HOLD this branch until launch. Deploying it while the old bot runs is safe
+but user-visibly misleading (wish-coach DM, thread/card/role texts, /coach/hilfe, vacation hint, /coach and /leitung
+matching numbers all describe new-bot behaviour). Web, docs and bot ship together at launch.
 
 ## Gate state (2026-11-30)
 
 Round 4 BLOCK on fa99543. Round-four review done: triage, Fable second opinion, one fixer pass (536db79..95f5873), plus
-4dbd047 (German 404/409 server texts stay visible). The next gate round is the FINAL one. Start it only after area A's
-migration is live and `proof/live-schema-gap.txt` reruns without errors (gate finding 9 needs that proof).
+4dbd047 (German 404/409 server texts stay visible). The next gate round is the FINAL one. Run it right before launch on the
+then-current origin/main (schema precondition is met since 2026-12-01).
 Open outside this branch: the docs branch `feat/coaching-so-laeufts` may carry the old wish-coach texts (owner and
 vacation exceptions missing); align it before launch.
 
