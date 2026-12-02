@@ -29,10 +29,13 @@ not lay them out, so they could not be proven.
 6. Deep links like `/coach/hilfe#fristen` mount after the auth spinner, so the browser's own fragment
    jump finds nothing. `useScrollToHash` (shared with `CoachAnfragenPage`) scrolls once the section exists;
    `repro-scroll.sh` reads a scroll position past the intro on a fresh load.
-7. `useScrollToHash` also skips Back and Forward into a hash entry (POP with a router key), so the browser's
-   restored position wins; only the first load (key `default`) jumps. The section chips are router `Link`s, so every
-   chip step carries a key. `repro-scroll.sh` clicks the „Fristen“ chip, scrolls 700 further, opens Termine, goes
-   back and reads 700 again. In Moli the in-page chip jump reads 0, and so does a manual `scrollIntoView` on the same page, so that reading is a Moli limit.
+7. `useScrollToHash` skips every POP that is a history traversal: any POP after a `popstate` event, and the first
+   render of a document the browser opened by Back or Forward (`PerformanceNavigationTiming.type` `back_forward`).
+   A router key is not enough, because the first-load entry and native anchor entries (skip link) both read key
+   `default`. Only a first visit (typed, linked or reloaded deep link) and router pushes (section chips) jump.
+   `repro-scroll.sh` wraps `scrollIntoView` and lists every jump: before this fix Back into the first-load entry
+   `/coach/hilfe#fristen` jumped again (`deepBack.jumps: fristen`, position 1477 kept only because Moli does not move
+   the viewport on that call); after it `deepBack`, `chipBack` and `skipBack` read `none` and keep 1477, 700 and 900.
 
 ## Scripts
 

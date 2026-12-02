@@ -1,6 +1,14 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
+function documentRestored(): boolean {
+  const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  return entry?.type === 'back_forward'
+}
+
+let historyTraversed = documentRestored()
+window.addEventListener('popstate', () => { historyTraversed = true })
+
 function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value)
@@ -10,9 +18,9 @@ function safeDecode(value: string): string {
 }
 
 export function useScrollToHash(ready: boolean): string {
-  const { hash, key } = useLocation()
+  const { hash } = useLocation()
   const navigationType = useNavigationType()
-  const restoredByBrowser = navigationType === 'POP' && key !== 'default'
+  const restoredByBrowser = navigationType === 'POP' && historyTraversed
   useEffect(() => {
     if (!ready || !hash || restoredByBrowser) return
     const target = document.getElementById(safeDecode(hash.slice(1)))
