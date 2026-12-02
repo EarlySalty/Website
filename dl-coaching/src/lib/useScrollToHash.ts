@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigationType } from 'react-router-dom'
 
 function safeDecode(value: string): string {
   try {
@@ -10,13 +10,15 @@ function safeDecode(value: string): string {
 }
 
 export function useScrollToHash(ready: boolean): string {
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
+  const navigationType = useNavigationType()
+  const restoredByBrowser = navigationType === 'POP' && key !== 'default'
   useEffect(() => {
-    if (!ready || !hash) return
+    if (!ready || !hash || restoredByBrowser) return
     const target = document.getElementById(safeDecode(hash.slice(1)))
     if (!target) return
     target.scrollIntoView({ block: 'start' })
     target.focus({ preventScroll: true })
-  }, [ready, hash])
+  }, [ready, hash, restoredByBrowser])
   return hash.slice(1)
 }

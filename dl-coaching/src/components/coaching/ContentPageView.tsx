@@ -47,7 +47,7 @@ export default function ContentPageView({ page }: { page: ContentPage }) {
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={page.title} purpose={page.intro} />
       <nav className="content-toc" aria-label={page.title}>
-        {page.sections.map((section) => <a key={section.id} href={`#${section.id}`}>{section.title}</a>)}
+        {page.sections.map((section) => <Link key={section.id} to={{ hash: section.id }}>{section.title}</Link>)}
       </nav>
       <div className="content-cards">
         {splitInTwo(page.sections).map((column) => (

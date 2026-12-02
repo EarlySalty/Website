@@ -29,6 +29,10 @@ not lay them out, so they could not be proven.
 6. Deep links like `/coach/hilfe#fristen` mount after the auth spinner, so the browser's own fragment
    jump finds nothing. `useScrollToHash` (shared with `CoachAnfragenPage`) scrolls once the section exists;
    `repro-scroll.sh` reads a scroll position past the intro on a fresh load.
+7. `useScrollToHash` also skips Back and Forward into a hash entry (POP with a router key), so the browser's
+   restored position wins; only the first load (key `default`) jumps. The section chips are router `Link`s, so every
+   chip step carries a key. `repro-scroll.sh` clicks the „Fristen“ chip, scrolls 700 further, opens Termine, goes
+   back and reads 700 again. In Moli the in-page chip jump reads 0, and so does a manual `scrollIntoView` on the same page, so that reading is a Moli limit.
 
 ## Scripts
 
