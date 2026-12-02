@@ -1,11 +1,10 @@
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation } from 'react-router-dom'
 import { coachingPlatform, type OpenRequest } from '@/api/client'
 import { RequireCoach } from '@/components/coaching/Guards'
 import Precheck from '@/components/coaching/Precheck'
 import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
 import { fmtDateTime } from '@/lib/format'
+import { useScrollToHash } from '@/lib/useScrollToHash'
 import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
 
 const TITLE = 'Offene Anfragen'
@@ -21,7 +20,7 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
     ['Keine Zeit', (request.no_time ?? []).join(', ') || null],
   ]
   return (
-    <li id={request.bot_request_id === null ? undefined : `anfrage-${request.bot_request_id}`} tabIndex={-1} className="card scroll-mt-28 p-5" style={highlighted ? { borderColor: 'var(--amber-border)' } : undefined}>
+    <li id={request.bot_request_id === null ? undefined : `anfrage-${request.bot_request_id}`} tabIndex={-1} className="card p-5" style={highlighted ? { borderColor: 'var(--amber-border)' } : undefined}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-base font-bold text-white">Anfrage vom {fmtDateTime(request.created_at)}</h2>
         {request.card_url
@@ -37,26 +36,6 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
       <div className="mt-4"><Precheck botRequestId={request.bot_request_id} steamLinked={request.steam_linked} /></div>
     </li>
   )
-}
-
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
-
-function useScrollToHash(ready: boolean) {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!ready || !hash) return
-    const target = document.getElementById(safeDecode(hash.slice(1)))
-    if (!target) return
-    target.scrollIntoView({ block: 'start' })
-    target.focus({ preventScroll: true })
-  }, [ready, hash])
-  return hash.slice(1)
 }
 
 function CoachAnfragen() {

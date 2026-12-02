@@ -1442,7 +1442,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
 .coaching-header .content-grid, .app-main .content-grid { max-width: none; }
 .page-shell > footer > .content-grid { width: var(--frame-width); max-width: none; padding-left: 0; padding-right: 0; }
 @media (min-width: 901px) {
-  .deadlock-world .app-main .coaching-world :is(.salon-process, .salon-section-title, .coach-list, .world-status) { width: min(1240px, calc(100% - 96px)); }
+  .deadlock-world .app-main .coaching-world > :is(.salon-process, .salon-section-title, .coach-list, .world-status) { width: min(1240px, calc(100% - 96px)); }
+  .deadlock-world .app-main .coaching-world .salon-process > .salon-section-title { width: auto; }
 }
 .app-main { min-width: 0; }
 .app-main:focus { outline: none; }
@@ -1514,6 +1515,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
   .deadlock-world .coaching-world .coach-row { grid-template-columns: minmax(0, 1fr); }
   .deadlock-world .coaching-world .coach-row-side { grid-column: auto; }
   .page-intro { margin-bottom: 24px; }
+}
+@media (max-width: 40em) {
   .content-cards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .side-menu-link { transition: none; } }

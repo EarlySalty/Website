@@ -22,7 +22,13 @@ not lay them out, so they could not be proven.
 3. Why nobody noticed: every rig shot is a fresh full-page load at `scrollY 0`; no proof navigated inside the SPA.
 4. Same pattern elsewhere: every route behind the side menu (fixed centrally in `Layout.tsx`), and the hash jump in
    `CoachAnfragenPage` (`scrollIntoView`) which also landed under the header (fixed centrally by
-   `html { scroll-padding-top: 8rem }`). No other react-router SPA in this repo.
+   `html { scroll-padding-top: 8rem }`, the old per-card `scroll-mt-28` is gone so the two no longer add up).
+   No other react-router SPA in this repo.
+5. The reset runs only for PUSH and REPLACE. Back and Forward (POP) keep the browser's restored position:
+   `repro-scroll.sh` leaves Coach-Hilfe at 600, opens Termine (0), goes back and reads 600 again.
+6. Deep links like `/coach/hilfe#fristen` mount after the auth spinner, so the browser's own fragment
+   jump finds nothing. `useScrollToHash` (shared with `CoachAnfragenPage`) scrolls once the section exists;
+   `repro-scroll.sh` reads a scroll position past the intro on a fresh load.
 
 ## Scripts
 

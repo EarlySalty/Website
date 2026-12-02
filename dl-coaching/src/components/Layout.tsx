@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { Avatar } from '@/components/ui'
@@ -112,6 +112,7 @@ function useDocumentMetadata(pathname: string) {
 export default function Layout() {
   const { user, login, logout, isCoach, isScrimCoach, isOwner } = useAuth()
   const location = useLocation()
+  const navigationType = useNavigationType()
   const [open, setOpen] = useState<'account' | 'navigation' | null>(null)
   const header = useRef<HTMLElement>(null)
   const sideMenu = useRef<HTMLElement>(null)
@@ -127,8 +128,8 @@ export default function Layout() {
   }, [location.pathname])
 
   useLayoutEffect(() => {
-    if (!location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [location.pathname, location.hash])
+    if (navigationType !== 'POP' && !location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [location.pathname, location.hash, navigationType])
 
   useEffect(() => {
     if (!open) return

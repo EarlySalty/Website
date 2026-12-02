@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-RIG=/home/nathanael/.worktrees/Website-coach-hilfe-layout/.tasks/2026-11-30-coaching-umbau/rig
+RIG="$(cd "$(dirname "${BASH_SOURCE[0]}")/../2026-11-30-coaching-umbau/rig" && pwd)"
 source "$RIG/lib.sh"
 TASK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 port="$(free_port)"

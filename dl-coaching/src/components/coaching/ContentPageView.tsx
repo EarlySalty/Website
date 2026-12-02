@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { ContentPage, ContentSection } from '@/content/soLaeufts'
 import { PageIntro } from '@/components/ui'
+import { useScrollToHash } from '@/lib/useScrollToHash'
 
 function sectionWeight(section: ContentSection): number {
   const text = section.items.reduce((sum, item) => sum + item.length + 90, 0)
@@ -41,6 +42,7 @@ function SectionCard({ section }: { section: ContentSection }) {
 }
 
 export default function ContentPageView({ page }: { page: ContentPage }) {
+  useScrollToHash(true)
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={page.title} purpose={page.intro} />
