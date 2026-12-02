@@ -1441,6 +1441,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
 .app-frame { position: relative; z-index: 10; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; width: var(--frame-width); margin: 24px auto 0; flex: 1; }
 .coaching-header .content-grid, .app-main .content-grid { max-width: none; }
 .page-shell > footer > .content-grid { width: var(--frame-width); max-width: none; padding-left: 0; padding-right: 0; }
+@media (min-width: 901px) {
+  .deadlock-world .app-main .coaching-world :is(.salon-process, .salon-section-title, .coach-list, .world-status) { width: min(1240px, calc(100% - 96px)); }
+}
 .app-main { min-width: 0; }
 .app-main:focus { outline: none; }
 .app-main .content-grid { padding-left: 0; padding-right: 0; }
