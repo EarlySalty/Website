@@ -18,7 +18,7 @@ function safeDecode(value: string): string {
 }
 
 export function useScrollToHash(ready: boolean): string {
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   const navigationType = useNavigationType()
   const restoredByBrowser = navigationType === 'POP' && historyTraversed
   useEffect(() => {
@@ -27,6 +27,6 @@ export function useScrollToHash(ready: boolean): string {
     if (!target) return
     target.scrollIntoView({ block: 'start' })
     target.focus({ preventScroll: true })
-  }, [ready, hash, restoredByBrowser])
+  }, [ready, hash, key, restoredByBrowser])
   return hash.slice(1)
 }

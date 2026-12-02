@@ -36,6 +36,9 @@ not lay them out, so they could not be proven.
    `repro-scroll.sh` wraps `scrollIntoView` and lists every jump: before this fix Back into the first-load entry
    `/coach/hilfe#fristen` jumped again (`deepBack.jumps: fristen`, position 1477 kept only because Moli does not move
    the viewport on that call); after it `deepBack`, `chipBack` and `skipBack` read `none` and keep 1477, 700 and 900.
+8. Clicking the same section chip twice jumps twice. The hash scroll re-runs on the router location key, not only
+   on the hash, because a router `Link` to the current hash keeps the hash and gets a new key. `repro-scroll.sh`
+   clicks „Fristen“, scrolls to the top, clicks it again: `chip.repeatJumps` read `none` before, `fristen` now.
 
 ## Scripts
 
