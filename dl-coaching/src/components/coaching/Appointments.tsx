@@ -130,7 +130,7 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
         <button type="submit" className="btn-amber" disabled={!coacheeId || !time || create.isPending}>Planen</button>
       </div>
       {create.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">{apiErrorText(create.error, 'Der Termin konnte nicht angelegt werden. Bitte erneut versuchen.')}</p>}
-      {create.isSuccess && <p className="mt-2 text-xs" style={{ color: 'var(--green)' }} role="status">Termin angelegt. Der Spieler bekommt eine Nachricht in Discord.</p>}
+      {create.isSuccess && <p className="mt-2 text-xs" style={{ color: 'var(--green)' }} role="status">Termin angelegt. Der Spieler bekommt eine DM in Discord, wenn er DMs vom Bot zulässt.</p>}
     </form>
   )
 }
