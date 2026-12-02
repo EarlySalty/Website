@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { Avatar } from '@/components/ui'
 import communityWordmark from '@/assets/brand/community-wordmark.svg'
@@ -125,6 +125,10 @@ export default function Layout() {
   useEffect(() => {
     setOpen(null)
   }, [location.pathname])
+
+  useLayoutEffect(() => {
+    if (!location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [location.pathname, location.hash])
 
   useEffect(() => {
     if (!open) return

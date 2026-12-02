@@ -1,0 +1,31 @@
+# Coach-Hilfe layout: findings and proof
+
+## Width (measured with Moli, rig, coach session)
+
+Before: `.app-frame` and `.coaching-header` fixed at `max-width: 80rem` (1280 px), so the frame was 64 % of a 2000 px
+viewport and 50 % at 2560. Inside it `.content-prose` capped the cards at 52rem (832 px) in a 1024 px main column.
+
+After: one shared `--frame-width: min(100% - 2rem, max(80rem, 88vw), 112rem)` for header, frame and footer row; up to
+1455 px viewport nothing changes (the 80rem floor), above that the frame grows with the viewport (1760 px at 2000,
+cap 1792 px). Content pages (`ContentPageView`, used by Coach-Hilfe and So läuft's) render a section chip nav and two
+sequentially balanced card columns via `repeat(auto-fit, minmax(28rem, 1fr))`; one column below about 920 px main
+width and on phones. CSS multi-column, `min()` inside `minmax()` and container queries were rejected because Moli does
+not lay them out, so they could not be proven.
+
+## H1 under the sticky header (Ursache statt Symptom)
+
+1. Mechanism, reproduced (`repro-scroll.sh`): on `/coaching/coach/termine` scroll to 300, click „Coach-Hilfe“ in the
+   side menu, the new page keeps `scrollY 300`. The H1 sits at page offset 194, the sticky header ends at 114, so the
+   H1 lands under the header. After the fix the same run reads `scrollY 0`.
+2. Why possible: the SPA uses `BrowserRouter` (not a data router, so no `ScrollRestoration`) and the Layout never reset
+   scroll on a route change. Anchor targets also had no offset for the sticky header (`scroll-padding-top` missing).
+3. Why nobody noticed: every rig shot is a fresh full-page load at `scrollY 0`; no proof navigated inside the SPA.
+4. Same pattern elsewhere: every route behind the side menu (fixed centrally in `Layout.tsx`), and the hash jump in
+   `CoachAnfragenPage` (`scrollIntoView`) which also landed under the header (fixed centrally by
+   `html { scroll-padding-top: 8rem }`). No other react-router SPA in this repo.
+
+## Scripts
+
+- `measure.sh <phase> <role> <path> <width> [scroll]`: Moli shot plus frame, main and card geometry.
+- `repro-scroll.sh`: scroll carry-over repro.
+- Shots: `/home/nathanael/.claude/sichtpruefung/coach-hilfe-layout/{before,after}/` (not committed).
