@@ -66,7 +66,7 @@ export function AppointmentRow({ appt, onChange }: { appt: Appointment; onChange
           <input id={`termin-${appt.id}`} type="datetime-local" value={newTime} onChange={(e) => setNewTime(e.target.value)} className="input-field" required />
           <button type="submit" className="btn-amber !px-3 !py-1.5 !text-xs" disabled={update.isPending}>Neuer Termin</button>
           <button type="button" className="btn-ghost !px-3 !py-1.5 !text-xs" onClick={() => setEditing(false)}>Abbrechen</button>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Der Spieler bekommt automatisch eine Nachricht in Discord.</span>
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Der Spieler bekommt automatisch eine DM in Discord, wenn er DMs vom Bot zulässt.</span>
         </form>
       )}
       {update.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">Speichern fehlgeschlagen. Bitte erneut versuchen.</p>}

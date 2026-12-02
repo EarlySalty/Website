@@ -83,7 +83,6 @@ export const coachHilfe: ContentPage = {
       items: [
         'Das Coaching ist abgeschlossen, wenn du und der Spieler nach der gemeinsamen Session im Coaching-Voice zehn Minuten lang getrennt seid. Danach wird der Thread gesperrt und archiviert.',
         'Du bekommst eine DM mit dem Link zum Eintragen der Key Takeaways. Sie sind freiwillig und für den Spieler, dich und die Leitung sichtbar.',
-        'Fehlen die Takeaways nach 3 Tagen, erinnert dich der Bot einmal.',
         'Will der Spieler weitermachen, stellt er eine neue Anfrage.',
       ],
       links: [{ label: 'Meine Coachings', to: '/coach/coachings' }],
