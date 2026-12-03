@@ -18,12 +18,18 @@ function toggle(values: string[], value: string): string[] {
 }
 
 function HeroPicker({ legend, hint, selected, onChange }: { legend: string; hint: string; selected: string[]; onChange: (next: string[]) => void }) {
+  const [search, setSearch] = useState('')
+  const heroes = HEROES.filter((hero) => hero.name.toLocaleLowerCase('de').includes(search.trim().toLocaleLowerCase('de')))
   return (
     <fieldset className="request-section">
       <legend>{legend}</legend>
       <p className="request-hint">{hint}</p>
-      <div className="hero-grid" role="group" aria-label={legend}>
-        {HEROES.map((hero) => {
+      <div className="profile-hero-toolbar">
+        <label className="request-field hero-search"><span className="sr-only">{legend} suchen</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Helden suchen" /></label>
+        <span className="request-hint" aria-live="polite">{heroes.length} von {HEROES.length} Helden · {selected.length} ausgewählt</span>
+      </div>
+      <div className="hero-grid profile-hero-grid" role="group" aria-label={legend}>
+        {heroes.map((hero) => {
           const active = selected.includes(hero.name)
           return (
             <button type="button" key={hero.slug} className={`hero-option${active ? ' is-selected' : ''}`} aria-pressed={active} onClick={() => onChange(toggle(selected, hero.name))}>
@@ -32,6 +38,7 @@ function HeroPicker({ legend, hint, selected, onChange }: { legend: string; hint
           )
         })}
       </div>
+      {heroes.length === 0 && <p className="request-hint mt-2">Keine passenden Helden gefunden.</p>}
       {selected.length > 0 && <p className="request-hint mt-2">Ausgewählt: <strong>{selected.join(', ')}</strong></p>}
     </fieldset>
   )

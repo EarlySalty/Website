@@ -1381,6 +1381,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); o
 .hero-option:hover { border-color: var(--amber-light); }
 .hero-option.is-selected { border-color: var(--amber-light); box-shadow: 0 0 0 2px var(--amber); }
 .hero-option b { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: var(--amber-light); color: #15120b; }
+.profile-hero-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
+.profile-hero-toolbar .hero-search { flex: 1 1 180px; max-width: 280px; margin: 0; }
+.profile-hero-toolbar .request-hint { margin: 0; }
+.hero-grid.profile-hero-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 7px; max-height: none; overflow: visible; }
+.profile-hero-grid .hero-option { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.profile-hero-grid .hero-option img { height: 52px; aspect-ratio: auto; object-fit: cover; object-position: center 30%; }
+.profile-hero-grid .hero-option span { display: grid; place-items: center; flex: 1; min-height: 30px; padding: 3px 2px; font-size: 11px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+.profile-hero-grid .hero-option b { width: 17px; height: 17px; line-height: 17px; font-size: 12px; top: 3px; right: 3px; }
+.profile-hero-grid .hero-option:focus-visible { outline: 2px solid var(--amber-light); outline-offset: 2px; }
 .choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .time-window { margin: 16px 0 8px; }
 .time-window-fields { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 10px; align-items: end; }

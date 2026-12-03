@@ -113,8 +113,11 @@ export default function CoachingRequestPage() {
           {errorMessage('rank')}
         </fieldset>
         <fieldset className="request-section"><legend>Dein Main-Hero</legend>
-          <label className="request-field hero-search"><span className="sr-only">Helden suchen</span><input type="search" value={heroSearch} onChange={(event) => setHeroSearch(event.target.value)} placeholder="Helden suchen" /></label>
-          <div className="hero-grid" role="group" aria-label="Main-Hero" aria-describedby={describedBy('hero')}>
+          <div className="profile-hero-toolbar">
+            <label className="request-field hero-search"><span className="sr-only">Helden suchen</span><input type="search" value={heroSearch} onChange={(event) => setHeroSearch(event.target.value)} placeholder="Helden suchen" /></label>
+            <span className="request-hint" aria-live="polite">{heroes.length} von {HEROES.length} Helden</span>
+          </div>
+          <div className="hero-grid profile-hero-grid" role="group" aria-label="Main-Hero" aria-describedby={describedBy('hero')}>
             {heroes.map((item) => <button type="button" key={item.slug} className={`hero-option${hero === item.name ? ' is-selected' : ''}`} aria-pressed={hero === item.name} aria-invalid={invalid('hero')} onClick={() => setHero(item.name)}>
               <img src={heroImage(item.name) ?? ''} alt="" loading="lazy" /><span>{item.name}</span>{hero === item.name && <b aria-hidden="true">✓</b>}
             </button>)}

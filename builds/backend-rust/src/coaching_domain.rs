@@ -97,10 +97,12 @@ pub fn onboarding_from_row(row: &crate::rows::DbRow) -> serde_json::Value {
 pub const HEROES: &[&str] = &[
     "Abrams",
     "Apollo",
+    "Baba",
     "Bebop",
     "Billy",
     "Calico",
     "Celeste",
+    "Deadman Danny",
     "Drifter",
     "Dynamo",
     "Graves",
@@ -116,18 +118,22 @@ pub const HEROES: &[&str] = &[
     "Mina",
     "Mirage",
     "Mo & Krill",
+    "Nurse Harrow",
     "Paige",
     "Paradox",
     "Pocket",
+    "Rat King",
     "Rem",
     "Seven",
     "Shiv",
     "Silver",
     "Sinclair",
+    "Solomon",
     "The Doorman",
     "Venator",
     "Victor",
     "Vindicta",
+    "Violet",
     "Viscous",
     "Vyper",
     "Warden",
@@ -273,6 +279,14 @@ mod tests {
         assert!(coach_experience("veteran").is_err());
         assert!(coach_experience("einige").is_ok());
         assert!(player_experience("einige").is_err());
+    }
+
+    #[test]
+    fn current_hero_roster_is_accepted() {
+        let roster: Vec<String> = HEROES.iter().map(|name| name.to_string()).collect();
+        assert_eq!(roster.len(), 44);
+        assert_eq!(heroes(&roster).expect("valid roster"), roster);
+        assert!(heroes(&["Batman".to_string()]).is_err());
     }
 
     #[test]
