@@ -32,26 +32,28 @@ if (heroes.length === 0) {
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
+const portrait = (hero) => hero.portrait ?? `/heroes/${hero.slug}.png`
+
 // ── Filter-Sets für Header-Pills ────────────────────────────────────────
-const roles = [...new Set(heroes.map((h) => h.role))].sort()
-const lanes = [...new Set(heroes.map((h) => h.lane))].sort()
+const roles = [...new Set(heroes.map((h) => h.role).filter(Boolean))].sort()
+const lanes = [...new Set(heroes.map((h) => h.lane).filter(Boolean))].sort()
 const difficulties = ['Einsteiger', 'Fortgeschritten', 'Schwer']
 
 // ── Hero-Cards ──────────────────────────────────────────────────────────
 const cardsHtml = heroes
   .map(
-    (h) => `      <article class="hero-card" data-role="${escapeHtml(h.role)}" data-lane="${escapeHtml(h.lane)}" data-difficulty="${escapeHtml(h.difficulty)}">
+    (h) => `      <article class="hero-card" data-role="${escapeHtml(h.role ?? '')}" data-lane="${escapeHtml(h.lane ?? '')}" data-difficulty="${escapeHtml(h.difficulty ?? '')}">
         <div class="hero-card-portrait">
-          <img src="/heroes/${escapeHtml(h.slug)}.png" alt="${escapeHtml(h.name)} Portrait" width="160" height="160" loading="lazy" decoding="async" />
+          <img src="${escapeHtml(portrait(h))}" alt="${escapeHtml(h.name)} Portrait" width="160" height="160" loading="lazy" decoding="async" />
         </div>
         <div class="hero-card-body">
-          <h3>${escapeHtml(h.name)}</h3>
-          <div class="hero-card-tags">
-            <span class="hero-tag hero-tag--role">${escapeHtml(h.role)}</span>
-            <span class="hero-tag hero-tag--lane">${escapeHtml(h.lane)}-Lane</span>
-            <span class="hero-tag hero-tag--difficulty hero-tag--difficulty-${escapeHtml(h.difficulty.toLowerCase())}">${escapeHtml(h.difficulty)}</span>
-          </div>
-          <p class="hero-card-tagline">${escapeHtml(h.tagline)}</p>
+          <h3>${escapeHtml(h.name)}</h3>${h.role || h.lane || h.difficulty ? `
+          <div class="hero-card-tags">${h.role ? `
+            <span class="hero-tag hero-tag--role">${escapeHtml(h.role)}</span>` : ''}${h.lane ? `
+            <span class="hero-tag hero-tag--lane">${escapeHtml(h.lane)}-Lane</span>` : ''}${h.difficulty ? `
+            <span class="hero-tag hero-tag--difficulty hero-tag--difficulty-${escapeHtml(h.difficulty.toLowerCase())}">${escapeHtml(h.difficulty)}</span>` : ''}
+          </div>` : ''}${h.tagline ? `
+          <p class="hero-card-tagline">${escapeHtml(h.tagline)}</p>` : ''}
         </div>
       </article>`,
   )
@@ -92,7 +94,7 @@ const itemListJson = {
           '@type': 'Thing',
           name: h.name,
           description: h.tagline,
-          image: `${SITE}/heroes/${h.slug}.png`,
+          image: `${SITE}${portrait(h)}`,
         },
       })),
     },

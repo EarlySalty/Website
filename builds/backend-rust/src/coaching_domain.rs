@@ -1,3 +1,6 @@
+use std::sync::OnceLock;
+
+use serde::Deserialize;
 use sqlx::Row;
 
 use crate::error::{AppError, AppResult};
@@ -94,52 +97,23 @@ pub fn onboarding_from_row(row: &crate::rows::DbRow) -> serde_json::Value {
     serde_json::Value::Object(flags)
 }
 
-pub const HEROES: &[&str] = &[
-    "Abrams",
-    "Apollo",
-    "Baba",
-    "Bebop",
-    "Billy",
-    "Calico",
-    "Celeste",
-    "Deadman Danny",
-    "Drifter",
-    "Dynamo",
-    "Graves",
-    "Grey Talon",
-    "Haze",
-    "Holliday",
-    "Infernus",
-    "Ivy",
-    "Kelvin",
-    "Lady Geist",
-    "Lash",
-    "McGinnis",
-    "Mina",
-    "Mirage",
-    "Mo & Krill",
-    "Nurse Harrow",
-    "Paige",
-    "Paradox",
-    "Pocket",
-    "Rat King",
-    "Rem",
-    "Seven",
-    "Shiv",
-    "Silver",
-    "Sinclair",
-    "Solomon",
-    "The Doorman",
-    "Venator",
-    "Victor",
-    "Vindicta",
-    "Violet",
-    "Viscous",
-    "Vyper",
-    "Warden",
-    "Wraith",
-    "Yamato",
-];
+#[derive(Deserialize)]
+struct HeroCatalog {
+    heroes: Vec<Hero>,
+}
+
+#[derive(Deserialize)]
+struct Hero {
+    name: String,
+}
+
+fn hero_catalog() -> &'static HeroCatalog {
+    static CATALOG: OnceLock<HeroCatalog> = OnceLock::new();
+    CATALOG.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../scripts/data/heroes.json"))
+            .expect("the shared hero catalog must contain named heroes")
+    })
+}
 
 pub const RANKS: &[&str] = &[
     "Initiate",
@@ -223,7 +197,7 @@ pub fn time_keys(keys: &[String]) -> AppResult<Vec<String>> {
 pub fn heroes(names: &[String]) -> AppResult<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for name in names {
-        if !HEROES.contains(&name.as_str()) {
+        if !hero_catalog().heroes.iter().any(|hero| hero.name == *name) {
             return Err(AppError::bad_request(format!("Unbekannter Held: {name}")));
         }
         if !out.contains(name) {
@@ -282,10 +256,22 @@ mod tests {
     }
 
     #[test]
-    fn current_hero_roster_is_accepted() {
-        let roster: Vec<String> = HEROES.iter().map(|name| name.to_string()).collect();
-        assert_eq!(roster.len(), 44);
-        assert_eq!(heroes(&roster).expect("valid roster"), roster);
+    fn profile_hero_validation_accepts_new_and_existing_heroes() {
+        let names = [
+            "Abrams",
+            "Baba",
+            "Deadman Danny",
+            "Nurse Harrow",
+            "Rat King",
+            "Solomon",
+            "Violet",
+        ]
+        .map(str::to_owned);
+        let mut with_duplicate = names.to_vec();
+        with_duplicate.push("Nurse Harrow".to_owned());
+
+        assert_eq!(heroes(&with_duplicate).expect("known heroes"), names);
+        assert!(heroes(&[]).expect("clear hero selection").is_empty());
         assert!(heroes(&["Batman".to_string()]).is_err());
     }
 
