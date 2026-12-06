@@ -11,7 +11,6 @@ function render(v){
   const states={pending:'Ausstehend',processing:'In Bearbeitung',completed:'Abgeschlossen',failed:'Fehlgeschlagen',none:'Kein Vorgang',active:'Aktiv',revoked:'Widerrufen',blocked:'Gesperrt',enabled:'Aktiviert',disabled:'Deaktiviert'};
   for(const [key,label] of [['erase_status','Löschung'],['dm_status','DM-Einwilligung'],['reimport_status','Reimport']])if(typeof v[key]==='string')root.append(node('p',label+': '+(states[v[key]]||'Unbekannt')));
   for(const [action,label] of [['dm_opt_out','Bot-DMs global abbestellen'],['dm_opt_in','Bot-DMs global ausdrücklich erlauben'],['erase','Löschung beantragen']])if(allowed.has(action)&&(action!=='dm_opt_in'||uuid(v.dm_consent_generation)))root.append(button(label,action==='dm_opt_out'?{action}:action==='dm_opt_in'?{action,confirmed:true,generation:v.dm_consent_generation}:{action,confirmed:true}));
-  // Only an exact current offer from the canonical authority is confirmable.
   const reimport=reimportCommand(v);
   if(reimport){
     root.append(node('p','Diese Einwilligung erlaubt ausschließlich zukünftige neue Datei-Einreichungen mit erneuter Rechteprüfung. Gelöschte Medien, alte Aufträge und widerrufene Rechte werden nicht reaktiviert. Sie erlaubt weder automatische Importe noch Bot-DMs.'));

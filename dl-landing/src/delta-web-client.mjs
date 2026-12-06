@@ -1,4 +1,3 @@
-// Same-origin CCS user API only. No token/subject/role in local storage or URL.
 import {mediaBusyGet} from './delta-web-media-retry.mjs';
 export const uuid = s => typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 export function decimal(value) {
@@ -21,7 +20,7 @@ export function errorText(e){
   return 'Der Dienst ist derzeit nicht verfügbar. Prüfe den Vorgang vor einer erneuten Anfrage.';
 }
 export class Client{
-  constructor(fetcher=globalThis.fetch,retryClock={}){this.fetcher=fetcher;this.retryClock=retryClock;this.csrf=null;}
+  constructor(fetcher=globalThis.fetch,retryClock={}){this.fetcher=(url,init)=>fetcher(url,init);this.retryClock=retryClock;this.csrf=null;}
   async session(){
     const res=await this.fetcher('/community-clips/session',{credentials:'same-origin',cache:'no-store',redirect:'error'});
     if(!res.ok)throw new ApiError(res.status);
@@ -68,12 +67,9 @@ export async function transfer(client,op,file,initial,onProgress=()=>{}){
     current=status;
     onProgress(current.offset,file.size);
   }
-  // No hidden mutation retry: caller must reconcile status after ambiguity.
   return client.request(path+'/complete',{method:'POST'});
 }
 export async function fileDigest(file){
-  // WebCrypto has no streaming SHA256 interface. Bound memory conservatively;
-  // the server still verifies the actual bytes and configured media quota.
   if(file.size>128*1024*1024)throw new ApiError(413);
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
   return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');

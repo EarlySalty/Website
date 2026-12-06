@@ -66,7 +66,6 @@ el('finish').addEventListener('click',async()=>{
   if(busy)return;setBusy(true);
   try{const op=form.elements.operation.value, current=await client.request('/community-clips/submit/api/operations/'+op);
     const s=show(current,op);
-    // Reconcile an interrupted server-side completion explicitly; no blind POST replay.
     if(s.phase==='reviewed'||s.phase==='processing')show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);
   }catch(e){message(errorText(e));}finally{setBusy(false);kind();}
 });

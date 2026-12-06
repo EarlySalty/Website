@@ -59,3 +59,9 @@ test('reimport only confirms the exact current prospective upload offer',()=>{
  assert.deepEqual(reimportCommand(status),{action:'reimport_consent',confirmed:true,prospective_only:true,offer});
  for(const v of [{...status,reimport_ready:true},{...status,reimport_generation:'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'},{...status,allowed_actions:['dm_opt_in']},{...status,reimport_offer:{...offer,wording_hash:'invalid'}},{...status,reimport_offer:{...offer,policy_revision:0}},null])assert.equal(reimportCommand(v),null);
 });
+
+test('default fetcher is never invoked with the client as receiver',async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=function(){if(this!==undefined&&this!==globalThis)throw new TypeError('Illegal invocation');return Promise.resolve(new Response(JSON.stringify({csrf_token:'t'}),{status:200}));};
+ try{const c=new Client();await c.session();assert.equal(c.csrf,'t');}finally{globalThis.fetch=original;}
+});
