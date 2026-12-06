@@ -9,6 +9,12 @@ export function decimal(value) {
 export class ApiError extends Error{
   constructor(status, code){super(code || 'unavailable');this.status=status;this.code=code;}
 }
+export function definiteRejection(e){return e instanceof ApiError&&Number.isInteger(e.status)&&e.status>=400&&e.status<500;}
+export function operationStep(phase){
+  if(phase==='uploading')return 'resume';
+  if(['accepted','rejected','failed'].includes(phase))return 'done';
+  return 'track';
+}
 export function errorText(e){
   if(e.status===401)return 'Bitte melde dich mit Discord an.';
   if(e.status===403)return 'Keine Berechtigung oder Funktion derzeit gesperrt.';
@@ -29,6 +35,7 @@ export class Client{
     if(typeof token!=='string'||!token)throw new ApiError(503);
     this.csrf=token;
   }
+  async ensureSession(){if(!this.csrf)await this.session();}
   async request(path,{method='GET',body,offset}={}){
     if(!/^\/community-clips\/(submit|vote|self\/privacy)\/api\/[a-zA-Z0-9/_-]+$/.test(path))throw new Error('path');
     const headers={Accept:'application/json'};

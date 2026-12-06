@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Client,ApiError,transfer,validateStatus,decimal,errorText,reimportCommand} from './delta-web-client.mjs';
+import {Client,ApiError,transfer,validateStatus,decimal,errorText,reimportCommand,definiteRejection,operationStep} from './delta-web-client.mjs';
 const op='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 const status=(offset,phase='uploading')=>({operation_id:op,phase,offset:String(offset),chunk_bytes:2});
 const envelope=(data)=>new Response(JSON.stringify({data,request_id:'fixture'}),{status:200,headers:{'Content-Type':'application/json'}});
@@ -64,4 +64,15 @@ test('default fetcher is never invoked with the client as receiver',async()=>{
  const original=globalThis.fetch;
  globalThis.fetch=function(){if(this!==undefined&&this!==globalThis)throw new TypeError('Illegal invocation');return Promise.resolve(new Response(JSON.stringify({csrf_token:'t'}),{status:200}));};
  try{const c=new Client();await c.session();assert.equal(c.csrf,'t');}finally{globalThis.fetch=original;}
+});
+
+test('only server 4xx answers count as definite rejections',()=>{
+ for(const status of [400,401,403,404,409,413,422,499])assert.equal(definiteRejection(new ApiError(status)),true);
+ for(const e of [new ApiError(500),new ApiError(503,'media_busy'),new ApiError(503),new ApiError(),new ApiError(0),new ApiError(399),new TypeError('Failed to fetch'),new Error('path'),{status:409},null,undefined])assert.equal(definiteRejection(e),false);
+});
+
+test('operation id is kept only while the upload is resumable',()=>{
+ assert.equal(operationStep('uploading'),'resume');
+ for(const phase of ['quarantined','processing','review','reviewed'])assert.equal(operationStep(phase),'track');
+ for(const phase of ['accepted','rejected','failed'])assert.equal(operationStep(phase),'done');
 });

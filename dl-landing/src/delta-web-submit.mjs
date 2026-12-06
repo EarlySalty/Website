@@ -1,14 +1,23 @@
-import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest} from './delta-web-client.mjs';
+import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep} from './delta-web-client.mjs';
 const el=id=>document.getElementById(id), form=el('submission'), status=el('status'), progress=el('progress');
 const client=new Client();
 let cfg=null, busy=false;
-const storageKey='ccs-submit-operation-v1';
+const storageKey='ccs-submit-operation-v1', trackedKey='ccs-submit-tracked-v1';
 function newOperation(){const id=crypto.randomUUID();form.elements.operation.value=id;try{sessionStorage.setItem(storageKey,id);}catch{} return id;}
+function tracked(){let id;try{id=sessionStorage.getItem(trackedKey);}catch{}return uuid(id)?id:null;}
+function track(id){try{if(id)sessionStorage.setItem(trackedKey,id);else sessionStorage.removeItem(trackedKey);}catch{}}
+function target(){return tracked()||form.elements.operation.value;}
 function existingOperation(){let id;try{id=sessionStorage.getItem(storageKey);}catch{}if(uuid(id)){form.elements.operation.value=id;return id;}return newOperation();}
 const message=s=>{status.textContent=s;};
 function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;}
 const labels={uploading:'Upload wartet auf weitere Daten.',quarantined:'Datei in Quarantäne; keine Freigabe.',processing:'Medienprüfung läuft.',review:'Wartet auf redaktionelle Prüfung.',reviewed:'Positiv geprüft. Einreichung kann verbindlich abgeschlossen werden.',accepted:'Einreichung wurde bestätigt.',rejected:'Einreichung wurde abgelehnt.',failed:'Verarbeitung fehlgeschlagen.'};
-function show(v,op){const s=validateStatus(v,op);message(labels[s.phase]);progress.value=0;if(s.phase==='uploading'){message(labels[s.phase]+' Bisher übertragen: '+s.offset+' Bytes.');}return s;}
+function settle(s,op){
+  const step=operationStep(s.phase);
+  if(step==='resume')return;
+  if(step==='done'){if(tracked()===op)track(null);}else track(op);
+  if(form.elements.operation.value===op)newOperation();
+}
+function show(v,op){const s=validateStatus(v,op);progress.max=1;progress.value=0;message('Vorgang '+op+': '+labels[s.phase]+(s.phase==='uploading'?' Bisher übertragen: '+s.offset+' Bytes.':''));settle(s,op);return s;}
 function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;}
 form.elements.kind.addEventListener('change',kind);
 async function boot(){
@@ -47,6 +56,7 @@ form.addEventListener('submit',async event=>{
       source={kind:'link',provider:selected,url:String(data.get('url'))};
     }
     const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,music_cleared:data.has('music_cleared'),scope_confirmed:data.has('scope_confirmed'),age_18:data.has('age_18'),rights_confirmed:data.has('rights_confirmed'),third_party_rights:data.has('third_party_rights'),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
+    await client.ensureSession();track(op);
     const initial=await client.request('/community-clips/submit/api/operations',{method:'POST',body:input});
     const s=show(initial,op);
     if(source.kind==='file'&&s.phase==='uploading'){
@@ -55,23 +65,24 @@ form.addEventListener('submit',async event=>{
     } else if(s.phase==='reviewed') {
       show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);
     }
-  }catch(e){message(errorText(e)+' Die Vorgangs-ID bleibt erhalten.');}finally{setBusy(false);kind();}
+  }catch(e){message(errorText(e)+(tracked()===op?' Vorgang '+op+' bleibt zur Prüfung erhalten.':''));}finally{setBusy(false);kind();}
 });
 el('check').addEventListener('click',async()=>{
   if(busy)return;setBusy(true);
-  try{const op=form.elements.operation.value;show(await client.request('/community-clips/submit/api/operations/'+op),op);}
+  try{const op=target();show(await client.request('/community-clips/submit/api/operations/'+op),op);}
   catch(e){message(errorText(e));}finally{setBusy(false);kind();}
 });
 el('finish').addEventListener('click',async()=>{
   if(busy)return;setBusy(true);
-  try{const op=form.elements.operation.value, current=await client.request('/community-clips/submit/api/operations/'+op);
+  try{const op=target(), current=await client.request('/community-clips/submit/api/operations/'+op);
     const s=show(current,op);
-    if(s.phase==='reviewed'||s.phase==='processing')show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);
+    if(s.phase==='reviewed'||s.phase==='processing'){await client.ensureSession();show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);}
   }catch(e){message(errorText(e));}finally{setBusy(false);kind();}
 });
 el('reset').addEventListener('click',()=>{
   if(busy||!confirm('Neuen Vorgang beginnen? Der vorherige Vorgang wird dadurch nicht gelöscht.'))return;
-  form.reset();newOperation();kind();message('Neuer Vorgang. Bitte Angaben erneut bestätigen.');progress.value=0;
+  form.reset();newOperation();track(null);kind();message('Neuer Vorgang. Bitte Angaben erneut bestätigen.');progress.max=1;progress.value=0;
 });
 window.addEventListener('pagehide',()=>{client.csrf=null;});
+window.addEventListener('pageshow',e=>{if(e.persisted&&cfg)void client.session().catch(err=>message(errorText(err)));});
 void boot();

@@ -1,22 +1,24 @@
-import {Client,ApiError,uuid,errorText} from './delta-web-client.mjs';
+import {Client,ApiError,uuid,errorText,definiteRejection} from './delta-web-client.mjs';
 const el=id=>document.getElementById(id), client=new Client();
 let current=null,pending=null,busy=false;
 const message=s=>{el('status').textContent=s;};
-function clear(){el('choices').replaceChildren();el('tally').replaceChildren();el('detail').hidden=true;}
+function clear(){current=null;el('choices').replaceChildren();el('tally').replaceChildren();el('window').textContent='';el('detail').hidden=true;}
 function show(v){
   if(!uuid(v?.contest_id)||!Array.isArray(v.candidates)||!Number.isSafeInteger(v.revision)||!Number.isSafeInteger(v.max_choices)||v.max_choices<1)throw new ApiError(503);
   current=v;
+  const mine=pending!==null&&pending.id===v.contest_id;
   const legend=document.createElement('legend');legend.textContent='Wähle bis zu '+v.max_choices+' Clip(s)';
   el('choices').replaceChildren(legend);
   for(const c of v.candidates){
     if(!uuid(c.clip_id)||!Number.isSafeInteger(c.position)||c.position<1)throw new ApiError(503);
     const label=document.createElement('label'), input=document.createElement('input');
-    input.type='checkbox';input.name='choice';input.value=c.clip_id;input.disabled=v.open!==true||pending!==null;
+    input.type='checkbox';input.name='choice';input.value=c.clip_id;input.disabled=v.open!==true||pending!==null;input.checked=mine&&pending.body.choices.includes(c.clip_id);
     label.append(input,document.createTextNode(' Clip #'+c.position));el('choices').append(label);
   }
   const date=x=>{const d=new Date(x);if(!Number.isFinite(d.getTime()))throw new ApiError(503);return d.toLocaleString('de-DE',{timeZoneName:'short'});};
   el('window').textContent='Zeitraum: '+date(v.opens_at)+' – '+date(v.closes_at);
-  el('cast').disabled=v.open!==true && pending===null;
+  el('cast').textContent=mine?'Dieselbe Stimme erneut prüfen':'Stimme verbindlich abgeben';
+  el('cast').disabled=!mine&&v.open!==true;
   el('tally').replaceChildren();
   if(Array.isArray(v.result)){
     const title=document.createElement('h3');title.textContent='Bestätigtes Ergebnis';el('tally').append(title);
@@ -26,7 +28,7 @@ function show(v){
     }el('tally').append(list);
   }
   el('detail').hidden=false;
-  message(v.open===true?'Die Abstimmung ist geöffnet.':'Die Abstimmung ist geschlossen oder derzeit nicht verfügbar.');
+  message(mine?'Deine Stimmabgabe ist noch ungeklärt. Bitte prüfe dieselbe Stimme erneut.':v.open===true?'Die Abstimmung ist geöffnet.':'Die Abstimmung ist geschlossen oder derzeit nicht verfügbar.');
 }
 async function load(id){
   if(!uuid(id)||busy)return;
@@ -49,20 +51,28 @@ async function boot(){
 }
 el('ballot').addEventListener('submit',async ev=>{
   ev.preventDefault();if(busy||!current)return;
-  if(!pending){
+  const fresh=!pending;
+  if(fresh){
     if(current.open!==true)return;
     const choices=[...new FormData(ev.currentTarget).getAll('choice')].sort();
     if(!choices.length||choices.length>current.max_choices){message('Bitte wähle die erlaubte Anzahl an Clips.');return;}
     if(!confirm('Stimme verbindlich abgeben?'))return;
     pending={id:current.contest_id,body:{operation_id:crypto.randomUUID(),revision:current.revision,choices}};
   }
+  const id=pending.id;let sent=false,rejected=null;
   busy=true;el('cast').disabled=true;for(const input of el('choices').querySelectorAll('input'))input.disabled=true;
   try{
-    const r=await client.request('/community-clips/vote/api/contests/'+pending.id,{method:'POST',body:pending.body});
-    if(r.recorded!==true)throw new ApiError(503);
+    await client.ensureSession();sent=true;
+    const r=await client.request('/community-clips/vote/api/contests/'+id,{method:'POST',body:pending.body});
+    if(r?.recorded!==true)throw new ApiError(503);
     pending=null;message('Stimme serverseitig bestätigt.');el('cast').textContent='Stimme abgegeben';
-  }catch(e){message(errorText(e)+' Bei einer ungewissen Antwort nur dieselbe Stimme erneut prüfen.');el('cast').textContent='Dieselbe Stimme erneut prüfen';el('cast').disabled=false;}
+  }catch(e){
+    if(sent?definiteRejection(e):fresh){pending=null;rejected=e;}
+    else{message(errorText(e)+' Bei einer ungewissen Antwort nur dieselbe Stimme erneut prüfen.');el('cast').textContent='Dieselbe Stimme erneut prüfen';el('cast').disabled=false;}
+  }
   finally{busy=false;}
+  if(rejected){await load(id);message(errorText(rejected)+' Die Stimme wurde nicht gezählt. Bitte wähle erneut.');}
 });
 window.addEventListener('pagehide',()=>{client.csrf=null;});
+window.addEventListener('pageshow',e=>{if(e.persisted)void client.session().catch(err=>message(errorText(err)));});
 void boot();

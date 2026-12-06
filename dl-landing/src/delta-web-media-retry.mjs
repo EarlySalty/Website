@@ -59,4 +59,3 @@ export async function mediaBusyGet(transport, url, init = {}, clock = {}) {
   }
   return response;
 }
-export const mediaBusyMessage = 'Die Medienverarbeitung ist derzeit ausgelastet. Bitte versuche es später erneut.';
