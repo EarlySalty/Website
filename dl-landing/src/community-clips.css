@@ -6,7 +6,7 @@
   min-height: 60vh;
 }
 
-.ccs-hero {
+.hero.ccs-hero {
   min-height: 0;
   padding: calc(var(--header-height) + 4.5rem) 0 4rem;
 }
@@ -19,7 +19,7 @@
   max-width: 38rem;
 }
 
-.ccs-section {
+.section.ccs-section {
   padding-top: 1rem;
 }
 
@@ -196,6 +196,7 @@
 
 .ccs-status-box p {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--text);
   font-weight: 600;
 }
@@ -208,11 +209,6 @@
   width: 100%;
 }
 
-.ccs-panel:has(#submission:not([hidden])) .ccs-login,
-.ccs-panel:has(#contests:not([hidden])) .ccs-login,
-.ccs-panel:has(#controls:not([hidden])) .ccs-login {
-  display: none;
-}
 
 .ccs-panel h2 {
   font-size: 1.35rem;
@@ -566,7 +562,7 @@
 }
 
 @media (max-width: 640px) {
-  .ccs-hero {
+  .hero.ccs-hero {
     padding: calc(var(--header-height) + 2.5rem) 0 2.5rem;
   }
 

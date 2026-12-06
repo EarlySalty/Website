@@ -390,6 +390,7 @@
       path.startsWith('/twitch/') ||
       path.startsWith('/uplink/') ||
       path.startsWith('/analyse/') ||
+      path.startsWith('/community-clips') ||
       path.startsWith('/social-media') ||
       path.startsWith('/admin')
     )

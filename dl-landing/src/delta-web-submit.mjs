@@ -36,7 +36,7 @@ async function boot(){
       if(cfg.providers.includes(id))source.add(new Option(label,id));
     }
     if(!source.options.length){message('Einreichungen sind noch nicht freigegeben.');return;}
-    existingOperation();kind();form.hidden=false;message('Bitte Quelle, Credits und Einwilligungen angeben.');
+    existingOperation();kind();form.hidden=false;message('Bitte Quelle, Name für die Nennung und Einwilligungen angeben.');
   }catch(e){form.hidden=true;message(errorText(e));}
 }
 form.addEventListener('submit',async event=>{
