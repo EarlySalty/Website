@@ -1,11 +1,12 @@
-import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep} from './delta-web-client.mjs';
+import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection} from './delta-web-client.mjs';
 const el=id=>document.getElementById(id), form=el('submission'), status=el('status'), progress=el('progress');
 const client=new Client();
 let cfg=null, busy=false;
 const storageKey='ccs-submit-operation-v1', trackedKey='ccs-submit-tracked-v1';
 function newOperation(){const id=crypto.randomUUID();form.elements.operation.value=id;try{sessionStorage.setItem(storageKey,id);}catch{} return id;}
-function tracked(){let id;try{id=sessionStorage.getItem(trackedKey);}catch{}return uuid(id)?id:null;}
-function track(id){try{if(id)sessionStorage.setItem(trackedKey,id);else sessionStorage.removeItem(trackedKey);}catch{}}
+let trackedId=(()=>{let id;try{id=sessionStorage.getItem(trackedKey);}catch{}return uuid(id)?id:null;})();
+const tracked=()=>trackedId;
+function track(id){trackedId=id;try{if(id)sessionStorage.setItem(trackedKey,id);else sessionStorage.removeItem(trackedKey);}catch{}}
 function target(){return tracked()||form.elements.operation.value;}
 function existingOperation(){let id;try{id=sessionStorage.getItem(storageKey);}catch{}if(uuid(id)){form.elements.operation.value=id;return id;}return newOperation();}
 const message=s=>{status.textContent=s;};
@@ -44,6 +45,9 @@ form.addEventListener('submit',async event=>{
   if(!uuid(op))return;
   const data=new FormData(form), file=form.elements.file.files[0];
   const selected=String(data.get('kind'));
+  const previous=tracked();
+  if(previous&&previous!==op&&!confirm('Vorgang '+previous+' wartet noch auf Prüfung oder Abschluss. Trotzdem einen neuen Clip einreichen? Der andere Vorgang wird dadurch nicht gelöscht, ist hier aber nicht mehr abrufbar.'))return;
+  let created=false;
   setBusy(true);
   try{
     let source;
@@ -58,6 +62,7 @@ form.addEventListener('submit',async event=>{
     const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,music_cleared:data.has('music_cleared'),scope_confirmed:data.has('scope_confirmed'),age_18:data.has('age_18'),rights_confirmed:data.has('rights_confirmed'),third_party_rights:data.has('third_party_rights'),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
     await client.ensureSession();track(op);
     const initial=await client.request('/community-clips/submit/api/operations',{method:'POST',body:input});
+    created=true;
     const s=show(initial,op);
     if(source.kind==='file'&&s.phase==='uploading'){
       const done=await transfer(client,op,file,initial,(n,total)=>{progress.max=total;progress.value=n;message('Upload: '+Math.floor(n*100/total)+' %');});
@@ -65,7 +70,7 @@ form.addEventListener('submit',async event=>{
     } else if(s.phase==='reviewed') {
       show(await client.request('/community-clips/submit/api/operations/'+op+'/complete',{method:'POST'}),op);
     }
-  }catch(e){message(errorText(e)+(tracked()===op?' Vorgang '+op+' bleibt zur Prüfung erhalten.':''));}finally{setBusy(false);kind();}
+  }catch(e){if(!created&&definiteRejection(e)&&e.status!==409&&tracked()===op)track(previous);message(errorText(e)+(tracked()===op?' Vorgang '+op+' bleibt zur Prüfung erhalten.':''));}finally{setBusy(false);kind();}
 });
 el('check').addEventListener('click',async()=>{
   if(busy)return;setBusy(true);
@@ -84,5 +89,5 @@ el('reset').addEventListener('click',()=>{
   form.reset();newOperation();track(null);kind();message('Neuer Vorgang. Bitte Angaben erneut bestätigen.');progress.max=1;progress.value=0;
 });
 window.addEventListener('pagehide',()=>{client.csrf=null;});
-window.addEventListener('pageshow',e=>{if(e.persisted&&cfg)void client.session().catch(err=>message(errorText(err)));});
+window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(cfg)void client.session().catch(err=>message(errorText(err)));else void boot();});
 void boot();

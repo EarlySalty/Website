@@ -30,14 +30,13 @@ function render(v){
   }
   root.hidden=false;
 }
-async function refresh(note=null){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));msg(note??'Status vom Server geladen.');}catch(e){root.replaceChildren();msg((note?note+' ':'')+errorText(e));}finally{busy=false;}}
+async function refresh(note=null){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));msg(note??'Status vom Server geladen.');}catch(e){root.replaceChildren();msg(note&&note!==errorText(e)?note+' '+errorText(e):errorText(e));}finally{busy=false;}}
 function showRetry(){const retry=node('button','Denselben Vorgang erneut prüfen');retry.type='button';retry.onclick=()=>{if(pending)void send(pending.command);};root.replaceChildren(retry);root.hidden=false;}
 async function send(cmd){
   if(busy)return;const fresh=!pending;if(fresh)pending={operation_id:crypto.randomUUID(),command:cmd};busy=true;root.hidden=true;
   let sent=false,note=null;
   try{await client.ensureSession();sent=true;const result=await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;
-    if(result?.reauthenticate===true){client.csrf=null;root.replaceChildren();const link=node('a','Erneut mit Discord anmelden');link.href='/community-clips/login?next=privacy';root.append(link);root.hidden=false;msg('Einwilligung widerrufen. Alte Einreichungsaufträge bleiben gesperrt.');return;}
-    note='Anfrage bestätigt; Abschluss nur laut Löschstatus.';}
+    if(result?.reauthenticate===true){client.csrf=null;root.replaceChildren();const link=node('a','Erneut mit Discord anmelden');link.href='/community-clips/login?next=privacy';root.append(link);root.hidden=false;msg('Einwilligung widerrufen. Alte Einreichungsaufträge bleiben gesperrt.');return;}}
   catch(e){if(sent?definiteRejection(e):fresh){pending=null;note=errorText(e);}else{msg(errorText(e)+' Keine automatische Wiederholung.');showRetry();}}
   finally{busy=false;}if(!pending)await refresh(note);
 }

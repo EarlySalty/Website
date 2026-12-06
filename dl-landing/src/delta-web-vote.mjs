@@ -71,7 +71,7 @@ el('ballot').addEventListener('submit',async ev=>{
     else{message(errorText(e)+' Bei einer ungewissen Antwort nur dieselbe Stimme erneut prüfen.');el('cast').textContent='Dieselbe Stimme erneut prüfen';el('cast').disabled=false;}
   }
   finally{busy=false;}
-  if(rejected){await load(id);message(errorText(rejected)+' Die Stimme wurde nicht gezählt. Bitte wähle erneut.');}
+  if(rejected){await load(id);message(errorText(rejected)+(fresh?' Die Stimme wurde nicht gezählt. Bitte wähle erneut.':' Bitte prüfe den aktuellen Stand der Abstimmung.'));}
 });
 window.addEventListener('pagehide',()=>{client.csrf=null;});
 window.addEventListener('pageshow',e=>{if(e.persisted)void client.session().catch(err=>message(errorText(err)));});
