@@ -2,10 +2,6 @@
   display: none !important;
 }
 
-.ccs-page .site-shell {
-  overflow-x: clip;
-}
-
 .ccs-page main {
   min-height: 60vh;
 }
@@ -366,7 +362,7 @@
   transition: border-color 180ms ease, background 180ms ease;
 }
 
-.ccs-page .ccs-panel button:hover:not(:disabled) {
+.ccs-page .ccs-panel button:hover:not(:disabled):not(.button-primary):not(.ccs-quiet-button) {
   border-color: var(--primary);
   background: rgba(28, 21, 13, 0.95);
 }
@@ -601,4 +597,20 @@
   align-items: center;
   padding: 0.6rem 1.1rem;
   border-radius: var(--radius-md);
+}
+
+.ccs-page .header-left,
+.ccs-page .brand {
+  min-width: 0;
+}
+
+.ccs-page .header-actions {
+  flex-shrink: 0;
+}
+
+.ccs-page .brand-wordmark-img {
+  min-width: 0;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
 }
