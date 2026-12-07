@@ -5,7 +5,7 @@ const client=new Client();
 const draftKey='ccs-submit-operation-v1',pendingKey='ccs-submit-pending-v2',legacyKey='ccs-submit-tracked-v1',fieldsKey='ccs-submit-fields-v1';
 const base='/community-clips/submit/api/operations';
 const triggered=new Set();
-let cfg=null,busy=false,timer=null,watch=null;
+let cfg=null,busy=false,timer=null,watch=null,gen=0,inflight=false;
 const store={get(k){try{return sessionStorage.getItem(k);}catch{return null;}},set(k,v){try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch{}}};
 const reasons={unavailable:'Der Clip ist nicht öffentlich abrufbar oder wurde gelöscht. Bitte prüfe den Link.',too_large:'Der Clip ist größer als erlaubt und wurde nicht übernommen.',too_long:'Der Clip ist länger als 10 Minuten und wurde nicht übernommen.',unsupported:'Dieser Link wird nicht unterstützt, zum Beispiel ein Livestream oder eine Playlist.',media_rejected:'Das Video hat die Medienprüfung nicht bestanden, etwa wegen zu geringer Auflösung (mindestens 720p) oder eines defekten Formats.',download_failed:'Der Clip konnte auch nach mehreren Versuchen nicht geladen werden. Bitte reiche ihn später erneut ein.',expired:'Der Vorgang ist abgelaufen, bevor der Clip geladen werden konnte. Bitte reiche ihn erneut ein.'};
 const views={
@@ -44,12 +44,12 @@ function hideProgress(){progress.hidden=true;setBar(0);el('progress-label').text
 function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;el('fresh').disabled=value;send.textContent=value?'Wird eingereicht …':'Einreichen';}
 function credit(){const off=form.elements.credit_opt_out.checked;el('credit-fields').hidden=off;for(const name of ['credit_name','credit_platform']){const input=form.elements[name];input.required=!off;input.disabled=off||busy;}}
 function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;credit();}
-function stopWatch(){clearTimeout(timer);timer=null;watch=null;}
+function stopWatch(){clearTimeout(timer);timer=null;watch=null;gen++;}
 function showForm(resume=false){stopWatch();result.hidden=true;form.hidden=false;el('resume-note').hidden=!resume;say('');kind();}
 function showResult(key,text){
   const [title,fallback,tone]=views[key];
   el('result-title').textContent=title;el('result-text').textContent=text||fallback;
-  result.dataset.tone=tone;result.hidden=false;form.hidden=true;el('again').hidden=key==='import';say('');
+  result.dataset.tone=tone;result.hidden=false;form.hidden=true;say('');
 }
 async function advance(op,raw){
   let s=validateStatus(raw,op),step=nextAction(s.phase);
@@ -63,17 +63,24 @@ function schedule(op,ms){
 }
 async function refresh(op,ms){
   timer=null;
-  try{const {s,step}=await advance(op,await client.request(base+'/'+op));present(op,s,step,{delay:Math.min(Math.round(ms*1.5),20000)});}
+  if(inflight)return;
+  inflight=true;
+  const g=gen;
+  try{const {s,step}=await advance(op,await client.request(base+'/'+op));if(g===gen)present(op,s,step,{delay:Math.min(Math.round(ms*1.5),20000)});}
   catch(e){
-    if(definiteRejection(e)&&e.status!==401){untrack(op);showForm();say(errorText(e),'error');return;}
+    if(g!==gen)return;
+    if(e?.status===401){stopWatch();say('Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu.','error');return;}
+    if(definiteRejection(e)){untrack(op);showForm();say(errorText(e),'error');return;}
     schedule(op,Math.min(ms*2,60000));
   }
+  finally{inflight=false;}
 }
 const lines={wait:'Dein letzter Clip liegt gerade bei der Redaktion.',accepted:'Dein letzter Clip ist eingereicht.',rejected:'Dein letzter Clip wurde nicht übernommen.',failed:'Dein letzter Clip konnte nicht eingereicht werden.'};
 function present(op,s,step,{delay=3000,quiet=false}={}){
   if(step==='resume'){track(op);form.elements.operation.value=op;store.set(draftKey,op);restoreFields();showForm(true);return;}
   if(form.elements.operation.value===op)freshOperation();
   if(step==='import'){track(op);showResult('import');schedule(op,delay);return;}
+  if(step==='complete')step='wait';
   if(step==='wait')track(op);else untrack(op);
   const key=step==='wait'?'wait':s.phase==='failed'?'failed':s.phase==='accepted'?'accepted':'rejected';
   const text=key==='failed'&&s.reasonCode?reasons[s.reasonCode]??'':'';
@@ -167,7 +174,7 @@ el('again').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){clearTimeout(timer);timer=null;return;}
-  if(watch&&!timer){const {op,ms}=watch;timer=setTimeout(()=>void refresh(op,ms),0);}
+  if(watch&&!timer&&!inflight){const {op,ms}=watch;timer=setTimeout(()=>void refresh(op,ms),0);}
 });
 window.addEventListener('pagehide',()=>{client.csrf=null;clearTimeout(timer);timer=null;});
 window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(cfg)void client.session().catch(err=>say(errorText(err),'error'));else void boot();});
