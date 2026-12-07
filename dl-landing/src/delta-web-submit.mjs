@@ -1,4 +1,4 @@
-import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection,attestationFields} from './delta-web-client.mjs';
+import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection,attestationFields,licenseMatches} from './delta-web-client.mjs';
 const el=id=>document.getElementById(id), form=el('submission'), status=el('status'), progress=el('progress');
 const client=new Client();
 let cfg=null, busy=false;
@@ -27,7 +27,7 @@ async function boot(){
   try{
     await client.session();
     cfg=await client.request('/community-clips/submit/api/config');
-    if(!cfg || typeof cfg.license_version!=='string' || !cfg.license_version || !Number.isSafeInteger(cfg.policy_revision) || cfg.policy_revision<=0 || !/^[0-9a-f]{64}$/.test(cfg.wording_hash) || !Array.isArray(cfg.providers))throw new ApiError(503);
+    if(!cfg || !licenseMatches(cfg.license_version) || !Number.isSafeInteger(cfg.policy_revision) || cfg.policy_revision<=0 || !/^[0-9a-f]{64}$/.test(cfg.wording_hash) || !Array.isArray(cfg.providers))throw new ApiError(503);
     const url=new URL(cfg.license_url);
     if(url.protocol!=='https:'||url.username||url.password)throw new ApiError(503);
     el('license').href=url.href;

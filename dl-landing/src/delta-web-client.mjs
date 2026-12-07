@@ -1,4 +1,6 @@
 import {mediaBusyGet} from './delta-web-media-retry.mjs';
+export const licenseVersion='ddc-v1';
+export const licenseMatches=v=>v===licenseVersion;
 export const attestationLabel='Ich bin mindestens 18 Jahre alt, habe die Rechte an diesem Clip und erteile die Nutzungsfreigabe (Version 1) für Community-Videos der Deutschen Deadlock Community.';
 export function attestationFields(confirmed){const v=confirmed===true;return {age_18:v,rights_confirmed:v,third_party_rights:v,music_cleared:v,scope_confirmed:v};}
 export const uuid = s => typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);

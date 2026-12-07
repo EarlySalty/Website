@@ -89,3 +89,10 @@ test('one approved checkbox sets every attestation field the submit API requires
  const html=await readFile(new URL('../community-clips/submit/index.html',import.meta.url),'utf8');
  assert.ok(html.includes('name="attestation" required> '+attestationLabel+'</label>'));
 });
+
+test('static license text is shown only for the server license version it names',async()=>{
+ const {licenseMatches,licenseVersion}=await import('./delta-web-client.mjs');
+ assert.equal(licenseVersion,'ddc-v1');
+ assert.equal(licenseMatches('ddc-v1'),true);
+ for(const v of ['ddc-v2','v1','DDC-V1','',undefined,null,1])assert.equal(licenseMatches(v),false);
+});
