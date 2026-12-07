@@ -1,4 +1,4 @@
-import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection} from './delta-web-client.mjs';
+import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection,attestationFields} from './delta-web-client.mjs';
 const el=id=>document.getElementById(id), form=el('submission'), status=el('status'), progress=el('progress');
 const client=new Client();
 let cfg=null, busy=false;
@@ -38,7 +38,7 @@ async function boot(){
       if(cfg.providers.includes(id))source.add(new Option(label,id));
     }
     if(!source.options.length){message('Einreichungen sind noch nicht freigegeben.');return;}
-    existingOperation();kind();form.hidden=false;message('Bitte Quelle, Name für die Nennung und Einwilligungen angeben.');
+    existingOperation();kind();form.hidden=false;message('Bitte Quelle und Name für die Nennung angeben und die Nutzungsfreigabe bestätigen.');
   }catch(e){form.hidden=true;message(errorText(e));}
 }
 form.addEventListener('submit',async event=>{
@@ -61,7 +61,7 @@ form.addEventListener('submit',async event=>{
       if(!cfg.providers.includes(selected))throw new ApiError(403);
       source={kind:'link',provider:selected,url:String(data.get('url'))};
     }
-    const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,music_cleared:data.has('music_cleared'),scope_confirmed:data.has('scope_confirmed'),age_18:data.has('age_18'),rights_confirmed:data.has('rights_confirmed'),third_party_rights:data.has('third_party_rights'),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
+    const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,...attestationFields(data.has('attestation')),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
     await client.ensureSession();track(op);
     const initial=await client.request('/community-clips/submit/api/operations',{method:'POST',body:input});
     created=true;

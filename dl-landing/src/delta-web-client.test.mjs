@@ -80,3 +80,12 @@ test('operation id is kept only while the upload is resumable',()=>{
  for(const phase of ['quarantined','processing','review','reviewed'])assert.equal(operationStep(phase),'track');
  for(const phase of ['accepted','rejected','failed'])assert.equal(operationStep(phase),'done');
 });
+
+test('one approved checkbox sets every attestation field the submit API requires',async()=>{
+ const {attestationFields,attestationLabel}=await import('./delta-web-client.mjs');
+ assert.deepEqual(attestationFields(true),{age_18:true,rights_confirmed:true,third_party_rights:true,music_cleared:true,scope_confirmed:true});
+ assert.deepEqual(Object.values(attestationFields(false)),[false,false,false,false,false]);
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('../community-clips/submit/index.html',import.meta.url),'utf8');
+ assert.ok(html.includes('name="attestation" required> '+attestationLabel+'</label>'));
+});
