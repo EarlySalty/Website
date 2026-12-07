@@ -5,7 +5,7 @@ const client=new Client();
 const draftKey='ccs-submit-operation-v1',pendingKey='ccs-submit-pending-v2',legacyKey='ccs-submit-tracked-v1',fieldsKey='ccs-submit-fields-v1';
 const base='/community-clips/submit/api/operations';
 const triggered=new Set();
-let cfg=null,busy=false,timer=null,watch=null,gen=0,inflight=false;
+let cfg=null,busy=false,timer=null,watch=null,gen=0,inflight=null;
 const store={get(k){try{return sessionStorage.getItem(k);}catch{return null;}},set(k,v){try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch{}}};
 const reasons={unavailable:'Der Clip ist nicht öffentlich abrufbar oder wurde gelöscht. Bitte prüfe den Link.',too_large:'Der Clip ist größer als erlaubt und wurde nicht übernommen.',too_long:'Der Clip ist länger als 10 Minuten und wurde nicht übernommen.',unsupported:'Dieser Link wird nicht unterstützt, zum Beispiel ein Livestream oder eine Playlist.',media_rejected:'Das Video hat die Medienprüfung nicht bestanden, etwa wegen zu geringer Auflösung (mindestens 720p) oder eines defekten Formats.',download_failed:'Der Clip konnte auch nach mehreren Versuchen nicht geladen werden. Bitte reiche ihn später erneut ein.',expired:'Der Vorgang ist abgelaufen, bevor der Clip geladen werden konnte. Bitte reiche ihn erneut ein.'};
 const views={
@@ -63,9 +63,9 @@ function schedule(op,ms){
 }
 async function refresh(op,ms){
   timer=null;
-  if(inflight)return;
-  inflight=true;
+  if(inflight===gen)return;
   const g=gen;
+  inflight=g;
   try{const {s,step}=await advance(op,await client.request(base+'/'+op));if(g===gen)present(op,s,step,{delay:Math.min(Math.round(ms*1.5),20000)});}
   catch(e){
     if(g!==gen)return;
@@ -73,7 +73,7 @@ async function refresh(op,ms){
     if(definiteRejection(e)){untrack(op);showForm();say(errorText(e),'error');return;}
     schedule(op,Math.min(ms*2,60000));
   }
-  finally{inflight=false;}
+  finally{if(inflight===g)inflight=null;}
 }
 const lines={wait:'Dein letzter Clip liegt gerade bei der Redaktion.',accepted:'Dein letzter Clip ist eingereicht.',rejected:'Dein letzter Clip wurde nicht übernommen.',failed:'Dein letzter Clip konnte nicht eingereicht werden.'};
 function present(op,s,step,{delay=3000,quiet=false}={}){
@@ -174,7 +174,7 @@ el('again').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){clearTimeout(timer);timer=null;return;}
-  if(watch&&!timer&&!inflight){const {op,ms}=watch;timer=setTimeout(()=>void refresh(op,ms),0);}
+  if(watch&&!timer&&inflight!==gen){const {op,ms}=watch;timer=setTimeout(()=>void refresh(op,ms),0);}
 });
 window.addEventListener('pagehide',()=>{client.csrf=null;clearTimeout(timer);timer=null;});
 window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(cfg)void client.session().catch(err=>say(errorText(err),'error'));else void boot();});
