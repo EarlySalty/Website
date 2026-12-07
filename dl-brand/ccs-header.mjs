@@ -73,6 +73,13 @@ function loggedIn(value) {
   account.dataset.state = 'in';
 }
 
+function unknown() {
+  root.dataset.ccsAuth = 'unknown';
+  if (!account) return;
+  account.replaceChildren();
+  account.dataset.state = 'unknown';
+}
+
 function mayRedirect() {
   try {
     const last = Number(sessionStorage.getItem(guardKey) || 0);
@@ -89,7 +96,7 @@ async function load() {
   try {
     res = await fetch('/community-clips/session', {credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers: {Accept: 'application/json'}});
   } catch {
-    loggedOut();
+    unknown();
     return;
   }
   if (res.status === 401) {
@@ -98,7 +105,7 @@ async function load() {
     return;
   }
   if (!res.ok) {
-    loggedOut();
+    unknown();
     return;
   }
   try {

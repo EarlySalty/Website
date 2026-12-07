@@ -4,12 +4,12 @@ const form=el('submission'),status=el('status'),progress=el('progress'),bar=el('
 const client=new Client();
 const draftKey='ccs-submit-operation-v1',pendingKey='ccs-submit-pending-v2',legacyKey='ccs-submit-tracked-v1',fieldsKey='ccs-submit-fields-v1';
 const base='/community-clips/submit/api/operations';
-const triggered=new Set();
-let cfg=null,busy=false,timer=null,watch=null,gen=0,inflight=null;
+const triggered=new Set(),completing=new Map();
+let cfg=null,busy=false,timer=null,watch=null,gen=0,inflight=null,touched=false;
 const store={get(k){try{return sessionStorage.getItem(k);}catch{return null;}},set(k,v){try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch{}}};
 const reasons={unavailable:'Der Clip ist nicht öffentlich abrufbar oder wurde gelöscht. Bitte prüfe den Link.',too_large:'Der Clip ist größer als erlaubt und wurde nicht übernommen.',too_long:'Der Clip ist länger als 10 Minuten und wurde nicht übernommen.',unsupported:'Dieser Link wird nicht unterstützt, zum Beispiel ein Livestream oder eine Playlist.',media_rejected:'Das Video hat die Medienprüfung nicht bestanden, etwa wegen zu geringer Auflösung (mindestens 720p) oder eines defekten Formats.',download_failed:'Der Clip konnte auch nach mehreren Versuchen nicht geladen werden. Bitte reiche ihn später erneut ein.',expired:'Der Vorgang ist abgelaufen, bevor der Clip geladen werden konnte. Bitte reiche ihn erneut ein.'};
 const views={
-  import:['Clip wird geladen','Wir holen den Clip und prüfen ihn. Das dauert meist nur einen Moment.','wait'],
+  import:['Clip wird verarbeitet','Wir verarbeiten den Clip und prüfen ihn. Das dauert meist nur einen Moment.','wait'],
   wait:['Clip ist eingegangen','Die Redaktion schaut ihn sich jetzt an.','ok'],
   accepted:['Clip eingereicht','Danke, deine Einreichung ist abgeschlossen.','ok'],
   rejected:['Nicht übernommen','Die Redaktion hat diesen Clip nicht übernommen.','error'],
@@ -51,10 +51,15 @@ function showResult(key,text){
   el('result-title').textContent=title;el('result-text').textContent=text||fallback;
   result.dataset.tone=tone;result.hidden=false;form.hidden=true;say('');
 }
+function complete(op){
+  let p=completing.get(op);
+  if(!p){p=(async()=>{await client.ensureSession();return client.request(base+'/'+op+'/complete',{method:'POST'});})().finally(()=>completing.delete(op));completing.set(op,p);}
+  return p;
+}
 async function advance(op,raw){
   let s=validateStatus(raw,op),step=nextAction(s.phase);
-  if(step==='import'&&!triggered.has(op)){triggered.add(op);await client.ensureSession();s=validateStatus(await client.request(base+'/'+op+'/complete',{method:'POST'}),op);step=nextAction(s.phase);}
-  if(step==='complete'){await client.ensureSession();s=validateStatus(await client.request(base+'/'+op+'/complete',{method:'POST'}),op);step=nextAction(s.phase);}
+  if(step==='import'&&!triggered.has(op)){s=validateStatus(await complete(op),op);triggered.add(op);step=nextAction(s.phase);}
+  if(step==='complete'){s=validateStatus(await complete(op),op);step=nextAction(s.phase);}
   return {s,step};
 }
 function schedule(op,ms){
@@ -88,16 +93,20 @@ function present(op,s,step,{delay=3000,quiet=false}={}){
   if(step==='wait')schedule(op,60000);else stopWatch();
   showResult(key,text);
 }
+async function lookup(op){
+  try{return {op,next:await advance(op,await client.request(base+'/'+op))};}
+  catch(e){if(definiteRejection(e)&&e.status!==401)untrack(op);return {op,next:null};}
+}
 async function resumeOpen(){
+  const ops=pending().reverse();
+  if(!ops.length)return;
+  const found=(await Promise.all(ops.map(lookup))).filter(r=>r.next);
+  const free=!touched&&!busy;
   let shown=false;
-  for(const op of pending().reverse()){
-    let next;
-    try{next=await advance(op,await client.request(base+'/'+op));}
-    catch(e){if(definiteRejection(e)&&e.status!==401)untrack(op);continue;}
-    if(!shown){present(op,next.s,next.step,{quiet:next.step!=='resume'&&next.step!=='import'});shown=true;}
+  for(const {op,next} of found){
+    if(!shown&&free){present(op,next.s,next.step,{quiet:next.step!=='resume'&&next.step!=='import'});shown=true;}
     else if(next.step==='done')untrack(op);
   }
-  if(!shown)showForm();
 }
 function submitError(e){
   if(e?.status===409)return 'Die Bedingungen oder der Upload haben sich geändert. Bitte lade die Seite neu und versuche es noch einmal.';
@@ -106,6 +115,7 @@ function submitError(e){
   return 'Die Verbindung ist abgebrochen. Tippe noch einmal auf Einreichen.';
 }
 form.elements.kind.addEventListener('change',kind);
+form.addEventListener('input',()=>{touched=true;});
 form.elements.credit_opt_out.addEventListener('change',credit);
 async function boot(){
   try{
@@ -123,16 +133,17 @@ async function boot(){
     }
     if(!source.options.length){say('Einreichungen sind noch nicht freigegeben.');return;}
     draftOperation();
-    await resumeOpen();
+    showForm();
+    void resumeOpen();
   }catch(e){form.hidden=true;result.hidden=true;say(errorText(e),'error');}
 }
 form.addEventListener('submit',async event=>{
-  event.preventDefault();if(busy||!cfg)return;
+  event.preventDefault();touched=true;if(busy||!cfg)return;
   if(!form.reportValidity())return;
   const op=form.elements.operation.value;
   if(!uuid(op))return;
   const data=new FormData(form),file=form.elements.file.files[0],selected=String(data.get('kind'));
-  let created=false;
+  let created=false,uploaded=false;
   setBusy(true);say('');
   try{
     let source;
@@ -152,6 +163,7 @@ form.addEventListener('submit',async event=>{
     if(source.kind==='file'&&validateStatus(raw,op).phase==='uploading'){
       showProgress(0,file.size,'Upload 0 %');
       raw=await transfer(client,op,file,raw,(n,total)=>showProgress(n,total,'Upload '+Math.floor(n*100/total)+' %'));
+      uploaded=true;
     }
     if(source.kind==='link')showProgress(0,1,'Clip wird angefragt …');
     const {s,step}=await advance(op,raw);
@@ -159,12 +171,13 @@ form.addEventListener('submit',async event=>{
   }catch(e){
     hideProgress();
     if(!created&&definiteRejection(e)&&e.status!==409)untrack(op);
-    el('resume-note').hidden=!(created&&selected==='file');
+    el('resume-note').hidden=!(created&&selected==='file'&&!uploaded);
     say(submitError(e),'error');
   }finally{setBusy(false);kind();}
 });
 el('fresh').addEventListener('click',()=>{
   if(busy)return;
+  touched=true;
   untrack(form.elements.operation.value);store.set(fieldsKey,null);
   form.reset();freshOperation();showForm();
 });
