@@ -50,6 +50,10 @@ test('reviewed and processing are non-upload phases; bounded 4 MiB chunk',()=>{
  assert.equal(validateStatus({...status(6,'reviewed'),chunk_bytes:0},op).phase,'reviewed');
  assert.equal(validateStatus({...status(6,'processing'),chunk_bytes:4194304},op).chunkBytes,4194304);
  assert.throws(()=>validateStatus({...status(0),chunk_bytes:4194305},op));
+ assert.equal(validateStatus({...status(0,'failed'),reason_code:'too_long'},op).reasonCode,'too_long');
+ assert.equal(validateStatus({...status(0,'processing'),reason_code:null},op).reasonCode,null);
+ assert.equal(validateStatus(status(0,'processing'),op).reasonCode,null);
+ assert.throws(()=>validateStatus({...status(0,'failed'),reason_code:'<b>'},op));
 });
 
 

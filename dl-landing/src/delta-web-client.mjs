@@ -58,7 +58,9 @@ export function validateStatus(v,op){
   if(v?.operation_id!==op || !['uploading','quarantined','processing','review','reviewed','accepted','rejected','failed'].includes(v.phase))throw new ApiError(503);
   const offset=decimal(v.offset);
   if(!Number.isSafeInteger(v.chunk_bytes)||v.chunk_bytes<0||v.chunk_bytes>4194304)throw new ApiError(503);
-  return {phase:v.phase,offset,chunkBytes:v.chunk_bytes};
+  const reason=v.reason_code??null;
+  if(reason!==null&&(typeof reason!=='string'||!/^[a-z_]{1,32}$/.test(reason)))throw new ApiError(503);
+  return {phase:v.phase,offset,chunkBytes:v.chunk_bytes,reasonCode:reason};
 }
 export async function transfer(client,op,file,initial,onProgress=()=>{}){
   if(!uuid(op))throw new Error('operation');

@@ -12,13 +12,15 @@ function existingOperation(){let id;try{id=sessionStorage.getItem(storageKey);}c
 const message=s=>{status.textContent=s;};
 function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;}
 const labels={uploading:'Upload wartet auf weitere Daten.',quarantined:'Datei in Quarantäne; keine Freigabe.',processing:'Medienprüfung läuft.',review:'Wartet auf redaktionelle Prüfung.',reviewed:'Positiv geprüft. Einreichung kann verbindlich abgeschlossen werden.',accepted:'Einreichung wurde bestätigt.',rejected:'Einreichung wurde abgelehnt.',failed:'Verarbeitung fehlgeschlagen.'};
+const reasons={unavailable:'Der Clip ist nicht öffentlich abrufbar oder wurde gelöscht. Bitte prüfe den Link.',too_large:'Der Clip ist größer als erlaubt und wurde nicht übernommen.',too_long:'Der Clip ist länger als 10 Minuten und wurde nicht übernommen.',unsupported:'Dieser Link wird nicht unterstützt, zum Beispiel ein Livestream oder eine Playlist.',media_rejected:'Das Video hat die Medienprüfung nicht bestanden, etwa wegen zu geringer Auflösung (mindestens 720p) oder eines defekten Formats.',download_failed:'Der Clip konnte auch nach mehreren Versuchen nicht geladen werden. Bitte reiche ihn später erneut ein.',expired:'Der Vorgang ist abgelaufen, bevor der Clip geladen werden konnte. Bitte reiche ihn erneut ein.'};
+function reasonText(s){return s.phase==='failed'&&s.reasonCode?' '+(reasons[s.reasonCode]??'Bitte reiche den Clip erneut ein.'):'';}
 function settle(s,op){
   const step=operationStep(s.phase);
   if(step==='resume')return;
   if(step==='done'){if(tracked()===op)track(null);}else track(op);
   if(form.elements.operation.value===op)newOperation();
 }
-function show(v,op){const s=validateStatus(v,op);progress.max=1;progress.value=0;message('Vorgang '+op+': '+labels[s.phase]+(s.phase==='uploading'?' Bisher übertragen: '+s.offset+' Bytes.':''));settle(s,op);return s;}
+function show(v,op){const s=validateStatus(v,op);progress.max=1;progress.value=0;message('Vorgang '+op+': '+labels[s.phase]+reasonText(s)+(s.phase==='uploading'?' Bisher übertragen: '+s.offset+' Bytes.':''));settle(s,op);return s;}
 function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;}
 form.elements.kind.addEventListener('change',kind);
 async function boot(){
