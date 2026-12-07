@@ -53,8 +53,11 @@
             <p class="ccs-login"><a class="button button-primary" href="/community-clips/login?next=submit">Mit Discord anmelden</a></p>
             <form id="submission" class="ccs-form" hidden>
               <p>Nur für volljährige Creator. Bitte lies die <a id="license" rel="noreferrer" target="_blank">Nutzungsfreigabe (Version 1)</a>.</p>
-              <label class="ccs-field">Name für die Nennung <input name="credit_name" maxlength="100" required></label>
-              <label class="ccs-field">Plattform <small>Wo man dich findet, zum Beispiel Twitch oder YouTube.</small><input name="credit_platform" maxlength="32" required></label>
+              <div id="credit-fields" class="ccs-credit">
+                <label class="ccs-field">Name für die Nennung <input name="credit_name" maxlength="100" required></label>
+                <label class="ccs-field">Plattform <small>Wo man dich findet, zum Beispiel Twitch oder YouTube.</small><input name="credit_platform" maxlength="32" required></label>
+              </div>
+              <label class="ccs-check"><input type="checkbox" name="credit_opt_out"> Ich möchte nicht namentlich genannt werden.</label>
               <fieldset><legend>Quelle</legend>
                 <label>Art <select name="kind" required></select></label>
                 <div id="file-fields"><label>Originaldatei <input name="file" type="file" accept="video/*"></label></div>

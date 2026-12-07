@@ -96,3 +96,10 @@ test('static license text is shown only for the server license version it names'
  assert.equal(licenseMatches('ddc-v1'),true);
  for(const v of ['ddc-v2','v1','DDC-V1','',undefined,null,1])assert.equal(licenseMatches(v),false);
 });
+
+test('credit opt-out always sends empty credit strings, otherwise the entered values',async()=>{
+ const {creditFields}=await import('./delta-web-client.mjs');
+ assert.deepEqual(creditFields({optOut:true,name:'Nani',platform:'Twitch'}),{credit_opt_out:true,credit_name:'',credit_platform:''});
+ assert.deepEqual(creditFields({optOut:false,name:'Nani',platform:'Twitch'}),{credit_opt_out:false,credit_name:'Nani',credit_platform:'Twitch'});
+ assert.deepEqual(creditFields({optOut:'yes',name:'Nani',platform:'Twitch'}).credit_opt_out,false);
+});

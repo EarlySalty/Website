@@ -1,4 +1,4 @@
-import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection,attestationFields,licenseMatches} from './delta-web-client.mjs';
+import {Client,ApiError,uuid,decimal,errorText,validateStatus,transfer,fileDigest,operationStep,definiteRejection,attestationFields,licenseMatches,creditFields} from './delta-web-client.mjs';
 const el=id=>document.getElementById(id), form=el('submission'), status=el('status'), progress=el('progress');
 const client=new Client();
 let cfg=null, busy=false;
@@ -21,8 +21,10 @@ function settle(s,op){
   if(form.elements.operation.value===op)newOperation();
 }
 function show(v,op){const s=validateStatus(v,op);progress.max=1;progress.value=0;message('Vorgang '+op+': '+labels[s.phase]+reasonText(s)+(s.phase==='uploading'?' Bisher übertragen: '+s.offset+' Bytes.':''));settle(s,op);return s;}
-function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;}
+function credit(){const off=form.elements.credit_opt_out.checked;el('credit-fields').hidden=off;for(const name of ['credit_name','credit_platform']){const input=form.elements[name];input.required=!off;input.disabled=off||busy;}}
+function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;credit();}
 form.elements.kind.addEventListener('change',kind);
+form.elements.credit_opt_out.addEventListener('change',credit);
 async function boot(){
   try{
     await client.session();
@@ -38,7 +40,7 @@ async function boot(){
       if(cfg.providers.includes(id))source.add(new Option(label,id));
     }
     if(!source.options.length){message('Einreichungen sind noch nicht freigegeben.');return;}
-    existingOperation();kind();form.hidden=false;message('Bitte Quelle und Name für die Nennung angeben und die Nutzungsfreigabe bestätigen.');
+    existingOperation();kind();form.hidden=false;message('Bitte Quelle und Nennung angeben und die Nutzungsfreigabe bestätigen.');
   }catch(e){form.hidden=true;message(errorText(e));}
 }
 form.addEventListener('submit',async event=>{
@@ -61,7 +63,7 @@ form.addEventListener('submit',async event=>{
       if(!cfg.providers.includes(selected))throw new ApiError(403);
       source={kind:'link',provider:selected,url:String(data.get('url'))};
     }
-    const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,...attestationFields(data.has('attestation')),credit_name:String(data.get('credit_name')),credit_platform:String(data.get('credit_platform')),source};
+    const input={operation_id:op,license_version:cfg.license_version,policy_revision:cfg.policy_revision,wording_hash:cfg.wording_hash,...attestationFields(data.has('attestation')),...creditFields({optOut:form.elements.credit_opt_out.checked,name:form.elements.credit_name.value,platform:form.elements.credit_platform.value}),source};
     await client.ensureSession();track(op);
     const initial=await client.request('/community-clips/submit/api/operations',{method:'POST',body:input});
     created=true;
