@@ -7,7 +7,7 @@ function show(v){
   if(!uuid(v?.contest_id)||!Array.isArray(v.candidates)||!Number.isSafeInteger(v.revision)||!Number.isSafeInteger(v.max_choices)||v.max_choices<1)throw new ApiError(503);
   current=v;
   const mine=pending!==null&&pending.id===v.contest_id;
-  const legend=document.createElement('legend');legend.textContent='Wähle bis zu '+v.max_choices+' Clip(s)';
+  const legend=document.createElement('legend');legend.textContent=v.max_choices===1?'Wähle deinen Favoriten':'Wähle bis zu '+v.max_choices+' Clips';
   el('choices').replaceChildren(legend);
   for(const c of v.candidates){
     if(!uuid(c.clip_id)||!Number.isSafeInteger(c.position)||c.position<1)throw new ApiError(503);
@@ -15,8 +15,8 @@ function show(v){
     input.type='checkbox';input.name='choice';input.value=c.clip_id;input.disabled=v.open!==true||pending!==null;input.checked=mine&&pending.body.choices.includes(c.clip_id);
     label.append(input,document.createTextNode(' Clip #'+c.position));el('choices').append(label);
   }
-  const date=x=>{const d=new Date(x);if(!Number.isFinite(d.getTime()))throw new ApiError(503);return d.toLocaleString('de-DE',{timeZoneName:'short'});};
-  el('window').textContent='Zeitraum: '+date(v.opens_at)+' – '+date(v.closes_at);
+  const date=x=>{const d=new Date(x);if(!Number.isFinite(d.getTime()))throw new ApiError(503);return d.toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr';};
+  el('window').textContent='Läuft vom '+date(v.opens_at)+' bis '+date(v.closes_at);
   el('cast').textContent=mine?'Dieselbe Stimme erneut prüfen':'Stimme verbindlich abgeben';
   el('cast').disabled=!mine&&v.open!==true;
   el('tally').replaceChildren();
@@ -24,7 +24,7 @@ function show(v){
     const title=document.createElement('h3');title.textContent='Bestätigtes Ergebnis';el('tally').append(title);
     const list=document.createElement('ol');
     for(const r of v.result){
-      const li=document.createElement('li');li.textContent='Rang '+r.rank+': Clip #'+r.position+' – '+r.votes+' Stimmen';list.append(li);
+      const li=document.createElement('li');const rank=document.createElement('b');rank.textContent=String(r.rank);li.append(rank,document.createTextNode('Clip #'+r.position+', '+r.votes+(r.votes===1?' Stimme':' Stimmen')));list.append(li);
     }el('tally').append(list);
   }
   el('detail').hidden=false;
@@ -42,7 +42,7 @@ async function boot(){
     await client.session();const data=await client.request('/community-clips/vote/api/contests');
     if(!Array.isArray(data.items))throw new ApiError(503);
     el('contest-list').replaceChildren();
-    for(const c of data.items){if(!uuid(c.contest_id))continue;const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent='Abstimmung bis '+new Date(c.closes_at).toLocaleString('de-DE');b.addEventListener('click',()=>void load(c.contest_id));li.append(b);el('contest-list').append(li);}
+    for(const c of data.items){if(!uuid(c.contest_id))continue;const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent='Abstimmung bis '+new Date(c.closes_at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})+' Uhr';b.addEventListener('click',()=>void load(c.contest_id));li.append(b);el('contest-list').append(li);}
     el('contests').hidden=false;message(data.items.length?'Wähle eine Abstimmung.':'Derzeit keine verfügbaren Abstimmungen.');
     const params=new URLSearchParams(location.search), id=params.get('contest'), publication=params.get('publication');
     if(uuid(id))await load(id);

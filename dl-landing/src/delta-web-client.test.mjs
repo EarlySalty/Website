@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Client,ApiError,transfer,validateStatus,decimal,errorText,reimportCommand,definiteRejection,operationStep} from './delta-web-client.mjs';
+import {Client,ApiError,transfer,validateStatus,decimal,errorText,reimportCommand,definiteRejection,nextAction} from './delta-web-client.mjs';
 const op='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 const status=(offset,phase='uploading')=>({operation_id:op,phase,offset:String(offset),chunk_bytes:2});
 const envelope=(data)=>new Response(JSON.stringify({data,request_id:'fixture'}),{status:200,headers:{'Content-Type':'application/json'}});
@@ -75,10 +75,12 @@ test('only server 4xx answers count as definite rejections',()=>{
  for(const e of [new ApiError(500),new ApiError(503,'media_busy'),new ApiError(503),new ApiError(),new ApiError(0),new ApiError(399),new TypeError('Failed to fetch'),new Error('path'),{status:409},null,undefined])assert.equal(definiteRejection(e),false);
 });
 
-test('operation id is kept only while the upload is resumable',()=>{
- assert.equal(operationStep('uploading'),'resume');
- for(const phase of ['quarantined','processing','review','reviewed'])assert.equal(operationStep(phase),'track');
- for(const phase of ['accepted','rejected','failed'])assert.equal(operationStep(phase),'done');
+test('every submission phase maps to exactly one automatic next step',()=>{
+ assert.equal(nextAction('uploading'),'resume');
+ assert.equal(nextAction('processing'),'import');
+ assert.equal(nextAction('reviewed'),'complete');
+ for(const phase of ['quarantined','review'])assert.equal(nextAction(phase),'wait');
+ for(const phase of ['accepted','rejected','failed'])assert.equal(nextAction(phase),'done');
 });
 
 test('one approved checkbox sets every attestation field the submit API requires',async()=>{

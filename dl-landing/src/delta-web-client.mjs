@@ -15,10 +15,12 @@ export class ApiError extends Error{
   constructor(status, code){super(code || 'unavailable');this.status=status;this.code=code;}
 }
 export function definiteRejection(e){return e instanceof ApiError&&Number.isInteger(e.status)&&e.status>=400&&e.status<500;}
-export function operationStep(phase){
+export function nextAction(phase){
   if(phase==='uploading')return 'resume';
+  if(phase==='processing')return 'import';
+  if(phase==='reviewed')return 'complete';
   if(['accepted','rejected','failed'].includes(phase))return 'done';
-  return 'track';
+  return 'wait';
 }
 export function errorText(e){
   if(e.status===401)return 'Bitte melde dich mit Discord an.';
