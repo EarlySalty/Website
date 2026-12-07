@@ -45,46 +45,6 @@
   color: var(--ccs-text);
 }
 
-.ccs-clip-play {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-  border-radius: 50%;
-  background: var(--ccs-gold);
-  color: #13110d;
-}
-
-.ccs-clip-play svg {
-  width: 28px;
-  height: 28px;
-  margin-left: 3px;
-}
-
-.ccs-clip-bar {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 14px;
-  z-index: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(242, 238, 230, 0.25);
-  overflow: hidden;
-}
-
-.ccs-clip-bar i {
-  display: block;
-  width: 38%;
-  height: 100%;
-  background: var(--ccs-gold);
-}
-
 .ccs-hero-copy {
   position: relative;
 }
@@ -624,11 +584,6 @@
   }
   .ccs-hero-actions .ccs-btn {
     width: 100%;
-  }
-  .ccs-clip-play {
-    width: 52px;
-    height: 52px;
-    margin: -26px 0 0 -26px;
   }
   #choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));

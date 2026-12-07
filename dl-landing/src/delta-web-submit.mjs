@@ -38,8 +38,9 @@ function restoreFields(){
   if([...form.elements.kind.options].some(o=>o.value===v.kind))form.elements.kind.value=v.kind;
   if(typeof v.url==='string')form.elements.url.value=v.url.slice(0,2048);
 }
-function showProgress(n,total,label){progress.hidden=false;bar.max=total;bar.value=n;el('progress-label').textContent=label;}
-function hideProgress(){progress.hidden=true;bar.max=1;bar.value=0;el('progress-label').textContent='';}
+function setBar(ratio){const r=Math.max(0,Math.min(1,ratio));bar.style.transform='scaleX('+r+')';bar.parentElement.setAttribute('aria-valuenow',String(Math.floor(r*100)));}
+function showProgress(n,total,label){progress.hidden=false;setBar(total>0?n/total:0);el('progress-label').textContent=label;}
+function hideProgress(){progress.hidden=true;setBar(0);el('progress-label').textContent='';}
 function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;el('fresh').disabled=value;send.textContent=value?'Wird eingereicht …':'Einreichen';}
 function credit(){const off=form.elements.credit_opt_out.checked;el('credit-fields').hidden=off;for(const name of ['credit_name','credit_platform']){const input=form.elements[name];input.required=!off;input.disabled=off||busy;}}
 function kind(){const file=form.elements.kind.value==='file';el('file-fields').hidden=!file;el('link-fields').hidden=file;form.elements.file.required=file;form.elements.url.required=!file;credit();}
