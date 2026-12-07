@@ -10,7 +10,7 @@ function track(id){trackedId=id;try{if(id)sessionStorage.setItem(trackedKey,id);
 function target(){return tracked()||form.elements.operation.value;}
 function existingOperation(){let id;try{id=sessionStorage.getItem(storageKey);}catch{}if(uuid(id)){form.elements.operation.value=id;return id;}return newOperation();}
 const message=s=>{status.textContent=s;};
-function setBusy(value){busy=value;for(const e of form.elements)e.disabled=value;}
+function setBusy(value){busy=value;for(const e of [...form.elements,el('check'),el('finish')])e.disabled=value;}
 const labels={uploading:'Upload wartet auf weitere Daten.',quarantined:'Datei in Quarantäne; keine Freigabe.',processing:'Medienprüfung läuft.',review:'Wartet auf redaktionelle Prüfung.',reviewed:'Positiv geprüft. Einreichung kann verbindlich abgeschlossen werden.',accepted:'Einreichung wurde bestätigt.',rejected:'Einreichung wurde abgelehnt.',failed:'Verarbeitung fehlgeschlagen.'};
 const reasons={unavailable:'Der Clip ist nicht öffentlich abrufbar oder wurde gelöscht. Bitte prüfe den Link.',too_large:'Der Clip ist größer als erlaubt und wurde nicht übernommen.',too_long:'Der Clip ist länger als 10 Minuten und wurde nicht übernommen.',unsupported:'Dieser Link wird nicht unterstützt, zum Beispiel ein Livestream oder eine Playlist.',media_rejected:'Das Video hat die Medienprüfung nicht bestanden, etwa wegen zu geringer Auflösung (mindestens 720p) oder eines defekten Formats.',download_failed:'Der Clip konnte auch nach mehreren Versuchen nicht geladen werden. Bitte reiche ihn später erneut ein.',expired:'Der Vorgang ist abgelaufen, bevor der Clip geladen werden konnte. Bitte reiche ihn erneut ein.'};
 function reasonText(s){return s.phase==='failed'&&s.reasonCode?' '+(reasons[s.reasonCode]??'Bitte reiche den Clip erneut ein.'):'';}
@@ -28,6 +28,7 @@ form.elements.credit_opt_out.addEventListener('change',credit);
 async function boot(){
   try{
     await client.session();
+    existingOperation();el('operation-actions').hidden=false;
     cfg=await client.request('/community-clips/submit/api/config');
     if(!cfg || !licenseMatches(cfg.license_version) || !Number.isSafeInteger(cfg.policy_revision) || cfg.policy_revision<=0 || !/^[0-9a-f]{64}$/.test(cfg.wording_hash) || !Array.isArray(cfg.providers))throw new ApiError(503);
     const url=new URL(cfg.license_url);
@@ -40,7 +41,7 @@ async function boot(){
       if(cfg.providers.includes(id))source.add(new Option(label,id));
     }
     if(!source.options.length){message('Einreichungen sind noch nicht freigegeben.');return;}
-    existingOperation();kind();form.hidden=false;message('Bitte Quelle und Nennung angeben und die Nutzungsfreigabe bestätigen.');
+    kind();form.hidden=false;message('Bitte Quelle und Nennung angeben und die Nutzungsfreigabe bestätigen.');
   }catch(e){form.hidden=true;message(errorText(e));}
 }
 form.addEventListener('submit',async event=>{
