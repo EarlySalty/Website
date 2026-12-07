@@ -53,7 +53,7 @@ function loggedIn(value) {
   const studio = value?.studio === true;
   root.dataset.ccsTeam = studio ? 'yes' : 'no';
   for (const el of document.body.querySelectorAll('[data-ccs-studio]')) el.hidden = !studio;
-  for (const el of document.body.querySelectorAll('[data-ccs-guest]')) el.hidden = studio;
+  for (const el of document.body.querySelectorAll('[data-ccs-guest]')) el.hidden = true;
   if (!account) return;
   const who = document.createElement('span');
   who.className = 'ccs-user';
