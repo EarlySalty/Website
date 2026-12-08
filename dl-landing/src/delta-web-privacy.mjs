@@ -35,9 +35,9 @@ function consentForm(v){
   const mode=document.createElement('select');mode.name='mode';for(const value of ['manual','auto']){const opt=node('option',value==='manual'?'Manuell':'Automatisch');opt.value=value;mode.append(opt);}form.append(mode,node('button','Zustimmung erteilen'));
   form.addEventListener('submit',e=>{e.preventDefault();if(busy||pending)return;const d=new FormData(form);void send({action:'consent',license_version:v.license_version,policy_revision:v.policy_revision,wording_hash:v.wording_hash,music_cleared:d.has('music_cleared'),scope_confirmed:d.has('scope_confirmed'),age_18:d.has('age_18'),rights_confirmed:d.has('rights_confirmed'),third_party_rights:d.has('third_party_rights'),mode:d.get('mode')});});root.append(form);
 }
-function guest(){root.replaceChildren();const link=node('a','Mit Discord anmelden');link.href='/community-clips/login?next=privacy';link.className='ccs-btn ccs-btn--discord';root.append(link);root.hidden=false;el('refresh').hidden=true;msg('Melde dich an, um deine Freigaben, Clips und Anträge zu sehen.');}
-async function refresh(note=null){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));el('refresh').hidden=false;msg(note??'Stand aktualisiert.');}catch(e){if(e instanceof ApiError&&e.status===401&&!note){guest();return;}root.replaceChildren();msg(note&&note!==errorText(e)?note+' '+errorText(e):errorText(e));}finally{busy=false;}}
-function showRetry(){const retry=node('button','Denselben Vorgang erneut prüfen');retry.type='button';retry.onclick=()=>{if(pending)void send(pending.command);};root.replaceChildren(retry);root.hidden=false;}
+function guest(){root.replaceChildren();const link=node('a','Mit Discord anmelden');link.href='/community-clips/login?next=privacy';link.className='ccs-btn ccs-btn--discord';root.append(link);root.hidden=false;msg('Melde dich an, um deine Freigaben, Clips und Anträge zu sehen.');}
+async function refresh(note=null){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));msg(note??'');}catch(e){if(e instanceof ApiError&&e.status===401&&!note){guest();return;}root.replaceChildren();msg(note&&note!==errorText(e)?note+' '+errorText(e):errorText(e));}finally{busy=false;}}
+function showRetry(){const retry=node('button','Vorgang erneut senden');retry.type='button';retry.onclick=()=>{if(pending)void send(pending.command);};root.replaceChildren(retry);root.hidden=false;}
 async function send(cmd){
   if(busy)return;const fresh=!pending;if(fresh)pending={operation_id:crypto.randomUUID(),command:cmd};busy=true;root.hidden=true;
   let sent=false,note=null;
@@ -46,7 +46,7 @@ async function send(cmd){
   catch(e){if(sent?definiteRejection(e):fresh){pending=null;note=errorText(e);}else{msg(errorText(e)+' Keine automatische Wiederholung.');showRetry();}}
   finally{busy=false;}if(!pending)await refresh(note);
 }
-el('refresh').onclick=()=>{if(pending){msg('Bitte zuerst den unklaren Vorgang prüfen.');return;}void refresh();};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!busy)void refresh();});
 window.addEventListener('pagehide',()=>{client.csrf=null;root.replaceChildren();});
-window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(pending){msg('Bitte zuerst den unklaren Vorgang prüfen.');showRetry();}else void refresh();});
+window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(pending){msg('Der letzte Vorgang ist noch offen. Bitte sende ihn erneut.');showRetry();}else void refresh();});
 void refresh();

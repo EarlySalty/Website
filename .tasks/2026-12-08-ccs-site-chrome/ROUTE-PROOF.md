@@ -11,6 +11,8 @@ The Clip Studio pages in `dl-landing/community-clips/` link to routes that the D
     path /community-clips/submit/api/* /community-clips/vote/api/*
 }
 handle @ccs_user_backend { reverse_proxy 127.0.0.1:8807 }
+@ccs_editorial_paths path /community-clips/studio /community-clips/studio/* /community-clips/review ... /community-clips/owner/* /community-clips/team /community-clips/team/* ...
+handle @ccs_editorial_paths { reverse_proxy 127.0.0.1:8808 }
 @ccs_static path /community-clips /community-clips/ /community-clips/submit ... /community-clips/privacy/
 handle @ccs_static { root * <Website>/dl-landing/dist ... file_server }
 ```
@@ -29,5 +31,9 @@ handle @ccs_static { root * <Website>/dl-landing/dist ... file_server }
 | `/community-clips/self/` | 303 | `/community-clips/login?next=self` |
 | `/community-clips/self` | 303 | `/community-clips/self/` |
 | `/community-clips/session` | 401 | guest |
+| `/community-clips/login?next=studio` | 303 | Discord OAuth authorize |
+| `/community-clips/studio/` | 303 | `/community-clips/1289721245281292288/` (guild studio) |
+| `/blog/`, `/streamer/`, `/coaching/`, `/wohin/`, `/transparenz/`, `/twitch/datenschutz`, `/twitch/agb` | 200 | text/html |
+| `/twitch/impressum` | 302 | `/twitch/legal/access?next=%2Ftwitch%2Fimpressum` (legal page access gate, same link as the main site footer `dl-landing/index.html:494`) |
 
-The `next=privacy` value is accepted by the login route: `admin.rs` `for key in ["self", "submit", "vote", "privacy"]` (line 579) and `navigation.rs:40` maps `privacy` back to `/community-clips/privacy/`.
+Accepted `next` values: `admin.rs` `return_key` (line 302) maps `self`, `submit`, `vote`, `privacy`, `studio`, `ops`, `owner` and `team`; anything else (for example an absolute URL) is rejected (test at admin.rs:582). `navigation.rs:36-44` turns `privacy` into `/community-clips/privacy/` and `studio` into the guild studio of the signed-in editor.

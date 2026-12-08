@@ -212,3 +212,15 @@
 .ccs .site-footer p {
   margin: 0.75rem 0 0;
 }
+
+@media (min-width: 641px) {
+  .ccs .ccs-wrap {
+    padding-left: max(var(--ccs-pad, 32px), calc(72px - (100vw - var(--ccs-max, 1120px)) / 2));
+  }
+  .ccs .tool {
+    padding-left: max(16px, calc(72px - (100vw - 1440px) / 2));
+  }
+  .ccs .site-footer .container {
+    padding-left: max(0px, calc(72px - max(1.5rem, (100vw - 1400px) / 2)));
+  }
+}
