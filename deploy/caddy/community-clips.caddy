@@ -1,0 +1,37 @@
+	@ccs_user_backend {
+		path /community-clips/login /community-clips/oauth-complete /community-clips/session /community-clips/logout
+		path /community-clips/self /community-clips/self/*
+		path /community-clips/submit/api/* /community-clips/vote/api/*
+	}
+	@ccs_editorial_paths path /community-clips/studio /community-clips/studio/* /community-clips/review /community-clips/review/* /community-clips/owner /community-clips/owner/* /community-clips/team /community-clips/team/* /api/community-clips /api/community-clips/*
+	@ccs_editorial_guild path_regexp ccs_editorial_guild ^/community-clips/[0-9]+(/|$)
+	@ccs_static path /community-clips /community-clips/ /community-clips/submit /community-clips/submit/ /community-clips/vote /community-clips/vote/ /community-clips/privacy /community-clips/privacy/
+	request_header @ccs_user_backend -X-Internal-Token
+	request_header @ccs_user_backend -X-Admin-Validated
+	handle @ccs_user_backend {
+		reverse_proxy 127.0.0.1:8807
+	}
+	request_header @ccs_editorial_paths -X-Internal-Token
+	request_header @ccs_editorial_paths -X-Admin-Validated
+	handle @ccs_editorial_paths {
+		reverse_proxy 127.0.0.1:8808
+	}
+	request_header @ccs_editorial_guild -X-Internal-Token
+	request_header @ccs_editorial_guild -X-Admin-Validated
+	handle @ccs_editorial_guild {
+		reverse_proxy 127.0.0.1:8808
+	}
+	handle @ccs_static {
+		root * /home/naniadm/Documents/Website/dl-landing/dist
+		try_files {path} {path}/index.html =404
+		file_server
+	}
+	handle /community-clips/* {
+		respond "Not Found" 404
+	}
+
+
+	@legal_pages {
+		path /twitch/impressum /twitch/datenschutz /twitch/agb /twitch/sicherheit
+		method GET HEAD
+	}

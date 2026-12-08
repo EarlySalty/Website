@@ -2,7 +2,9 @@
 
 The Clip Studio pages in `dl-landing/community-clips/` link to routes that the Deadlock-Bots service `dl-bot` serves, not this repository. Caddy splits the paths.
 
-## Caddy (`/etc/caddy/Caddyfile`, site deutsche-deadlock-community.de, lines 577-608 on 2026-12-08)
+## Caddy (`/etc/caddy/Caddyfile`, site deutsche-deadlock-community.de, lines 577-608 and 740-743 on 2026-12-08)
+
+The exact matcher blocks are tracked in `deploy/caddy/community-clips.caddy`. `dl-landing/src/ccs-routes.test.mjs` resolves every same-origin `href`, `src` and Clip Studio API path of the four pages, `delta-web-*.mjs` and `dl-brand/ccs-header.mjs` to a vite input, a `dl-brand` file, a `dl-landing/public` file or a matcher in that excerpt, and fails on any path without a server.
 
 ```
 @ccs_user_backend {

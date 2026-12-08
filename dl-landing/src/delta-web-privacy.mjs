@@ -46,7 +46,6 @@ async function send(cmd){
   catch(e){if(sent?definiteRejection(e):fresh){pending=null;note=errorText(e);}else{msg(errorText(e)+' Keine automatische Wiederholung.');showRetry();}}
   finally{busy=false;}if(!pending)await refresh(note);
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!pending&&!busy)void refresh();});
 window.addEventListener('pagehide',()=>{client.csrf=null;root.replaceChildren();});
 window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(pending){msg('Der letzte Vorgang ist noch offen. Bitte sende ihn erneut.');showRetry();}else void refresh();});
 void refresh();
