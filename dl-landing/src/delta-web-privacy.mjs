@@ -41,7 +41,7 @@ function showRetry(){const retry=node('button','Vorgang erneut senden');retry.ty
 async function send(cmd){
   if(busy)return;const fresh=!pending;if(fresh)pending={operation_id:crypto.randomUUID(),command:cmd};busy=true;root.hidden=true;
   let sent=false,note=null;
-  try{await client.ensureSession();sent=true;const result=await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;
+  try{await client.ensureSession();sent=true;const result=await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;note='Erledigt. Dein Stand ist aktuell.';
     if(result?.reauthenticate===true){client.csrf=null;root.replaceChildren();const link=node('a','Erneut mit Discord anmelden');link.href='/community-clips/login?next=privacy';root.append(link);root.hidden=false;msg('Zustimmung widerrufen. Alte Einreichungsaufträge bleiben gesperrt.');return;}}
   catch(e){if(sent?definiteRejection(e):fresh){pending=null;note=errorText(e);}else{msg(errorText(e)+' Keine automatische Wiederholung.');showRetry();}}
   finally{busy=false;}if(!pending)await refresh(note);
