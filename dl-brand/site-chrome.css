@@ -179,3 +179,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .ccs .brand-elevator-call,
+  .ccs .brand-elevator-call:active {
+    position: fixed;
+    left: auto;
+    right: 16px;
+    top: auto;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 88px;
+    min-height: 48px;
+    padding: 8px;
+    transform: none;
+    flex-direction: row;
+  }
+  .ccs .brand-call-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+  .ccs .brand-call-arrow {
+    display: none;
+  }
+  .ccs .site-footer {
+    padding-bottom: calc(3rem + 72px);
+  }
+  .ccs .save-bar {
+    padding-right: 112px;
+  }
+}
+
+.ccs .site-footer p {
+  margin: 0.75rem 0 0;
+}
