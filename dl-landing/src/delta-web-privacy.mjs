@@ -36,12 +36,12 @@ function consentForm(v){
   form.addEventListener('submit',e=>{e.preventDefault();if(busy||pending)return;const d=new FormData(form);void send({action:'consent',license_version:v.license_version,policy_revision:v.policy_revision,wording_hash:v.wording_hash,music_cleared:d.has('music_cleared'),scope_confirmed:d.has('scope_confirmed'),age_18:d.has('age_18'),rights_confirmed:d.has('rights_confirmed'),third_party_rights:d.has('third_party_rights'),mode:d.get('mode')});});root.append(form);
 }
 function guest(){root.replaceChildren();const link=node('a','Mit Discord anmelden');link.href='/community-clips/login?next=privacy';link.className='ccs-btn ccs-btn--discord';root.append(link);root.hidden=false;msg('Melde dich an, um deine Freigaben, Clips und Anträge zu sehen.');}
-async function refresh(note=null){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));msg(note??'');}catch(e){if(e instanceof ApiError&&e.status===401&&!note){guest();return;}root.replaceChildren();msg(note&&note!==errorText(e)?note+' '+errorText(e):errorText(e));}finally{busy=false;}}
+async function refresh(note=null){if(busy)return;busy=true;root.hidden=true;try{await client.session();render(await client.request('/community-clips/self/privacy/api/status'));msg(note??'');}catch(e){if(e instanceof ApiError&&e.status===401){guest();if(note)msg(note+' Melde dich erneut an, um deinen Stand zu sehen.');return;}root.replaceChildren();msg(note&&note!==errorText(e)?note+' Dein Stand konnte gerade nicht geladen werden. '+errorText(e):errorText(e));}finally{busy=false;}}
 function showRetry(){const retry=node('button','Vorgang erneut senden');retry.type='button';retry.onclick=()=>{if(pending)void send(pending.command);};root.replaceChildren(retry);root.hidden=false;}
 async function send(cmd){
   if(busy)return;const fresh=!pending;if(fresh)pending={operation_id:crypto.randomUUID(),command:cmd};busy=true;root.hidden=true;
   let sent=false,note=null;
-  try{await client.ensureSession();sent=true;const result=await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;note='Erledigt. Dein Stand ist aktuell.';
+  try{await client.ensureSession();sent=true;const result=await client.request('/community-clips/self/privacy/api/commands',{method:'POST',body:pending});pending=null;note='Erledigt.';
     if(result?.reauthenticate===true){client.csrf=null;root.replaceChildren();const link=node('a','Erneut mit Discord anmelden');link.href='/community-clips/login?next=privacy';root.append(link);root.hidden=false;msg('Zustimmung widerrufen. Alte Einreichungsaufträge bleiben gesperrt.');return;}}
   catch(e){if(sent?definiteRejection(e):fresh){pending=null;note=errorText(e);}else{msg(errorText(e)+' Keine automatische Wiederholung.');showRetry();}}
   finally{busy=false;}if(!pending)await refresh(note);
