@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://deutsche-deadlock-community.de/</loc>
-    <lastmod>2026-09-23</lastmod>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/aktivitaet/</loc>
@@ -10,14 +10,10 @@
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/beitreten/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-10-07</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/blog/</loc>
-    <lastmod>2026-10-26</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/blog/twitch-reichweite-2026/</loc>
     <lastmod>2026-10-26</lastmod>
   </url>
   <url>
@@ -41,6 +37,10 @@
     <lastmod>2026-09-03</lastmod>
   </url>
   <url>
+    <loc>https://deutsche-deadlock-community.de/blog/twitch-reichweite-2026/</loc>
+    <lastmod>2026-10-26</lastmod>
+  </url>
+  <url>
     <loc>https://deutsche-deadlock-community.de/blog/twitch-szene-2026/</loc>
     <lastmod>2026-09-25</lastmod>
   </url>
@@ -50,7 +50,11 @@
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/coaching/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://deutsche-deadlock-community.de/coaching/so-laeufts</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/devfeed/</loc>
@@ -61,176 +65,20 @@
     <lastmod>2026-09-26</lastmod>
   </url>
   <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/bots-und-dienste.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/coaching.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/changelog-ankuendigungen.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/coaching.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/dashboard-login.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/mitspielersuche-lfg.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/moderation.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/onboarding.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/statistiken-privatsphaere.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/module/tierlist-builds.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/onboarding-und-invites.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/regeln.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/scrims.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/stats-und-privacy.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/tierlist-und-builds.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/ueber-bot-und-server.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/austritt-datenloeschung.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/builds-abstimmen.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/coaching-anfragen.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/mitspieler-finden.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/moderationsfall-einspruch.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/onboarding-beitritt.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/rang-sichtbarkeit.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/discord-server/workflows/voice-lane-erstellen-verwalten.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/quellen/turniere/help_tournament_modes.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/quellen/twitch/chat_network_disabled.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/quellen/website/anfaenger.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/quellen/website/beitreten.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/quellen/website/coaching.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/quellen/website/wohin.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/analytics-dashboard.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/berechtigungen.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/discord-golive.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/einrichtung.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/faq-affiliate.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/faq-einstieg.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/faq-plaene.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/docs/twitch-bot/faq-werbung.html</loc>
-    <lastmod>2026-10-02</lastmod>
-  </url>
-  <url>
-    <loc>https://deutsche-deadlock-community.de/faq/</loc>
-    <lastmod>2026-10-05</lastmod>
-  </url>
-  <url>
     <loc>https://deutsche-deadlock-community.de/guides/anfaenger/</loc>
     <lastmod>2026-08-22</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/helden/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-12-04</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/mitspieler/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-10-07</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/patch/</loc>
-    <lastmod>2026-08-22</lastmod>
+    <lastmod>2026-10-17</lastmod>
   </url>
   <url>
     <loc>https://deutsche-deadlock-community.de/streamer/</loc>

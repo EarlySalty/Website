@@ -11,8 +11,6 @@ CSS = ROOT / "dl-brand" / "nav.css"
 SPEC = ROOT / "dl-brand" / "speculation.json"
 SITEMAP = ROOT / "dl-landing" / "public" / "sitemap.xml"
 CADDY = Path("/home/nathanael/repos/Caddy/hosts/v50671/Caddyfile")
-FAQ_TPL = Path("/home/nathanael/repos/Deadlock-Docs/tools/faq_template.html")
-FAQ_OUT = Path("/home/nathanael/repos/Deadlock-Docs/site/index.html")
 
 
 class PreferredSourceContract(unittest.TestCase):
@@ -50,12 +48,12 @@ class PreferredSourceContract(unittest.TestCase):
         self.assertIn("/uplink/*", blob)
         self.assertIn("nofollow", blob)
 
-    def test_sitemap_keeps_docs_and_adds_beitreten(self) -> None:
+    def test_sitemap_lists_pages_without_retired_docs(self) -> None:
         xml = SITEMAP.read_text(encoding="utf-8")
         self.assertIn("https://deutsche-deadlock-community.de/beitreten/", xml)
-        self.assertIn("https://deutsche-deadlock-community.de/docs/", xml)
         self.assertIn("https://deutsche-deadlock-community.de/blog/twitch-szene-2026/", xml)
-        self.assertIn("https://deutsche-deadlock-community.de/faq/", xml)
+        self.assertNotIn("https://deutsche-deadlock-community.de/docs/", xml)
+        self.assertNotIn("https://deutsche-deadlock-community.de/faq/", xml)
         self.assertGreaterEqual(xml.count("<url>"), 20)
 
     def test_caddy_allows_google_on_public_html_not_dashboards(self) -> None:
@@ -68,11 +66,6 @@ class PreferredSourceContract(unittest.TestCase):
                 dashboard = line
         self.assertIsNotNone(dashboard)
         self.assertNotIn("news.google.com", dashboard)
-
-    def test_faq_template_loads_brand_nav(self) -> None:
-        tpl = FAQ_TPL.read_text(encoding="utf-8")
-        self.assertIn("/brand/nav.js", tpl)
-        self.assertIn("/brand/nav.css", tpl)
 
 
 if __name__ == "__main__":

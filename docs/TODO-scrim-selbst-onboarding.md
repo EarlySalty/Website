@@ -4,7 +4,7 @@
 **Live-Zustand ist stabil.** Alles unten Beschriebene ist zusätzlich — nichts ist halb deployed,
 nichts wartet auf einen Fix. Wer hier weitermacht, kann in Ruhe anfangen.
 
-Kontext und Bedienung: `Deadlock-Docs/internal/website/scrim-cockpit-handbuch.html`
+Kontext und Bedienung: Deadlock-Brain `knowledge/internal/website/scrim-cockpit-handbuch.html`
 
 ---
 
@@ -76,7 +76,7 @@ im Pool gibt es null Einträge mit `source='discord_modal'`.
 - **Begraben:** Code entfernen, damit niemand denkt, es gäbe ihn.
 
 Die öffentliche Doku bewarb ihn bis heute als den Anmeldeweg; sie zeigt jetzt auf die Website
-(`Deadlock-Docs/public/discord-server/scrims.html`).
+(Deadlock-Brain `knowledge/public/discord-server/scrims.html`).
 
 ## 6. Testlauf (User)
 
