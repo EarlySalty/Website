@@ -1,10 +1,20 @@
 import { defineConfig } from 'vite'
 
+const clipStudioOrigin = process.env.CLIP_STUDIO_ORIGIN || 'http://127.0.0.1:8809'
+const clipStudioProxy = {
+  '/community-clips': { target: clipStudioOrigin, changeOrigin: false },
+  '^/clips(/|$)': { target: clipStudioOrigin, changeOrigin: false },
+}
+
 export default defineConfig({
   base: '/',
   server: {
     port: 5173,
     host: true,
+    proxy: clipStudioProxy,
+  },
+  preview: {
+    proxy: clipStudioProxy,
   },
   build: {
     outDir: 'dist',

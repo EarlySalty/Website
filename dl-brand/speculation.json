@@ -27,6 +27,7 @@
           { "href_matches": "/*" },
           { "not": { "href_matches": "/twitch/*" } },
           { "not": { "href_matches": "/uplink/*" } },
+          { "not": { "href_matches": "/community-clips*" } },
           { "not": { "selector_matches": "[rel~=nofollow]" } },
           { "not": { "selector_matches": "[target=_blank]" } }
         ]
