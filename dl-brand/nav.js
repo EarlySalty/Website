@@ -10,6 +10,7 @@
     { label: 'DevFeed', href: '/devfeed/', floor: 'V' },
     { label: 'Tierlist', href: '/builds/', floor: 'T' },
     { label: 'Helden', href: '/helden/', floor: 'H' },
+    { label: 'Community-Clips', href: '/community-clips/', floor: 'K' },
     { label: 'Streamer', href: '/streamer/', floor: 'S' },
     { label: 'Partner-Dashboard', href: '/twitch/dashboard', floor: 'D' },
     { label: 'Beitreten', href: '/beitreten/', floor: 'B' },
