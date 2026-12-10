@@ -60,9 +60,15 @@ Mobile view: a cold call takes about 0.5 to 1.8 s. A warm call is one indexed lo
   - 401 stub: the login screen shows "Mit Discord anmelden" with a link to `/api/auth/discord/login?next=...`.
   - `opted_out`: shows "Kein Wrapped für dich".
   - Member without links: the summary scene shows "Verknüpf Twitch und Steam, ..." and the "Twitch verknüpfen" link to `/twitch-verknuepfen`.
-  - Sichtprüfung target `website-wrapped` in `claude-config/tools/sichtpruefung/ziele.json` (static server from the checked tree, `?demo` pages, run through `fuer-kritiker.mjs` for the branch range): 4 shots at 390 px, 0 findings, images looked at (prolog, crew, top streamers, summary). The footer URL fits on one line, long names in the rank lists are cut with an ellipsis instead of pushing the hours column out.
+  - Sichtprüfung target `website-wrapped` in `claude-config/tools/sichtpruefung/ziele.json` (static server from the checked tree, `?demo` pages, run through `fuer-kritiker.mjs` for the branch range): 4 shots at 390 px, 0 findings, images looked at (prolog, crew, top streamers, summary). The footer URL fits on one line.
   - Desktop widths are excluded in the catalogue with a measured reason: Moli resolves `cqw` against the window instead of the container (10cqw in a 200 px container at a 1920 px window gives 192px instead of 20px), and the whole film is set in `cqw`. At 390 px the film is as wide as the window, so the mobile shots are correct. The desktop layout is the unchanged template.
   - With `prefers-reduced-motion: reduce`, scene content now appears at once instead of staying hidden behind the entrance animations.
+  - Gate round 2 fixes:
+    - Long user names (32-character Discord names, 25-character Twitch logins) now wrap in the rank lists, the Top-Buddy headline and both summary columns, instead of being clipped. The summary columns are `minmax(0, 1fr)` grid tracks.
+    - With reduced motion, the month and hour bars are shown at full height (`transform: none`) instead of staying at `scaleY(0)`.
+    - The month labels sat 3cqw inside the caption below the bars. The bar block now keeps 8cqw below it, and Moli measures a 52 px gap.
+    - Checked against a copy of `dl-wrapped` with long names at 390 px. The images were looked at for the crew, top streamers, months and summary scenes, and nothing is cut off or overlapping.
+  - Product walk (`produkt.mjs website-wrapped`, `produkt` section in `ziele.json`): 14 page and state combinations at 390 px, all OK, 0 missing. The states are `anonym` (401, login screen), `widersprochen` (opt-out screen), `ohne-verknuepfung` (link hint), `voll`, and `lange-namen`.
 
 TESTNACHWEIS[TW-1]: 202 passed, 1 ignored | Baseline: 0 rot (the backend-rust suite on ionos, all wrapped tests included)
 
@@ -74,7 +80,16 @@ TESTNACHWEIS[TW-1]: 202 passed, 1 ignored | Baseline: 0 rot (the backend-rust su
 
 ## Caddy snippet (site `deutsche-deadlock-community.de`, never the admin host)
 
-Insert this into the block `deutsche-deadlock-community.de { ... }` in `/home/nathanael/repos/Caddy/hosts/v50671/Caddyfile`, next to the existing `handle /api/auth/*` block on 8772. It must come before the catch-all and before `handle /api/public/*`. Leave `/api/auth/*` unchanged.
+This change is committed on its own branch, `feat/deadlock-wrapped`, in `EarlySalty/caddy-config`, at worktree `/home/nathanael/.worktrees/caddy-wrapped` (not pushed). The snippet sits in the `deutsche-deadlock-community.de { ... }` block, right before `handle /api/public/*`. `caddy adapt` passes.
+
+The new `tests/wrapped-routes.test.mjs` covers three things:
+- the routes match in the adapted config;
+- `/api/wrapped/me` goes to 8772 without admin headers;
+- `/wrapped/` comes from `dl-wrapped` with noindex and `/wrapped` gives a 308, with no `wrapped` on the admin host.
+
+It fails 3 of 4 on `origin/master` and passes 4 of 4 on the branch. The rest of the Caddy suite gives 20 pass and 3 fail. The 3 failures are `dead-lock-alias.test.mjs`, which already fails 3 of 3 on `origin/master`.
+
+The deploy order is in `docs/internal/deployment.md`, section "Deadlock Wrapped (Beta)".
 
 ```caddy
 	handle /api/wrapped/* {
@@ -102,5 +117,6 @@ Beta: no sitemap entry, no nav link, noindex through both the meta tag and the h
 ## Open points
 
 - **Steam twin bug outside scope:** `routes/precheck.rs::steam_account` only reads `core.steam_links.steam_id64`, which is NULL for 251 of 416 verified links (including the owner). Wrapped uses its own fallback to `steam_id`. Precheck still misses these accounts. This belongs in the repo-review backlog / OFFENE-URSACHEN.
-- Deploy, the Caddy change and the live check are left to the integrator.
-- The Sichtprüfung target `website-wrapped` is written into the working tree of `/home/nathanael/Documents/claude-config/tools/sichtpruefung/ziele.json` but not committed there: that checkout is on `main` with unrelated uncommitted changes from other sessions in the same file. The integrator commits the `website-wrapped` hunk.
+- Deploy, the live check, and merging and pushing the Caddy branch `feat/deadlock-wrapped` (`/home/nathanael/.worktrees/caddy-wrapped`) are left to the integrator.
+- The Caddy repo test `dead-lock-alias.test.mjs` already fails 3 of 3 on `origin/master`. This is unrelated to Wrapped.
+- The Sichtprüfung target `website-wrapped` is written into the working tree of `/home/nathanael/Documents/claude-config/tools/sichtpruefung/ziele.json` but not committed there: that checkout is on `main` with unrelated uncommitted changes from other sessions in the same file. The integrator commits the `website-wrapped` hunk (catalogue pages and the `produkt` section).

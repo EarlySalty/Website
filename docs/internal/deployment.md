@@ -153,6 +153,20 @@ Die Navigation dieses Repositories darf **erst nach** der Caddy-Ergänzung, dem 
 
 Die Prüfnachweise und konkreten Gegenstücke dieses Releases stehen in `.tasks/2026-09-20-patchnotes-web/CONTRACT.md`. Für die Patchnotes-Änderung ist kein Website-Rust-Build und keine Migration nötig.
 
+## Deadlock Wrapped (Beta)
+
+Wrapped besteht aus der statischen Seite `dl-wrapped/` ohne Build und dem Endpunkt `GET /api/wrapped/me?year=2026` im Website-Backend auf 8772. Beide laufen nur auf `deutsche-deadlock-community.de`, nie auf dem Admin-Host.
+
+Die Routen stehen in `EarlySalty/caddy-config`, `hosts/v50671/Caddyfile`, Branch `feat/deadlock-wrapped`, vor `handle /api/public/*`:
+
+- `/api/wrapped/*` geht an `127.0.0.1:8772`, ohne `X-Admin-Validated` und `X-Admin-User`.
+- `/wrapped` leitet per 308 auf `/wrapped/` weiter.
+- `/wrapped/*` kommt per `handle_path` aus `/home/naniadm/Documents/Website/dl-wrapped`, mit `X-Robots-Tag: noindex, nofollow` und `Cache-Control: no-cache`.
+
+`tests/wrapped-routes.test.mjs` im Caddy-Repository prüft die adaptierten Routen. Wrapped steht bewusst nicht in `scripts/build-sitemap.mjs` und hat keinen Navigationseintrag.
+
+Reihenfolge: zuerst Backend-Deploy mit der neuen Migration und Prüfung von `/api/wrapped/me` (ohne Sitzung 401), dann `dl-wrapped/` in die Runtime übernehmen, danach Caddy-Branch zusammenführen, validieren und neu laden. Abschließend `/wrapped/` öffentlich abrufen und den Header `X-Robots-Tag` prüfen. Nachweise und Messwerte stehen in `.tasks/2026-12-10-deadlock-wrapped/PROOF.md`.
+
 ## Suchindexierung und Trainingscrawler
 
 `node scripts/build-robots.mjs` erzeugt die gemeinsame Regel für alle Crawler. Öffentliche Community-Inhalte sind freigegeben. Rechtstexte, Authentifizierung, APIs, Dashboards und persönliche Seiten sind ausgeschlossen. `scripts/crawler-policy.mjs` enthält die gemeinsamen Ausschlüsse für robots.txt und Sitemap. Die Freigabe ermöglicht den Abruf; über Indexierung und Aufnahme in Trainingsdaten entscheidet der jeweilige Anbieter.
