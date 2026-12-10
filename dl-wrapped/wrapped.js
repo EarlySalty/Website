@@ -293,7 +293,7 @@ const SCENES = [
       return `<div class="scene">
         <p ${r(100, 'title')}>Dein Jahr, Monat für Monat</p>
         <div class="bars">${m.map((v, i) => `<span class="b ${i === peak ? 'peak' : ''}" style="--h:${Math.max(2, (v / max) * 100)}%;--k:${i}"><i></i><small>${MONTHS[i].slice(0, 3)}</small></span>`).join('')}</div>
-        <p ${r(1700, 'lead', 'margin-top:9cqw')}>Dein stärkster Monat war der <b>${MONTHS[peak]}</b>.${pos(d.discord.streak_days) && d.discord.streak_days >= 3 ? ` Längste Serie: <b>${fmt(d.discord.streak_days)} Tage</b> in Folge aktiv.` : ''}</p>
+        <p ${r(1700, 'lead', 'margin-top:9cqw')}>Dein stärkster Monat war der <b>${MONTHS[peak]}</b>.${pos(d.discord.streak_days) && d.discord.streak_days >= 3 ? ` Deine längste Serie im ganzen Jahr: <b>${fmt(d.discord.streak_days)} Tage</b> am Stück im Voice.` : ''}</p>
       </div>`
     },
   },
@@ -518,11 +518,75 @@ async function shareImage(d, year) {
   g.fillStyle = A; g.font = '700 46px "Barlow Condensed"'; g.textAlign = 'right'; g.fillText(SITE_URL, W - 80, H - 90)
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'))
   const file = new File([blob], `deadlock-wrapped-${year}.png`, { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) {
+  if (isHandheld() && navigator.canShare?.({ files: [file] })) {
     try { return await navigator.share({ files: [file], title: `Mein Deadlock Wrapped ${year}` }) } catch (e) { if (e?.name === 'AbortError') return }
   }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name })
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+}
+
+function isHandheld() {
+  if (navigator.userAgentData?.mobile === true) return true
+  return matchMedia('(pointer: coarse)').matches
+}
+
+const MUTE_KEY = 'wrapped-muted'
+const MUSIC_VOLUME = 0.6
+
+function readMuted() {
+  try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
+}
+
+function storeMuted(muted) {
+  try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0') } catch {}
+}
+
+function createMusic(film) {
+  const audio = $('music'), btn = $('btn-sound')
+  if (!audio || !btn) return
+  let muted = readMuted(), wanted = false, fade = 0
+
+  const fadeTo = (target, ms, done) => {
+    clearInterval(fade)
+    const from = audio.volume, start = performance.now()
+    fade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - start) / ms)
+      audio.volume = from + (target - from) * k
+      if (k < 1) return
+      clearInterval(fade)
+      done?.()
+    }, 30)
+  }
+  const play = () => {
+    if (muted || document.hidden) return
+    if (!audio.paused) return fadeTo(MUSIC_VOLUME, 600)
+    audio.volume = 0
+    audio.play().then(() => (muted ? audio.pause() : fadeTo(MUSIC_VOLUME, 1800))).catch(() => {})
+  }
+  const stop = () => fadeTo(0, 400, () => audio.pause())
+  const render = () => {
+    film.classList.toggle('is-muted', muted)
+    btn.setAttribute('aria-label', muted ? 'Ton an' : 'Ton aus')
+  }
+  const onGesture = (e) => {
+    if (e.target?.closest?.('#btn-sound')) return
+    wanted = true
+    if (audio.paused) play()
+  }
+  for (const type of ['pointerup', 'click', 'keydown', 'touchend']) document.addEventListener(type, onGesture, { capture: true, passive: true })
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    muted = !muted
+    storeMuted(muted)
+    render()
+    if (muted) stop()
+    else { wanted = true; play() }
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { clearInterval(fade); audio.pause() }
+    else if (wanted) play()
+  })
+  render()
 }
 
 function createPlayer(data, year) {
@@ -621,6 +685,7 @@ function createPlayer(data, year) {
   film.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX }, { passive: true })
   film.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)() }, { passive: true })
 
+  createMusic(film)
   go(Math.min(Number(new URLSearchParams(location.search).get('scene')) || 0, scenes.length - 1))
   requestAnimationFrame(tick)
   return api

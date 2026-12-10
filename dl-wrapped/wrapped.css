@@ -85,6 +85,9 @@ button { font: inherit; color: inherit; }
 .iconbtn .i-play { display: none; }
 .film.is-paused .iconbtn .i-play { display: block; }
 .film.is-paused .iconbtn .i-pause { display: none; }
+.iconbtn .i-sound-off { display: none; }
+.film.is-muted .iconbtn .i-sound-on { display: none; }
+.film.is-muted .iconbtn .i-sound-off { display: block; }
 
 .film__foot { position: absolute; z-index: 20; left: 5cqw; right: 5cqw; bottom: calc(4cqw + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; font-family: var(--cond); font-weight: 700; letter-spacing: .06em; font-size: max(13px, 4.4cqw); color: var(--accent); pointer-events: none; }
 #foot-url { font-size: max(10px, 3cqw); white-space: nowrap; }
