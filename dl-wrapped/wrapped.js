@@ -31,7 +31,24 @@ const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Sa
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const nameHtml = (s) => esc(s).replace(/([_.\-])/g, '$1<wbr>')
-const longestPart = (s) => Math.max(1, ...String(s ?? '').split(/[_.\-\s]+/).map((p) => [...p].length))
+function fitText(root) {
+  for (const el of root.querySelectorAll('.fit')) {
+    el.style.fontSize = ''
+    el.style.overflowWrap = ''
+    el.style.whiteSpace = ''
+    const avail = el.clientWidth
+    const used = el.scrollWidth
+    if (!avail || used <= avail + 1) continue
+    const fs = parseFloat(getComputedStyle(el).fontSize)
+    const cq = ($('film')?.clientWidth || 400) / 100
+    const floor = Math.max(3 * cq, Math.min(fs * 0.55, 4.5 * cq)) / fs
+    const scale = Math.min(1, Math.max(floor, (avail / used) * 0.98))
+    el.style.fontSize = `${fs * scale}px`
+    if (used * scale <= avail) continue
+    el.style.whiteSpace = 'normal'
+    el.style.overflowWrap = 'anywhere'
+  }
+}
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const pos = (v) => num(v) !== null && v > 0
 const list = (v, min = 1) => (Array.isArray(v) && v.length >= min ? v : null)
@@ -83,7 +100,7 @@ function rankList(items, { value, meta, avatarOf, plain = false, delay = 500 } =
     <li ${r(delay + i * 140)}>
       <span class="n">${i + 1}</span>
       ${plain ? '' : avatarOf ? avatarOf(it, i) : avatar(it, i)}
-      <span><span class="name" style="--len:${longestPart(it.name)}">${nameHtml(it.name)}</span>${meta ? `<span class="meta">${esc(meta(it))}</span>` : ''}</span>
+      <span><span class="name fit one">${nameHtml(it.name)}</span>${meta ? `<span class="meta">${esc(meta(it))}</span>` : ''}</span>
       <span class="val">${value ? esc(value(it)) : ''}</span>
     </li>`).join('')}</ol>`
 }
@@ -118,7 +135,7 @@ const SCENES = [
     id: 'title', label: 'Titel', pal: 'gold', aura: 'bottom', bd: 'city', dur: 6500,
     when: () => true,
     html: (d, { theme, year }) => `<div class="scene scene--bottom">
-      <p ${r(200)} class="r kicker">Hey ${esc(d.user?.name || 'du')}</p>
+      <p ${r(200)} class="r kicker fit">Hey ${esc(d.user?.name || 'du')}</p>
       <h1 class="r r--stamp poster" style="--d:500;--rot:-4deg">${esc(theme.title).replace(/(Cursed City)/, '<em>$1</em>')}</h1>
       <p ${r(1500, 'mega mega--s')} style="--d:1500;margin-top:5cqw">WRAPPED ${year}</p>
     </div>`,
@@ -192,7 +209,7 @@ const SCENES = [
       })
       ctl.at(3900, () => {
         cap.innerHTML = `<p class="r kicker" style="--d:0">Dein Top-Buddy</p>
-          <p class="r poster" style="--d:200;font-size:12cqw;transform:none">${esc(top.name)}</p>
+          <p class="r poster fit" style="--d:200;font-size:12cqw;transform:none">${esc(top.name)}</p>
           ${pos(top.seconds) ? `<p class="r lead" style="--d:700;margin-top:3cqw"><b>${esc(fmtHours(top.seconds))} Stunden</b> habt ihr zusammen im Voice verbracht.</p>` : ''}`
       })
     },
@@ -212,7 +229,7 @@ const SCENES = [
       const ch = d.discord.voice.top_channels
       return `<div class="scene">
         <p ${r(100, 'kicker')}>Dein Wohnzimmer</p>
-        <p class="r r--stamp poster" style="--d:400;--rot:-3deg;font-size:${ch[0].name.length > 14 ? 10 : 13}cqw">${esc(ch[0].name)}</p>
+        <p class="r r--stamp poster fit" style="--d:400;--rot:-3deg;font-size:13cqw">${esc(ch[0].name)}</p>
         ${pos(ch[0].seconds) ? `<p ${r(1100, 'lead')} style="margin-top:6cqw"><b>${esc(fmtHours(ch[0].seconds))} Stunden</b> hast du hier verbracht.</p>` : ''}
         ${ch.length > 1 ? rankList(ch.slice(1, 4).map((c) => ({ ...c })), { plain: true, value: (c) => (pos(c.seconds) ? `${fmtHours(c.seconds)} h` : ''), delay: 1600 }).replace('<ol class="rank rank--plain">', '<ol class="rank rank--plain" style="margin-top:8cqw" start="2">') : ''}
       </div>`
@@ -251,7 +268,7 @@ const SCENES = [
       const wd = num(d.discord.rhythm.peak_weekday)
       return `<div class="scene">
         <p ${r(100, 'kicker')}>Dein Rhythmus</p>
-        <p class="r r--stamp poster" style="--d:350;--rot:-4deg;font-size:13cqw">${esc(ct.name)}</p>
+        <p class="r r--stamp poster fit" style="--d:350;--rot:-4deg;font-size:13cqw">${esc(ct.name)}</p>
         <div class="bars bars--hours">${h.map((v, i) => `<span class="b ${i === peak ? 'peak' : ''}" style="--h:${Math.max(3, (v / max) * 100)}%;--k:${i}"><i></i>${i % 6 === 0 ? `<small>${i}h</small>` : ''}</span>`).join('')}</div>
         <p ${r(1900, 'lead')} style="margin-top:7cqw">Am aktivsten um <b>${peak} Uhr</b>${wd !== null ? `, am liebsten am <b>${WEEKDAYS[wd]}</b>` : ''}. ${esc(ct.line)}</p>
       </div>`
@@ -355,7 +372,7 @@ const SCENES = [
       return `<div class="scene">
         <div class="herocover r r--zoom" style="--d:200" data-word="${esc(h[0].name)}">${img ? `<img src="${img}" alt="">` : ''}</div>
         <p ${r(900, 'kicker')}>Dein Main</p>
-        <p class="r r--stamp poster" style="--d:1100;--rot:-3deg;font-size:13cqw">${esc(h[0].name)}</p>
+        <p class="r r--stamp poster fit" style="--d:1100;--rot:-3deg;font-size:13cqw">${esc(h[0].name)}</p>
         <p ${r(1700, 'lead')} style="margin-top:4cqw"><b>${fmt(h[0].games)} Spiele</b>${num(h[0].winrate) !== null ? ` · ${fmt(h[0].winrate)} % Siege` : ''}${h[1] ? `. Danach: ${h.slice(1, 3).map((x) => esc(x.name)).join(' und ')}.` : '.'}</p>
       </div>`
     },
@@ -368,8 +385,8 @@ const SCENES = [
       const steps = [['Start', k.first], ['Bester', k.best], ['Jetzt', k.latest]].filter(([, v]) => v?.rank)
       return `<div class="scene">
         <p ${r(100, 'kicker')}>Deine Rang-Reise</p>
-        <p class="r r--stamp poster" style="--d:400;--rot:-4deg;font-size:12cqw">${esc(k.best?.rank || k.latest.rank)}</p>
-        <div class="journey">${steps.map(([l, v], i) => `${i ? `<span ${r(1300 + i * 200, 'arrow')}>›</span>` : ''}<div ${r(1200 + i * 200, 'step')}><b>${esc(v.rank)}</b><small>${l}${v.date ? ` · ${esc(fmtDate(v.date))}` : ''}</small></div>`).join('')}</div>
+        <p class="r r--stamp poster fit" style="--d:400;--rot:-4deg;font-size:12cqw">${esc(k.best?.rank || k.latest.rank)}</p>
+        <div class="journey">${steps.map(([l, v], i) => `${i ? `<span ${r(1300 + i * 200, 'arrow')}>›</span>` : ''}<div ${r(1200 + i * 200, 'step')}><b class="fit">${esc(v.rank)}</b><small>${l}${v.date ? ` · ${esc(fmtDate(v.date))}` : ''}</small></div>`).join('')}</div>
       </div>`
     },
   },
@@ -427,12 +444,12 @@ const SCENES = [
       const big = pos(d.discord?.voice?.seconds) ? ['Voice-Stunden', fmtHours(d.discord.voice.seconds)] : pos(d.discord?.text?.messages) ? ['Nachrichten', fmt(d.discord.text.messages)] : pos(d.twitch?.watch_minutes) ? ['Twitch-Stunden', fmtHours(d.twitch.watch_minutes * 60)] : null
       const word = heroes[0] ? ['Main', heroes[0].name] : d.discord?.rhythm?.by_hour ? ['Typ', chronotype(num(d.discord.rhythm.peak_hour) ?? 0).name] : d.discord?.voice?.top_channels?.[0] ? ['Wohnzimmer', d.discord.voice.top_channels[0].name] : null
       return `<div class="scene summary">
-        <div class="face r" style="--d:100">${avatar(d.user, 0)}<div><small>Wrapped ${year}</small><b>${esc(d.user?.name || 'Du')}</b></div></div>
+        <div class="face r" style="--d:100">${avatar(d.user, 0)}<div><small>Wrapped ${year}</small><b class="fit one">${esc(d.user?.name || 'Du')}</b></div></div>
         <div class="cols">
-          ${left ? `<div class="r" style="--d:300"><h4>${left[0]}</h4><ol>${left[1].map((x) => `<li>${nameHtml(x.name)}</li>`).join('')}</ol></div>` : ''}
-          ${right ? `<div class="r" style="--d:450"><h4>${right[0]}</h4><ol>${right[1].map((x) => `<li>${nameHtml(x.name)}</li>`).join('')}</ol></div>` : ''}
+          ${left ? `<div class="r" style="--d:300"><h4>${left[0]}</h4><ol>${left[1].map((x) => `<li class="fit one">${nameHtml(x.name)}</li>`).join('')}</ol></div>` : ''}
+          ${right ? `<div class="r" style="--d:450"><h4>${right[0]}</h4><ol>${right[1].map((x) => `<li class="fit one">${nameHtml(x.name)}</li>`).join('')}</ol></div>` : ''}
           ${big ? `<div class="r" style="--d:600"><h4>${big[0]}</h4><div class="big">${esc(big[1])}</div></div>` : ''}
-          ${word ? `<div class="r" style="--d:750"><h4>${word[0]}</h4><div class="bigtext">${esc(word[1])}</div></div>` : ''}
+          ${word ? `<div class="r" style="--d:750"><h4>${word[0]}</h4><div class="bigtext fit">${esc(word[1])}</div></div>` : ''}
         </div>
         <div class="actions r" style="--d:1100">
           <button class="btn" type="button" data-share>Bild speichern</button>
@@ -448,6 +465,16 @@ const SCENES = [
     },
   },
 ]
+
+function drawFit(g, text, x, y, maxW, weight, size, family) {
+  let px = size
+  const font = () => { g.font = `${weight} ${px}px ${family}` }
+  font()
+  while (g.measureText(text).width > maxW && px > size * 0.55) { px -= 2; font() }
+  let t = String(text)
+  while (g.measureText(t).width > maxW && [...t].length > 2) t = `${[...t].slice(0, -2).join('')}…`
+  g.fillText(t, x, y)
+}
 
 async function shareImage(d, year) {
   await Promise.all(['700 80px Skranji', '700 80px "Barlow Condensed"', '700 40px Sora', '400 40px Sora'].map((f) => document.fonts.load(f).catch(() => {})))
@@ -466,11 +493,12 @@ async function shareImage(d, year) {
   g.fillStyle = fade; g.fillRect(0, 300, W, 600)
   const A = p.accent
   g.fillStyle = A; g.font = '700 46px "Barlow Condensed"'; g.fillText(`DEADLOCK WRAPPED ${year}`, 90, 760)
-  g.fillStyle = '#f2eee6'; g.font = '700 108px Skranji'; g.fillText(String(d.user?.name || 'Du').slice(0, 16), 90, 880)
+  g.fillStyle = '#f2eee6'; drawFit(g, String(d.user?.name || 'Du'), 90, 880, W - 180, 700, 108, 'Skranji')
   const col = (title, items, x, y) => {
     g.fillStyle = '#b9b1a4'; g.font = '400 34px Sora'; g.fillText(title, x, y)
-    g.fillStyle = A; g.font = '700 44px Sora'
-    items.slice(0, 5).forEach((it, i) => { const t = `${i + 1}  ${it.name}`; g.fillText(t.length > 18 ? `${t.slice(0, 17)}…` : t, x, y + 70 + i * 62) })
+    g.fillStyle = A
+    const maxW = x < W / 2 ? W / 2 - x - 40 : W - 80 - x
+    items.slice(0, 5).forEach((it, i) => drawFit(g, `${i + 1}  ${it.name}`, x, y + 70 + i * 62, maxW, 700, 44, 'Sora'))
   }
   const buddies = d.discord?.voice?.buddies || [], streamers = d.twitch?.top_channels || [], heroes = d.deadlock?.top_heroes || []
   if (buddies.length) col('Top-Buddys', buddies, 90, 1020)
@@ -536,10 +564,13 @@ function createPlayer(data, year) {
     const el = tpl.content.firstElementChild
     stage.appendChild(el)
     current = el
+    fitText(el)
+    document.fonts?.ready.then(() => { if (el.isConnected) fitText(el) })
     s.enter?.(el, ctl, data, api)
-    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-on')))
+    requestAnimationFrame(() => requestAnimationFrame(() => { fitText(el); el.classList.add('is-on') }))
   }
 
+  addEventListener('resize', () => { if (current) fitText(current) })
   const next = () => (idx < scenes.length - 1 ? go(idx + 1) : null)
   const prev = () => go(elapsed > 1800 || idx === 0 ? idx : idx - 1)
   const setPaused = (p) => { paused = p; film.classList.toggle('is-paused', p); $('btn-pause').setAttribute('aria-label', p ? 'Abspielen' : 'Pause') }
