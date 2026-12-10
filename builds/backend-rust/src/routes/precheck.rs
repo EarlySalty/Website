@@ -142,7 +142,7 @@ fn upstream_unavailable() -> AppError {
     )
 }
 
-fn upstream_timeout(state: &AppState) -> Duration {
+pub(crate) fn upstream_timeout(state: &AppState) -> Duration {
     Duration::from_millis(state.cfg.deadlock_api_timeout_ms)
 }
 
@@ -173,7 +173,7 @@ fn upstream_failed(source: &str, err: reqwest::Error) -> AppError {
     upstream_unavailable()
 }
 
-async fn hero_names(state: &AppState) -> HashMap<i64, String> {
+pub(crate) async fn hero_names(state: &AppState) -> HashMap<i64, String> {
     let url = format!(
         "{}/assets/heroes?language=english",
         state.cfg.deadlock_api_base.trim_end_matches('/')

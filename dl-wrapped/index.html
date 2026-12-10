@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta name="robots" content="noindex">
+  <title>Deadlock Wrapped · Deutsche Deadlock Community</title>
+  <link rel="icon" href="./assets/favicon-64.png">
+  <link rel="preload" href="./assets/fonts/skranji-bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./assets/fonts/barlow-condensed-bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./wrapped.css">
+</head>
+<body>
+  <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main class="theater">
+    <section class="film" id="film" aria-roledescription="Story" aria-label="Dein Wrapped">
+      <div class="film__aura" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="film__backdrop" id="backdrop" aria-hidden="true"></div>
+      <div class="film__grain" aria-hidden="true"></div>
+
+      <header class="film__top">
+        <div class="progress" id="progress"></div>
+        <div class="film__meta">
+          <span class="film__brand">Deadlock&nbsp;Wrapped</span>
+          <span class="film__scene" id="scene-label"></span>
+          <button class="iconbtn" id="btn-pause" type="button" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="film__stage" id="stage" aria-live="polite"></div>
+
+      <footer class="film__foot" aria-hidden="true">
+        <img src="./assets/favicon-64.png" alt="" width="34" height="34">
+        <span id="foot-url">DEADLOCK.DE/WRAPPED</span>
+      </footer>
+
+      <button class="tapzone tapzone--prev" id="tap-prev" type="button" aria-label="Vorherige Szene"></button>
+      <button class="tapzone tapzone--next" id="tap-next" type="button" aria-label="Nächste Szene"></button>
+    </section>
+
+    <nav class="deck" aria-label="Steuerung">
+      <button class="deckbtn" id="btn-prev" type="button" aria-label="Zurück">←</button>
+      <button class="deckbtn" id="btn-next" type="button" aria-label="Weiter">→</button>
+    </nav>
+  </main>
+
+  <noscript><p class="noscript">Dein Wrapped ist ein kleiner Film und braucht JavaScript.</p></noscript>
+  <script type="module" src="./wrapped.js"></script>
+</body>
+</html>

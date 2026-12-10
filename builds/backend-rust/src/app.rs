@@ -250,6 +250,7 @@ pub fn router(state: AppState) -> Router {
             get(routes::linked_role::legacy_steam_callback),
         )
         .route("/api/auth/me", get(routes::auth::me))
+        .route("/api/wrapped/me", get(crate::wrapped::me))
         .route("/api/auth/logout", post(routes::auth::logout))
         .route(
             "/api/heroes",
@@ -8058,5 +8059,204 @@ mod tests {
             .collect();
         println!("pg_stat delta um den Pre-Check: {changed:?}");
         assert_eq!(changed, vec![("coaching.coachees".to_string(), (1, 0, 0))]);
+    }
+
+    async fn wrapped_session(state: &AppState, discord_id: i64) -> String {
+        state
+            .auth
+            .create_session_jwt(
+                &discord_id.to_string(),
+                "wrapped-member",
+                "user",
+                Some("Wrapped Member"),
+                None,
+            )
+            .expect("wrapped session")
+    }
+
+    async fn seed_wrapped_channels(pool: &sqlx::PgPool, guild: i64) {
+        let snapshot: i64 = sqlx::query_scalar(
+            "INSERT INTO server_config.live_snapshots (guild_id, captured_at, source) \
+             VALUES ($1, now(), 'wrapped-test') RETURNING snapshot_id",
+        )
+        .bind(guild)
+        .fetch_one(pool)
+        .await
+        .expect("snapshot");
+        sqlx::query(
+            "INSERT INTO server_config.live_snapshot_roles \
+             (snapshot_id, captured_at, guild_id, role_id, name, permissions_bitmask, position) \
+             VALUES ($1, now(), $2, $2, '@everyone', 1024, 0)",
+        )
+        .bind(snapshot)
+        .bind(guild)
+        .execute(pool)
+        .await
+        .expect("everyone role");
+        for (channel, name) in [
+            (930_101_i64, "wrapped-oeffentlich"),
+            (930_102, "wrapped-geheim"),
+        ] {
+            sqlx::query(
+                "INSERT INTO server_config.live_snapshot_channels \
+                 (snapshot_id, captured_at, guild_id, channel_id, name, channel_type, position) \
+                 VALUES ($1, now(), $2, $3, $4, 'text', 0)",
+            )
+            .bind(snapshot)
+            .bind(guild)
+            .bind(channel)
+            .bind(name)
+            .execute(pool)
+            .await
+            .expect("snapshot channel");
+        }
+        sqlx::query(
+            "INSERT INTO server_config.live_snapshot_permission_overwrites \
+             (snapshot_id, captured_at, guild_id, channel_id, target_type, target_id, allow_bits, deny_bits) \
+             VALUES ($1, now(), $2, 930102, 'role', $2, 0, 1024)",
+        )
+        .bind(snapshot)
+        .bind(guild)
+        .execute(pool)
+        .await
+        .expect("private overwrite");
+    }
+
+    async fn seed_wrapped_activity(pool: &sqlx::PgPool, guild: i64) {
+        for (id, user, name) in [
+            (930_001_i64, 930_001_i64, "Wrapped Member"),
+            (930_002, 930_002, "Widerspruch"),
+            (930_003, 930_003, "Mitspieler"),
+        ] {
+            sqlx::query("INSERT INTO core.users (discord_id, global_name) VALUES ($1, $2)")
+                .bind(user)
+                .bind(name)
+                .execute(pool)
+                .await
+                .expect("user");
+            sqlx::query(
+                "INSERT INTO activity.voice_session_log \
+                 (id, user_id, guild_id, channel_id, channel_name, started_at, ended_at, duration_seconds, points) \
+                 VALUES ($1, $2, $3, 930201, 'Wrapped Lobby', '2026-06-01 10:00+00', '2026-06-01 11:00+00', 3600, 0)",
+            )
+            .bind(id)
+            .bind(user)
+            .bind(guild)
+            .execute(pool)
+            .await
+            .expect("voice session");
+        }
+        sqlx::query("INSERT INTO core.user_privacy (user_id, opted_out) VALUES (930002, true)")
+            .execute(pool)
+            .await
+            .expect("buddy opt-out");
+        for (id, channel, messages) in [(930_301_i64, 930_101_i64, 5_i32), (930_302, 930_102, 50)] {
+            sqlx::query(
+                "INSERT INTO activity.text_conversation_log \
+                 (id, user_id, guild_id, channel_id, started_at, ended_at, message_count, points) \
+                 VALUES ($1, 930001, $2, $3, '2026-06-02 12:00+00', '2026-06-02 12:30+00', $4, 0)",
+            )
+            .bind(id)
+            .bind(guild)
+            .bind(channel)
+            .bind(messages)
+            .execute(pool)
+            .await
+            .expect("conversation");
+        }
+        sqlx::query(
+            "INSERT INTO activity.message_activity (user_id, guild_id, message_count, last_message_at) \
+             VALUES (930001, $1, 55, '2026-06-02 12:30+00')",
+        )
+        .bind(guild)
+        .execute(pool)
+        .await
+        .expect("message activity");
+    }
+
+    #[tokio::test]
+    async fn wrapped_me_ohne_session_ist_401() {
+        let (_db, state) = test_state().await;
+        let response = router(state)
+            .oneshot(request(Method::GET, "/api/wrapped/me?year=2026", None))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn wrapped_me_widerspruch_liefert_nur_den_status_und_loescht_den_cache() {
+        let (_db, state) = test_state().await;
+        sqlx::query("INSERT INTO core.user_privacy (user_id, opted_out) VALUES (930001, true)")
+            .execute(&state.pool)
+            .await
+            .expect("opt-out");
+        sqlx::query(
+            "INSERT INTO website_wrapped.payloads (discord_id, year, payload) \
+             VALUES (930001, 2026, '{\"schema\":2,\"discord\":{}}')",
+        )
+        .execute(&state.pool)
+        .await
+        .expect("stale payload");
+        let token = wrapped_session(&state, 930_001).await;
+        let response = router(state.clone())
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/wrapped/me?year=2026",
+                &token,
+                None,
+            ))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            to_json(response).await,
+            json!({ "schema": 2, "year": 2026, "state": "opted_out" })
+        );
+        let cached: i64 = sqlx::query_scalar("SELECT count(*) FROM website_wrapped.payloads")
+            .fetch_one(&state.pool)
+            .await
+            .expect("cache count");
+        assert_eq!(cached, 0);
+    }
+
+    #[tokio::test]
+    async fn wrapped_me_ohne_verknuepfungen_zeigt_keine_privaten_kanaele_und_keine_widersprecher() {
+        let (_db, state) = test_state().await;
+        let guild = crate::routes::platform::COMMUNITY_GUILD_ID as i64;
+        seed_wrapped_channels(&state.pool, guild).await;
+        seed_wrapped_activity(&state.pool, guild).await;
+        let token = wrapped_session(&state, 930_001).await;
+        let response = router(state.clone())
+            .oneshot(authenticated_request(
+                Method::GET,
+                "/api/wrapped/me?year=2026",
+                &token,
+                None,
+            ))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_json(response).await;
+        assert_eq!(body["schema"], 2);
+        assert_eq!(body["links"], json!({ "twitch": false, "steam": false }));
+        assert!(body["twitch"].is_null());
+        assert!(body["deadlock"].is_null());
+        assert_eq!(body["discord"]["voice"]["seconds"], 3600);
+        assert_eq!(body["discord"]["text"]["messages"], 55);
+        assert_eq!(
+            body["discord"]["text"]["top_channels"],
+            json!([{ "name": "wrapped-oeffentlich", "messages": 5 }])
+        );
+        let buddies: Vec<&str> = body["discord"]["voice"]["buddies"]
+            .as_array()
+            .expect("buddies")
+            .iter()
+            .filter_map(|b| b["name"].as_str())
+            .collect();
+        assert_eq!(buddies, vec!["Mitspieler"]);
+        let raw = body.to_string();
+        assert!(!raw.contains("wrapped-geheim"), "{raw}");
+        assert!(!raw.contains("Widerspruch"), "{raw}");
     }
 }

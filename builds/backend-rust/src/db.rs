@@ -33,6 +33,43 @@ async fn verify_central_schema(pool: &PgPool) -> anyhow::Result<()> {
     Ok(())
 }
 
+const WEBSITE_MIGRATIONS: [(i64, &str); 3] = [
+    (
+        2_026_071_999,
+        include_str!("../migrations/2026071999_video_library.sql"),
+    ),
+    (
+        2_026_072_000,
+        include_str!("../migrations/2026072000_video_action_audit.sql"),
+    ),
+    (
+        2_026_121_001,
+        include_str!("../migrations/2026121001_wrapped_cache.sql"),
+    ),
+];
+
+async fn apply_website_migration(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    version: i64,
+    sql: &str,
+) -> anyhow::Result<()> {
+    let applied: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM public.website_backend_migrations WHERE version=$1)",
+    )
+    .bind(version)
+    .fetch_one(&mut **tx)
+    .await?;
+    if applied {
+        return Ok(());
+    }
+    sqlx::raw_sql(sql).execute(&mut **tx).await?;
+    sqlx::query("INSERT INTO public.website_backend_migrations(version) VALUES($1)")
+        .bind(version)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
 pub async fn connect() -> anyhow::Result<PgPool> {
     let dsn = dl_central_db::dsn_from_env()
         .context("DEADLOCK_CENTRAL_DSN ist fuer das Rust-Website-Backend erforderlich")?;
@@ -58,37 +95,8 @@ pub async fn init(pool: &PgPool) -> anyhow::Result<()> {
     )
     .execute(&mut *tx)
     .await?;
-    let applied: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM public.website_backend_migrations WHERE version=$1)",
-    )
-    .bind(2_026_071_999_i64)
-    .fetch_one(&mut *tx)
-    .await?;
-    if !applied {
-        sqlx::raw_sql(include_str!("../migrations/2026071999_video_library.sql"))
-            .execute(&mut *tx)
-            .await?;
-        sqlx::query("INSERT INTO public.website_backend_migrations(version) VALUES($1)")
-            .bind(2_026_071_999_i64)
-            .execute(&mut *tx)
-            .await?;
-    }
-    let applied: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM public.website_backend_migrations WHERE version=$1)",
-    )
-    .bind(2_026_072_000_i64)
-    .fetch_one(&mut *tx)
-    .await?;
-    if !applied {
-        sqlx::raw_sql(include_str!(
-            "../migrations/2026072000_video_action_audit.sql"
-        ))
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query("INSERT INTO public.website_backend_migrations(version) VALUES($1)")
-            .bind(2_026_072_000_i64)
-            .execute(&mut *tx)
-            .await?;
+    for (version, sql) in WEBSITE_MIGRATIONS {
+        apply_website_migration(&mut tx, version, sql).await?;
     }
     tx.commit().await?;
     Ok(())

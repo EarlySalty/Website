@@ -15,6 +15,7 @@ mod rows;
 mod scrim_upstream;
 mod upstream_log;
 mod video;
+mod wrapped;
 
 use anyhow::Context;
 use config::Config;
