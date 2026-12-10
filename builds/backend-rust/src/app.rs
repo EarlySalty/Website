@@ -84,6 +84,7 @@ impl AppState {
             crate::routes::scrim::spawn_substitute_sweep_worker(state.clone());
         }
         crate::video::spawn_ingest_worker(state.clone());
+        crate::wrapped::spawn_cache_purge(state.pool.clone());
         Ok(state)
     }
 
@@ -8218,6 +8219,62 @@ mod tests {
             .await
             .expect("cache count");
         assert_eq!(cached, 0);
+    }
+
+    #[tokio::test]
+    async fn wrapped_cache_purge_loescht_abgelaufenes_und_widersprochene_personen() {
+        let (_db, state) = test_state().await;
+        sqlx::query("INSERT INTO core.users (discord_id, username) VALUES (930001, 'widerspruch')")
+            .execute(&state.pool)
+            .await
+            .expect("user");
+        sqlx::query("INSERT INTO core.user_privacy (user_id, opted_out) VALUES (930001, true)")
+            .execute(&state.pool)
+            .await
+            .expect("opt-out");
+        sqlx::query(
+            "INSERT INTO core.steam_links \
+             (discord_id, steam_id, steam_id64, verified, primary_account, updated_at) \
+             VALUES (930001, '76561197960265829', NULL, TRUE, TRUE, now())",
+        )
+        .execute(&state.pool)
+        .await
+        .expect("steam link");
+        sqlx::query(
+            "INSERT INTO website_wrapped.payloads (discord_id, year, payload, person_ids, computed_at) VALUES \
+             (930010, 2026, '{}', '{930003}', now()), \
+             (930011, 2026, '{}', '{930001}', now()), \
+             (930012, 2026, '{}', '{}', now() - interval '1 hour'), \
+             (930001, 2026, '{}', '{}', now())",
+        )
+        .execute(&state.pool)
+        .await
+        .expect("payloads");
+        sqlx::query(
+            "INSERT INTO website_wrapped.match_history (account_id, year, matches, fetched_at) VALUES \
+             (101, 2026, '[]', now()), (202, 2026, '[]', now()), \
+             (303, 2026, '[]', now() - interval '8 days')",
+        )
+        .execute(&state.pool)
+        .await
+        .expect("match history");
+        crate::wrapped::purge_cache(&state.pool)
+            .await
+            .expect("purge");
+        let payloads: Vec<i64> = sqlx::query_scalar(
+            "SELECT discord_id FROM website_wrapped.payloads ORDER BY discord_id",
+        )
+        .fetch_all(&state.pool)
+        .await
+        .expect("payload ids");
+        assert_eq!(payloads, vec![930_010]);
+        let accounts: Vec<i64> = sqlx::query_scalar(
+            "SELECT account_id FROM website_wrapped.match_history ORDER BY account_id",
+        )
+        .fetch_all(&state.pool)
+        .await
+        .expect("match accounts");
+        assert_eq!(accounts, vec![202]);
     }
 
     #[tokio::test]

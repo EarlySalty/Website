@@ -1,16 +1,28 @@
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    future::Future,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use chrono::{DateTime, NaiveDate, TimeZone};
 use chrono_tz::Europe::Berlin;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sqlx::PgPool;
+use tokio::sync::Mutex;
 
 use crate::{app::AppState, error::AppResult, routes::precheck, upstream_log};
 
 use super::cache;
 
 const TOP_HERO_LIMIT: usize = 5;
+const ASSET_TTL: Duration = Duration::from_secs(6 * 60 * 60);
+
+type Names = Arc<HashMap<i64, String>>;
+
+static HERO_NAMES: Mutex<Option<(Instant, Names)>> = Mutex::const_new(None);
+static RANK_NAMES: Mutex<Option<(Instant, Names)>> = Mutex::const_new(None);
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Match {
@@ -26,12 +38,18 @@ pub struct Match {
     ranked_display_badge: Option<i64>,
 }
 
-pub const LINKED_ACCOUNTS: &str = "SELECT CASE WHEN l.id64 >= 76561197960265728 \
+pub const STEAM_ACCOUNTS: &str = "SELECT l.discord_id, CASE WHEN l.id64 >= 76561197960265728 \
      THEN l.id64 - 76561197960265728 ELSE l.id64 END AS account_id, l.primary_account, l.updated_at \
-     FROM (SELECT coalesce(steam_id64, CASE WHEN steam_id ~ '^[0-9]{1,18}$' THEN steam_id::bigint END) AS id64, \
+     FROM (SELECT discord_id, \
+                  coalesce(steam_id64, CASE WHEN steam_id ~ '^[0-9]{1,18}$' THEN steam_id::bigint END) AS id64, \
                   primary_account, updated_at \
-           FROM core.steam_links WHERE discord_id = $1 AND verified) l \
+           FROM core.steam_links WHERE verified) l \
      WHERE l.id64 IS NOT NULL";
+
+pub struct DeadlockOutcome {
+    pub block: Option<Value>,
+    pub complete: bool,
+}
 
 #[derive(Deserialize)]
 struct RankAsset {
@@ -41,7 +59,7 @@ struct RankAsset {
 
 pub async fn steam_account(pool: &PgPool, discord_id: i64) -> AppResult<Option<i64>> {
     let account: Option<i64> = sqlx::query_scalar(&format!(
-        "SELECT account_id FROM ({LINKED_ACCOUNTS}) a \
+        "SELECT account_id FROM ({STEAM_ACCOUNTS}) a WHERE a.discord_id = $1 \
          ORDER BY a.primary_account DESC, a.updated_at DESC NULLS LAST LIMIT 1"
     ))
     .bind(discord_id)
@@ -54,18 +72,56 @@ pub async fn deadlock_block(
     state: &AppState,
     account_id: Option<i64>,
     year: i32,
-) -> AppResult<Option<Value>> {
+) -> AppResult<DeadlockOutcome> {
     let Some(account_id) = account_id else {
-        return Ok(None);
+        return Ok(DeadlockOutcome {
+            block: None,
+            complete: true,
+        });
     };
     let Some(matches) = year_matches(state, account_id, year).await? else {
-        return Ok(None);
+        return Ok(DeadlockOutcome {
+            block: None,
+            complete: false,
+        });
     };
     if matches.is_empty() {
-        return Ok(None);
+        return Ok(DeadlockOutcome {
+            block: None,
+            complete: true,
+        });
     }
-    let (heroes, ranks) = tokio::join!(precheck::hero_names(state), rank_names(state));
-    Ok(Some(summarize(&matches, &heroes, &ranks)))
+    let (heroes, ranks) = tokio::join!(
+        cached_names(&HERO_NAMES, || precheck::hero_names(state)),
+        cached_names(&RANK_NAMES, || rank_names(state)),
+    );
+    let complete = heroes.is_some() && ranks.is_some();
+    let heroes = heroes.unwrap_or_default();
+    let ranks = ranks.unwrap_or_default();
+    Ok(DeadlockOutcome {
+        block: Some(summarize(&matches, &heroes, &ranks)),
+        complete,
+    })
+}
+
+async fn cached_names<F, Fut>(slot: &Mutex<Option<(Instant, Names)>>, load: F) -> Option<Names>
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = HashMap<i64, String>>,
+{
+    let mut cached = slot.lock().await;
+    if let Some((loaded_at, names)) = cached.as_ref() {
+        if loaded_at.elapsed() < ASSET_TTL {
+            return Some(names.clone());
+        }
+    }
+    let fresh = load().await;
+    if fresh.is_empty() {
+        return cached.as_ref().map(|(_, names)| names.clone());
+    }
+    let fresh = Arc::new(fresh);
+    *cached = Some((Instant::now(), fresh.clone()));
+    Some(fresh)
 }
 
 async fn year_matches(
@@ -73,9 +129,15 @@ async fn year_matches(
     account_id: i64,
     year: i32,
 ) -> AppResult<Option<Vec<Match>>> {
-    let cached = cache::matches(&state.pool, account_id, year).await?;
-    if let Some(cached) = cached.as_ref().filter(|c| c.fresh) {
-        return Ok(serde_json::from_value(cached.matches.clone()).ok());
+    let cached = cache::matches(&state.pool, account_id, year)
+        .await?
+        .and_then(|c| {
+            serde_json::from_value::<Vec<Match>>(c.matches)
+                .ok()
+                .map(|matches| (matches, c.fresh))
+        });
+    if let Some((matches, true)) = cached.as_ref() {
+        return Ok(Some(matches.clone()));
     }
     match fetch_history(state, account_id).await {
         Some(history) => {
@@ -89,7 +151,7 @@ async fn year_matches(
             .await?;
             Ok(Some(matches))
         }
-        None => Ok(cached.and_then(|c| serde_json::from_value(c.matches).ok())),
+        None => Ok(cached.map(|(matches, _)| matches)),
     }
 }
 

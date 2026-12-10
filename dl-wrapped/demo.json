@@ -1,0 +1,383 @@
+{
+  "community": {
+    "active_members": 3159,
+    "message": "Wir sind dieses Jahr unglaublich weit gekommen. Aus ein paar Leuten im Voice ist eine Community geworden, die zusammen zockt, streamt, coacht und sich gegenseitig hochzieht. Ich bin auf jeden Einzelnen von euch stolz. Danke, dass du ein Teil davon bist.",
+    "messages": 58566,
+    "new_members": 3388,
+    "partners": 78,
+    "raids": 2506,
+    "signature": "Das Team",
+    "stream_hours": 68604,
+    "twitch_messages": 738324,
+    "voice_seconds": 182698694
+  },
+  "deadlock": {
+    "assists": 4891,
+    "deaths": 3178,
+    "distinct_heroes": 36,
+    "games": 441,
+    "kills": 2124,
+    "rank": {
+      "best": {
+        "date": "2026-11-15",
+        "rank": "Oracle"
+      },
+      "first": {
+        "date": "2026-08-02",
+        "rank": "Emissary"
+      },
+      "latest": {
+        "date": "2026-12-07",
+        "rank": "Oracle"
+      }
+    },
+    "seconds": 746071,
+    "top_heroes": [
+      {
+        "games": 126,
+        "name": "Mo & Krill",
+        "winrate": 50
+      },
+      {
+        "games": 34,
+        "name": "Shiv",
+        "winrate": 55
+      },
+      {
+        "games": 30,
+        "name": "Kelvin",
+        "winrate": 34
+      },
+      {
+        "games": 29,
+        "name": "Seven",
+        "winrate": 51
+      },
+      {
+        "games": 27,
+        "name": "Infernus",
+        "winrate": 53
+      }
+    ],
+    "winrate": 48
+  },
+  "discord": {
+    "joined_at": "2025-02-14",
+    "months": [
+      {
+        "messages": 0,
+        "voice_seconds": 136555
+      },
+      {
+        "messages": 0,
+        "voice_seconds": 265789
+      },
+      {
+        "messages": 0,
+        "voice_seconds": 195737
+      },
+      {
+        "messages": 175,
+        "voice_seconds": 332291
+      },
+      {
+        "messages": 339,
+        "voice_seconds": 147461
+      },
+      {
+        "messages": 547,
+        "voice_seconds": 166933
+      },
+      {
+        "messages": 580,
+        "voice_seconds": 190613
+      },
+      {
+        "messages": 245,
+        "voice_seconds": 224797
+      },
+      {
+        "messages": 365,
+        "voice_seconds": 240023
+      },
+      {
+        "messages": 332,
+        "voice_seconds": 186989
+      },
+      {
+        "messages": 375,
+        "voice_seconds": 236765
+      },
+      {
+        "messages": 51,
+        "voice_seconds": 16397
+      }
+    ],
+    "rhythm": {
+      "by_hour": [
+        3317,
+        2849,
+        1741,
+        967,
+        596,
+        459,
+        375,
+        465,
+        482,
+        564,
+        577,
+        737,
+        947,
+        1048,
+        1038,
+        1246,
+        1697,
+        2044,
+        2456,
+        2646,
+        2599,
+        3462,
+        3220,
+        3476
+      ],
+      "peak_hour": 23,
+      "peak_weekday": 3
+    },
+    "streak_days": 28,
+    "text": {
+      "active_days": 142,
+      "buddies": [
+        {
+          "avatar_url": null,
+          "conversations": 83,
+          "name": "Mira"
+        },
+        {
+          "avatar_url": null,
+          "conversations": 49,
+          "name": "Kalle"
+        },
+        {
+          "avatar_url": null,
+          "conversations": 45,
+          "name": "Jonas"
+        },
+        {
+          "avatar_url": null,
+          "conversations": 39,
+          "name": "Lea"
+        },
+        {
+          "avatar_url": null,
+          "conversations": 38,
+          "name": "Finn"
+        }
+      ],
+      "messages": 4774,
+      "rank": 14,
+      "top_channels": [
+        {
+          "messages": 1354,
+          "name": "allgemein"
+        },
+        {
+          "messages": 199,
+          "name": "deadlock-talk"
+        },
+        {
+          "messages": 148,
+          "name": "clips"
+        },
+        {
+          "messages": 101,
+          "name": "lfg"
+        },
+        {
+          "messages": 82,
+          "name": "memes"
+        }
+      ],
+      "top_percent": 2
+    },
+    "voice": {
+      "buddies": [
+        {
+          "avatar_url": null,
+          "name": "Lea",
+          "seconds": 377492,
+          "sessions": 249
+        },
+        {
+          "avatar_url": null,
+          "name": "Finn",
+          "seconds": 331120,
+          "sessions": 159
+        },
+        {
+          "avatar_url": null,
+          "name": "Nora",
+          "seconds": 150682,
+          "sessions": 92
+        },
+        {
+          "avatar_url": null,
+          "name": "Ben",
+          "seconds": 139739,
+          "sessions": 65
+        },
+        {
+          "avatar_url": null,
+          "name": "Ida",
+          "seconds": 117596,
+          "sessions": 59
+        },
+        {
+          "avatar_url": null,
+          "name": "Theo",
+          "seconds": 113680,
+          "sessions": 60
+        },
+        {
+          "avatar_url": null,
+          "name": "Ella",
+          "seconds": 106762,
+          "sessions": 104
+        },
+        {
+          "avatar_url": null,
+          "name": "Mira",
+          "seconds": 98747,
+          "sessions": 21
+        },
+        {
+          "avatar_url": null,
+          "name": "Kalle",
+          "seconds": 88023,
+          "sessions": 43
+        },
+        {
+          "avatar_url": null,
+          "name": "Jonas",
+          "seconds": 80776,
+          "sessions": 75
+        }
+      ],
+      "days": 182,
+      "distinct_people": 336,
+      "longest": {
+        "channel": "Ranked",
+        "date": "2026-11-05",
+        "seconds": 27413
+      },
+      "rank": 22,
+      "seconds": 2340350,
+      "sessions": 819,
+      "top_channels": [
+        {
+          "name": "Lobby 1",
+          "seconds": 386020
+        },
+        {
+          "name": "Ranked",
+          "seconds": 204045
+        },
+        {
+          "name": "Chill",
+          "seconds": 141715
+        },
+        {
+          "name": "Coaching",
+          "seconds": 123269
+        },
+        {
+          "name": "Lobby 2",
+          "seconds": 83521
+        }
+      ],
+      "top_percent": 3
+    }
+  },
+  "links": {
+    "steam": true,
+    "twitch": true
+  },
+  "schema": 2,
+  "twitch": {
+    "as_streamer": {
+      "follower_delta": 60,
+      "longest": {
+        "date": "2026-09-29",
+        "seconds": 30366
+      },
+      "peak_viewers": 29,
+      "raid_viewers_received": 248,
+      "raids_received": 79,
+      "raids_sent": 93,
+      "sessions": 127,
+      "stream_seconds": 1434068,
+      "top_chatters": [
+        {
+          "messages": 2031,
+          "name": "chatter_eins"
+        },
+        {
+          "messages": 641,
+          "name": "chatter_zwei"
+        },
+        {
+          "messages": 562,
+          "name": "chatter_drei"
+        },
+        {
+          "messages": 472,
+          "name": "chatter_vier"
+        },
+        {
+          "messages": 423,
+          "name": "chatter_fuenf"
+        }
+      ],
+      "unique_chatters": 804
+    },
+    "channels": 68,
+    "chat_messages": 10748,
+    "top_channels": [
+      {
+        "days": 55,
+        "messages": 1113,
+        "minutes": 5397,
+        "name": "demo_streamer"
+      },
+      {
+        "days": 36,
+        "messages": 420,
+        "minutes": 5093,
+        "name": "beispielkanal"
+      },
+      {
+        "days": 36,
+        "messages": 531,
+        "minutes": 4069,
+        "name": "testkanal"
+      },
+      {
+        "days": 32,
+        "messages": 566,
+        "minutes": 3357,
+        "name": "musterstream"
+      },
+      {
+        "days": 35,
+        "messages": 90,
+        "minutes": 3312,
+        "name": "probekanal"
+      }
+    ],
+    "watch_minutes": 49324
+  },
+  "user": {
+    "name": "Demo",
+    "avatar_url": null
+  },
+  "year": 2026
+}

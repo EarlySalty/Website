@@ -25,6 +25,7 @@ const THEMES = {
 const HEROES = ['abrams', 'apollo', 'bebop', 'billy', 'calico', 'celeste', 'drifter', 'dynamo', 'graves', 'grey_talon', 'haze', 'holliday', 'infernus', 'ivy', 'kelvin', 'lady_geist', 'lash', 'mcginnis', 'mina', 'mirage', 'mo_and_krill', 'paige', 'paradox', 'pocket', 'rem', 'seven', 'shiv', 'silver', 'sinclair', 'the_doorman', 'venator', 'victor', 'vindicta', 'viscous', 'vyper', 'warden', 'wraith', 'yamato']
 const TILE_COLORS = ['#f6d58e', '#ff9b84', '#8ff0d6', '#ff8fcb', '#9fe3ff', '#d4f27a', '#ffc27a', '#c9c4ff']
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+const SITE_URL = 'DEUTSCHE-DEADLOCK-COMMUNITY.DE/WRAPPED'
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
 const $ = (id) => document.getElementById(id)
@@ -475,10 +476,12 @@ async function shareImage(d, year) {
   const stat = (title, val, x, y, font) => { g.fillStyle = '#b9b1a4'; g.font = '400 34px Sora'; g.fillText(title, x, y); g.fillStyle = A; g.font = font; g.fillText(val, x, y + 100) }
   if (pos(d.discord?.voice?.seconds)) stat('Voice-Stunden', fmtHours(d.discord.voice.seconds), 90, 1460, '700 120px "Barlow Condensed"')
   if (pos(d.discord?.text?.messages)) stat('Nachrichten', fmt(d.discord.text.messages), 580, 1460, '700 120px "Barlow Condensed"')
-  g.fillStyle = A; g.font = '700 52px "Barlow Condensed"'; g.textAlign = 'right'; g.fillText('DEADLOCK.DE/WRAPPED', W - 80, H - 90)
+  g.fillStyle = A; g.font = '700 46px "Barlow Condensed"'; g.textAlign = 'right'; g.fillText(SITE_URL, W - 80, H - 90)
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'))
   const file = new File([blob], `deadlock-wrapped-${year}.png`, { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: `Mein Deadlock Wrapped ${year}` })
+  if (navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file], title: `Mein Deadlock Wrapped ${year}` }) } catch (e) { if (e?.name === 'AbortError') return }
+  }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name })
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
 }
@@ -622,7 +625,7 @@ async function boot() {
     const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })
     if (res.status === 401) {
       const login = `${apiBase}/api/auth/discord/login?next=${encodeURIComponent(location.pathname + location.search)}`
-      gate(`<p class="poster" style="font-size:12cqw">Wrapped ${year}</p><p class="lead">Melde dich mit Discord an, um dein persönliches Jahr zu sehen. Twitch-Daten erscheinen, wenn dein Twitch-Konto im Verify-Kanal verknüpft ist.</p><a class="btn" href="${esc(login)}">Mit Discord anmelden</a>`)
+      gate(`<p class="poster" style="font-size:12cqw">Wrapped ${year}</p><p class="lead">Melde dich mit Discord an, um dein persönliches Jahr zu sehen. Twitch-Daten erscheinen, wenn du dein Twitch-Konto verknüpft hast.</p><a class="btn" href="${esc(login)}">Mit Discord anmelden</a>`)
       return
     }
     if (res.status === 404) { gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`); return }

@@ -1,6 +1,7 @@
 WITH b AS (
   SELECT make_timestamptz($2, 1, 1, 0, 0, 0, 'Europe/Berlin') lo,
-         least(now(), make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin')) hi
+         least(now(), make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin')) hi,
+         make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin') ye
 ),
 excluded AS (
   SELECT p.user_id FROM core.user_privacy p WHERE p.opted_out OR p.deleted_at IS NOT NULL
@@ -13,10 +14,19 @@ v AS (
     AND v.user_id NOT IN (SELECT user_id FROM excluded WHERE user_id <> $1)
   GROUP BY 1
 ),
-t AS (
-  SELECT a.user_id, a.message_count n FROM activity.message_activity a, b
-  WHERE a.guild_id = $3 AND a.last_message_at >= b.lo AND coalesce(a.message_count, 0) > 0
+lifetime AS (
+  SELECT a.user_id, sum(a.message_count) n FROM activity.message_activity a, b
+  WHERE a.guild_id = $3 AND a.last_message_at >= b.lo AND coalesce(a.first_message_at, a.last_message_at, b.lo) < b.ye
     AND a.user_id NOT IN (SELECT user_id FROM excluded WHERE user_id <> $1)
+  GROUP BY a.user_id
+),
+later AS (
+  SELECT e.user_id, count(*) n FROM activity.message_metadata_events e, b
+  WHERE e.guild_id = $3 AND e.occurred_at >= b.ye GROUP BY e.user_id
+),
+t AS (
+  SELECT l.user_id, l.n - coalesce(x.n, 0) n FROM lifetime l LEFT JOIN later x USING (user_id)
+  WHERE l.n - coalesce(x.n, 0) > 0
 )
 SELECT jsonb_build_object(
   'name', (SELECT coalesce(nullif(u.global_name, ''), nullif(u.username, '')) FROM core.users u WHERE u.discord_id = $1),

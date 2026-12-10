@@ -10,5 +10,5 @@ SELECT jsonb_build_object(
   'stream_hours', (SELECT round(sum(duration_seconds) / 3600.0) FROM dl),
   'raids', (SELECT count(*) FROM twitch_raid_history r, b WHERE r.success AND r.executed_at >= b.lo AND r.executed_at < b.hi),
   'twitch_messages', (SELECT count(*) FROM twitch_chat_messages m, b WHERE m.message_ts >= b.lo AND m.message_ts < b.hi),
-  'partners', (SELECT count(*) FROM twitch_partners WHERE status = 'active')
+  'partners', (SELECT count(*) FROM twitch_partners_all_state WHERE is_partner_active = 1)
 )

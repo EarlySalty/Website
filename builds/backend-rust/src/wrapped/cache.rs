@@ -6,6 +6,9 @@ use crate::{app::AppState, error::AppResult};
 
 use super::{discord, matches, twitch};
 
+const PAYLOAD_TTL: &str = "15 minutes";
+const MATCH_RETENTION: &str = "7 days";
+
 static COMMUNITY_REFRESH: Mutex<()> = Mutex::const_new(());
 
 pub async fn subject_opted_out(pool: &PgPool, discord_id: i64) -> AppResult<bool> {
@@ -27,8 +30,8 @@ pub async fn forget_subject(pool: &PgPool, discord_id: i64) -> AppResult<()> {
         .await?;
     sqlx::query(&format!(
         "DELETE FROM website_wrapped.match_history \
-         WHERE account_id IN (SELECT account_id FROM ({}) a)",
-        matches::LINKED_ACCOUNTS
+         WHERE account_id IN (SELECT a.account_id FROM ({}) a WHERE a.discord_id = $1)",
+        matches::STEAM_ACCOUNTS
     ))
     .bind(discord_id)
     .execute(&mut *tx)
@@ -37,15 +40,38 @@ pub async fn forget_subject(pool: &PgPool, discord_id: i64) -> AppResult<()> {
     Ok(())
 }
 
+pub async fn purge(pool: &PgPool) -> AppResult<()> {
+    sqlx::query(&format!(
+        "DELETE FROM website_wrapped.payloads w \
+         WHERE w.computed_at < now() - interval '{PAYLOAD_TTL}' \
+            OR EXISTS (SELECT 1 FROM core.user_privacy p \
+                       WHERE (p.user_id = w.discord_id OR p.user_id = ANY(w.person_ids)) \
+                         AND (p.opted_out OR p.deleted_at IS NOT NULL))"
+    ))
+    .execute(pool)
+    .await?;
+    sqlx::query(&format!(
+        "DELETE FROM website_wrapped.match_history m \
+         WHERE m.fetched_at < now() - interval '{MATCH_RETENTION}' \
+            OR m.account_id IN (SELECT a.account_id FROM ({}) a \
+                                JOIN core.user_privacy p ON p.user_id = a.discord_id \
+                                WHERE p.opted_out OR p.deleted_at IS NOT NULL)",
+        matches::STEAM_ACCOUNTS
+    ))
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 pub async fn fresh_payload(pool: &PgPool, discord_id: i64, year: i32) -> AppResult<Option<Value>> {
-    let payload: Option<Value> = sqlx::query_scalar(
+    let payload: Option<Value> = sqlx::query_scalar(&format!(
         "SELECT w.payload FROM website_wrapped.payloads w \
          WHERE w.discord_id = $1 AND w.year = $2 \
-           AND w.computed_at > now() - interval '15 minutes' \
+           AND w.computed_at > now() - interval '{PAYLOAD_TTL}' \
            AND NOT EXISTS (SELECT 1 FROM core.user_privacy p \
                            WHERE p.user_id = ANY(w.person_ids) \
-                             AND (p.opted_out OR p.deleted_at IS NOT NULL))",
-    )
+                             AND (p.opted_out OR p.deleted_at IS NOT NULL))"
+    ))
     .bind(discord_id)
     .bind(year)
     .fetch_optional(pool)
@@ -72,27 +98,40 @@ pub async fn store_payload(
     .bind(person_ids)
     .execute(pool)
     .await?;
-    sqlx::query(
-        "DELETE FROM website_wrapped.payloads WHERE computed_at < now() - interval '1 day'",
-    )
-    .execute(pool)
-    .await?;
     Ok(())
 }
 
-pub async fn community(state: &AppState, year: i32) -> AppResult<Value> {
+pub struct Community {
+    pub payload: Value,
+    pub complete: bool,
+}
+
+pub async fn community(state: &AppState, year: i32) -> AppResult<Community> {
     if let Some(cached) = fresh_community(&state.pool, year).await? {
-        return Ok(cached);
+        return Ok(Community {
+            payload: cached,
+            complete: true,
+        });
     }
     let _guard = COMMUNITY_REFRESH.lock().await;
     if let Some(cached) = fresh_community(&state.pool, year).await? {
-        return Ok(cached);
+        return Ok(Community {
+            payload: cached,
+            complete: true,
+        });
     }
     let mut community = discord::community(&state.pool, year).await?;
-    if let (Some(target), Some(Value::Object(extra))) = (
-        community.as_object_mut(),
-        twitch::community(state, year).await?,
-    ) {
+    let twitch = match twitch::community(state, year).await {
+        Ok(twitch) => twitch,
+        Err(error) => {
+            tracing::warn!(?error, "wrapped twitch community failed");
+            return Ok(Community {
+                payload: community,
+                complete: false,
+            });
+        }
+    };
+    if let (Some(target), Some(Value::Object(extra))) = (community.as_object_mut(), twitch) {
         target.extend(extra);
     }
     sqlx::query(
@@ -103,7 +142,10 @@ pub async fn community(state: &AppState, year: i32) -> AppResult<Value> {
     .bind(&community)
     .execute(&state.pool)
     .await?;
-    Ok(community)
+    Ok(Community {
+        payload: community,
+        complete: true,
+    })
 }
 
 async fn fresh_community(pool: &PgPool, year: i32) -> AppResult<Option<Value>> {
@@ -152,11 +194,6 @@ pub async fn store_matches(
     .bind(account_id)
     .bind(year)
     .bind(matches)
-    .execute(pool)
-    .await?;
-    sqlx::query(
-        "DELETE FROM website_wrapped.match_history WHERE fetched_at < now() - interval '7 days'",
-    )
     .execute(pool)
     .await?;
     Ok(())

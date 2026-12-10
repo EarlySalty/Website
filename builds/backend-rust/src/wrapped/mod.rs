@@ -4,7 +4,7 @@ mod matches;
 mod payload;
 mod twitch;
 
-use std::net::SocketAddr;
+use std::{net::SocketAddr, time::Duration};
 
 use axum::{
     extract::{ConnectInfo, Query, State},
@@ -25,6 +25,8 @@ use crate::{
 
 const SUPPORTED_YEAR: i32 = 2026;
 const COLD_BUILD_LIMIT: usize = 2;
+const COLD_BUILD_WAIT: Duration = Duration::from_secs(20);
+const PURGE_INTERVAL: Duration = Duration::from_secs(5 * 60);
 
 static COLD_BUILDS: Semaphore = Semaphore::const_new(COLD_BUILD_LIMIT);
 
@@ -68,24 +70,42 @@ async fn wrapped_for(
     if let Some(cached) = cache::fresh_payload(&state.pool, discord_id, year).await? {
         return Ok(cached);
     }
-    let _permit = COLD_BUILDS
-        .acquire()
+    let _permit = tokio::time::timeout(COLD_BUILD_WAIT, COLD_BUILDS.acquire())
         .await
-        .map_err(|_| AppError::service_unavailable("Wrapped ist gerade nicht verfügbar."))?;
+        .ok()
+        .and_then(Result::ok)
+        .ok_or_else(|| {
+            AppError::service_unavailable(
+                "Gerade öffnen sehr viele ihr Wrapped. Versuch es gleich nochmal.",
+            )
+        })?;
     if let Some(cached) = cache::fresh_payload(&state.pool, discord_id, year).await? {
         return Ok(cached);
     }
-    let built = build(state, user, discord_id, year).await?.ok_or_else(|| {
-        AppError::not_found("Für dieses Jahr liegen zu wenig Aktivitätsdaten vor.")
-    })?;
-    cache::store_payload(
-        &state.pool,
-        discord_id,
-        year,
-        &built.payload,
-        &built.person_ids,
-    )
-    .await?;
+    let (built, complete) = build(state, user, discord_id, year).await?;
+    let built = match (built, complete) {
+        (Some(built), _) => built,
+        (None, true) => {
+            return Err(AppError::not_found(
+                "Für dieses Jahr liegen zu wenig Aktivitätsdaten vor.",
+            ))
+        }
+        (None, false) => {
+            return Err(AppError::service_unavailable(
+                "Dein Wrapped konnte gerade nicht vollständig geladen werden.",
+            ))
+        }
+    };
+    if complete {
+        cache::store_payload(
+            &state.pool,
+            discord_id,
+            year,
+            &built.payload,
+            &built.person_ids,
+        )
+        .await?;
+    }
     Ok(built.payload)
 }
 
@@ -94,34 +114,84 @@ async fn build(
     user: &User,
     discord_id: i64,
     year: i32,
-) -> AppResult<Option<payload::Built>> {
+) -> AppResult<(Option<payload::Built>, bool)> {
     let twitch_link = twitch::link(&state.pool, discord_id).await?;
     let steam_account = matches::steam_account(&state.pool, discord_id).await?;
     let (discord, community, twitch, deadlock) = tokio::join!(
         discord::load(&state.pool, discord_id, year),
         cache::community(state, year),
-        twitch::personal(state, twitch_link.as_ref(), year),
+        personal_twitch(state, twitch_link.as_ref(), year),
         matches::deadlock_block(state, steam_account, year),
     );
-    let twitch = twitch?;
-    let twitch_person_ids = match &twitch {
-        Some(block) => twitch::linked_discord_ids(&state.pool, block).await?,
-        None => Vec::new(),
-    };
-    Ok(payload::assemble(payload::Parts {
+    let community = community?;
+    let deadlock = deadlock?;
+    let complete = community.complete && twitch.complete && deadlock.complete;
+    let built = payload::assemble(payload::Parts {
         discord_id,
         session_name: &user.display_name,
         session_avatar: user.avatar_url.as_deref(),
         discord: discord?,
-        community: community?,
-        twitch,
-        twitch_person_ids,
-        deadlock: deadlock?,
+        community: community.payload,
+        twitch: twitch.block,
+        twitch_person_ids: twitch.person_ids,
+        deadlock: deadlock.block,
         links: payload::Links {
             twitch: twitch_link.is_some(),
             steam: steam_account.is_some(),
         },
-    }))
+    });
+    Ok((built, complete))
+}
+
+struct PersonalTwitch {
+    block: Option<Value>,
+    person_ids: Vec<i64>,
+    complete: bool,
+}
+
+async fn personal_twitch(
+    state: &AppState,
+    link: Option<&twitch::TwitchLink>,
+    year: i32,
+) -> PersonalTwitch {
+    let shown = match twitch::personal(state, link, year).await {
+        Ok(Some(block)) => twitch::linked_discord_ids(&state.pool, &block)
+            .await
+            .map(|person_ids| (Some(block), person_ids)),
+        Ok(None) => Ok((None, Vec::new())),
+        Err(error) => Err(error),
+    };
+    match shown {
+        Ok((block, person_ids)) => PersonalTwitch {
+            block,
+            person_ids,
+            complete: true,
+        },
+        Err(error) => {
+            tracing::warn!(?error, "wrapped personal twitch failed");
+            PersonalTwitch {
+                block: None,
+                person_ids: Vec::new(),
+                complete: false,
+            }
+        }
+    }
+}
+
+pub async fn purge_cache(pool: &PgPool) -> AppResult<()> {
+    cache::purge(pool).await
+}
+
+pub fn spawn_cache_purge(pool: PgPool) {
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(PURGE_INTERVAL);
+        loop {
+            interval.tick().await;
+            if let Err(error) = purge_cache(&pool).await {
+                tracing::warn!(?error, "wrapped cache purge failed");
+            }
+        }
+    });
 }
 
 async fn read_only_tx(pool: &PgPool) -> AppResult<Transaction<'static, Postgres>> {
