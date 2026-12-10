@@ -12,7 +12,6 @@ const PERSONAL: &str = include_str!("sql/twitch_personal.sql");
 const COMMUNITY: &str = include_str!("sql/twitch_community.sql");
 
 static TWITCH_SLOT: Semaphore = Semaphore::const_new(1);
-const AVATAR_TIMEOUT: Duration = Duration::from_secs(8);
 const AVATAR_LISTS: [&str; 2] = ["/top_channels", "/as_streamer/top_chatters"];
 
 #[derive(Deserialize)]
@@ -135,7 +134,9 @@ async fn fetch_avatars(
         .get(url)
         .query(&[("logins", logins.join(","))])
         .header("X-Internal-Token", token)
-        .timeout(AVATAR_TIMEOUT)
+        .timeout(Duration::from_millis(
+            state.cfg.twitch_internal_api_timeout_ms,
+        ))
         .send()
         .await
         .context("avatar request failed")?
