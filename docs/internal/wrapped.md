@@ -25,6 +25,7 @@ Wrapped is built to be reused without code changes. This file lists what opens b
 | Twitch profile images | Twitch bot `GET 127.0.0.1:8776/internal/twitch/v1/users/avatars`, header `X-Internal-Token` (`TWITCH_INTERNAL_API_TOKEN`) | live |
 
 Note on messages:
+- Every message figure (own count, text rank, community total) counts these events inside the year.
 - Until December 2026 the Discord bot deleted raw message events after 180 days. The user decided on 2026-12-10 that they are kept permanently.
 - The whole server history is backfilled from Discord.
 - Task folder: `.tasks/2026-12-10-discord-message-history/` in Deadlock-Bots.
@@ -40,7 +41,9 @@ GROUP BY 1 ORDER BY 1;
 ## Checklist for the next year
 
 1. **Data.** In November, run the query above for the new year. If a month is empty, find out why before going further.
-2. **Text (optional).** `THEMES` in `dl-wrapped/wrapped.js` can get an entry for the new year, with its own cold open and outro. Without one, the `default` theme is used.
+2. **Text.**
+   - `THEMES` in `dl-wrapped/wrapped.js` can get an entry for the new year, with its own cold open and outro. Without one, the `default` theme is used.
+   - The signed personal note to the community is per year: `COMMUNITY_MESSAGES` in `builds/backend-rust/src/wrapped/payload.rs`. Without an entry for the new year, the "Danke" scene is skipped.
 3. **Browser check.** Use the T3 preview:
    - `dl-wrapped/?demo` checks layout at 1280 px and 390 px.
    - Live `/wrapped/` checks real data with a Discord session.

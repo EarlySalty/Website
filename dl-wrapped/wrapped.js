@@ -714,20 +714,22 @@ function gate(html) {
 }
 
 function defaultYear() {
-  const now = new Date()
-  return now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric' }).formatToParts(new Date())
+  const part = (type) => Number(parts.find((p) => p.type === type)?.value)
+  return part('month') >= 11 ? part('year') : part('year') - 1
 }
 
 async function boot() {
   const params = new URLSearchParams(location.search)
   const meta = (n) => document.querySelector(`meta[name="${n}"]`)?.content || ''
-  const year = Number(params.get('year')) || defaultYear()
+  const asked = Number(params.get('year'))
+  const year = Number.isInteger(asked) && asked > 0 ? asked : defaultYear()
   const apiBase = meta('wrapped-api').replace(/\/$/, '')
   const local = params.get('data')
   let url
   if (local && /^\.{0,2}\/?[\w./-]+\.json$/.test(local) && !local.includes('//')) url = local
   else if (params.has('demo')) url = './demo.json'
-  else url = `${apiBase}/api/wrapped/me?year=${year}`
+  else url = asked === year ? `${apiBase}/api/wrapped/me?year=${year}` : `${apiBase}/api/wrapped/me`
 
   const inline = document.getElementById('wrapped-data')
   if (inline && !local && !params.has('demo')) {
@@ -744,7 +746,12 @@ async function boot() {
       gate(`<p class="poster" style="font-size:12cqw">Wrapped ${year}</p><p class="lead">Melde dich mit Discord an, um dein persönliches Jahr zu sehen. Twitch-Daten erscheinen, wenn du dein Twitch-Konto verknüpft hast.</p><a class="btn" href="${esc(login)}">Mit Discord anmelden</a>`)
       return
     }
-    if (res.status === 404) { gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`); return }
+    if (res.status === 404) {
+      const detail = String((await res.json().catch(() => ({}))).detail || '')
+      if (detail.includes('Aktivitätsdaten')) gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`)
+      else gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Für dieses Jahr gibt es kein Wrapped. Jedes Jahr öffnet am 1. November.</p>`)
+      return
+    }
     if (!res.ok) throw new Error(String(res.status))
     const data = await res.json()
     if (data.schema !== 2) throw new Error('schema')

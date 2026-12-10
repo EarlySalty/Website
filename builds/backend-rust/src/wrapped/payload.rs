@@ -4,7 +4,10 @@ use super::discord::DiscordData;
 
 const DISCORD_CDN: &str = "https://cdn.discordapp.com/";
 const TWITCH_CDN: &str = "https://static-cdn.jtvnw.net/";
-const COMMUNITY_MESSAGE: &str = "Wir sind dieses Jahr unglaublich weit gekommen. Aus ein paar Leuten im Voice ist eine Community geworden, die zusammen zockt, streamt, coacht und sich gegenseitig hochzieht. Ich bin auf jeden Einzelnen von euch stolz. Danke, dass du ein Teil davon bist.";
+const COMMUNITY_MESSAGES: [(i32, &str); 1] = [(
+    2026,
+    "Wir sind dieses Jahr unglaublich weit gekommen. Aus ein paar Leuten im Voice ist eine Community geworden, die zusammen zockt, streamt, coacht und sich gegenseitig hochzieht. Ich bin auf jeden Einzelnen von euch stolz. Danke, dass du ein Teil davon bist.",
+)];
 const COMMUNITY_SIGNATURE: &str = "Nani";
 
 pub struct Links {
@@ -69,7 +72,7 @@ pub fn assemble(parts: Parts<'_>) -> Option<Built> {
         },
         "twitch": parts.twitch.as_ref().map(twitch_block),
         "deadlock": parts.deadlock,
-        "community": community_block(&parts.community),
+        "community": community_block(&parts.community, year),
     });
     person_ids.sort_unstable();
     person_ids.dedup();
@@ -206,7 +209,11 @@ fn twitch_block(block: &Value) -> Value {
     })
 }
 
-fn community_block(community: &Value) -> Value {
+fn community_block(community: &Value, year: i32) -> Value {
+    let message = COMMUNITY_MESSAGES
+        .iter()
+        .find(|(y, _)| *y == year)
+        .map(|(_, text)| *text);
     let field = |key: &str| {
         community
             .get(key)
@@ -222,8 +229,8 @@ fn community_block(community: &Value) -> Value {
         "partners": field("partners"),
         "raids": field("raids"),
         "twitch_messages": field("twitch_messages"),
-        "message": COMMUNITY_MESSAGE,
-        "signature": COMMUNITY_SIGNATURE,
+        "message": message,
+        "signature": message.map(|_| COMMUNITY_SIGNATURE),
     })
 }
 
