@@ -125,9 +125,10 @@ button { font: inherit; color: inherit; }
 .rank li { display: grid; grid-template-columns: 7cqw auto 1fr auto; align-items: center; gap: 3.2cqw; padding: 2.1cqw 0; border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .rank li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .rank .n { font-family: var(--cond); font-size: 7cqw; color: var(--accent); text-align: center; }
-.rank .name { font-family: var(--poster); font-size: 5.6cqw; line-height: 1.02; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank li > span:not([class]) { min-width: 0; }
+.rank .name { display: block; font-family: var(--poster); font-size: 5.6cqw; line-height: 1.02; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank .meta { display: block; font-family: var(--body); font-size: 3.3cqw; color: var(--bone-dim); margin-top: .6cqw; }
-.rank .val { font-family: var(--cond); font-size: 5.4cqw; color: var(--bone); }
+.rank .val { font-family: var(--cond); font-size: 5.4cqw; color: var(--bone); white-space: nowrap; }
 .rank li:first-child .name { color: var(--bone); font-size: 7cqw; }
 .rank--plain li { grid-template-columns: 7cqw 1fr auto; }
 
@@ -244,4 +245,5 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .grain, .film__grain { display: none; }
+  .is-on .r, .is-on .bars .b i { opacity: 1; animation: none !important; }
 }
