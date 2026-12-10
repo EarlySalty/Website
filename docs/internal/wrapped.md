@@ -1,4 +1,58 @@
-# Deadlock Wrapped: background music
+# Deadlock Wrapped: running it again next year
+
+Wrapped is a personal year film for every member of the Discord guild 1289721245281292288 at https://deutsche-deadlock-community.de/wrapped/. Members see only their own year. Names of other members appear unless they opted out in `core.user_privacy`.
+
+Wrapped is built to be reused without code changes. This file lists what opens by itself and what you still check before announcing it.
+
+## What opens by itself
+
+- Each year opens on 1 November (Berlin time):
+  - The backend (`builds/backend-rust/src/wrapped/mod.rs`, `latest_year`) serves every year from 2026 up to the newest open year. Other years answer 404.
+  - The page (`dl-wrapped/wrapped.js`, `defaultYear`) uses the same rule.
+  - `?year=2026` keeps working in later years.
+- All queries take the year as a parameter (`builds/backend-rust/src/wrapped/sql/`). A year still running is counted up to now.
+- Payloads are cached in Postgres per member and year for 15 minutes. Twitch profile images come from the Twitch bot. All of this works the same in every year.
+
+## Data the film needs
+
+| Source | Where | Kept |
+| --- | --- | --- |
+| Voice sessions | `activity.voice_session_log` (DB `deadlock`) | permanently |
+| Discord messages per member | `activity.message_metadata_events` (DB `deadlock`) | permanently, see note |
+| Text conversations, co-participants | `activity.text_conversation_log` (DB `deadlock`) | since 2026-04-17, permanently |
+| Twitch watching, chat, raids, own streams | `twitch_*` tables (DB `twitch_analytics`, read only) | since early 2026 |
+| Deadlock matches | api.deadlock-api.com match history, cached per account and year | live |
+| Twitch profile images | Twitch bot `GET 127.0.0.1:8776/internal/twitch/v1/users/avatars`, header `X-Internal-Token` (`TWITCH_INTERNAL_API_TOKEN`) | live |
+
+Note on messages:
+- Until December 2026 the Discord bot deleted raw message events after 180 days. The user decided on 2026-12-10 that they are kept permanently.
+- The whole server history is backfilled from Discord.
+- Task folder: `.tasks/2026-12-10-discord-message-history/` in Deadlock-Bots.
+- Before announcing, check that the year has message events from January onward:
+
+```sql
+SELECT date_trunc('month', occurred_at)::date, count(*)
+FROM activity.message_metadata_events
+WHERE occurred_at >= make_timestamptz(2027, 1, 1, 0, 0, 0, 'Europe/Berlin')
+GROUP BY 1 ORDER BY 1;
+```
+
+## Checklist for the next year
+
+1. **Data.** In November, run the query above for the new year. If a month is empty, find out why before going further.
+2. **Text (optional).** `THEMES` in `dl-wrapped/wrapped.js` can get an entry for the new year, with its own cold open and outro. Without one, the `default` theme is used.
+3. **Browser check.** Use the T3 preview:
+   - `dl-wrapped/?demo` checks layout at 1280 px and 390 px.
+   - Live `/wrapped/` checks real data with a Discord session.
+4. **Routes.** These stay unchanged: Caddy `hosts/v50671/Caddyfile` (`/wrapped` with noindex, its own CSP that allows `static-cdn.jtvnw.net`, and `/api/wrapped/*` to port 8772). Wrapped is not in the sitemap and not in the navigation.
+5. **Announcement.** Use the `community-ankuendigung` skill, and post only after the owner's explicit go.
+
+## History
+
+- 2026: beta from 2026-12-10, unlisted.
+- Build notes, proofs and gate sweeps: `.tasks/2026-12-10-deadlock-wrapped/`.
+
+## Background music
 
 The music in `dl-wrapped/assets/audio/` comes from the GameBanana sound mod "Old Deadlock (2024) Music" by Mene1: https://gamebanana.com/sounds/92520
 

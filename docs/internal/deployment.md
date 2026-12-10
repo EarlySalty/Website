@@ -155,7 +155,7 @@ Die Prüfnachweise und konkreten Gegenstücke dieses Releases stehen in `.tasks/
 
 ## Deadlock Wrapped (Beta)
 
-Wrapped besteht aus der statischen Seite `dl-wrapped/` ohne Build und dem Endpunkt `GET /api/wrapped/me?year=2026` im Website-Backend auf 8772. Beide laufen nur auf `deutsche-deadlock-community.de`, nie auf dem Admin-Host.
+Wrapped besteht aus der statischen Seite `dl-wrapped/` ohne Build und dem Endpunkt `GET /api/wrapped/me?year=<Jahr>` im Website-Backend auf 8772. Wie Wrapped jedes Jahr wieder öffnet und was vorher zu prüfen ist, steht in `docs/internal/wrapped.md`. Beide laufen nur auf `deutsche-deadlock-community.de`, nie auf dem Admin-Host.
 
 Die Routen stehen in `EarlySalty/caddy-config`, `hosts/v50671/Caddyfile`, Branch `feat/deadlock-wrapped`, vor `handle /api/public/*`:
 

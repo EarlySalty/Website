@@ -13,6 +13,7 @@ pub struct Links {
 }
 
 pub struct Parts<'a> {
+    pub year: i32,
     pub discord_id: i64,
     pub session_name: &'a str,
     pub session_avatar: Option<&'a str>,
@@ -34,7 +35,7 @@ pub fn opted_out(year: i32) -> Value {
 }
 
 pub fn assemble(parts: Parts<'_>) -> Option<Built> {
-    let year = super::SUPPORTED_YEAR;
+    let year = parts.year;
     let profile = &parts.discord.profile;
     let has_voice = flag(profile, "has_voice");
     let has_text = flag(profile, "has_text");

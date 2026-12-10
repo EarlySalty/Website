@@ -6,6 +6,9 @@ mod twitch;
 
 use std::{net::SocketAddr, time::Duration};
 
+use chrono::{DateTime, Datelike, Utc};
+use chrono_tz::{Europe::Berlin, Tz};
+
 use axum::{
     extract::{ConnectInfo, Query, State},
     http::{header, HeaderMap, HeaderValue},
@@ -23,7 +26,8 @@ use crate::{
     error::{AppError, AppResult},
 };
 
-const SUPPORTED_YEAR: i32 = 2026;
+const FIRST_YEAR: i32 = 2026;
+const OPENS_IN_MONTH: u32 = 11;
 const COLD_BUILD_LIMIT: usize = 2;
 const COLD_BUILD_WAIT: Duration = Duration::from_secs(20);
 const PURGE_INTERVAL: Duration = Duration::from_secs(5 * 60);
@@ -44,10 +48,10 @@ pub async fn me(
     let user = auth::require_authenticated_user(&state, &headers, Some(peer)).await?;
     let discord_id = auth::parse_discord_user_id(&user.id)
         .map_err(|_| AppError::unauthorized("Not authenticated"))?;
-    let year = query.year.unwrap_or(SUPPORTED_YEAR);
-    if year != SUPPORTED_YEAR {
+    let latest = latest_year(Utc::now().with_timezone(&Berlin));
+    let Some(year) = resolve_year(query.year, latest) else {
         return Err(AppError::not_found("Für dieses Jahr gibt es kein Wrapped."));
-    }
+    };
     let body = wrapped_for(&state, &user, discord_id, year).await?;
     let mut response = Json(body).into_response();
     response.headers_mut().insert(
@@ -55,6 +59,19 @@ pub async fn me(
         HeaderValue::from_static("private, no-store"),
     );
     Ok(response)
+}
+
+fn latest_year(now: DateTime<Tz>) -> i32 {
+    if now.month() >= OPENS_IN_MONTH {
+        now.year()
+    } else {
+        now.year() - 1
+    }
+}
+
+fn resolve_year(requested: Option<i32>, latest: i32) -> Option<i32> {
+    let year = requested.unwrap_or(latest);
+    (FIRST_YEAR..=latest).contains(&year).then_some(year)
 }
 
 async fn wrapped_for(
@@ -127,6 +144,7 @@ async fn build(
     let deadlock = deadlock?;
     let complete = community.complete && twitch.complete && deadlock.complete;
     let built = payload::assemble(payload::Parts {
+        year,
         discord_id,
         session_name: &user.display_name,
         session_avatar: user.avatar_url.as_deref(),
@@ -207,4 +225,36 @@ async fn read_only_tx(pool: &PgPool) -> AppResult<Transaction<'static, Postgres>
         sqlx::query(statement).execute(&mut *tx).await?;
     }
     Ok(tx)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{latest_year, resolve_year};
+    use chrono::TimeZone;
+    use chrono_tz::Europe::Berlin;
+
+    fn berlin(y: i32, m: u32, d: u32, h: u32) -> chrono::DateTime<chrono_tz::Tz> {
+        Berlin
+            .with_ymd_and_hms(y, m, d, h, 0, 0)
+            .single()
+            .expect("valid Berlin time")
+    }
+
+    #[test]
+    fn a_year_opens_on_the_first_of_november_berlin_time() {
+        assert_eq!(latest_year(berlin(2027, 10, 31, 23)), 2026);
+        assert_eq!(latest_year(berlin(2027, 11, 1, 0)), 2027);
+        assert_eq!(latest_year(berlin(2027, 12, 31, 23)), 2027);
+        assert_eq!(latest_year(berlin(2028, 1, 1, 0)), 2027);
+    }
+
+    #[test]
+    fn earlier_years_stay_open_and_others_are_refused() {
+        assert_eq!(resolve_year(None, 2027), Some(2027));
+        assert_eq!(resolve_year(Some(2026), 2027), Some(2026));
+        assert_eq!(resolve_year(Some(2028), 2027), None);
+        assert_eq!(resolve_year(Some(2025), 2027), None);
+        assert_eq!(resolve_year(Some(0), 2026), None);
+        assert_eq!(resolve_year(None, 2025), None);
+    }
 }
