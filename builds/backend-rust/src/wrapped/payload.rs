@@ -3,6 +3,7 @@ use serde_json::{json, Map, Value};
 use super::discord::DiscordData;
 
 const DISCORD_CDN: &str = "https://cdn.discordapp.com/";
+const TWITCH_CDN: &str = "https://static-cdn.jtvnw.net/";
 const COMMUNITY_MESSAGE: &str = "Wir sind dieses Jahr unglaublich weit gekommen. Aus ein paar Leuten im Voice ist eine Community geworden, die zusammen zockt, streamt, coacht und sich gegenseitig hochzieht. Ich bin auf jeden Einzelnen von euch stolz. Danke, dass du ein Teil davon bist.";
 const COMMUNITY_SIGNATURE: &str = "Nani";
 
@@ -183,6 +184,7 @@ fn twitch_block(block: &Value) -> Value {
             "raid_viewers_received": int(streamer, "raid_viewers_received"),
             "top_chatters": entries(streamer, "top_chatters").map(|c| json!({
                 "name": c.get("name"),
+                "avatar_url": twitch_avatar(c),
                 "messages": int(c, "messages"),
             })).collect::<Vec<_>>(),
             "longest": { "seconds": int(longest, "seconds"), "date": longest.get("date") },
@@ -194,6 +196,7 @@ fn twitch_block(block: &Value) -> Value {
         "channels": int(block, "channels"),
         "top_channels": entries(block, "top_channels").map(|c| json!({
             "name": c.get("name"),
+            "avatar_url": twitch_avatar(c),
             "minutes": int(c, "minutes"),
             "messages": int(c, "messages"),
             "days": int(c, "days"),
@@ -244,6 +247,10 @@ pub fn avatar_url(user_id: i64, stored: Option<&str>) -> Option<String> {
     Some(format!(
         "{DISCORD_CDN}avatars/{user_id}/{stored}.{ext}?size=256"
     ))
+}
+
+fn twitch_avatar(entry: &Value) -> Option<&str> {
+    text_of(entry, "avatar_url").filter(|url| url.starts_with(TWITCH_CDN))
 }
 
 fn top_percent(rank: i64, users: i64) -> Option<i64> {
@@ -316,6 +323,39 @@ mod tests {
         assert_eq!(
             avatar_url(42, Some("https://cdn.discordapp.com/avatars/42/x.png")).as_deref(),
             Some("https://cdn.discordapp.com/avatars/42/x.png")
+        );
+    }
+
+    #[test]
+    fn twitch_avatars_only_point_at_the_twitch_cdn() {
+        let block = json!({
+            "top_channels": [
+                {"name": "a", "avatar_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/a.png"},
+                {"name": "b", "avatar_url": "https://evil.example/b.png"},
+                {"name": "c"},
+            ],
+            "as_streamer": {"sessions": 1, "top_chatters": [
+                {"name": "d", "avatar_url": "javascript:alert(1)"},
+            ]},
+        });
+        let out = twitch_block(&block);
+        let urls: Vec<&Value> = out["top_channels"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|c| &c["avatar_url"])
+            .collect();
+        assert_eq!(
+            urls,
+            [
+                &json!("https://static-cdn.jtvnw.net/jtv_user_pictures/a.png"),
+                &Value::Null,
+                &Value::Null,
+            ]
+        );
+        assert_eq!(
+            out["as_streamer"]["top_chatters"][0]["avatar_url"],
+            Value::Null
         );
     }
 

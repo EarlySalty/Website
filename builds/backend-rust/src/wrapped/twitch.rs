@@ -1,13 +1,24 @@
+use std::{collections::HashMap, time::Duration};
+
+use anyhow::Context;
+use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
 
-use crate::{app::AppState, error::AppResult};
+use crate::{app::AppState, config, error::AppResult};
 
 const PERSONAL: &str = include_str!("sql/twitch_personal.sql");
 const COMMUNITY: &str = include_str!("sql/twitch_community.sql");
 
 static TWITCH_SLOT: Semaphore = Semaphore::const_new(1);
+const AVATAR_TIMEOUT: Duration = Duration::from_secs(8);
+const AVATAR_LISTS: [&str; 2] = ["/top_channels", "/as_streamer/top_chatters"];
+
+#[derive(Deserialize)]
+struct AvatarsResponse {
+    avatars: HashMap<String, String>,
+}
 
 pub struct TwitchLink {
     login: String,
@@ -94,16 +105,109 @@ async fn excluded_logins(pool: &PgPool) -> AppResult<Vec<String>> {
     Ok(logins)
 }
 
+pub async fn attach_avatars(state: &AppState, block: &mut Value) {
+    let mut logins = shown_logins(block);
+    logins.sort();
+    logins.dedup();
+    if logins.is_empty() {
+        return;
+    }
+    match fetch_avatars(state, &logins).await {
+        Ok(avatars) => set_avatars(block, &avatars),
+        Err(error) => {
+            tracing::warn!(error = %format!("{error:#}"), "wrapped twitch avatars unavailable")
+        }
+    }
+}
+
+async fn fetch_avatars(
+    state: &AppState,
+    logins: &[String],
+) -> anyhow::Result<HashMap<String, String>> {
+    let token = config::first_env(&["TWITCH_INTERNAL_API_TOKEN"])
+        .context("TWITCH_INTERNAL_API_TOKEN is not configured")?;
+    let url = format!(
+        "{}/internal/twitch/v1/users/avatars",
+        state.cfg.twitch_internal_api_base.trim_end_matches('/')
+    );
+    let response = state
+        .http
+        .get(url)
+        .query(&[("logins", logins.join(","))])
+        .header("X-Internal-Token", token)
+        .timeout(AVATAR_TIMEOUT)
+        .send()
+        .await
+        .context("avatar request failed")?
+        .error_for_status()
+        .context("avatar request rejected")?;
+    let body: AvatarsResponse = response.json().await.context("avatar response invalid")?;
+    Ok(body.avatars)
+}
+
+fn set_avatars(block: &mut Value, avatars: &HashMap<String, String>) {
+    for pointer in AVATAR_LISTS {
+        let Some(entries) = block.pointer_mut(pointer).and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for entry in entries.iter_mut() {
+            let url = entry
+                .get("name")
+                .and_then(Value::as_str)
+                .and_then(|name| avatars.get(&name.to_lowercase()))
+                .cloned();
+            if let (Some(url), Some(fields)) = (url, entry.as_object_mut()) {
+                fields.insert("avatar_url".into(), Value::String(url));
+            }
+        }
+    }
+}
+
 fn shown_logins(block: &Value) -> Vec<String> {
-    let channels = block.pointer("/top_channels").and_then(Value::as_array);
-    let chatters = block
-        .pointer("/as_streamer/top_chatters")
-        .and_then(Value::as_array);
-    channels
-        .into_iter()
-        .chain(chatters)
+    AVATAR_LISTS
+        .iter()
+        .filter_map(|pointer| block.pointer(pointer).and_then(Value::as_array))
         .flatten()
         .filter_map(|entry| entry.get("name").and_then(Value::as_str))
         .map(str::to_lowercase)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn avatars_land_on_every_shown_login_regardless_of_case() {
+        let mut block = json!({
+            "top_channels": [{"name": "LuckyMakkyDead"}, {"name": "unknown"}],
+            "as_streamer": {"top_chatters": [{"name": "earlysalty"}]},
+        });
+        assert_eq!(
+            shown_logins(&block),
+            ["luckymakkydead", "unknown", "earlysalty"]
+        );
+        let avatars = HashMap::from([
+            (
+                "luckymakkydead".to_string(),
+                "https://static-cdn.jtvnw.net/l.png".to_string(),
+            ),
+            (
+                "earlysalty".to_string(),
+                "https://static-cdn.jtvnw.net/e.png".to_string(),
+            ),
+        ]);
+        set_avatars(&mut block, &avatars);
+        assert_eq!(
+            block["top_channels"][0]["avatar_url"],
+            "https://static-cdn.jtvnw.net/l.png"
+        );
+        assert!(block["top_channels"][1].get("avatar_url").is_none());
+        assert_eq!(
+            block["as_streamer"]["top_chatters"][0]["avatar_url"],
+            "https://static-cdn.jtvnw.net/e.png"
+        );
+    }
 }

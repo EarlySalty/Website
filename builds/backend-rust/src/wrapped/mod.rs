@@ -155,9 +155,12 @@ async fn personal_twitch(
     year: i32,
 ) -> PersonalTwitch {
     let shown = match twitch::personal(state, link, year).await {
-        Ok(Some(block)) => twitch::linked_discord_ids(&state.pool, &block)
-            .await
-            .map(|person_ids| (Some(block), person_ids)),
+        Ok(Some(mut block)) => {
+            twitch::attach_avatars(state, &mut block).await;
+            twitch::linked_discord_ids(&state.pool, &block)
+                .await
+                .map(|person_ids| (Some(block), person_ids))
+        }
         Ok(None) => Ok((None, Vec::new())),
         Err(error) => Err(error),
     };

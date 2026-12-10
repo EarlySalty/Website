@@ -2687,6 +2687,7 @@ mod tests {
             cookie_samesite: "lax".into(),
             auth_public_callback_url: None,
             dashboard_internal_api_base: "http://127.0.0.1:8766".into(),
+            twitch_internal_api_base: "http://127.0.0.1:8776".into(),
             master_broker_base: "http://127.0.0.1:8770".into(),
             master_broker_token: None,
             scrim_guild_id: 1,
