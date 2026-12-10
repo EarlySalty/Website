@@ -33,9 +33,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const nameHtml = (s) => esc(s).replace(/([_.\-])/g, '$1<wbr>')
 function fitText(root) {
   for (const el of root.querySelectorAll('.fit')) {
-    el.style.fontSize = ''
-    el.style.overflowWrap = ''
-    el.style.whiteSpace = ''
+    for (const k of ['fontSize', 'overflowWrap', 'whiteSpace']) {
+      const key = `fit${k}`
+      if (el.dataset[key] === undefined) el.dataset[key] = el.style[k]
+      el.style[k] = el.dataset[key]
+    }
     const avail = el.clientWidth
     const used = el.scrollWidth
     if (!avail || used <= avail + 1) continue
@@ -85,7 +87,7 @@ function reel(text, delay = 400) {
   return `<span class="reel" aria-label="${esc(text)}">${parts.join('')}</span>`
 }
 
-const r = (d, extra = '') => `class="r ${extra}" style="--d:${d}"`
+const r = (d, extra = '', style = '') => `class="r ${extra}" style="--d:${d}${style ? `;${style}` : ''}"`
 
 function avatar(person, i = 0, cls = '') {
   const img = safeImg(person?.avatar_url)
@@ -135,9 +137,9 @@ const SCENES = [
     id: 'title', label: 'Titel', pal: 'gold', aura: 'bottom', bd: 'city', dur: 6500,
     when: () => true,
     html: (d, { theme, year }) => `<div class="scene scene--bottom">
-      <p ${r(200)} class="r kicker fit">Hey ${esc(d.user?.name || 'du')}</p>
+      <p ${r(200, 'kicker fit')}>Hey ${esc(d.user?.name || 'du')}</p>
       <h1 class="r r--stamp poster" style="--d:500;--rot:-4deg">${esc(theme.title).replace(/(Cursed City)/, '<em>$1</em>')}</h1>
-      <p ${r(1500, 'mega mega--s')} style="--d:1500;margin-top:5cqw">WRAPPED ${year}</p>
+      <p ${r(1500, 'mega mega--s', 'margin-top:5cqw')}>WRAPPED ${year}</p>
     </div>`,
   },
   {
@@ -162,7 +164,7 @@ const SCENES = [
       const frac = Math.min(1, l.seconds / 43200)
       return `<div class="scene">
         <p ${r(100, 'kicker')}>Nur noch eine Runde …</p>
-        <div class="clock ${''}" ${r(250, 'r--zoom')} style="--d:250;--off:${(289 * (1 - frac)).toFixed(1)}">
+        <div ${r(250, 'clock r--zoom', `--off:${(289 * (1 - frac)).toFixed(1)}`)}>
           <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="46"/><circle class="fg" cx="50" cy="50" r="46"/></svg>
           <b>${esc(fmtDur(l.seconds).replace(' Min.', '′').replace(' Std.', 'h'))}</b>
         </div>
@@ -218,7 +220,7 @@ const SCENES = [
     id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', dur: 7600,
     when: (d) => list(d.discord?.voice?.buddies, 2),
     html: (d) => `<div class="scene scene--left">
-      <p ${r(100, 'title')} style="text-align:center">Deine Top-Buddys</p>
+      <p ${r(100, 'title', 'text-align:center')}>Deine Top-Buddys</p>
       ${rankList(d.discord.voice.buddies.slice(0, 5), { value: (p) => (pos(p.seconds) ? `${fmtHours(p.seconds)} h` : ''), meta: (p) => (p.top_channel ? `meist in ${p.top_channel}` : 'gemeinsam im Voice') })}
     </div>`,
   },
@@ -230,7 +232,7 @@ const SCENES = [
       return `<div class="scene">
         <p ${r(100, 'kicker')}>Dein Wohnzimmer</p>
         <p class="r r--stamp poster fit" style="--d:400;--rot:-3deg;font-size:13cqw">${esc(ch[0].name)}</p>
-        ${pos(ch[0].seconds) ? `<p ${r(1100, 'lead')} style="margin-top:6cqw"><b>${esc(fmtHours(ch[0].seconds))} Stunden</b> hast du hier verbracht.</p>` : ''}
+        ${pos(ch[0].seconds) ? `<p ${r(1100, 'lead', 'margin-top:6cqw')}><b>${esc(fmtHours(ch[0].seconds))} Stunden</b> hast du hier verbracht.</p>` : ''}
         ${ch.length > 1 ? rankList(ch.slice(1, 4).map((c) => ({ ...c })), { plain: true, value: (c) => (pos(c.seconds) ? `${fmtHours(c.seconds)} h` : ''), delay: 1600 }).replace('<ol class="rank rank--plain">', '<ol class="rank rank--plain" style="margin-top:8cqw" start="2">') : ''}
       </div>`
     },
@@ -253,7 +255,7 @@ const SCENES = [
     id: 'chat-crew', label: 'Chat-Crew', pal: 'neon', aura: 'top', dur: 7200,
     when: (d) => list(d.discord?.text?.buddies, 2),
     html: (d) => `<div class="scene scene--left">
-      <p ${r(100, 'title')} style="text-align:center">Mit ihnen hast du am meisten geschrieben</p>
+      <p ${r(100, 'title', 'text-align:center')}>Mit ihnen hast du am meisten geschrieben</p>
       ${rankList(d.discord.text.buddies.slice(0, 5), { value: (p) => (pos(p.conversations) ? fmt(p.conversations) : ''), meta: () => 'gemeinsame Gespräche' })}
     </div>`,
   },
@@ -270,7 +272,7 @@ const SCENES = [
         <p ${r(100, 'kicker')}>Dein Rhythmus</p>
         <p class="r r--stamp poster fit" style="--d:350;--rot:-4deg;font-size:13cqw">${esc(ct.name)}</p>
         <div class="bars bars--hours">${h.map((v, i) => `<span class="b ${i === peak ? 'peak' : ''}" style="--h:${Math.max(3, (v / max) * 100)}%;--k:${i}"><i></i>${i % 6 === 0 ? `<small>${i}h</small>` : ''}</span>`).join('')}</div>
-        <p ${r(1900, 'lead')} style="margin-top:7cqw">Am aktivsten um <b>${peak} Uhr</b>${wd !== null ? `, am liebsten am <b>${WEEKDAYS[wd]}</b>` : ''}. ${esc(ct.line)}</p>
+        <p ${r(1900, 'lead', 'margin-top:7cqw')}>Am aktivsten um <b>${peak} Uhr</b>${wd !== null ? `, am liebsten am <b>${WEEKDAYS[wd]}</b>` : ''}. ${esc(ct.line)}</p>
       </div>`
     },
   },
@@ -284,7 +286,7 @@ const SCENES = [
       return `<div class="scene">
         <p ${r(100, 'title')}>Dein Jahr, Monat für Monat</p>
         <div class="bars">${m.map((v, i) => `<span class="b ${i === peak ? 'peak' : ''}" style="--h:${Math.max(2, (v / max) * 100)}%;--k:${i}"><i></i><small>${MONTHS[i].slice(0, 3)}</small></span>`).join('')}</div>
-        <p ${r(1700, 'lead')} style="margin-top:9cqw">Dein stärkster Monat war der <b>${MONTHS[peak]}</b>.${pos(d.discord.streak_days) && d.discord.streak_days >= 3 ? ` Längste Serie: <b>${fmt(d.discord.streak_days)} Tage</b> in Folge aktiv.` : ''}</p>
+        <p ${r(1700, 'lead', 'margin-top:9cqw')}>Dein stärkster Monat war der <b>${MONTHS[peak]}</b>.${pos(d.discord.streak_days) && d.discord.streak_days >= 3 ? ` Längste Serie: <b>${fmt(d.discord.streak_days)} Tage</b> in Folge aktiv.` : ''}</p>
       </div>`
     },
   },
@@ -306,7 +308,7 @@ const SCENES = [
     id: 'twitch-top', label: 'Top-Streamer', pal: 'neon', aura: 'top', dur: 7600,
     when: (d) => list(d.twitch?.top_channels),
     html: (d) => `<div class="scene scene--left">
-      <p ${r(100, 'title')} style="text-align:center">Deine Top-Streamer</p>
+      <p ${r(100, 'title', 'text-align:center')}>Deine Top-Streamer</p>
       ${rankList(d.twitch.top_channels.slice(0, 5), {
         value: (c) => (pos(c.minutes) ? `${fmtHours(c.minutes * 60)} h` : pos(c.messages) ? fmt(c.messages) : ''),
         meta: (c) => [pos(c.messages) ? `${fmt(c.messages)} Nachrichten` : '', pos(c.days) ? `an ${fmt(c.days)} Tagen` : ''].filter(Boolean).join(' · ') || 'zugeschaut',
@@ -339,10 +341,10 @@ const SCENES = [
     html: (d) => {
       const s = d.twitch.as_streamer
       return `<div class="scene scene--left">
-        <p ${r(100, 'kicker')} style="text-align:center">In deinem Chat</p>
-        <p ${r(250, 'title')} style="text-align:center">Deine Stammgäste</p>
+        <p ${r(100, 'kicker', 'text-align:center')}>In deinem Chat</p>
+        <p ${r(250, 'title', 'text-align:center')}>Deine Stammgäste</p>
         ${rankList(s.top_chatters.slice(0, 5), { value: (c) => fmt(c.messages), meta: () => 'Nachrichten bei dir', avatarOf: (c, i) => avatar(c, i + 5) })}
-        ${pos(s.unique_chatters) ? `<p ${r(1400, 'sub')} style="text-align:center;margin-top:5cqw"><b style="color:var(--bone)">${fmt(s.unique_chatters)} Leute</b> haben dieses Jahr bei dir geschrieben.</p>` : ''}
+        ${pos(s.unique_chatters) ? `<p ${r(1400, 'sub', 'text-align:center;margin-top:5cqw')}><b style="color:var(--bone)">${fmt(s.unique_chatters)} Leute</b> haben dieses Jahr bei dir geschrieben.</p>` : ''}
       </div>`
     },
   },
@@ -373,7 +375,7 @@ const SCENES = [
         <div class="herocover r r--zoom" style="--d:200" data-word="${esc(h[0].name)}">${img ? `<img src="${img}" alt="">` : ''}</div>
         <p ${r(900, 'kicker')}>Dein Main</p>
         <p class="r r--stamp poster fit" style="--d:1100;--rot:-3deg;font-size:13cqw">${esc(h[0].name)}</p>
-        <p ${r(1700, 'lead')} style="margin-top:4cqw"><b>${fmt(h[0].games)} Spiele</b>${num(h[0].winrate) !== null ? ` · ${fmt(h[0].winrate)} % Siege` : ''}${h[1] ? `. Danach: ${h.slice(1, 3).map((x) => esc(x.name)).join(' und ')}.` : '.'}</p>
+        <p ${r(1700, 'lead', 'margin-top:4cqw')}><b>${fmt(h[0].games)} Spiele</b>${num(h[0].winrate) !== null ? ` · ${fmt(h[0].winrate)} % Siege` : ''}${h[1] ? `. Danach: ${h.slice(1, 3).map((x) => esc(x.name)).join(' und ')}.` : '.'}</p>
       </div>`
     },
   },
@@ -564,6 +566,7 @@ function createPlayer(data, year) {
     const el = tpl.content.firstElementChild
     stage.appendChild(el)
     current = el
+    new MutationObserver((recs) => { for (const m of recs) if (m.addedNodes.length) fitText(m.target) }).observe(el, { childList: true, subtree: true })
     fitText(el)
     document.fonts?.ready.then(() => { if (el.isConnected) fitText(el) })
     s.enter?.(el, ctl, data, api)
