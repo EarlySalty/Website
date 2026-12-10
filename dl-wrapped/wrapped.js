@@ -93,9 +93,16 @@ function avatar(person, i = 0, cls = '') {
   const img = safeImg(person?.avatar_url)
   const bg = TILE_COLORS[i % TILE_COLORS.length]
   return img
-    ? `<span class="avatar ${cls}" style="--tile:${bg}"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`
+    ? `<span class="avatar ${cls}" style="--tile:${bg}" data-initials="${esc(initials(person?.name))}"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`
     : `<span class="avatar ${cls}" style="--tile:${bg}">${esc(initials(person?.name))}</span>`
 }
+
+function avatarFallback(e) {
+  const img = e.target
+  const tile = img instanceof HTMLImageElement ? img.parentElement : null
+  if (tile?.dataset.initials !== undefined) tile.textContent = tile.dataset.initials
+}
+document.addEventListener('error', avatarFallback, true)
 
 function rankList(items, { value, meta, avatarOf, plain = false, delay = 500 } = {}) {
   return `<ol class="rank ${plain ? 'rank--plain' : ''}">${items.map((it, i) => `
@@ -186,7 +193,7 @@ const SCENES = [
       b.slice(0, spots.length).forEach((p, i) => { tiles[spots[i]] = { p, i } })
       return `<div class="scene">
         <div class="crew">${tiles.map((t, i) => t
-          ? `<span class="tile ${i === STAR ? 'star' : ''}" style="background:${TILE_COLORS[t.i % TILE_COLORS.length]}">${safeImg(t.p.avatar_url) ? `<img src="${esc(safeImg(t.p.avatar_url))}" alt="" referrerpolicy="no-referrer">` : esc(initials(t.p.name))}</span>`
+          ? `<span class="tile ${i === STAR ? 'star' : ''}" style="background:${TILE_COLORS[t.i % TILE_COLORS.length]}" data-initials="${esc(initials(t.p.name))}">${safeImg(t.p.avatar_url) ? `<img src="${esc(safeImg(t.p.avatar_url))}" alt="" referrerpolicy="no-referrer">` : esc(initials(t.p.name))}</span>`
           : `<span class="tile" style="background:linear-gradient(160deg,#3a332b,#15120f)"><img src="./assets/heroes/${heroes[i % heroes.length]}.png" alt="" loading="lazy"></span>`).join('')}
         </div>
         <div class="crew-caption" data-caption></div>
