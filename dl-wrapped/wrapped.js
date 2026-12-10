@@ -713,6 +713,8 @@ function gate(html) {
   $('stage').innerHTML = `<div class="gate">${html}</div>`
 }
 
+const FIRST_YEAR = 2026
+
 function defaultYear() {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric' }).formatToParts(new Date())
   const part = (type) => Number(parts.find((p) => p.type === type)?.value)
@@ -747,9 +749,9 @@ async function boot() {
       return
     }
     if (res.status === 404) {
-      const detail = String((await res.json().catch(() => ({}))).detail || '')
-      if (detail.includes('Aktivitätsdaten')) gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`)
-      else gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Für dieses Jahr gibt es kein Wrapped. Jedes Jahr öffnet am 1. November.</p>`)
+      if (year < FIRST_YEAR) gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Wrapped gibt es erst ab ${FIRST_YEAR}.</p>`)
+      else if (year > defaultYear()) gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Für dieses Jahr gibt es kein Wrapped. Jedes Jahr öffnet am 1. November.</p>`)
+      else gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`)
       return
     }
     if (!res.ok) throw new Error(String(res.status))

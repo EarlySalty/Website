@@ -1,6 +1,9 @@
 WITH b AS (
-  SELECT make_timestamptz($2, 1, 1, 0, 0, 0, 'Europe/Berlin') lo,
-         least(now(), make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin')) hi
+  SELECT d.lo, d.hi, d.ye,
+         coalesce((SELECT min(e.occurred_at) FROM activity.message_metadata_events e WHERE e.guild_id = $3) <= d.lo + interval '1 day', false) cov
+  FROM (SELECT make_timestamptz($2, 1, 1, 0, 0, 0, 'Europe/Berlin') lo,
+               least(now(), make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin')) hi,
+               make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin') ye) d
 ),
 ch AS (
   SELECT DISTINCT ON (channel_id) channel_id, name FROM server_config.live_snapshot_channels
@@ -39,8 +42,16 @@ text_buddies AS (
   GROUP BY co.user_id, u.global_name, u.username, u.avatar ORDER BY 4 DESC, 2 LIMIT 5
 )
 SELECT jsonb_build_object(
-  'messages', (SELECT count(*) FROM activity.message_metadata_events e, b
-                WHERE e.user_id = $1 AND e.guild_id = $3 AND e.occurred_at >= b.lo AND e.occurred_at < b.hi),
+  'messages', (SELECT CASE WHEN b.cov THEN
+                  (SELECT count(*) FROM activity.message_metadata_events e
+                   WHERE e.user_id = $1 AND e.guild_id = $3 AND e.occurred_at >= b.lo AND e.occurred_at < b.hi)
+                ELSE
+                  (SELECT CASE WHEN sum(a.message_count) IS NULL THEN NULL
+                          ELSE greatest(sum(a.message_count) - (SELECT count(*) FROM activity.message_metadata_events e
+                                                                 WHERE e.user_id = $1 AND e.guild_id = $3 AND e.occurred_at >= b.ye), 0) END
+                   FROM activity.message_activity a
+                   WHERE a.user_id = $1 AND a.guild_id = $3 AND coalesce(a.first_message_at, a.last_message_at, b.lo) < b.ye)
+                END FROM b),
   'messages_by_month', (SELECT jsonb_object_agg(mo, n ORDER BY mo) FROM conv_month),
   'top_channels', (SELECT coalesce(jsonb_agg(to_jsonb(top_ch) ORDER BY messages DESC, name), '[]') FROM top_ch),
   'buddies', (SELECT coalesce(jsonb_agg(to_jsonb(text_buddies) ORDER BY conversations DESC, name), '[]') FROM text_buddies),
