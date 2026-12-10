@@ -60,7 +60,9 @@ Mobile view: a cold call takes about 0.5 to 1.8 s. A warm call is one indexed lo
   - 401 stub: the login screen shows "Mit Discord anmelden" with a link to `/api/auth/discord/login?next=...`.
   - `opted_out`: shows "Kein Wrapped für dich".
   - Member without links: the summary scene shows "Verknüpf Twitch und Steam, ..." and the "Twitch verknüpfen" link to `/twitch-verknuepfen`.
-  - Sichtprüfung target `website-wrapped` in `claude-config/tools/sichtpruefung/ziele.json` (static server from the checked tree, `?demo` pages at 390 and 1280 px): 8 shots, 0 findings. At 390 px the footer URL fits on one line. Moli resolves `cqw` against the viewport instead of the film container at 1280 px, so the desktop shots overstate font sizes; the scene content itself is animated in and is empty in still shots.
+  - Sichtprüfung target `website-wrapped` in `claude-config/tools/sichtpruefung/ziele.json` (static server from the checked tree, `?demo` pages, run through `fuer-kritiker.mjs` for the branch range): 4 shots at 390 px, 0 findings, images looked at (prolog, crew, top streamers, summary). The footer URL fits on one line, long names in the rank lists are cut with an ellipsis instead of pushing the hours column out.
+  - Desktop widths are excluded in the catalogue with a measured reason: Moli resolves `cqw` against the window instead of the container (10cqw in a 200 px container at a 1920 px window gives 192px instead of 20px), and the whole film is set in `cqw`. At 390 px the film is as wide as the window, so the mobile shots are correct. The desktop layout is the unchanged template.
+  - With `prefers-reduced-motion: reduce`, scene content now appears at once instead of staying hidden behind the entrance animations.
 
 TESTNACHWEIS[TW-1]: 202 passed, 1 ignored | Baseline: 0 rot (the backend-rust suite on ionos, all wrapped tests included)
 
