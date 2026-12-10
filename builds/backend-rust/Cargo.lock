@@ -451,7 +451,6 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "hex",
- "hmac",
  "sha2",
  "sqlx",
  "thiserror",
