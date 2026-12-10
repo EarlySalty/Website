@@ -30,6 +30,7 @@ const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Sa
 
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const nameHtml = (s) => esc(s).replace(/([_.\-])/g, '$1<wbr>')
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const pos = (v) => num(v) !== null && v > 0
 const list = (v, min = 1) => (Array.isArray(v) && v.length >= min ? v : null)
@@ -81,7 +82,7 @@ function rankList(items, { value, meta, avatarOf, plain = false, delay = 500 } =
     <li ${r(delay + i * 140)}>
       <span class="n">${i + 1}</span>
       ${plain ? '' : avatarOf ? avatarOf(it, i) : avatar(it, i)}
-      <span><span class="name">${esc(it.name)}</span>${meta ? `<span class="meta">${esc(meta(it))}</span>` : ''}</span>
+      <span><span class="name">${nameHtml(it.name)}</span>${meta ? `<span class="meta">${esc(meta(it))}</span>` : ''}</span>
       <span class="val">${value ? esc(value(it)) : ''}</span>
     </li>`).join('')}</ol>`
 }
@@ -427,8 +428,8 @@ const SCENES = [
       return `<div class="scene summary">
         <div class="face r" style="--d:100">${avatar(d.user, 0)}<div><small>Wrapped ${year}</small><b>${esc(d.user?.name || 'Du')}</b></div></div>
         <div class="cols">
-          ${left ? `<div class="r" style="--d:300"><h4>${left[0]}</h4><ol>${left[1].map((x) => `<li>${esc(x.name)}</li>`).join('')}</ol></div>` : ''}
-          ${right ? `<div class="r" style="--d:450"><h4>${right[0]}</h4><ol>${right[1].map((x) => `<li>${esc(x.name)}</li>`).join('')}</ol></div>` : ''}
+          ${left ? `<div class="r" style="--d:300"><h4>${left[0]}</h4><ol>${left[1].map((x) => `<li>${nameHtml(x.name)}</li>`).join('')}</ol></div>` : ''}
+          ${right ? `<div class="r" style="--d:450"><h4>${right[0]}</h4><ol>${right[1].map((x) => `<li>${nameHtml(x.name)}</li>`).join('')}</ol></div>` : ''}
           ${big ? `<div class="r" style="--d:600"><h4>${big[0]}</h4><div class="big">${esc(big[1])}</div></div>` : ''}
           ${word ? `<div class="r" style="--d:750"><h4>${word[0]}</h4><div class="bigtext">${esc(word[1])}</div></div>` : ''}
         </div>
