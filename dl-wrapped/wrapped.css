@@ -113,7 +113,8 @@ button { font: inherit; color: inherit; }
 .title { font-family: var(--poster); font-weight: 700; font-size: 9.6cqw; line-height: .98; color: var(--accent); margin: 0 0 3cqw; letter-spacing: -.01em; text-wrap: balance; }
 .poster { font-family: var(--poster); font-weight: 700; line-height: .9; font-size: 15cqw; margin: 0; color: var(--bone); transform: rotate(-4deg); text-shadow: .6cqw .8cqw 0 #0009; text-wrap: balance; overflow-wrap: anywhere; }
 .poster em { font-style: normal; color: var(--accent); }
-.mega { font-family: var(--cond); font-weight: 700; font-size: 31cqw; line-height: .86; letter-spacing: -.02em; color: var(--accent); margin: 1cqw 0 2cqw; text-shadow: 0 0 9cqw color-mix(in srgb, var(--accent) 55%, transparent); font-variant-numeric: tabular-nums; }
+.mega { font-family: var(--cond); font-weight: 700; font-size: 31cqw; line-height: .86; letter-spacing: -.02em; color: var(--accent); margin: 1cqw 0 2cqw; font-variant-numeric: tabular-nums; }
+.mega .reel { filter: drop-shadow(0 0 4.5cqw color-mix(in srgb, var(--accent) 55%, transparent)); }
 .mega--m { font-size: 22cqw; }
 .mega--s { font-size: 15cqw; }
 .unit { font-family: var(--poster); font-size: 7.4cqw; color: var(--bone); margin: 0 0 4cqw; }
@@ -126,10 +127,10 @@ button { font: inherit; color: inherit; }
 .rank li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .rank .n { font-family: var(--cond); font-size: 7cqw; color: var(--accent); text-align: center; }
 .rank li > span:not([class]) { min-width: 0; }
-.rank .name { display: block; font-family: var(--poster); font-size: 5.6cqw; line-height: 1.02; color: var(--accent); overflow-wrap: anywhere; }
+.rank .name { display: block; font-family: var(--poster); font-size: min(5.6cqw, calc(62cqw / var(--len, 1))); line-height: 1.02; color: var(--accent); overflow-wrap: anywhere; }
 .rank .meta { display: block; font-family: var(--body); font-size: 3.3cqw; color: var(--bone-dim); margin-top: .6cqw; }
 .rank .val { font-family: var(--cond); font-size: 5.4cqw; color: var(--bone); white-space: nowrap; }
-.rank li:first-child .name { color: var(--bone); font-size: 7cqw; }
+.rank li:first-child .name { color: var(--bone); font-size: min(7cqw, calc(62cqw / var(--len, 1))); }
 .rank--plain li { grid-template-columns: 7cqw 1fr auto; }
 
 .avatar { width: 12cqw; height: 12cqw; border-radius: 1.4cqw; overflow: hidden; display: grid; place-items: center; font-family: var(--poster); font-size: 6cqw; color: var(--ink); background: var(--tile, var(--accent)); box-shadow: 0 1cqw 3cqw #0007; }

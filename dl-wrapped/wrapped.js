@@ -31,6 +31,7 @@ const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Sa
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const nameHtml = (s) => esc(s).replace(/([_.\-])/g, '$1<wbr>')
+const longestPart = (s) => Math.max(1, ...String(s ?? '').split(/[_.\-\s]+/).map((p) => [...p].length))
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const pos = (v) => num(v) !== null && v > 0
 const list = (v, min = 1) => (Array.isArray(v) && v.length >= min ? v : null)
@@ -82,7 +83,7 @@ function rankList(items, { value, meta, avatarOf, plain = false, delay = 500 } =
     <li ${r(delay + i * 140)}>
       <span class="n">${i + 1}</span>
       ${plain ? '' : avatarOf ? avatarOf(it, i) : avatar(it, i)}
-      <span><span class="name">${nameHtml(it.name)}</span>${meta ? `<span class="meta">${esc(meta(it))}</span>` : ''}</span>
+      <span><span class="name" style="--len:${longestPart(it.name)}">${nameHtml(it.name)}</span>${meta ? `<span class="meta">${esc(meta(it))}</span>` : ''}</span>
       <span class="val">${value ? esc(value(it)) : ''}</span>
     </li>`).join('')}</ol>`
 }
