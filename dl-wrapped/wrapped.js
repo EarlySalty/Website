@@ -557,17 +557,18 @@ function createMusic(film) {
       done?.()
     }, 30)
   }
+  const render = () => {
+    const silent = muted || audio.paused
+    film.classList.toggle('is-muted', silent)
+    btn.setAttribute('aria-label', silent ? 'Ton an' : 'Ton aus')
+  }
   const play = () => {
     if (muted || document.hidden) return
     if (!audio.paused) return fadeTo(MUSIC_VOLUME, 600)
     audio.volume = 0
-    audio.play().then(() => (muted ? audio.pause() : fadeTo(MUSIC_VOLUME, 1800))).catch(() => {})
+    audio.play().then(() => (muted ? audio.pause() : fadeTo(MUSIC_VOLUME, 1800))).catch(render)
   }
   const stop = () => fadeTo(0, 400, () => audio.pause())
-  const render = () => {
-    film.classList.toggle('is-muted', muted)
-    btn.setAttribute('aria-label', muted ? 'Ton an' : 'Ton aus')
-  }
   const onGesture = (e) => {
     if (e.target?.closest?.('#btn-sound')) return
     wanted = true
@@ -576,17 +577,21 @@ function createMusic(film) {
   for (const type of ['pointerup', 'click', 'keydown', 'touchend']) document.addEventListener(type, onGesture, { capture: true, passive: true })
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
+    wanted = true
+    if (!muted && audio.paused) return play()
     muted = !muted
     storeMuted(muted)
     render()
     if (muted) stop()
-    else { wanted = true; play() }
+    else play()
   })
+  for (const type of ['play', 'playing', 'pause', 'ended']) audio.addEventListener(type, render)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { clearInterval(fade); audio.pause() }
     else if (wanted) play()
   })
   render()
+  btn.hidden = false
 }
 
 function createPlayer(data, year) {
@@ -667,6 +672,7 @@ function createPlayer(data, year) {
   let holdTimer = null, held = false
   for (const [id, fn] of [['tap-prev', prev], ['tap-next', next]]) {
     const z = $(id)
+    z.hidden = false
     z.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; setPaused(true) }, 240) })
     z.addEventListener('pointerup', () => { clearTimeout(holdTimer); if (held) setPaused(false); else fn() })
     z.addEventListener('pointerleave', () => { clearTimeout(holdTimer); if (held) { held = false; setPaused(false) } })
@@ -675,6 +681,8 @@ function createPlayer(data, year) {
   $('btn-next').addEventListener('click', next)
   $('btn-prev').addEventListener('click', prev)
   $('btn-pause').addEventListener('click', () => setPaused(!paused))
+  $('btn-pause').hidden = false
+  $('deck').hidden = false
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') next()
     else if (e.key === 'ArrowLeft') prev()

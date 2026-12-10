@@ -37,3 +37,20 @@ CSP: live header on https://deutsche-deadlock-community.de/wrapped/ has no `medi
 ## Notes
 - iOS Safari ignores `audio.volume`, so there the fade-in is skipped and the track plays at full (normalised) level.
 - The mute button keeps playing state independent of the film pause button.
+
+## Round 1 fix
+Class: player controls whose state or wiring does not match what actually happens, on every screen and in every playback state.
+
+Members fixed (dl-wrapped/wrapped.js, index.html, wrapped.css):
+- Sound button state: `render()` now shows "Ton aus" (speaker with waves) only while the audio really plays and is not muted; otherwise "Ton an" with the muted icon. It re-renders on the audio `play`, `playing`, `pause`, `ended` events and when `play()` is rejected. Static markup starts as "Ton an".
+- Sound button tap: not muted and not playing starts the music (counts as the first gesture) without storing a preference; playing mutes and stores 1; muted unmutes, stores 0 and plays.
+- Dead controls on gate screens: the sound button, the pause button, both tap zones and the desktop arrow deck start `hidden` in the markup and are revealed only where `createPlayer`/`createMusic` wires them. `.iconbtn[hidden], .deck[hidden]` keep `display: none` against their own display rules. No other page uses these ids.
+
+Browser check (T3 preview, stub `wrapped_stub_r1.py` on 127.0.0.1:8831, year 2024 = 401, 2025 = 404; stopped afterwards):
+- 401 login gate at 1280 and 390: sound, pause, tap zones, deck all hidden; login button is the top element at its centre; overflow 0.
+- 404 gate at 1280 and 390: all controls hidden; overflow 0.
+- Player `?demo` at 390, storage cleared: before any gesture "Ton an", muted icon, `paused` true. Real click on the sound button: after 2.2 s `paused` false, volume 0.6, "Ton aus", `wrapped-muted` not set, scene unchanged. Mute: `paused` true, "Ton an", stored 1. Unmute: playing, 0.6, stored 0.
+- Reload with stored 1 at 390: "Ton an", paused; tap zone click advances the scene and stays silent; sound button click unmutes and plays, stored 0.
+- Player at 1280: same first tap, mute and unmute results; deck visible; overflow 0.
+- Rejected `play()` (prototype forced to reject NotAllowedError), click on the sound button: stays "Ton an", muted icon, `paused` true, nothing stored.
+- `node --check dl-wrapped/wrapped.js`: OK.

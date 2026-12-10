@@ -81,6 +81,7 @@ button { font: inherit; color: inherit; }
 .film__brand { font-weight: 700; }
 .film__scene { opacity: .65; margin-right: auto; }
 .iconbtn { width: max(30px, 8cqw); height: max(30px, 8cqw); border-radius: 50%; border: 0; background: #00000040; backdrop-filter: blur(8px); display: grid; place-items: center; cursor: pointer; position: relative; z-index: 30; }
+.iconbtn[hidden], .deck[hidden] { display: none; }
 .iconbtn svg { width: 50%; fill: currentColor; }
 .iconbtn .i-play { display: none; }
 .film.is-paused .iconbtn .i-play { display: block; }

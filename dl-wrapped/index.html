@@ -26,10 +26,10 @@
         <div class="film__meta">
           <span class="film__brand">Deadlock&nbsp;Wrapped</span>
           <span class="film__scene" id="scene-label"></span>
-          <button class="iconbtn" id="btn-sound" type="button" aria-label="Ton aus">
+          <button class="iconbtn" id="btn-sound" type="button" aria-label="Ton an" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="i-sound-on" d="M16 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2zM18.8 5.7a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8z"/><path class="i-sound-off" d="M15.3 9.7l1.4-1.4 2 2 2-2 1.4 1.4-2 2 2 2-1.4 1.4-2-2-2 2-1.4-1.4 2-2z"/></svg>
           </button>
-          <button class="iconbtn" id="btn-pause" type="button" aria-label="Pause">
+          <button class="iconbtn" id="btn-pause" type="button" aria-label="Pause" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg>
           </button>
         </div>
@@ -42,8 +42,8 @@
         <span id="foot-url">DEUTSCHE-DEADLOCK-COMMUNITY.DE/WRAPPED</span>
       </footer>
 
-      <button class="tapzone tapzone--prev" id="tap-prev" type="button" aria-label="Vorherige Szene"></button>
-      <button class="tapzone tapzone--next" id="tap-next" type="button" aria-label="Nächste Szene"></button>
+      <button class="tapzone tapzone--prev" id="tap-prev" type="button" aria-label="Vorherige Szene" hidden></button>
+      <button class="tapzone tapzone--next" id="tap-next" type="button" aria-label="Nächste Szene" hidden></button>
     </section>
 
     <audio id="music" loop preload="none">
@@ -51,7 +51,7 @@
       <source src="./assets/audio/wrapped-theme.m4a" type="audio/mp4">
     </audio>
 
-    <nav class="deck" aria-label="Steuerung">
+    <nav class="deck" id="deck" aria-label="Steuerung" hidden>
       <button class="deckbtn" id="btn-prev" type="button" aria-label="Zurück">←</button>
       <button class="deckbtn" id="btn-next" type="button" aria-label="Weiter">→</button>
     </nav>
