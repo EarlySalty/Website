@@ -23,3 +23,10 @@ Browser check (T3 preview, local stub API, 390 and 1280 px, overflow 0 in every 
 - `?year=2025`, too little data: shows the existing "Noch kein Wrapped für dich" text.
 
 Checks: clippy 0 warnings, rustfmt clean, the wrapped:: unit tests 8 passed. The new queries ran read-only against the live DB for 2026.
+
+## Round 2 (BLOCK, spec 1, hook)
+
+Class: page-walk evidence patterns in `claude-config/tools/sichtpruefung/ziele.json` that quote a changed line.
+- Pattern: every `belege` entry whose `datei` is under `dl-wrapped/` or `builds/backend-rust/src/wrapped/`. 4 members.
+- The `*` entry for `dl-wrapped/wrapped.js` was updated to the new fetch line, in the live claude-config file only. That file has foreign uncommitted changes.
+- All 4 patterns re-checked against this branch: all match.
