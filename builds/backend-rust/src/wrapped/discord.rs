@@ -8,6 +8,8 @@ const VOICE: &str = include_str!("sql/voice.sql");
 const TEXT: &str = include_str!("sql/text.sql");
 const PROFILE: &str = include_str!("sql/profile.sql");
 const COMMUNITY: &str = include_str!("sql/community.sql");
+const COVERAGE: &str = include_str!("sql/coverage.sql");
+const LIVE_CAPTURE_START: (i32, u32, u32) = (2026, 7, 2);
 
 pub struct DiscordData {
     pub profile: Value,
@@ -26,6 +28,7 @@ pub async fn load(pool: &PgPool, discord_id: i64, year: i32) -> AppResult<Discor
         .fetch_all(&mut *tx)
         .await?;
     let (public, private) = split_by_visibility(channels);
+    let cov = events_cover_year(&mut tx, year).await?;
     let voice: Value = sqlx::query_scalar(VOICE)
         .bind(discord_id)
         .bind(year)
@@ -38,12 +41,14 @@ pub async fn load(pool: &PgPool, discord_id: i64, year: i32) -> AppResult<Discor
         .bind(year)
         .bind(guild_id())
         .bind(&public)
+        .bind(cov)
         .fetch_one(&mut *tx)
         .await?;
     let profile: Value = sqlx::query_scalar(PROFILE)
         .bind(discord_id)
         .bind(year)
         .bind(guild_id())
+        .bind(cov)
         .fetch_one(&mut *tx)
         .await?;
     tx.rollback().await?;
@@ -56,13 +61,28 @@ pub async fn load(pool: &PgPool, discord_id: i64, year: i32) -> AppResult<Discor
 
 pub async fn community(pool: &PgPool, year: i32) -> AppResult<Value> {
     let mut tx = super::read_only_tx(pool).await?;
+    let cov = events_cover_year(&mut tx, year).await?;
     let community: Value = sqlx::query_scalar(COMMUNITY)
         .bind(year)
         .bind(guild_id())
+        .bind(cov)
         .fetch_one(&mut *tx)
         .await?;
     tx.rollback().await?;
     Ok(community)
+}
+
+async fn events_cover_year(tx: &mut sqlx::PgConnection, year: i32) -> AppResult<bool> {
+    let backfill_complete: bool = sqlx::query_scalar(COVERAGE)
+        .bind(year)
+        .bind(guild_id())
+        .fetch_one(tx)
+        .await?;
+    Ok(events_complete(year, backfill_complete))
+}
+
+fn events_complete(year: i32, backfill_complete: bool) -> bool {
+    (year, 1, 1) >= LIVE_CAPTURE_START || backfill_complete
 }
 
 fn split_by_visibility(channels: Vec<(i64, bool)>) -> (Vec<i64>, Vec<i64>) {
@@ -72,4 +92,18 @@ fn split_by_visibility(channels: Vec<(i64, bool)>) -> (Vec<i64>, Vec<i64>) {
         public.into_iter().map(|(id, _)| id).collect(),
         private.into_iter().map(|(id, _)| id).collect(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::events_complete;
+
+    #[test]
+    fn nur_2026_faellt_ohne_vollstaendigen_backfill_auf_den_zaehler_zurueck() {
+        assert!(!events_complete(2026, false));
+        assert!(events_complete(2026, true));
+        assert!(events_complete(2027, false));
+        assert!(events_complete(2027, true));
+        assert!(events_complete(2030, false));
+    }
 }

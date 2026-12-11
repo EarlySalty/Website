@@ -86,3 +86,20 @@ Class: the switch from the lifetime counter to `activity.message_metadata_events
 - Browser (T3 preview, stub on 8839, 390 and 1280 px), overflow 0 everywhere. Gate screens (login, `?year=2025`, `?year=2031`): sound, pause, deck and tap zones all hidden. Player (`?demo`): sound, pause and tap zones visible; deck visible at 1280 px (CSS shows it only from 900 px).
 
 Checks: clippy --all-targets 0 warnings, rustfmt --check clean, `cargo test --bin ddc-website-backend wrapped::` 8 passed, node --check ok.
+
+## Round 5 (BLOCK, gate-jahr-r6, Gate-Manager round 2)
+
+Class: the fallback (lifetime counter `activity.message_activity` minus events after the year end) has no lower bound, so it is a valid year figure only for 2026. Round 4 tied the switch to the guild-wide backfill markers, so any later year with one marker row left NULL fell back and counted all messages since 2025-12-29.
+- Pattern: `cov` in CTE `b`. Members: `text.sql` (own count), `profile.sql` (CTE `lifetime`, text rank), `community.sql` (CTE `lifetime`, message total and active_members). All 3 fixed by the same change. No other query reads `message_activity`.
+- Fix: the decision moved out of SQL into Rust, once per request. `discord.rs::events_complete(year, backfill_complete)` = year start (Jan 1) >= `LIVE_CAPTURE_START` (2026-07-02, the one place it lives) OR backfill complete. `backfill_complete` comes from the round 4 rule, now in `sql/coverage.sql`. The three queries take the result as bind parameter `$N::boolean cov` (text $5, profile $4, community $3); their `lifetime`/fallback branches stay guarded by `NOT b.cov`.
+- Capture start confirmed: `queries/11_discord_text.sql` header ("only from 2026-07-02") and live: the lowest event ids (1, 2, 3) occurred 2026-07-02 12:14 to 12:17 Berlin; backfilled rows have higher ids.
+- Test: `wrapped::discord::tests::nur_2026_faellt_ohne_vollstaendigen_backfill_auf_den_zaehler_zurueck` covers 2026 incomplete -> fallback, 2026 complete -> events, 2027 and 2030 -> events regardless of markers.
+- Live read-only proof (q.sh, PREPARE of the real files from origin/main and the worktree, guild 1289721245281292288, community plus text and profile of the 25 members with the highest counters; scripts and outputs in scratchpad `r5/`):
+  - 2026 with cov false (fallback): output byte-identical to origin/main (md5 3b9b9816 for both), community 58583 messages / 3159 active (counter grew by 1 since round 4).
+  - 2026 with cov true (events): community 55137 / 2160.
+  - 2027 always gets cov true from Rust, markers are not read for the decision. `EXPLAIN ANALYZE` of `community.sql` for 2027 with cov true: the `message_activity` index scan of CTE `lifetime` is "never executed".
+  - Marker simulated NULL for 2027: by construction `events_complete(2027, false)` is true (unit test), so the result equals the cov true run.
+- Live state change since round 4: `activity.message_archive_backfill` now has 162 rows, 0 with `completed_at` NULL (completed 2026-12-11 01:38 to 01:51), first event 2024-11-06, so `coverage.sql` returns true for 2026 and the deployed branch would show 2026 on the events path (community 55137 messages, 2160 active members, instead of the counter's 58583 / 3159). That is the round 4 rule working as designed, not changed by this round. 1443 members have counter activity since 2026-01-01 but no 2026 event; whether that gap (deleted messages or channels outside the archive) is acceptable is for the orchestrator to judge.
+- Docs: `docs/internal/wrapped.md` states the final rule, that the fallback is reachable only for 2026, and that an unreadable channel keeps 2026 on the fallback for good without affecting later years.
+
+Checks: clippy --all-targets 0 warnings, rustfmt --check clean, `cargo test --bin ddc-website-backend wrapped::` 9 passed. The DB-backed `app::tests::wrapped_*` tests (run via `test-db-run dlcentral_test_wrapped -- cargo-slot test`) fail in `test_state` setup before any Wrapped code runs: "fehlende Deadlock-Bots-Migrationen: [20261130120000]", an environment mismatch between the throwaway schema and the website migration check, independent of this change.
