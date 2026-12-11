@@ -59,3 +59,30 @@ Class B: user-facing text per 404 case of `/api/wrapped/me` (`dl-wrapped/wrapped
 - Page-walk evidence patterns in `ziele.json`: none quote the changed lines.
 
 Checks: clippy --all-targets 0 warnings, rustfmt --check clean, `cargo test --bin ddc-website-backend wrapped::` 8 passed, node --check ok.
+
+## Round 4 (BLOCK, gate-jahr-r5, Gate-Manager round 1)
+
+Rebased onto origin/main 6eeaab2 first (music, save button, streak text, controls hidden on gate screens). One conflict in `docs/internal/wrapped.md`: kept the reuse doc and appended the music notes as "## Background music". `dl-wrapped/wrapped.js` merged without conflict; both sides' behaviour is present.
+
+Class: the switch from the lifetime counter to `activity.message_metadata_events` for a yearly message figure must prove the year is complete, not only that one old event exists.
+- Pattern: `cov` in CTE `b` of `builds/backend-rust/src/wrapped/sql/*.sql`. Members: `text.sql`, `profile.sql`, `community.sql`. All 3 fixed with the same expression. No other reader of `message_metadata_events` decides between the two paths.
+- Cause of the residue: the Deadlock-Bots backfill (`dl-activity/src/message_archive/backfill.rs`) first registers every channel and thread in `activity.message_archive_backfill`, then pages each one newest-first. One channel can reach January while others still miss months. Live before this fix: first event 2025-10-15, 162 marker rows, 0 completed; the round 3 rule already switched 2026 to events (community 48194 instead of 58582).
+- Fix: `cov` = first event <= `lo + 1 day` AND at least one marker row for the guild AND no marker row with `completed_at` NULL.
+- Grant: the website backend connects as role `deadlock` (all 42 app connections in `pg_stat_activity`); `has_table_privilege('deadlock', 'activity.message_archive_backfill', 'SELECT')` is true (grant in migration 20261211100000). No blocker.
+- Live read-only proof (q.sh, PREPARE of the real files, guild 1289721245281292288, 2026). Simulations replace only the marker table by a scratch subquery, nothing written:
+
+| State | community messages | text messages (one user) | profile text_rank / text_users |
+| --- | --- | --- | --- |
+| origin/main | 58582 | 1812 | 7 / 2826 |
+| round 3 rule | 48194 | 1798 | 4 / 1231 |
+| this fix, live partial state | 58582 | 1812 | 7 / 2826 |
+| simulated: all done except one channel | 58582 | 1812 | 7 / 2826 |
+| simulated: no marker rows | 58582 | | |
+| simulated: all channels completed | 48194 | 1798 | 4 / 1231 |
+
+  - 2025 with all channels simulated as completed: 3565, same as main, because the first event (2025-10-15) is after 2 January.
+- Docs: `docs/internal/wrapped.md` says the backfill is in progress and states the final rule; `docs/internal/deployment.md` says the backend may be deployed before the backfill ends and why.
+- Known limit, not changed here: a channel the bot cannot read keeps `completed_at` NULL (`last_error = 'forbidden'`), which keeps Wrapped on the fallback. Documented in `wrapped.md`.
+- Browser (T3 preview, stub on 8839, 390 and 1280 px), overflow 0 everywhere. Gate screens (login, `?year=2025`, `?year=2031`): sound, pause, deck and tap zones all hidden. Player (`?demo`): sound, pause and tap zones visible; deck visible at 1280 px (CSS shows it only from 900 px).
+
+Checks: clippy --all-targets 0 warnings, rustfmt --check clean, `cargo test --bin ddc-website-backend wrapped::` 8 passed, node --check ok.

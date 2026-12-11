@@ -25,11 +25,14 @@ Wrapped is built to be reused without code changes. This file lists what opens b
 | Twitch profile images | Twitch bot `GET 127.0.0.1:8776/internal/twitch/v1/users/avatars`, header `X-Internal-Token` (`TWITCH_INTERNAL_API_TOKEN`) | live |
 
 Note on messages:
-- Every message figure (own count, text rank, community total) counts these events inside the year, but only when the events cover the year: the guild's first event must be no later than one day after 1 January (Berlin time).
-- If they do not, each query falls back to the lifetime counter `activity.message_activity` minus the events after the year end. That counter starts 2025-12-29, so 2026 stays complete while the backfill runs. Opt-out and bot exclusions apply on both paths.
-- The switch happens in SQL per request (`cov` in CTE `b` of `text.sql`, `profile.sql`, `community.sql`), so it flips to the events path on its own once the backfill reaches January.
+- Every message figure (own count, text rank, community total) counts these events inside the year only when both hold:
+  - The Deadlock-Bots backfill is complete for the guild: `activity.message_archive_backfill` has at least one row for the guild and none with `completed_at` NULL.
+  - The guild's first event is no later than one day after 1 January (Berlin time).
+- Otherwise each query falls back to the lifetime counter `activity.message_activity` minus the events after the year end. That counter starts 2025-12-29, so 2026 stays complete while the backfill runs. Opt-out and bot exclusions apply on both paths.
+- The switch happens in SQL per request (`cov` in CTE `b` of `text.sql`, `profile.sql`, `community.sql`). The backfill pages each channel newest-first, so one channel can reach January while others still miss months; the oldest event alone proves nothing, which is why the completion marker is required.
 - Until December 2026 the Discord bot deleted raw message events after 180 days. The user decided on 2026-12-10 that they are kept permanently.
-- The whole server history is backfilled from Discord.
+- The backfill of the whole server history from Discord is in progress (started 2026-12-11). It registers every channel and thread first, then fills them one by one.
+- A channel the bot cannot read keeps `completed_at` NULL with `last_error = 'forbidden'`. Such a row keeps Wrapped on the fallback. If the backfill otherwise finished, decide with the Deadlock-Bots owners whether that channel counts as done.
 - Task folder: `.tasks/2026-12-10-discord-message-history/` in Deadlock-Bots.
 - Before announcing, check that the year has message events from January onward:
 

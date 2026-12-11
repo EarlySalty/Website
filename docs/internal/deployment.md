@@ -165,7 +165,7 @@ Die Routen stehen in `EarlySalty/caddy-config`, `hosts/v50671/Caddyfile`, Branch
 
 `tests/wrapped-routes.test.mjs` im Caddy-Repository prüft die adaptierten Routen. Wrapped steht bewusst nicht in `scripts/build-sitemap.mjs` und hat keinen Navigationseintrag.
 
-Reihenfolge: zuerst Backend-Deploy mit der neuen Migration und Prüfung von `/api/wrapped/me` (ohne Sitzung 401), dann `dl-wrapped/` in die Runtime übernehmen, danach Caddy-Branch zusammenführen, validieren und neu laden. Abschließend `/wrapped/` öffentlich abrufen und den Header `X-Robots-Tag` prüfen. Nachweise und Messwerte stehen in `.tasks/2026-12-10-deadlock-wrapped/PROOF.md`.
+Reihenfolge: zuerst Backend-Deploy mit der neuen Migration und Prüfung von `/api/wrapped/me` (ohne Sitzung 401), dann `dl-wrapped/` in die Runtime übernehmen, danach Caddy-Branch zusammenführen, validieren und neu laden. Abschließend `/wrapped/` öffentlich abrufen und den Header `X-Robots-Tag` prüfen. Nachweise und Messwerte stehen in `.tasks/2026-12-10-deadlock-wrapped/PROOF.md`. Das Backend darf vor dem Ende des Discord-Nachrichten-Backfills deployt werden: Solange `activity.message_archive_backfill` für die Gilde nicht vollständig abgeschlossen ist, zählen alle Nachrichtenzahlen über den Lebenszeitzähler wie auf main und wechseln erst danach von selbst auf die Ereignisse (Regel in `docs/internal/wrapped.md`).
 
 ## Suchindexierung und Trainingscrawler
 
