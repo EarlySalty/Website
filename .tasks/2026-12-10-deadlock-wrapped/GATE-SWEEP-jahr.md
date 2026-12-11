@@ -103,3 +103,15 @@ Class: the fallback (lifetime counter `activity.message_activity` minus events a
 - Docs: `docs/internal/wrapped.md` states the final rule, that the fallback is reachable only for 2026, and that an unreadable channel keeps 2026 on the fallback for good without affecting later years.
 
 Checks: clippy --all-targets 0 warnings, rustfmt --check clean, `cargo test --bin ddc-website-backend wrapped::` 9 passed. The DB-backed `app::tests::wrapped_*` tests (run via `test-db-run dlcentral_test_wrapped -- cargo-slot test`) fail in `test_state` setup before any Wrapped code runs: "fehlende Deadlock-Bots-Migrationen: [20261130120000]", an environment mismatch between the throwaway schema and the website migration check, independent of this change.
+
+## Round 5b (user decision)
+
+Rule (user, 2026-12-11): Wrapped 2026 always counts messages with the counter (origin/main formula: lifetime `activity.message_activity` minus events after the year end), never with events. Every year whose start is on or after `LIVE_CAPTURE_START` (2026-07-02), so 2027 on, counts events. Reason: the Discord backfill only recovers messages that still exist; deleted messages and deleted channels are missing, so events give 55137 messages / 2160 members vs the counter's 58583 / 3159 (1443 members, mostly 1 to 2 messages before July, have no event). Live capture records every message as sent and the events are kept, so later years are complete.
+- Members: `discord.rs::events_cover_year(year)` is the one decision, `(year, 1, 1) >= LIVE_CAPTURE_START`, passed as `cov` to `text.sql` ($5), `profile.sql` ($4) and `community.sql` ($3). `sql/coverage.sql` and its call are removed; the backfill markers are no longer read. Years before 2026 cannot be requested (`FIRST_YEAR`), no behaviour added for them.
+- Test: `wrapped::discord::tests::jahr_2026_zaehlt_immer_ueber_den_zaehler_ab_2027_ueber_ereignisse` (2026 counter, 2027 and 2030 events).
+- Docs: `docs/internal/wrapped.md` (rule and reason, backfill marker notes removed), `docs/internal/deployment.md` (no deploy-order dependency on the backfill any more).
+- Live read-only proof (q.sh deadlock, PREPARE of the real SQL files from origin/main and the worktree, guild 1289721245281292288, community plus text and profile of the 10 members with the highest counters; scratchpad `r5b/`):
+  - 2026: worktree with `cov = false` byte-identical to origin/main, md5 `2b57fc7b` for both outputs; community now 58589 messages / 3159 active members.
+  - 2027 with `cov = true`: `EXPLAIN ANALYZE` shows the `message_activity` scans as "never executed" in `community.sql` and `profile.sql` (CTE `lifetime`) and in `text.sql` (fallback branch).
+
+Checks: clippy --all-targets 0 warnings, `rustfmt --edition 2021 --check` clean, wrapped unit tests 9 passed.
