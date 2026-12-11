@@ -10,7 +10,7 @@ Wrapped is built to be reused without code changes. This file lists what opens b
   - The backend (`builds/backend-rust/src/wrapped/mod.rs`, `latest_year`) serves every year from 2026 up to the newest open year. Other years answer 404.
   - The page (`dl-wrapped/wrapped.js`, `defaultYear`) uses the same rule.
   - `?year=2026` keeps working in later years.
-- All queries take the year as a parameter (`builds/backend-rust/src/wrapped/sql/`). A year still running is counted up to now.
+- All queries in `builds/backend-rust/src/wrapped/sql/` except `visibility.sql` (channel visibility) take the year as a parameter. A year still running is counted up to now.
 - Payloads are cached in Postgres per member and year for 15 minutes. Twitch profile images come from the Twitch bot. All of this works the same in every year.
 
 ## Data the film needs
@@ -67,6 +67,6 @@ The music in `dl-wrapped/assets/audio/` comes from the GameBanana sound mod "Old
 - ffmpeg processing: trimmed to 0.30 s to 241.60 s (leading and trailing silence removed), 3 s fade-out at the end for a clean loop, linear loudness normalisation to -16 LUFS (true peak -1.5 dBTP), 48 kHz stereo
 - Output: `wrapped-theme.ogg` (Opus, about 96 kbit/s VBR, 3.2 MB) and `wrapped-theme.m4a` (AAC-LC 96 kbit/s, 2.8 MB, fallback for older Safari)
 
-The player fetches the file only after the first tap, click or key press (`preload="none"`), fades in, loops and pauses while the tab is hidden. The "Ton aus"/"Ton an" button in the film header stores the choice in `localStorage` under `wrapped-muted`.
+The player fetches the file only after the first tap, click or key press (`preload="none"`), fades in, loops and pauses while the tab is hidden. The "Ton aus"/"Ton an" button in the film header stores the choice in `localStorage` under `wrapped-muted`. Its label follows actual playback and reads "Ton an" while nothing is playing. A tap in that state with sound not muted starts the music and stores nothing (`createMusic` in `dl-wrapped/wrapped.js`).
 
 The CSP for `deutsche-deadlock-community.de` sets no `media-src`, so `default-src 'self'` applies and same-origin audio is allowed.
