@@ -1,70 +1,48 @@
 @import url('../twitch-szene-2026/post.css');
 
 /* ══════════════════════════════════════════════════════════════
-   Blogpost "Deadlock-Brain Architektur & Git-Evolution"
-   Community-Schwarz (#0b0b0b / #121211 / #161616) mit Gold,
-   Teal, Emerald, Violet & Rust für gestochen scharfe Grafiken.
+   Blogpost "Deadlock-Brain: Architektur und Umbau"
+   Nutzt das Community-Schwarz aus /brand/tokens.css und die
+   Blog-Grundtypen aus ../twitch-szene-2026/post.css.
+   Farben: Gold (Hauptserie), Teal (Nachher/Aktiv), Rust (Alt/Fehler).
    ══════════════════════════════════════════════════════════════ */
 
 .br-mono {
   font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
 }
 
-.br-hero-grid {
-  display: grid;
-  grid-template-columns: 1.25fr 0.85fr;
-  gap: 1.6rem;
-  align-items: end;
-}
-
-.br-pill {
+.br-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.28rem 0.72rem;
-  border-radius: 999px;
+  padding: 0.22rem 0.62rem;
+  border-radius: 6px;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  font-weight: 600;
+  border: 1px solid var(--line-soft);
+  background: var(--ink-soft);
   color: var(--bone-dim);
   white-space: nowrap;
 }
-.br-pill--gold {
+.br-status--gold {
   border-color: var(--gold-border);
-  background: rgba(200, 168, 107, 0.12);
   color: var(--gold-bright);
 }
-.br-pill--green {
-  border-color: rgba(102, 179, 155, 0.45);
-  background: rgba(102, 179, 155, 0.12);
-  color: #8ee0c5;
-}
-.br-pill--rust {
-  border-color: rgba(221, 106, 77, 0.48);
-  background: rgba(221, 106, 77, 0.13);
-  color: #f4957c;
-}
-.br-pill--teal {
-  border-color: rgba(85, 151, 143, 0.48);
-  background: rgba(85, 151, 143, 0.14);
+.br-status--teal {
+  border-color: rgba(85, 151, 143, 0.45);
   color: #8fd2ca;
 }
-.br-pill--violet {
-  border-color: rgba(142, 111, 197, 0.48);
-  background: rgba(142, 111, 197, 0.14);
-  color: #c7b4ee;
+.br-status--rust {
+  border-color: rgba(201, 102, 76, 0.42);
+  color: #e3917b;
 }
 
-/* ── Karten & Bühnen ──────────────────────────────────────────── */
+/* ── Abbildungen & Karten ─────────────────────────────────────── */
 .br-card {
-  margin-top: 1.6rem;
-  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  margin-top: 1.8rem;
+  padding: clamp(1.25rem, 2.5vw, 1.65rem);
   background: var(--panel);
   border: 1px solid var(--line-soft);
-  border-radius: 20px;
-  box-shadow: var(--shadow-card-soft);
+  border-radius: 16px;
 }
 .br-card-top {
   display: flex;
@@ -72,31 +50,30 @@
   align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.1rem;
 }
 .br-card-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
   font-weight: 700;
   color: var(--bone);
   letter-spacing: -0.01em;
 }
 .br-card-sub {
-  margin: 0.28rem 0 0;
+  margin: 0.3rem 0 0;
   font-size: 0.88rem;
   color: var(--bone-dim);
   max-width: 66ch;
+  line-height: 1.55;
 }
 
 .br-stage {
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line-soft);
-  border-radius: 14px;
-  background-color: #0e0e0d;
-  background-image: radial-gradient(rgba(200, 168, 107, 0.14) 1px, transparent 1px);
-  background-size: 20px 20px;
+  border-radius: 12px;
+  background: #0d0d0c;
   padding: 1rem;
 }
 .br-stage svg {
@@ -108,11 +85,11 @@
   min-width: 680px;
 }
 
-/* ── Segmented Toggle ─────────────────────────────────────────── */
+/* ── Umschalter ───────────────────────────────────────────────── */
 .br-seg {
   display: inline-flex;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--ink);
   border: 1px solid var(--line-soft);
   gap: 3px;
@@ -123,11 +100,11 @@
   color: var(--bone-dim);
   font-family: var(--font-body);
   font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.46rem 0.85rem;
-  border-radius: 7px;
+  font-weight: 600;
+  padding: 0.44rem 0.82rem;
+  border-radius: 6px;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .br-seg button:hover { color: var(--bone); }
 .br-seg button.is-active {
@@ -135,51 +112,51 @@
   color: var(--ink);
 }
 
-/* ── KPI Delta Row ────────────────────────────────────────────── */
+/* ── Vorher/Nachher-Kennzahlen ────────────────────────────────── */
 .br-kpi-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1.6rem;
+  gap: 1px;
+  margin-top: 1.8rem;
+  background: var(--line-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  overflow: hidden;
 }
 .br-kpi {
   background: var(--ink-soft);
-  border: 1px solid var(--line-soft);
-  border-radius: 16px;
   padding: 1.15rem 1.2rem;
 }
 .br-kpi-lbl {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--bone-faint);
   margin-bottom: 0.45rem;
 }
 .br-kpi-vals {
   display: flex;
   align-items: baseline;
-  gap: 0.55rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 .br-kpi-old {
-  font-size: 0.85rem;
-  color: var(--rust-bright);
+  font-size: 0.84rem;
+  color: var(--bone-faint);
   text-decoration: line-through;
-  font-weight: 600;
 }
 .br-kpi-new {
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: -0.025em;
-  color: #8ee0c5;
-  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--gold-bright);
+  line-height: 1.08;
 }
 .br-kpi-sub {
   font-size: 0.78rem;
   color: var(--bone-faint);
   margin-top: 0.35rem;
+  line-height: 1.45;
 }
 
 /* ── 2-Spalten-Vergleich ──────────────────────────────────────── */
@@ -190,110 +167,76 @@
   margin-top: 1.2rem;
 }
 .br-split {
-  border-radius: 14px;
-  padding: 1.15rem 1.25rem;
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
   border: 1px solid var(--line-soft);
   background: var(--ink-soft);
 }
 .br-split--bad {
-  border-color: rgba(221, 106, 77, 0.34);
-  background: linear-gradient(180deg, rgba(221, 106, 77, 0.06), rgba(18, 18, 17, 0.95));
+  border-left: 3px solid rgba(201, 102, 76, 0.75);
 }
 .br-split--good {
-  border-color: rgba(102, 179, 155, 0.34);
-  background: linear-gradient(180deg, rgba(102, 179, 155, 0.06), rgba(18, 18, 17, 0.95));
+  border-left: 3px solid rgba(85, 151, 143, 0.85);
 }
 .br-split h4 {
-  margin: 0 0 0.85rem;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0 0 0.8rem;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
   color: var(--bone);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
 }
 .br-bullets {
-  list-style: none;
   margin: 0;
-  padding: 0;
+  padding-left: 1.1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.55rem;
   font-size: 0.87rem;
   color: var(--bone-dim);
   line-height: 1.55;
 }
-.br-bullets li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-}
-.br-bullets strong { color: var(--bone); }
+.br-bullets strong { color: var(--bone); font-weight: 600; }
 .br-bullets code,
 .br-card code,
 .br-tl-box code,
-.br-road-card code {
+.br-road-card code,
+.bl-lede code,
+.bl-p code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.82em;
-  padding: 0.1rem 0.36rem;
-  border-radius: 5px;
+  font-size: 0.84em;
+  padding: 0.08rem 0.34rem;
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--gold-bright);
 }
-.br-mark {
-  flex: 0 0 auto;
-  width: 19px;
-  height: 19px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.72rem;
-  font-weight: 800;
-  margin-top: 2px;
-}
-.br-mark--bad {
-  background: rgba(221, 106, 77, 0.16);
-  border: 1px solid rgba(221, 106, 77, 0.45);
-  color: #f4957c;
-}
-.br-mark--good {
-  background: rgba(102, 179, 155, 0.16);
-  border: 1px solid rgba(102, 179, 155, 0.45);
-  color: #8ee0c5;
-}
 
-/* ── 97% Illusion Stacked Bars ────────────────────────────────── */
+/* ── Eval-Vergleich ───────────────────────────────────────────── */
 .br-eval-grid {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   gap: 1.4rem;
-  align-items: center;
+  align-items: start;
 }
 .br-bar-stack {
-  height: 26px;
-  border-radius: 999px;
+  height: 22px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   border: 1px solid var(--line-soft);
   background: var(--ink);
 }
-.br-seg-ok { background: #52b788; }
-.br-seg-part { background: #d4a359; }
-.br-seg-refuse { background: #d97745; }
-.br-seg-err { background: #cf5640; }
-.br-seg-wrong { background: #8c2f24; }
+.br-seg-ok { background: #55978f; }
+.br-seg-part { background: #c8a86b; }
+.br-seg-refuse { background: #b87447; }
+.br-seg-err { background: #b55442; }
+.br-seg-wrong { background: #6e3028; }
 .br-bar-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 0.75rem;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--bone);
   margin-bottom: 0.4rem;
 }
@@ -304,8 +247,8 @@
 .br-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem 0.95rem;
-  margin-top: 0.75rem;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.7rem;
   font-size: 0.76rem;
   color: var(--bone-dim);
 }
@@ -313,30 +256,29 @@
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: 2px;
   margin-right: 0.35rem;
 }
 .br-callout {
-  border-radius: 14px;
-  padding: 1.15rem 1.25rem;
-  border: 1px solid var(--gold-border);
-  background: rgba(200, 168, 107, 0.08);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line-soft);
+  background: var(--ink-soft);
   font-size: 0.88rem;
   color: var(--bone-dim);
   line-height: 1.65;
 }
 .br-callout h4 {
-  margin: 0 0 0.5rem;
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gold-bright);
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--bone);
 }
 .br-callout p { margin: 0; }
-.br-callout strong { color: var(--bone); }
+.br-callout strong { color: var(--bone); font-weight: 600; }
 
-/* ── Benchmark Bars ───────────────────────────────────────────── */
+/* ── Benchmark-Balken ─────────────────────────────────────────── */
 .br-bench-list {
   display: flex;
   flex-direction: column;
@@ -345,7 +287,7 @@
 .br-bench-row {
   display: flex;
   flex-direction: column;
-  gap: 0.32rem;
+  gap: 0.3rem;
 }
 .br-bench-top {
   display: flex;
@@ -355,23 +297,23 @@
   flex-wrap: wrap;
   font-size: 0.86rem;
 }
-.br-bench-name { font-weight: 700; color: var(--bone); }
+.br-bench-name { font-weight: 600; color: var(--bone); }
 .br-bench-note { font-weight: 400; font-size: 0.78rem; color: var(--bone-faint); }
 .br-track {
-  height: 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
+  height: 9px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
 .br-fill {
   height: 100%;
-  border-radius: 999px;
-  transition: width 0.35s var(--ease);
+  border-radius: 4px;
+  transition: width 0.3s var(--ease);
 }
-.br-fill--before { background: var(--rust-bright); opacity: 0.85; }
-.br-fill--after { background: #66b39b; }
+.br-fill--before { background: #c8a86b; opacity: 0.85; }
+.br-fill--after { background: #55978f; }
 
-/* ── 8 RAG Cards ──────────────────────────────────────────────── */
+/* ── 8 RAG-Muster ─────────────────────────────────────────────── */
 .br-rag-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -381,65 +323,40 @@
 .br-rag-card {
   background: var(--panel);
   border: 1px solid var(--line-soft);
-  border-radius: 18px;
-  padding: 1.2rem 1.3rem;
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  transition: border-color 0.18s ease, transform 0.18s ease;
-}
-.br-rag-card:hover {
-  border-color: var(--gold-border);
-  transform: translateY(-2px);
+  gap: 0.55rem;
 }
 .br-rag-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   gap: 0.6rem;
-}
-.br-rag-id {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-.br-rag-ico {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgba(200, 168, 107, 0.1);
-  border: 1px solid var(--gold-border);
-  color: var(--gold-bright);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-}
-.br-rag-num {
-  display: block;
-  font-size: 0.68rem;
-  color: var(--bone-faint);
+  flex-wrap: wrap;
 }
 .br-rag-name {
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--bone);
 }
 .br-rag-what {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   color: var(--bone-faint);
+  line-height: 1.5;
 }
 .br-rag-fit {
-  padding-top: 0.65rem;
+  padding-top: 0.55rem;
   border-top: 1px solid var(--line-soft);
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   color: var(--bone-dim);
   line-height: 1.55;
 }
 
-/* ── Commit Velocity & 6-Phasen-Timeline ──────────────────────── */
+/* ── Commit-Verlauf & Phasen ──────────────────────────────────── */
 .br-vel {
   height: 205px;
   display: flex;
@@ -447,8 +364,8 @@
   gap: 0.7rem;
   padding: 1.2rem 0.9rem 1.85rem;
   border: 1px solid var(--line-soft);
-  border-radius: 14px;
-  background: #0e0e0d;
+  border-radius: 12px;
+  background: #0d0d0c;
   position: relative;
 }
 .br-vel-col {
@@ -462,18 +379,18 @@
 }
 .br-vel-val {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--bone-dim);
 }
 .br-vel-bar {
   width: 100%;
-  max-width: 68px;
-  border-radius: 7px 7px 2px 2px;
-  background: linear-gradient(180deg, var(--gold-bright), var(--gold-dark));
+  max-width: 64px;
+  border-radius: 4px 4px 1px 1px;
+  background: var(--gold);
   min-height: 5px;
 }
 .br-vel-col.is-peak .br-vel-bar {
-  background: linear-gradient(180deg, #8ee0c5, var(--teal));
+  background: #55978f;
 }
 .br-vel-lbl {
   font-size: 0.72rem;
@@ -491,18 +408,16 @@
 .br-tl-item {
   background: var(--panel);
   border: 1px solid var(--line-soft);
-  border-radius: 18px;
-  padding: 1.2rem 1.3rem;
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
   display: grid;
   grid-template-columns: 185px 1fr;
   gap: 1.1rem;
   align-items: start;
 }
 .br-tl-phase {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--gold);
 }
 .br-tl-title {
@@ -524,50 +439,45 @@
 }
 .br-tl-box {
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
-  padding: 0.8rem 0.9rem;
+  border-radius: 10px;
+  padding: 0.78rem 0.88rem;
   background: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   color: var(--bone-dim);
   line-height: 1.52;
 }
 .br-tl-box strong {
   display: block;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bone-faint);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--bone);
   margin-bottom: 0.3rem;
 }
 .br-tl-box--prob {
-  border-color: rgba(221, 106, 77, 0.3);
-  background: rgba(221, 106, 77, 0.05);
+  border-left: 2px solid rgba(201, 102, 76, 0.7);
 }
-.br-tl-box--prob strong { color: #f4957c; }
 .br-tl-box--sol {
-  border-color: rgba(102, 179, 155, 0.3);
-  background: rgba(102, 179, 155, 0.05);
+  border-left: 2px solid rgba(85, 151, 143, 0.8);
 }
-.br-tl-box--sol strong { color: #8ee0c5; }
 
-/* ── Postmortem Filter & Grid ─────────────────────────────────── */
+/* ── Vorfälle-Filter & Liste ──────────────────────────────────── */
 .br-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin-top: 1.25rem;
 }
 .br-chip {
   border: 1px solid var(--line);
   background: var(--ink-soft);
   color: var(--bone-dim);
-  border-radius: 999px;
-  padding: 0.42rem 0.9rem;
+  border-radius: 8px;
+  padding: 0.4rem 0.82rem;
   font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.79rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 .br-chip:hover { border-color: var(--gold-border); color: var(--bone); }
 .br-chip.is-active {
@@ -585,8 +495,8 @@
 .br-inc-card {
   background: var(--panel);
   border: 1px solid var(--line-soft);
-  border-radius: 18px;
-  padding: 1.2rem 1.3rem;
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -603,15 +513,15 @@
   font-size: 0.96rem;
   font-weight: 700;
   color: var(--bone);
-  line-height: 1.3;
+  line-height: 1.32;
 }
 .br-inc-rows {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.83rem;
+  font-size: 0.84rem;
   color: var(--bone-dim);
-  line-height: 1.5;
+  line-height: 1.52;
 }
 .br-inc-row {
   display: grid;
@@ -620,14 +530,12 @@
   align-items: baseline;
 }
 .br-inc-k {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.73rem;
+  font-weight: 600;
   color: var(--bone-faint);
 }
 
-/* ── Roadmap ──────────────────────────────────────────────────── */
+/* ── Nächste Schritte ─────────────────────────────────────────── */
 .br-road-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -637,26 +545,21 @@
 .br-road-card {
   background: var(--panel);
   border: 1px solid var(--line-soft);
-  border-top: 3px solid var(--gold);
-  border-radius: 18px;
-  padding: 1.25rem 1.35rem;
+  border-radius: 14px;
+  padding: 1.2rem 1.3rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
-.br-road-card--green { border-top-color: var(--green); }
-.br-road-card--violet { border-top-color: var(--violet); }
 .br-road-step {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--bone-faint);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--gold);
 }
 .br-road-card h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
   color: var(--bone);
 }
@@ -668,7 +571,6 @@
 }
 
 @media (max-width: 920px) {
-  .br-hero-grid,
   .br-eval-grid,
   .br-two,
   .br-rag-grid,
@@ -682,9 +584,7 @@
   .br-kpi-row { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .br-rag-card,
   .br-fill,
   .br-seg button,
   .br-chip { transition: none; }
-  .br-rag-card:hover { transform: none; }
 }
