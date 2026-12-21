@@ -225,7 +225,7 @@ const SCENES = [
     },
   },
   {
-    id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', dur: 7600,
+    id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', track: 'phonk', dur: 7600,
     when: (d) => list(d.discord?.voice?.buddies, 2),
     html: (d) => `<div class="scene scene--left">
       <p ${r(100, 'title', 'text-align:center')}>Deine Top-Buddys</p>
@@ -357,7 +357,7 @@ const SCENES = [
     },
   },
   {
-    id: 'games', label: 'Deadlock', pal: 'ember', aura: 'top', dur: 7600,
+    id: 'games', label: 'Deadlock', pal: 'ember', aura: 'top', track: 'phonk', dur: 7600,
     when: (d) => pos(d.deadlock?.games),
     html: (d) => {
       const g = d.deadlock
@@ -374,7 +374,7 @@ const SCENES = [
     },
   },
   {
-    id: 'hero', label: 'Main', pal: 'teal', aura: 'top', dur: 7600,
+    id: 'hero', label: 'Main', pal: 'teal', aura: 'top', track: 'phonk', dur: 7600,
     when: (d) => list(d.deadlock?.top_heroes),
     html: (d) => {
       const h = d.deadlock.top_heroes
@@ -388,7 +388,7 @@ const SCENES = [
     },
   },
   {
-    id: 'rank', label: 'Rang', pal: 'gold', aura: 'top', dur: 6600,
+    id: 'rank', label: 'Rang', pal: 'gold', aura: 'top', track: 'phonk', dur: 6600,
     when: (d) => d.deadlock?.rank?.latest?.rank,
     html: (d) => {
       const k = d.deadlock.rank
@@ -545,7 +545,9 @@ function storeMuted(muted) {
 function createMusic(film) {
   const audio = $('music'), btn = $('btn-sound')
   if (!audio || !btn) return
-  let muted = readMuted(), wanted = false, fade = 0
+  let muted = readMuted(), wanted = false, fade = 0, track = 'theme', next = 'theme', swapping = false
+  const ext = audio.canPlayType('audio/ogg; codecs=opus') ? 'ogg' : 'm4a'
+  const position = {}
 
   const fadeTo = (target, ms, done) => {
     clearInterval(fade)
@@ -559,15 +561,30 @@ function createMusic(film) {
     }, 30)
   }
   const render = () => {
-    const silent = muted || audio.paused
+    const silent = muted || (audio.paused && !swapping)
     film.classList.toggle('is-muted', silent)
     btn.setAttribute('aria-label', silent ? 'Ton an' : 'Ton aus')
   }
+  const load = () => {
+    if (next === track) return
+    position[track] = audio.currentTime
+    track = next
+    audio.src = `./assets/audio/wrapped-${track}.${ext}`
+    audio.currentTime = position[track] || 0
+  }
+  const start = (ms) => {
+    load()
+    audio.volume = 0
+    audio.play()
+      .then(() => { swapping = false; if (muted) audio.pause(); else fadeTo(MUSIC_VOLUME, ms) })
+      .catch(() => { swapping = false; render() })
+  }
+  const swap = () => fadeTo(0, 250, () => { swapping = true; audio.pause(); start(500) })
   const play = () => {
     if (muted || document.hidden) return
-    if (!audio.paused) return fadeTo(MUSIC_VOLUME, 600)
-    audio.volume = 0
-    audio.play().then(() => (muted ? audio.pause() : fadeTo(MUSIC_VOLUME, 1800))).catch(render)
+    if (audio.paused) return start(1800)
+    if (next !== track) return swap()
+    fadeTo(MUSIC_VOLUME, 600)
   }
   const stop = () => fadeTo(0, 400, () => audio.pause())
   const onGesture = (e) => {
@@ -593,6 +610,10 @@ function createMusic(film) {
   })
   render()
   btn.hidden = false
+  return (name) => {
+    next = name
+    if (wanted) play()
+  }
 }
 
 function createPlayer(data, year) {
@@ -633,6 +654,7 @@ function createPlayer(data, year) {
     const root = document.documentElement
     for (const k of ['c1', 'c2', 'c3', 'accent']) root.style.setProperty(`--${k}`, pal[k])
     film.dataset.aura = s.aura || 'top'
+    playTrack?.(s.track || 'theme')
     setBackdrop(s.bd)
     bars.forEach((b, k) => { b.classList.toggle('done', k < i); b.style.setProperty('--p', k < i ? 1 : 0) })
     $('scene-label').textContent = `${String(i + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')} · ${s.label}`
@@ -694,7 +716,7 @@ function createPlayer(data, year) {
   film.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX }, { passive: true })
   film.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)() }, { passive: true })
 
-  createMusic(film)
+  const playTrack = createMusic(film)
   go(Math.min(Number(new URLSearchParams(location.search).get('scene')) || 0, scenes.length - 1))
   requestAnimationFrame(tick)
   return api

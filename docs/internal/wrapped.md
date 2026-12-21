@@ -68,6 +68,13 @@ The music in `dl-wrapped/assets/audio/` comes from the GameBanana sound mod "Old
 - ffmpeg processing: trimmed to 0.30 s to 241.60 s (leading and trailing silence removed), 3 s fade-out at the end for a clean loop, linear loudness normalisation to -16 LUFS (true peak -1.5 dBTP), 48 kHz stereo
 - Output: `wrapped-theme.ogg` (Opus, about 96 kbit/s VBR, 3.2 MB) and `wrapped-theme.m4a` (AAC-LC 96 kbit/s, 2.8 MB, fallback for older Safari)
 
+### Second track (highlight scenes)
+
+The scenes `crew-top`, `games`, `hero` and `rank` carry `track: 'phonk'` in `dl-wrapped/wrapped.js` and switch to `wrapped-phonk.ogg` / `wrapped-phonk.m4a`; every other scene plays the theme. Both tracks resume where they were left.
+
+- Source: "Phonk Song [preview]" by Seth_Makes_Sounds, https://freesound.org/people/Seth_Makes_Sounds/sounds/704410, CC0 1.0 (no credit required)
+- ffmpeg processing: the drop section from 48 s to 80 s, gain to -16 LUFS, Opus and AAC-LC 96 kbit/s, 48 kHz stereo
+
 The player fetches the file only after the first tap, click or key press (`preload="none"`), fades in, loops and pauses while the tab is hidden. The "Ton aus"/"Ton an" button in the film header stores the choice in `localStorage` under `wrapped-muted`. Its label follows actual playback and reads "Ton an" while nothing is playing. A tap in that state with sound not muted starts the music and stores nothing (`createMusic` in `dl-wrapped/wrapped.js`).
 
 The CSP for `deutsche-deadlock-community.de` sets no `media-src`, so `default-src 'self'` applies and same-origin audio is allowed.
