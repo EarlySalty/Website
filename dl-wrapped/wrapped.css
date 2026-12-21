@@ -224,10 +224,14 @@ button { font: inherit; color: inherit; }
 .summary ol li::before { content: counter(list-item) "  "; color: var(--accent); }
 .summary .big { font-family: var(--cond); font-size: 12cqw; line-height: 1; color: var(--accent); }
 .summary .bigtext { font-family: var(--poster); font-size: 7.4cqw; line-height: 1; color: var(--accent); overflow-wrap: anywhere; }
-.summary .face { display: flex; align-items: center; gap: 4cqw; margin-bottom: 6cqw; }
+.summary .face { display: flex; align-items: center; gap: 4cqw; margin-bottom: 4cqw; }
 .summary .face .avatar { flex: none; width: 20cqw; height: 20cqw; font-size: 10cqw; border-radius: 2cqw; }
 .summary .face b { font-family: var(--poster); font-size: 8cqw; line-height: 1; display: block; overflow-wrap: anywhere; }
 .summary .face > div { flex: 1; min-width: 0; }
+.summary .actions { margin-top: 4cqw; }
+.summary .sub { margin-top: 2cqw; }
+.summary .credit { position: relative; z-index: 25; margin: 2cqw 0 0; text-align: center; font-size: 2.8cqw; color: var(--bone-dim); }
+.summary .credit a { color: inherit; }
 .summary .face small { font-family: var(--cond); font-size: 4cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .actions { position: relative; z-index: 25; display: flex; gap: 3cqw; justify-content: center; margin-top: 7cqw; }
 .btn { text-decoration: none; border: 0; border-radius: 99px; padding: 3.4cqw 6cqw; font-family: var(--body); font-weight: 700; font-size: 4cqw; cursor: pointer; background: var(--bone); color: var(--ink); transition: transform .2s var(--ease); }

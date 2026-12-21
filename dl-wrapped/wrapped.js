@@ -225,7 +225,7 @@ const SCENES = [
     },
   },
   {
-    id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', track: 'phonk', dur: 7600,
+    id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', dur: 7600,
     when: (d) => list(d.discord?.voice?.buddies, 2),
     html: (d) => `<div class="scene scene--left">
       <p ${r(100, 'title', 'text-align:center')}>Deine Top-Buddys</p>
@@ -357,7 +357,7 @@ const SCENES = [
     },
   },
   {
-    id: 'games', label: 'Deadlock', pal: 'ember', aura: 'top', track: 'phonk', dur: 7600,
+    id: 'games', label: 'Deadlock', pal: 'ember', aura: 'top', dur: 7600,
     when: (d) => pos(d.deadlock?.games),
     html: (d) => {
       const g = d.deadlock
@@ -374,7 +374,7 @@ const SCENES = [
     },
   },
   {
-    id: 'hero', label: 'Main', pal: 'teal', aura: 'top', track: 'phonk', dur: 7600,
+    id: 'hero', label: 'Main', pal: 'teal', aura: 'top', dur: 7600,
     when: (d) => list(d.deadlock?.top_heroes),
     html: (d) => {
       const h = d.deadlock.top_heroes
@@ -388,7 +388,7 @@ const SCENES = [
     },
   },
   {
-    id: 'rank', label: 'Rang', pal: 'gold', aura: 'top', track: 'phonk', dur: 6600,
+    id: 'rank', label: 'Rang', pal: 'gold', aura: 'top', dur: 6600,
     when: (d) => d.deadlock?.rank?.latest?.rank,
     html: (d) => {
       const k = d.deadlock.rank
@@ -467,6 +467,7 @@ const SCENES = [
         </div>
         ${linkHints(d)}
         <p class="r sub" style="--d:1300;text-align:center">${esc(theme.outro)}</p>
+        <p class="r credit" style="--d:1400">Musik: <a href="https://freesound.org/people/Johnnie_Holiday/sounds/704714/" target="_blank" rel="noopener">Drift Phonk Beat</a> von Johnnie_Holiday, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, gekürzt</p>
       </div>`
     },
     enter(root, ctl, d, api) {
@@ -624,6 +625,7 @@ function createPlayer(data, year) {
   const theme = { ...THEMES.default, ...(THEMES[year] || {}) }
   const ctx = { theme, year }
   const scenes = SCENES.filter((s) => { try { return !!s.when(data) } catch { return false } })
+  const secondBlock = SCENES.findIndex((s) => s.id === 'months')
   const film = $('film'), stage = $('stage'), progress = $('progress'), backdrop = $('backdrop')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   let idx = -1, elapsed = 0, last = 0, paused = false, cues = [], current = null
@@ -658,7 +660,7 @@ function createPlayer(data, year) {
     const root = document.documentElement
     for (const k of ['c1', 'c2', 'c3', 'accent']) root.style.setProperty(`--${k}`, pal[k])
     film.dataset.aura = s.aura || 'top'
-    playTrack?.(s.track || 'theme')
+    playTrack?.(SCENES.indexOf(s) >= secondBlock ? 'phonk' : 'theme')
     setBackdrop(s.bd)
     bars.forEach((b, k) => { b.classList.toggle('done', k < i); b.style.setProperty('--p', k < i ? 1 : 0) })
     $('scene-label').textContent = `${String(i + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')} · ${s.label}`
