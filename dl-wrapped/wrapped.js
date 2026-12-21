@@ -545,7 +545,7 @@ function storeMuted(muted) {
 function createMusic(film) {
   const audio = $('music'), btn = $('btn-sound')
   if (!audio || !btn) return
-  let muted = readMuted(), wanted = false, fade = 0, track = 'theme', next = 'theme', swapping = false
+  let muted = readMuted(), resume = false, fade = 0, track = 'theme', next = 'theme', swapping = false
   const ext = audio.canPlayType('audio/ogg; codecs=opus') ? 'ogg' : 'm4a'
   const position = {}
 
@@ -576,26 +576,29 @@ function createMusic(film) {
     load()
     audio.volume = 0
     audio.play()
-      .then(() => { swapping = false; if (muted) audio.pause(); else fadeTo(MUSIC_VOLUME, ms) })
+      .then(() => { swapping = false; if (muted) audio.pause(); else settle(ms) })
       .catch(() => { swapping = false; render() })
   }
-  const swap = () => fadeTo(0, 250, () => { swapping = true; audio.pause(); start(500) })
+  const swap = () => fadeTo(0, 250, () => {
+    if (audio.paused) return load()
+    swapping = true
+    audio.pause()
+    start(500)
+  })
+  const settle = (ms) => (next === track ? fadeTo(MUSIC_VOLUME, ms) : swap())
   const play = () => {
     if (muted || document.hidden) return
     if (audio.paused) return start(1800)
-    if (next !== track) return swap()
-    fadeTo(MUSIC_VOLUME, 600)
+    settle(600)
   }
   const stop = () => fadeTo(0, 400, () => audio.pause())
   const onGesture = (e) => {
     if (e.target?.closest?.('#btn-sound')) return
-    wanted = true
     if (audio.paused) play()
   }
   for (const type of ['pointerup', 'click', 'keydown', 'touchend']) document.addEventListener(type, onGesture, { capture: true, passive: true })
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
-    wanted = true
     if (!muted && audio.paused) return play()
     muted = !muted
     storeMuted(muted)
@@ -605,14 +608,15 @@ function createMusic(film) {
   })
   for (const type of ['play', 'playing', 'pause', 'ended']) audio.addEventListener(type, render)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { clearInterval(fade); audio.pause() }
-    else if (wanted) play()
+    if (document.hidden) { resume = !audio.paused; clearInterval(fade); audio.pause() }
+    else if (resume) play()
   })
   render()
   btn.hidden = false
   return (name) => {
     next = name
-    if (wanted) play()
+    if (audio.paused) load()
+    else play()
   }
 }
 
