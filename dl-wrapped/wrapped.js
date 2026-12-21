@@ -132,7 +132,7 @@ function standing(x, where) {
 
 const SCENES = [
   {
-    id: 'cold', label: 'Prolog', pal: 'gold', aura: 'off', dur: 6200,
+    id: 'cold', label: 'Prolog', pal: 'gold', aura: 'off', bars: 4,
     when: () => true,
     html: (d, { theme, year }) => `<div class="scene">
       ${theme.cold.map((l, i) => `<p class="coldline" data-line="${i}" style="opacity:0">${esc(l.replace('{year}', year))}</p>`).join('')}
@@ -142,7 +142,7 @@ const SCENES = [
     },
   },
   {
-    id: 'title', label: 'Titel', pal: 'gold', aura: 'bottom', bd: 'city', dur: 6500,
+    id: 'title', label: 'Titel', pal: 'gold', aura: 'bottom', bd: 'city', bars: 3,
     when: () => true,
     html: (d, { theme, year }) => `<div class="scene scene--bottom">
       <p ${r(200, 'kicker fit')}>Hey ${esc(d.user?.name || 'du')}</p>
@@ -151,7 +151,7 @@ const SCENES = [
     </div>`,
   },
   {
-    id: 'voice', label: 'Voice', pal: 'lime', aura: 'top', dur: 7500,
+    id: 'voice', label: 'Voice', pal: 'lime', aura: 'top', bars: 4,
     when: (d) => pos(d.discord?.voice?.seconds),
     html: (d) => {
       const v = d.discord.voice
@@ -165,7 +165,7 @@ const SCENES = [
     },
   },
   {
-    id: 'longest', label: 'Marathon', pal: 'ember', aura: 'bottom', bd: 'alley', dur: 6800,
+    id: 'longest', label: 'Marathon', pal: 'ember', aura: 'bottom', bd: 'alley', bars: 4,
     when: (d) => pos(d.discord?.voice?.longest?.seconds),
     html: (d) => {
       const l = d.discord.voice.longest
@@ -182,7 +182,7 @@ const SCENES = [
     },
   },
   {
-    id: 'crew', label: 'Deine Crew', pal: 'rust', aura: 'top', dur: 8200,
+    id: 'crew', label: 'Deine Crew', pal: 'rust', aura: 'top', bars: 5,
     when: (d) => list(d.discord?.voice?.buddies),
     html: (d) => {
       const b = d.discord.voice.buddies
@@ -225,7 +225,7 @@ const SCENES = [
     },
   },
   {
-    id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', dur: 7600,
+    id: 'crew-top', label: 'Top-Buddys', pal: 'rust', aura: 'top', bars: 4,
     when: (d) => list(d.discord?.voice?.buddies, 2),
     html: (d) => `<div class="scene scene--left">
       <p ${r(100, 'title', 'text-align:center')}>Deine Top-Buddys</p>
@@ -233,7 +233,7 @@ const SCENES = [
     </div>`,
   },
   {
-    id: 'channel', label: 'Wohnzimmer', pal: 'teal', aura: 'top', dur: 6600,
+    id: 'channel', label: 'Wohnzimmer', pal: 'teal', aura: 'top', bars: 4,
     when: (d) => list(d.discord?.voice?.top_channels),
     html: (d) => {
       const ch = d.discord.voice.top_channels
@@ -246,7 +246,7 @@ const SCENES = [
     },
   },
   {
-    id: 'chat', label: 'Chat', pal: 'neon', aura: 'top', dur: 7600,
+    id: 'chat', label: 'Chat', pal: 'neon', aura: 'top', bars: 4,
     when: (d) => pos(d.discord?.text?.messages),
     html: (d) => {
       const t = d.discord.text
@@ -260,7 +260,7 @@ const SCENES = [
     },
   },
   {
-    id: 'chat-crew', label: 'Chat-Crew', pal: 'neon', aura: 'top', dur: 7200,
+    id: 'chat-crew', label: 'Chat-Crew', pal: 'neon', aura: 'top', bars: 4,
     when: (d) => list(d.discord?.text?.buddies, 2),
     html: (d) => `<div class="scene scene--left">
       <p ${r(100, 'title', 'text-align:center')}>Mit ihnen hast du am meisten geschrieben</p>
@@ -268,7 +268,7 @@ const SCENES = [
     </div>`,
   },
   {
-    id: 'rhythm', label: 'Rhythmus', pal: 'night', aura: 'top', dur: 7600,
+    id: 'rhythm', label: 'Rhythmus', pal: 'night', aura: 'top', bars: 4,
     when: (d) => list(d.discord?.rhythm?.by_hour, 24),
     html: (d) => {
       const h = d.discord.rhythm.by_hour
@@ -285,7 +285,7 @@ const SCENES = [
     },
   },
   {
-    id: 'months', label: 'Dein Jahr', pal: 'gold', aura: 'top', dur: 7400,
+    id: 'months', label: 'Dein Jahr', pal: 'gold', aura: 'top', bars: 3,
     when: (d) => list(d.discord?.months, 12),
     html: (d) => {
       const m = d.discord.months.map((x) => (x?.voice_seconds || 0) / 60 + (x?.messages || 0) * 2)
@@ -299,7 +299,7 @@ const SCENES = [
     },
   },
   {
-    id: 'twitch', label: 'Twitch', pal: 'neon', aura: 'bottom', bd: 'club', dur: 7200,
+    id: 'twitch', label: 'Twitch', pal: 'neon', aura: 'bottom', bd: 'club', bars: 2,
     when: (d) => pos(d.twitch?.watch_minutes) || pos(d.twitch?.chat_messages),
     html: (d) => {
       const t = d.twitch
@@ -313,7 +313,7 @@ const SCENES = [
     },
   },
   {
-    id: 'twitch-top', label: 'Top-Streamer', pal: 'neon', aura: 'top', dur: 7600,
+    id: 'twitch-top', label: 'Top-Streamer', pal: 'neon', aura: 'top', bars: 2.5,
     when: (d) => list(d.twitch?.top_channels),
     html: (d) => `<div class="scene scene--left">
       <p ${r(100, 'title', 'text-align:center')}>Deine Top-Streamer</p>
@@ -325,7 +325,7 @@ const SCENES = [
     </div>`,
   },
   {
-    id: 'streamer', label: 'On Air', pal: 'ghost', aura: 'top', dur: 7600,
+    id: 'streamer', label: 'On Air', pal: 'ghost', aura: 'top', bars: 2.5,
     when: (d) => pos(d.twitch?.as_streamer?.stream_seconds),
     html: (d) => {
       const s = d.twitch.as_streamer
@@ -344,7 +344,7 @@ const SCENES = [
     },
   },
   {
-    id: 'stammgaeste', label: 'Stammgäste', pal: 'ghost', aura: 'top', dur: 7600,
+    id: 'stammgaeste', label: 'Stammgäste', pal: 'ghost', aura: 'top', bars: 2.5,
     when: (d) => list(d.twitch?.as_streamer?.top_chatters, 3),
     html: (d) => {
       const s = d.twitch.as_streamer
@@ -357,7 +357,7 @@ const SCENES = [
     },
   },
   {
-    id: 'games', label: 'Deadlock', pal: 'ember', aura: 'top', dur: 7600,
+    id: 'games', label: 'Deadlock', pal: 'ember', aura: 'top', bars: 2.5,
     when: (d) => pos(d.deadlock?.games),
     html: (d) => {
       const g = d.deadlock
@@ -374,7 +374,7 @@ const SCENES = [
     },
   },
   {
-    id: 'hero', label: 'Main', pal: 'teal', aura: 'top', dur: 7600,
+    id: 'hero', label: 'Main', pal: 'teal', aura: 'top', bars: 2.5,
     when: (d) => list(d.deadlock?.top_heroes),
     html: (d) => {
       const h = d.deadlock.top_heroes
@@ -388,7 +388,7 @@ const SCENES = [
     },
   },
   {
-    id: 'rank', label: 'Rang', pal: 'gold', aura: 'top', dur: 6600,
+    id: 'rank', label: 'Rang', pal: 'gold', aura: 'top', bars: 2,
     when: (d) => d.deadlock?.rank?.latest?.rank,
     html: (d) => {
       const k = d.deadlock.rank
@@ -401,7 +401,7 @@ const SCENES = [
     },
   },
   {
-    id: 'extras', label: 'Highlights', pal: 'lime', aura: 'top', dur: 6600,
+    id: 'extras', label: 'Highlights', pal: 'lime', aura: 'top', bars: 2,
     when: (d) => pos(d.community_points?.points) || pos(d.clips?.podiums) || d.discord?.joined_at,
     html: (d) => `<div class="scene">
       <p ${r(100, 'title')}>Noch mehr von dir</p>
@@ -414,7 +414,7 @@ const SCENES = [
     </div>`,
   },
   {
-    id: 'community', label: 'Wir', pal: 'ghost', aura: 'bottom', bd: 'ghost', dur: 8600,
+    id: 'community', label: 'Wir', pal: 'ghost', aura: 'bottom', bd: 'ghost', bars: 3.5,
     when: (d) => d.community && (pos(d.community.voice_seconds) || pos(d.community.messages)),
     html: (d, { year }) => {
       const c = d.community
@@ -434,7 +434,7 @@ const SCENES = [
     },
   },
   {
-    id: 'thanks', label: 'Danke', pal: 'ember', aura: 'top', dur: 9000,
+    id: 'thanks', label: 'Danke', pal: 'ember', aura: 'top', bars: 4,
     when: (d) => d.community?.message,
     html: (d) => `<div class="scene scene--left">
       <p ${r(100, 'kicker')}>Eine Nachricht für dich</p>
@@ -443,7 +443,7 @@ const SCENES = [
     </div>`,
   },
   {
-    id: 'summary', label: 'Dein Wrapped', pal: 'rust', aura: 'top', dur: Infinity,
+    id: 'summary', label: 'Dein Wrapped', pal: 'rust', aura: 'top', bars: Infinity,
     when: () => true,
     html: (d, { year, theme }) => {
       const buddies = (d.discord?.voice?.buddies || []).slice(0, 5)
@@ -534,6 +534,12 @@ function isHandheld() {
 
 const MUTE_KEY = 'wrapped-muted'
 const MUSIC_VOLUME = 0.6
+const THEME_BAR = 240 / 155
+const SCORE = {
+  theme: { from: 0, bar: THEME_BAR, step: THEME_BAR },
+  phonk: { from: 40 * THEME_BAR, bar: 2.5, step: 1.25 },
+}
+const CUT_LEAD = 0.2
 
 function readMuted() {
   try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
@@ -546,10 +552,7 @@ function storeMuted(muted) {
 function createMusic(film) {
   const audio = $('music'), btn = $('btn-sound')
   if (!audio || !btn) return
-  let muted = readMuted(), resume = false, fade = 0, track = 'theme', next = 'theme', swapping = false
-  const ext = audio.canPlayType('audio/ogg; codecs=opus') ? 'ogg' : 'm4a'
-  const position = {}
-
+  let muted = readMuted(), resume = false, fade = 0, part = SCORE.theme
   const fadeTo = (target, ms, done) => {
     clearInterval(fade)
     const from = audio.volume, start = performance.now()
@@ -562,36 +565,37 @@ function createMusic(film) {
     }, 30)
   }
   const render = () => {
-    const silent = muted || (audio.paused && !swapping)
+    const silent = muted || audio.paused
     film.classList.toggle('is-muted', silent)
     btn.setAttribute('aria-label', silent ? 'Ton an' : 'Ton aus')
   }
-  const load = () => {
-    if (next === track) return
-    position[track] = audio.currentTime
-    track = next
-    audio.src = `./assets/audio/wrapped-${track}.${ext}`
-    audio.currentTime = position[track] || 0
-  }
   const start = (ms) => {
-    load()
     audio.volume = 0
     audio.play()
-      .then(() => { swapping = false; if (muted) audio.pause(); else settle(ms) })
-      .catch(() => { swapping = false; render() })
+      .then(() => { if (muted) audio.pause(); else fadeTo(MUSIC_VOLUME, ms) })
+      .catch(render)
   }
-  const swap = () => fadeTo(0, 250, () => {
-    if (audio.paused) return load()
-    swapping = true
-    audio.pause()
-    start(500)
-  })
-  const settle = (ms) => (next === track ? fadeTo(MUSIC_VOLUME, ms) : swap())
   const play = () => {
     if (muted || document.hidden) return
     if (audio.paused) return start(1800)
-    settle(600)
+    fadeTo(MUSIC_VOLUME, 600)
   }
+  const cue = (nextPart, offset) => {
+    if (nextPart === part) return
+    part = nextPart
+    const t = audio.currentTime - part.from
+    if (!audio.paused && t > -0.5 && t < 1) return
+    audio.currentTime = part.from + offset
+    if (audio.paused || muted) return
+    audio.volume = 0
+    fadeTo(MUSIC_VOLUME, 80)
+  }
+  const clock = () => {
+    if (muted || audio.paused) return null
+    if (part === SCORE.theme && audio.currentTime >= SCORE.phonk.from) audio.currentTime = part.from
+    return audio.currentTime - part.from
+  }
+  audio.addEventListener('ended', () => { audio.currentTime = part.from; start(80) })
   const stop = () => fadeTo(0, 400, () => audio.pause())
   const onGesture = (e) => {
     if (e.target?.closest?.('#btn-sound')) return
@@ -614,18 +618,21 @@ function createMusic(film) {
   })
   render()
   btn.hidden = false
-  return (name) => {
-    next = name
-    if (audio.paused) load()
-    else play()
-  }
+  return { cue, clock }
+}
+
+const partOf = (scene) => (SCENES.indexOf(scene) >= SCENES.findIndex((s) => s.id === 'months') ? SCORE.phonk : SCORE.theme)
+
+function sceneDue(part, ms, elapsed, t) {
+  if (t === null) return elapsed >= ms
+  const half = part.step * 500
+  return elapsed >= ms - half && (part.step - (t % part.step) <= CUT_LEAD || elapsed >= ms + half)
 }
 
 function createPlayer(data, year) {
   const theme = { ...THEMES.default, ...(THEMES[year] || {}) }
   const ctx = { theme, year }
   const scenes = SCENES.filter((s) => { try { return !!s.when(data) } catch { return false } })
-  const secondBlock = SCENES.findIndex((s) => s.id === 'months')
   const film = $('film'), stage = $('stage'), progress = $('progress'), backdrop = $('backdrop')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   let idx = -1, elapsed = 0, last = 0, paused = false, cues = [], current = null
@@ -660,7 +667,8 @@ function createPlayer(data, year) {
     const root = document.documentElement
     for (const k of ['c1', 'c2', 'c3', 'accent']) root.style.setProperty(`--${k}`, pal[k])
     film.dataset.aura = s.aura || 'top'
-    playTrack?.(SCENES.indexOf(s) >= secondBlock ? 'phonk' : 'theme')
+    const part = partOf(s)
+    music?.cue(part, scenes.slice(0, i).filter((x) => partOf(x) === part).reduce((sum, x) => sum + x.bars * part.bar, 0))
     setBackdrop(s.bd)
     bars.forEach((b, k) => { b.classList.toggle('done', k < i); b.style.setProperty('--p', k < i ? 1 : 0) })
     $('scene-label').textContent = `${String(i + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')} · ${s.label}`
@@ -686,13 +694,15 @@ function createPlayer(data, year) {
   function tick(t) {
     const dt = last ? Math.min(100, t - last) : 0
     last = t
+    const beat = music?.clock() ?? null
     if (!paused && idx >= 0) {
       elapsed += dt
       for (const c of cues) if (!c.done && elapsed >= c.at) { c.done = true; c.fn() }
       const s = scenes[idx]
-      if (Number.isFinite(s.dur)) {
-        bars[idx].style.setProperty('--p', Math.min(1, elapsed / s.dur))
-        if (elapsed >= s.dur) next()
+      const part = partOf(s), ms = s.bars * part.bar * 1000
+      if (Number.isFinite(ms)) {
+        bars[idx].style.setProperty('--p', Math.min(1, elapsed / ms))
+        if (sceneDue(part, ms, elapsed, beat)) next()
       } else bars[idx].style.setProperty('--p', 1)
     }
     requestAnimationFrame(tick)
@@ -722,7 +732,7 @@ function createPlayer(data, year) {
   film.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX }, { passive: true })
   film.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)() }, { passive: true })
 
-  const playTrack = createMusic(film)
+  const music = createMusic(film)
   go(Math.min(Number(new URLSearchParams(location.search).get('scene')) || 0, scenes.length - 1))
   requestAnimationFrame(tick)
   return api

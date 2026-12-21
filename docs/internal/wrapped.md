@@ -60,21 +60,27 @@ GROUP BY 1 ORDER BY 1;
 
 ## Background music
 
-The music in `dl-wrapped/assets/audio/` comes from the GameBanana sound mod "Old Deadlock (2024) Music" by Mene1: https://gamebanana.com/sounds/92520
+The film plays one music file, `dl-wrapped/assets/audio/wrapped-score.ogg` (Opus 96 kbit/s, 2.3 MB) with `wrapped-score.m4a` (AAC-LC 112 kbit/s, 2.7 MB) as fallback. 48 kHz stereo, -16 LUFS, 181.9 s.
 
-- File: `deadlock_2024_music_alt.zip` ("Alternate version (Complete Old Theme)"), containing `pak01_dir.vpk`
-- Track: `sounds/music/music_title_155bpm.vsnd_c`, the old Deadlock (2024) main menu theme, 247 s
-- Extraction: Source2Viewer-CLI 21.2 (ValveResourceFormat, `cli-linux-x64.zip`), `-i pak01_dir.vpk -f sounds/music/music_title -d`
-- ffmpeg processing: trimmed to 0.30 s to 241.60 s (leading and trailing silence removed), 3 s fade-out at the end for a clean loop, linear loudness normalisation to -16 LUFS (true peak -1.5 dBTP), 48 kHz stereo
-- Output: `wrapped-theme.ogg` (Opus, about 96 kbit/s VBR, 3.2 MB) and `wrapped-theme.m4a` (AAC-LC 96 kbit/s, 2.8 MB, fallback for older Safari)
+| Part | Position | Content | Grid |
+|---|---|---|---|
+| Theme | 0 to 61.94 s | 40 bars at 155 BPM: source 1.25 s to 52.34 s, then 41.51 s to 52.34 s again, 10 ms fades at the splice, -3.5 dB | 1 bar, 1.548 s |
+| Phonk | 61.94 s to end | 48 bars at 96 BPM: source 10 s to 50 s, three times, -9.8 dB | half bar, 1.25 s |
 
-### Second track (second block)
+Sources:
 
-The film has two music blocks: every scene before `months` ("Dein Jahr") plays the theme, every scene from `months` to the end plays `wrapped-phonk.ogg` / `wrapped-phonk.m4a`. The position in `SCENES` decides, so the second block also starts when `months` itself is skipped. Both tracks resume where they were left.
+- Theme: GameBanana sound mod "Old Deadlock (2024) Music" by Mene1, https://gamebanana.com/sounds/92520, file `deadlock_2024_music_alt.zip`, track `sounds/music/music_title_155bpm.vsnd_c` (old Deadlock main menu theme), extracted with Source2Viewer-CLI 21.2. After about 52 s the track is nearly silent, so only the first part is used.
+- Phonk: "Drift Phonk Beat By JH" by Johnnie_Holiday, https://freesound.org/people/Johnnie_Holiday/sounds/704714, CC BY 4.0. The credit line on the closing scene (title, author, license link, "gekürzt") is required by that license.
 
-- Source: "Drift Phonk Beat By JH" by Johnnie_Holiday, https://freesound.org/people/Johnnie_Holiday/sounds/704714, CC BY 4.0. The credit line on the closing scene (title, author, license link, "gekürzt") is required by that license.
-- ffmpeg processing: 10 s to 50 s of the track (16 bars, loops on the bar), gain to -16 LUFS, Opus and AAC-LC 96 kbit/s, 48 kHz stereo
+### Cuts on the beat
 
-The player fetches the file only after the first tap, click or key press (`preload="none"`), fades in, loops and pauses while the tab is hidden. The "Ton aus"/"Ton an" button in the film header stores the choice in `localStorage` under `wrapped-muted`. Its label follows actual playback and reads "Ton an" while nothing is playing. A tap in that state with sound not muted starts the music and stores nothing (`createMusic` in `dl-wrapped/wrapped.js`).
+- Each scene in `SCENES` has a length in bars (`bars`). Scenes before `months` ("Dein Jahr") use theme bars, `months` and later use phonk bars. With all scenes the film runs 134 s until the closing scene.
+- While music plays, a scene advances on the grid point of the audio clock nearest to its length, starting 0.2 s early so the scene transition lands on the beat (`sceneDue` in `dl-wrapped/wrapped.js`). Without music (muted or not started yet) the plain length applies.
+- Entering the other block seeks the music to the position of that scene. When the film flows from the theme into the phonk the file simply plays on. Jumps inside a block do not seek.
+- The theme part repeats while the film stays in the first block. The file end restarts the current part.
+
+### Playback
+
+The player fetches the file only after the first tap, click or key press (`preload="none"`), fades in and pauses while the tab is hidden. A scene change never starts music that is paused. The "Ton aus"/"Ton an" button in the film header stores the choice in `localStorage` under `wrapped-muted`. Its label follows actual playback and reads "Ton an" while nothing is playing. A tap in that state with sound not muted starts the music and stores nothing (`createMusic` in `dl-wrapped/wrapped.js`).
 
 The CSP for `deutsche-deadlock-community.de` sets no `media-src`, so `default-src 'self'` applies and same-origin audio is allowed.
