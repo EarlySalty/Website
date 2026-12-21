@@ -74,7 +74,7 @@ Sources:
 
 ### Cuts on the beat
 
-- Each scene in `SCENES` has a length in bars (`bars`). Scenes before `months` ("Dein Jahr") use theme bars, `months` and later use phonk bars. With all scenes the film runs 134 s until the closing scene.
+- Each scene in `SCENES` has a length in bars (`bars`). Scenes before `months` ("Dein Jahr") use theme bars, `months` and later use phonk bars. With all scenes the film runs 137 s until the closing scene.
 - While music plays, a scene advances on the grid point of the audio clock nearest to its length, starting 0.2 s early so the scene transition lands on the beat (`sceneDue` in `dl-wrapped/wrapped.js`). Without music (muted or not started yet) the plain length applies.
 - Entering the other block seeks the music to the position of that scene. When the film flows from the theme into the phonk the file simply plays on. Jumps inside a block do not seek.
 - The theme part repeats while the film stays in the first block. The file end restarts the current part.

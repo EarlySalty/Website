@@ -299,7 +299,7 @@ const SCENES = [
     },
   },
   {
-    id: 'twitch', label: 'Twitch', pal: 'neon', aura: 'bottom', bd: 'club', bars: 2,
+    id: 'twitch', label: 'Twitch', pal: 'neon', aura: 'bottom', bd: 'club', bars: 3,
     when: (d) => pos(d.twitch?.watch_minutes) || pos(d.twitch?.chat_messages),
     html: (d) => {
       const t = d.twitch
