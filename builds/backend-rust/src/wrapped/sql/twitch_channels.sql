@@ -3,7 +3,7 @@ WITH b AS (
          least(now(), make_timestamptz($3 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin')) hi
 ),
 l AS (
-  SELECT u.login FROM unnest($1::text[], $2::text[]) u(login, user_id)
+  SELECT DISTINCT u.login FROM unnest($1::text[], $2::text[]) u(login, user_id)
   WHERE NOT EXISTS (SELECT 1 FROM twitch_user_engagement_optout o WHERE o.twitch_user_id = u.user_id)
 ),
 pt AS (

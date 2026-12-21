@@ -43,9 +43,11 @@ async fn channels(
     logins: &[String],
     user_ids: &[String],
     year: i32,
+    timeout: &str,
 ) -> AppResult<Vec<(String, Value)>> {
     let mut tx = super::read_only_tx(twitch_pool).await?;
-    sqlx::query("SET LOCAL statement_timeout = '60s'")
+    sqlx::query("SELECT set_config('statement_timeout', $1, true)")
+        .bind(timeout)
         .execute(&mut *tx)
         .await?;
     let rows: Vec<(String, Value)> = sqlx::query_as(CHANNELS)
@@ -74,6 +76,7 @@ async fn personal_channels(
         std::slice::from_ref(&link.login),
         std::slice::from_ref(&link.user_id),
         year,
+        "20s",
     )
     .await?;
     let Some((_, computed)) = computed.into_iter().next() else {
@@ -90,7 +93,7 @@ pub async fn precompute(state: &AppState, year: i32) -> AppResult<()> {
     let members = linked_members(&state.pool).await?;
     let logins: Vec<String> = members.iter().map(|(_, login, _)| login.clone()).collect();
     let user_ids: Vec<String> = members.iter().map(|(_, _, id)| id.clone()).collect();
-    let computed: HashMap<String, Value> = channels(twitch_pool, &logins, &user_ids, year)
+    let computed: HashMap<String, Value> = channels(twitch_pool, &logins, &user_ids, year, "60s")
         .await?
         .into_iter()
         .collect();
