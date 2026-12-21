@@ -33,7 +33,7 @@ async fn verify_central_schema(pool: &PgPool) -> anyhow::Result<()> {
     Ok(())
 }
 
-const WEBSITE_MIGRATIONS: [(i64, &str); 3] = [
+const WEBSITE_MIGRATIONS: [(i64, &str); 4] = [
     (
         2_026_071_999,
         include_str!("../migrations/2026071999_video_library.sql"),
@@ -45,6 +45,10 @@ const WEBSITE_MIGRATIONS: [(i64, &str); 3] = [
     (
         2_026_121_001,
         include_str!("../migrations/2026121001_wrapped_cache.sql"),
+    ),
+    (
+        2_026_122_101,
+        include_str!("../migrations/2026122101_wrapped_twitch_channels.sql"),
     ),
 ];
 

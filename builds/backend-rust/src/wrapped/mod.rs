@@ -31,6 +31,7 @@ const OPENS_IN_MONTH: u32 = 11;
 const COLD_BUILD_LIMIT: usize = 2;
 const COLD_BUILD_WAIT: Duration = Duration::from_secs(20);
 const PURGE_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const PRECOMPUTE_INTERVAL: Duration = Duration::from_secs(10 * 60);
 
 static COLD_BUILDS: Semaphore = Semaphore::const_new(COLD_BUILD_LIMIT);
 
@@ -137,7 +138,7 @@ async fn build(
     let (discord, community, twitch, deadlock) = tokio::join!(
         discord::load(&state.pool, discord_id, year),
         cache::community(state, year),
-        personal_twitch(state, twitch_link.as_ref(), year),
+        personal_twitch(state, discord_id, twitch_link.as_ref(), year),
         matches::deadlock_block(state, steam_account, year),
     );
     let community = community?;
@@ -169,10 +170,11 @@ struct PersonalTwitch {
 
 async fn personal_twitch(
     state: &AppState,
+    discord_id: i64,
     link: Option<&twitch::TwitchLink>,
     year: i32,
 ) -> PersonalTwitch {
-    let shown = match twitch::personal(state, link, year).await {
+    let shown = match twitch::personal(state, discord_id, link, year).await {
         Ok(Some(mut block)) => {
             twitch::attach_avatars(state, &mut block).await;
             twitch::linked_discord_ids(&state.pool, &block)
@@ -210,6 +212,22 @@ pub fn spawn_cache_purge(pool: PgPool) {
             interval.tick().await;
             if let Err(error) = purge_cache(&pool).await {
                 tracing::warn!(?error, "wrapped cache purge failed");
+            }
+        }
+    });
+}
+
+pub fn spawn_precompute(state: AppState) {
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(PRECOMPUTE_INTERVAL);
+        loop {
+            interval.tick().await;
+            let year = latest_year(Utc::now().with_timezone(&Berlin));
+            if let Err(error) = cache::refresh_community(&state, year).await {
+                tracing::warn!(?error, "wrapped community precompute failed");
+            }
+            if let Err(error) = twitch::precompute(&state, year).await {
+                tracing::warn!(?error, "wrapped twitch precompute failed");
             }
         }
     });

@@ -2,26 +2,8 @@ WITH b AS (
   SELECT make_timestamptz($2, 1, 1, 0, 0, 0, 'Europe/Berlin') lo,
          least(now(), make_timestamptz($2 + 1, 1, 1, 0, 0, 0, 'Europe/Berlin')) hi
 ),
-pt AS (
-  SELECT t.streamer_login, date_trunc('minute', t.tick_at) mi
-  FROM twitch_viewer_presence_ticks t, b
-  WHERE t.viewer_login = $1 AND t.streamer_login <> $1 AND t.tick_at >= b.lo AND t.tick_at < b.hi
-  GROUP BY 1, 2
-),
-watch AS (
-  SELECT streamer_login, count(*) minutes, count(DISTINCT mi::date) days FROM pt GROUP BY 1
-),
-chat AS (
-  SELECT m.streamer_login, count(*) messages, count(DISTINCT m.message_ts::date) days
-  FROM twitch_chat_messages m, b
-  WHERE m.chatter_login = $1 AND m.streamer_login <> $1 AND NOT coalesce(m.is_command, false)
-    AND m.message_ts >= b.lo AND m.message_ts < b.hi
-  GROUP BY 1
-),
 per AS (
-  SELECT coalesce(w.streamer_login, c.streamer_login) name, coalesce(w.minutes, 0) minutes,
-         coalesce(c.messages, 0) messages, greatest(coalesce(w.days, 0), coalesce(c.days, 0)) days
-  FROM watch w FULL JOIN chat c USING (streamer_login)
+  SELECT * FROM jsonb_to_recordset($5) AS x(name text, minutes bigint, messages bigint, days bigint)
 ),
 shown AS (
   SELECT name, minutes, messages, days FROM per
@@ -48,8 +30,8 @@ top_chatters AS (
 )
 SELECT jsonb_build_object(
   'opted_out', EXISTS (SELECT 1 FROM twitch_user_engagement_optout o WHERE o.twitch_user_id = $4),
-  'watch_minutes', (SELECT sum(minutes) FROM watch),
-  'chat_messages', (SELECT sum(messages) FROM chat),
+  'watch_minutes', (SELECT nullif(sum(minutes), 0) FROM per),
+  'chat_messages', (SELECT nullif(sum(messages), 0) FROM per),
   'channels', (SELECT count(*) FROM per),
   'top_channels', (SELECT coalesce(jsonb_agg(to_jsonb(shown) ORDER BY minutes + messages * 2 DESC, name), '[]') FROM shown),
   'as_streamer', jsonb_build_object(

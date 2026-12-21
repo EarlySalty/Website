@@ -85,6 +85,7 @@ impl AppState {
         }
         crate::video::spawn_ingest_worker(state.clone());
         crate::wrapped::spawn_cache_purge(state.pool.clone());
+        crate::wrapped::spawn_precompute(state.clone());
         Ok(state)
     }
 
@@ -529,7 +530,7 @@ fn connect_twitch_pool(cfg: &Config) -> Option<PgPool> {
         return None;
     };
     match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(2)
+        .max_connections(3)
         .acquire_timeout(std::time::Duration::from_millis(
             cfg.twitch_analytics_acquire_timeout_ms,
         ))
@@ -8258,6 +8259,15 @@ mod tests {
         .execute(&state.pool)
         .await
         .expect("match history");
+        sqlx::query(
+            "INSERT INTO website_wrapped.twitch_channels (discord_id, year, login, channels, computed_at) VALUES \
+             (930010, 2026, 'fresh', '[]', now()), \
+             (930012, 2026, 'stale', '[]', now() - interval '2 hours'), \
+             (930001, 2026, 'gone', '[]', now())",
+        )
+        .execute(&state.pool)
+        .await
+        .expect("twitch channels");
         crate::wrapped::purge_cache(&state.pool)
             .await
             .expect("purge");
@@ -8268,6 +8278,13 @@ mod tests {
         .await
         .expect("payload ids");
         assert_eq!(payloads, vec![930_010]);
+        let channels: Vec<i64> = sqlx::query_scalar(
+            "SELECT discord_id FROM website_wrapped.twitch_channels ORDER BY discord_id",
+        )
+        .fetch_all(&state.pool)
+        .await
+        .expect("channel ids");
+        assert_eq!(channels, vec![930_010]);
         let accounts: Vec<i64> = sqlx::query_scalar(
             "SELECT account_id FROM website_wrapped.match_history ORDER BY account_id",
         )

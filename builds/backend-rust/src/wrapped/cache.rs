@@ -8,6 +8,7 @@ use super::{discord, matches, twitch};
 
 const PAYLOAD_TTL: &str = "15 minutes";
 const MATCH_RETENTION: &str = "7 days";
+const CHANNELS_TTL: &str = "1 hour";
 
 static COMMUNITY_REFRESH: Mutex<()> = Mutex::const_new(());
 
@@ -25,6 +26,10 @@ pub async fn subject_opted_out(pool: &PgPool, discord_id: i64) -> AppResult<bool
 pub async fn forget_subject(pool: &PgPool, discord_id: i64) -> AppResult<()> {
     let mut tx = pool.begin().await?;
     sqlx::query("DELETE FROM website_wrapped.payloads WHERE discord_id = $1")
+        .bind(discord_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM website_wrapped.twitch_channels WHERE discord_id = $1")
         .bind(discord_id)
         .execute(&mut *tx)
         .await?;
@@ -58,6 +63,56 @@ pub async fn purge(pool: &PgPool) -> AppResult<()> {
                                 WHERE p.opted_out OR p.deleted_at IS NOT NULL)",
         matches::STEAM_ACCOUNTS
     ))
+    .execute(pool)
+    .await?;
+    sqlx::query(&format!(
+        "DELETE FROM website_wrapped.twitch_channels t \
+         WHERE t.computed_at < now() - interval '{CHANNELS_TTL}' \
+            OR EXISTS (SELECT 1 FROM core.user_privacy p \
+                       WHERE p.user_id = t.discord_id \
+                         AND (p.opted_out OR p.deleted_at IS NOT NULL))"
+    ))
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn fresh_channels(
+    pool: &PgPool,
+    discord_id: i64,
+    year: i32,
+    login: &str,
+) -> AppResult<Option<Value>> {
+    let channels: Option<Value> = sqlx::query_scalar(&format!(
+        "SELECT channels FROM website_wrapped.twitch_channels \
+         WHERE discord_id = $1 AND year = $2 AND login = $3 \
+           AND computed_at > now() - interval '{CHANNELS_TTL}'"
+    ))
+    .bind(discord_id)
+    .bind(year)
+    .bind(login)
+    .fetch_optional(pool)
+    .await?;
+    Ok(channels)
+}
+
+pub async fn store_channels(
+    pool: &PgPool,
+    discord_id: i64,
+    year: i32,
+    login: &str,
+    channels: &Value,
+) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO website_wrapped.twitch_channels (discord_id, year, login, channels, computed_at) \
+         VALUES ($1, $2, $3, $4, now()) \
+         ON CONFLICT (discord_id, year) DO UPDATE \
+         SET login = EXCLUDED.login, channels = EXCLUDED.channels, computed_at = now()",
+    )
+    .bind(discord_id)
+    .bind(year)
+    .bind(login)
+    .bind(channels)
     .execute(pool)
     .await?;
     Ok(())
@@ -120,6 +175,16 @@ pub async fn community(state: &AppState, year: i32) -> AppResult<Community> {
             complete: true,
         });
     }
+    build_community(state, year).await
+}
+
+pub async fn refresh_community(state: &AppState, year: i32) -> AppResult<()> {
+    let _guard = COMMUNITY_REFRESH.lock().await;
+    build_community(state, year).await?;
+    Ok(())
+}
+
+async fn build_community(state: &AppState, year: i32) -> AppResult<Community> {
     let mut community = discord::community(&state.pool, year).await?;
     let twitch = match twitch::community(state, year).await {
         Ok(twitch) => twitch,

@@ -12,6 +12,7 @@ Wrapped is built to be reused without code changes. This file lists what opens b
   - `?year=2026` keeps working in later years.
 - All queries in `builds/backend-rust/src/wrapped/sql/` except `visibility.sql` (channel visibility) take the year as a parameter. A year still running is counted up to now.
 - Payloads are cached in Postgres per member and year for 15 minutes. Twitch profile images come from the Twitch bot. All of this works the same in every year.
+- Every 10 minutes a background task recomputes the community figures of the newest open year and the per-channel Twitch watching and chat figures of every linked member (`website_wrapped.twitch_channels`, used up to 1 hour old, not stored for opted-out members). Reading the whole year from the compressed Twitch tables took about 10 seconds per member on opening, one query for all members takes under 4 seconds. A member without a stored row gets the figures computed on opening.
 
 ## Data the film needs
 

@@ -8,8 +8,11 @@ use tokio::sync::Semaphore;
 
 use crate::{app::AppState, config, error::AppResult};
 
+use super::cache;
+
 const PERSONAL: &str = include_str!("sql/twitch_personal.sql");
 const COMMUNITY: &str = include_str!("sql/twitch_community.sql");
+const CHANNELS: &str = include_str!("sql/twitch_channels.sql");
 
 static TWITCH_SLOT: Semaphore = Semaphore::const_new(1);
 const AVATAR_LISTS: [&str; 2] = ["/top_channels", "/as_streamer/top_chatters"];
@@ -35,8 +38,87 @@ pub async fn link(pool: &PgPool, discord_id: i64) -> AppResult<Option<TwitchLink
     Ok(row.map(|(login, user_id)| TwitchLink { login, user_id }))
 }
 
+async fn channels(
+    twitch_pool: &PgPool,
+    logins: &[String],
+    user_ids: &[String],
+    year: i32,
+) -> AppResult<Vec<(String, Value)>> {
+    let mut tx = super::read_only_tx(twitch_pool).await?;
+    sqlx::query("SET LOCAL statement_timeout = '60s'")
+        .execute(&mut *tx)
+        .await?;
+    let rows: Vec<(String, Value)> = sqlx::query_as(CHANNELS)
+        .bind(logins)
+        .bind(user_ids)
+        .bind(year)
+        .fetch_all(&mut *tx)
+        .await?;
+    tx.rollback().await?;
+    Ok(rows)
+}
+
+async fn personal_channels(
+    state: &AppState,
+    twitch_pool: &PgPool,
+    discord_id: i64,
+    link: &TwitchLink,
+    year: i32,
+) -> AppResult<Value> {
+    if let Some(stored) = cache::fresh_channels(&state.pool, discord_id, year, &link.login).await? {
+        return Ok(stored);
+    }
+    let _slot = TWITCH_SLOT.acquire().await.ok();
+    let computed = channels(
+        twitch_pool,
+        std::slice::from_ref(&link.login),
+        std::slice::from_ref(&link.user_id),
+        year,
+    )
+    .await?;
+    let Some((_, computed)) = computed.into_iter().next() else {
+        return Ok(Value::Array(Vec::new()));
+    };
+    cache::store_channels(&state.pool, discord_id, year, &link.login, &computed).await?;
+    Ok(computed)
+}
+
+pub async fn precompute(state: &AppState, year: i32) -> AppResult<()> {
+    let Some(twitch_pool) = state.twitch_pool.as_ref() else {
+        return Ok(());
+    };
+    let members = linked_members(&state.pool).await?;
+    let logins: Vec<String> = members.iter().map(|(_, login, _)| login.clone()).collect();
+    let user_ids: Vec<String> = members.iter().map(|(_, _, id)| id.clone()).collect();
+    let computed: HashMap<String, Value> = channels(twitch_pool, &logins, &user_ids, year)
+        .await?
+        .into_iter()
+        .collect();
+    for (discord_id, login, _) in &members {
+        if let Some(entries) = computed.get(login) {
+            cache::store_channels(&state.pool, *discord_id, year, login, entries).await?;
+        }
+    }
+    Ok(())
+}
+
+async fn linked_members(pool: &PgPool) -> AppResult<Vec<(i64, String, String)>> {
+    let members: Vec<(i64, String, String)> = sqlx::query_as(
+        "SELECT c.discord_id, lower(c.platform_login), c.platform_user_id \
+         FROM core.discord_platform_connections c \
+         WHERE c.platform = 'twitch' AND c.verified \
+           AND NOT EXISTS (SELECT 1 FROM core.user_privacy p \
+                           WHERE p.user_id = c.discord_id \
+                             AND (p.opted_out OR p.deleted_at IS NOT NULL))",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(members)
+}
+
 pub async fn personal(
     state: &AppState,
+    discord_id: i64,
     link: Option<&TwitchLink>,
     year: i32,
 ) -> AppResult<Option<Value>> {
@@ -44,6 +126,7 @@ pub async fn personal(
         return Ok(None);
     };
     let excluded = excluded_logins(&state.pool).await?;
+    let per_channel = personal_channels(state, twitch_pool, discord_id, link, year).await?;
     let _slot = TWITCH_SLOT.acquire().await.ok();
     let mut tx = super::read_only_tx(twitch_pool).await?;
     let block: Value = sqlx::query_scalar(PERSONAL)
@@ -51,6 +134,7 @@ pub async fn personal(
         .bind(year)
         .bind(&excluded)
         .bind(&link.user_id)
+        .bind(&per_channel)
         .fetch_one(&mut *tx)
         .await?;
     tx.rollback().await?;
