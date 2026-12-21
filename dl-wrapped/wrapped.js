@@ -31,6 +31,7 @@ const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Sa
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const nameHtml = (s) => esc(s).replace(/([_.\-])/g, '$1<wbr>')
+const TWITCH_LINK_CHANNEL = 'https://discord.com/channels/1289721245281292288/1398021105339334666'
 function fitText(root) {
   for (const el of root.querySelectorAll('.fit')) {
     for (const k of ['fontSize', 'overflowWrap', 'whiteSpace']) {
@@ -704,9 +705,9 @@ function linkHints(d) {
   const steam = d.links?.steam === false
   if (!twitch && !steam) return ''
   const text = twitch && steam
-    ? 'Verknüpf Twitch und Steam, dann siehst du hier auch deine Twitch-Zeit und deine Matches.'
-    : twitch ? 'Verknüpf deinen Twitch-Account, dann siehst du hier auch deine Twitch-Zeit.' : 'Verknüpf deinen Steam-Account über unseren Discord, dann siehst du hier auch deine Matches.'
-  return `<p class="r sub" style="--d:1150;text-align:center">${esc(text)}</p>${twitch ? `<div class="actions r" style="--d:1200;margin-top:3cqw"><a class="btn btn--ghost" href="/twitch-verknuepfen">Twitch verknüpfen</a></div>` : ''}`
+    ? 'Verknüpf Twitch und Steam über unseren Discord, dann siehst du hier auch deine Twitch-Zeit und deine Matches.'
+    : twitch ? 'Verknüpf deinen Twitch-Account über unseren Discord, dann siehst du hier auch deine Twitch-Zeit.' : 'Verknüpf deinen Steam-Account über unseren Discord, dann siehst du hier auch deine Matches.'
+  return `<p class="r sub" style="--d:1150;text-align:center">${esc(text)}</p>${twitch ? `<div class="actions r" style="--d:1200;margin-top:3cqw"><a class="btn btn--ghost" href="${TWITCH_LINK_CHANNEL}" target="_blank" rel="noopener">Twitch im Discord verknüpfen</a></div>` : ''}`
 }
 
 function gate(html) {

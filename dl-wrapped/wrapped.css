@@ -230,7 +230,7 @@ button { font: inherit; color: inherit; }
 .summary .face > div { flex: 1; min-width: 0; }
 .summary .face small { font-family: var(--cond); font-size: 4cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .actions { position: relative; z-index: 25; display: flex; gap: 3cqw; justify-content: center; margin-top: 7cqw; }
-.btn { border: 0; border-radius: 99px; padding: 3.4cqw 6cqw; font-family: var(--body); font-weight: 700; font-size: 4cqw; cursor: pointer; background: var(--bone); color: var(--ink); transition: transform .2s var(--ease); }
+.btn { text-decoration: none; border: 0; border-radius: 99px; padding: 3.4cqw 6cqw; font-family: var(--body); font-weight: 700; font-size: 4cqw; cursor: pointer; background: var(--bone); color: var(--ink); transition: transform .2s var(--ease); }
 .btn:hover { transform: scale(1.04); }
 .btn--ghost { background: #ffffff18; color: var(--bone); }
 
