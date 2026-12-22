@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { AGENT_END_URL, agentRefusalGuidance } from '@/api/refusal'
+import { pickRefusal } from '@/api/refusal'
+import { DdlRefusalPanel } from '@/components/DdlRefusalPanel'
 import { useAuth } from '@/context/AuthContext'
+import { ShellRefusalContext } from '@/context/ShellRefusalContext'
 import '@/styles/ddl.css'
 
 // Lädt das zentrale Marken-Paket (Fonts, Tokens, Fahrstuhl-Nav) der DDL-Domain.
@@ -36,6 +38,7 @@ export default function DdlShell() {
   useBrandAssets()
   const { user, authError, logoutError, clearLogoutError, login, logout } = useAuth()
   const location = useLocation()
+  const refusal = pickRefusal([authError, logoutError])
 
   useEffect(() => {
     clearLogoutError()
@@ -59,24 +62,11 @@ export default function DdlShell() {
         </nav>
       </header>
       <main className="ddl-main">
-        {logoutError && (
-          <div className="ddl-notice" role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
-            <span>{logoutError}</span>
-            <a className="ddl-link" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
-          </div>
-        )}
-        {!logoutError && authError?.agent && (
-          <section className="ddl-panel" role="alert" style={{ display: 'grid', gap: '.75rem' }}>
-            <p className="ddl-kicker">Agenten-Sitzung</p>
-            <p className="ddl-lead" style={{ margin: 0, color: 'var(--bone)' }}>{authError.message}</p>
-            <p className="ddl-muted" style={{ margin: 0 }}>{agentRefusalGuidance(authError.status)}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '.25rem' }}>
-              <a className="ddl-btn mini" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
-              {authError.status !== 401 && <a className="ddl-btn-ghost mini" href="/">Zur Startseite</a>}
-            </div>
-          </section>
-        )}
-        <Outlet />
+        {!refusal && logoutError && <div className="ddl-notice" role="alert">{logoutError.message}</div>}
+        {refusal && <DdlRefusalPanel error={refusal} />}
+        <ShellRefusalContext.Provider value={refusal !== null}>
+          <Outlet />
+        </ShellRefusalContext.Provider>
       </main>
       <footer className="ddl-footer">
         <img src="/brand/logo/wordmark.svg" alt="Deutsche Deadlock Community" />

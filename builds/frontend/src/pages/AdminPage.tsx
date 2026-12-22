@@ -1,15 +1,15 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { admin } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 export default function AdminPage() {
   const { isAdmin, authError, isLoading: authLoading } = useAuth()
   const location = useLocation()
 
-  const { data: reports, isError: reportsIsError, error: reportsError } = useAppQuery({
+  const reportsQuery = useAppQuery({
     queryKey: ['admin-reports'],
     queryFn: admin.reports,
     enabled: !!isAdmin,
@@ -35,13 +35,13 @@ export default function AdminPage() {
     )
   }
 
-  const reportsRefusal = reportsIsError && isAgentRefusal(reportsError) ? reportsError : null
+  const reports = reportsQuery.data
 
   const tabs = [
     { path: '/admin', label: 'Overview', exact: true },
     { path: '/admin/heroes', label: 'Heroes' },
     { path: '/admin/patches', label: 'Patches' },
-    { path: '/admin/reports', label: reportsRefusal ? 'Reports' : `Reports (${reports?.length || 0})` },
+    { path: '/admin/reports', label: reports ? `Reports (${reports.length})` : 'Reports' },
     { path: '/admin/votes', label: 'Votes' },
     { path: '/admin/users', label: 'Users' },
   ]
@@ -72,18 +72,16 @@ export default function AdminPage() {
         ))}
       </div>
 
+      <QueryNotice queries={[reportsQuery]} message="Die Meldungen konnten nicht geladen werden." />
+
       {/* Content */}
       <Outlet />
 
-      {reportsRefusal ? (
-        <div className="mt-8">
-          <AgentRefusalCard error={reportsRefusal} />
-        </div>
-      ) : (
+      {reports && (
         <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-bg-card rounded-lg p-4">
             <p className="text-gray-500 text-sm">Total Reports</p>
-            <p className="text-2xl font-bold">{reports?.length || 0}</p>
+            <p className="text-2xl font-bold">{reports.length}</p>
           </div>
         </div>
       )}

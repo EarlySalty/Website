@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coachingPlatform, type Goal, type Milestone, type SessionNote } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { isAgentRefusal, isNotFound, pickRefusal } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
@@ -38,6 +39,7 @@ function MilestoneRow({ milestone, coacheeId }: { milestone: Milestone; coacheeI
     onSuccess: invalidate,
   })
   const done = !!milestone.achieved
+  const refusal = pickRefusal([toggle.error, remove.error])
   return (
     <li className="flex items-center gap-3 py-1.5">
       <button
@@ -60,10 +62,8 @@ function MilestoneRow({ milestone, coacheeId }: { milestone: Milestone; coacheeI
       >
         ✕
       </button>
-      {(isAgentRefusal(toggle.error) || isAgentRefusal(remove.error)) && (
-        <span className="text-xs text-rose-300" role="alert">
-          {(toggle.error ?? remove.error)?.message}
-        </span>
+      {refusal && (
+        <span className="text-xs text-rose-300" role="alert">{refusal.message}</span>
       )}
     </li>
   )
@@ -92,6 +92,7 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
 
   const status = GOAL_STATUS[goal.status] ?? GOAL_STATUS.open
   const reached = goal.milestones.filter((m) => m.achieved).length
+  const refusal = pickRefusal([setStatus.error, remove.error, addMilestone.error])
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#0c1017] p-5">
@@ -168,10 +169,8 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
             +
           </button>
         </form>
-        {(isAgentRefusal(setStatus.error) || isAgentRefusal(remove.error) || isAgentRefusal(addMilestone.error)) && (
-          <p className="mt-2 text-xs text-rose-300" role="alert">
-            {(setStatus.error ?? remove.error ?? addMilestone.error)?.message}
-          </p>
+        {refusal && (
+          <p className="mt-2 text-xs text-rose-300" role="alert">{refusal.message}</p>
         )}
       </div>
     </div>
@@ -191,6 +190,7 @@ function NoteItem({ note, coacheeId }: { note: SessionNote; coacheeId: string })
     mutationFn: () => coachingPlatform.deleteNote(note.id),
     onSuccess: invalidate,
   })
+  const refusal = pickRefusal([toggle.error, remove.error])
   return (
     <div className="rounded-lg border border-white/10 bg-[#0c1017] p-4">
       <div className="flex items-center justify-between gap-2">
@@ -212,10 +212,8 @@ function NoteItem({ note, coacheeId }: { note: SessionNote; coacheeId: string })
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-200">{note.content}</p>
-      {(isAgentRefusal(toggle.error) || isAgentRefusal(remove.error)) && (
-        <p className="mt-2 text-xs text-rose-300" role="alert">
-          {(toggle.error ?? remove.error)?.message}
-        </p>
+      {refusal && (
+        <p className="mt-2 text-xs text-rose-300" role="alert">{refusal.message}</p>
       )}
     </div>
   )
@@ -226,7 +224,7 @@ export default function CoacheeDetailPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading, isError, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['coachee', id],
     queryFn: () => coachingPlatform.getCoachee(id!),
     enabled: !!id && isCoach,
@@ -282,11 +280,12 @@ export default function CoacheeDetailPage() {
     )
   }
 
-  if (isLoading) return <Spinner />
+  if (query.isPending) return <Spinner />
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  const data = query.data
+  const notice = <QueryNotice queries={[query]} message="Der Spieler konnte nicht geladen werden." />
+
+  if (!data && !isNotFound(query.error)) return notice
 
   if (!data?.profile) {
     return (
@@ -307,6 +306,8 @@ export default function CoacheeDetailPage() {
       <Link to="/coaching/dashboard" className="mb-6 inline-block text-sm text-slate-400 hover:text-white">
         ← Zum Dashboard
       </Link>
+
+      {notice}
 
       {/* Profil-Kopf */}
       <div className="rounded-xl border border-white/10 bg-[#0c1017] p-6">

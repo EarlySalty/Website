@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
 import { coaching, type CoachProfile } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 function StarRating({ rating }: { rating: number }) {
   const stars = Math.round(rating)
   return (
-    <div className="flex gap-0.5">
+    <div className="flex flex-wrap gap-0.5">
       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
         <span key={i} className={i <= stars ? 'text-yellow-400' : 'text-gray-600'}>★</span>
       ))}
@@ -39,7 +39,7 @@ function CoachCard({ coach }: { coach: CoachProfile }) {
           <p className="text-sm text-slate-400">@{coach.discord_username}</p>
 
           {/* Rating */}
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <StarRating rating={coach.avg_rating} />
             <span className="text-sm text-slate-300">{coach.avg_rating.toFixed(1)}</span>
             <span className="text-sm text-slate-500">({coach.total_reviews} Bewertungen)</span>
@@ -74,12 +74,14 @@ function CoachCard({ coach }: { coach: CoachProfile }) {
 }
 
 export default function CoachesPage() {
-  const { data: coaches, isLoading, isError, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['coaches'],
     queryFn: () => coaching.listCoaches(),
   })
+  const coaches = query.data
+  const notice = <QueryNotice queries={[query]} message="Die Coaches konnten nicht geladen werden." />
 
-  if (isLoading) {
+  if (query.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
@@ -87,12 +89,11 @@ export default function CoachesPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  if (failedWithoutData(query)) return notice
 
   return (
     <div className="content-grid py-10 md:py-14">
+      {notice}
       <div className="mb-8">
         <span className="eyebrow">Coaching</span>
         <h1 className="section-title mt-4">Unsere Coaches</h1>

@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import type { User } from '@/types'
 import { apiBase } from '@/api/base'
-import { type ApiError, failureKind, nextRepeatDelay, parseErrorResponse } from '@/api/refusal'
+import { type ApiError, failureKind, logoutFailure, nextRepeatDelay, parseErrorResponse } from '@/api/refusal'
 
 interface AuthContextType {
   user: User | null
   isLoading: boolean
   authError: ApiError | null
-  logoutError: string | null
+  logoutError: ApiError | null
   clearLogoutError: () => void
   login: () => void
   logout: () => Promise<void>
@@ -22,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [authError, setAuthError] = useState<ApiError | null>(null)
-  const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [logoutError, setLogoutError] = useState<ApiError | null>(null)
   const retryTimer = useRef<number | null>(null)
 
   useEffect(() => {
@@ -87,17 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     try {
       const res = await fetch(`${authBase}/logout`, { method: 'POST', credentials: 'include' })
-      if (!res.ok) {
-        const err = await parseErrorResponse(res)
-        if (err.agent) {
-          setLogoutError(err.message)
-          return
-        }
-      }
+      if (!res.ok) throw await parseErrorResponse(res)
       setLogoutError(null)
       setUser(null)
-    } catch {
-      setUser(null)
+    } catch (error) {
+      const failure = logoutFailure(error)
+      setLogoutError(failure)
+      if (failure === null) setUser(null)
     }
   }
 

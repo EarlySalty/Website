@@ -1,8 +1,8 @@
 import { Link, useLocation } from 'react-router-dom'
 import { tierLists } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 
 export default function TierListsPage() {
@@ -23,7 +23,9 @@ export default function TierListsPage() {
 
   const activeQuery = isMineView && user ? myQuery : publicQuery
 
-  if (activeQuery.isLoading) {
+  const notice = <QueryNotice queries={[activeQuery]} message="Die Tierlisten konnten nicht geladen werden." />
+
+  if (activeQuery.isPending) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
@@ -31,11 +33,9 @@ export default function TierListsPage() {
     )
   }
 
-  if (activeQuery.isError && isAgentRefusal(activeQuery.error)) {
-    return <AgentRefusalCard error={activeQuery.error} />
-  }
+  if (failedWithoutData(activeQuery)) return notice
 
-  const activeLists = activeQuery.data || []
+  const activeLists = activeQuery.data ?? []
 
   return (
     <div className="content-grid py-10 md:py-14">
@@ -49,7 +49,7 @@ export default function TierListsPage() {
         </div>
         <Link
           to="/tierlists/new"
-          className="rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
+          className="self-start rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
         >
           Create Tier List
         </Link>
@@ -75,6 +75,8 @@ export default function TierListsPage() {
           </Link>
         )}
       </div>
+
+      {notice}
 
       {activeLists.length > 0 ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

@@ -1,15 +1,18 @@
 import { history } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 export default function HistoryPage() {
-  const { data, isLoading, isError, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['history'],
     queryFn: history.list,
   })
 
-  if (isLoading) {
+  const { data } = query
+  const notice = <QueryNotice queries={[query]} message="Der Verlauf konnte nicht geladen werden." />
+
+  if (query.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
@@ -17,13 +20,13 @@ export default function HistoryPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  if (failedWithoutData(query)) return notice
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-8">Tier List History</h1>
+
+      {notice}
 
       {data && data.length > 0 ? (
         <div className="space-y-4">

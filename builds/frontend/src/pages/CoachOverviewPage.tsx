@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformRecentSession } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 import { CoachTabs } from './CoachDashboardPage'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -35,7 +35,7 @@ function SessionRow({ s }: { s: PlatformRecentSession }) {
 
 export default function CoachOverviewPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
-  const { data, isLoading, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['coaching-overview'],
     queryFn: () => coachingPlatform.overview(),
     enabled: isCoach,
@@ -61,10 +61,7 @@ export default function CoachOverviewPage() {
     )
   }
 
-  if (isAgentRefusal(error)) return <AgentRefusalCard error={error} />
-
-  const coaches = data?.coaches ?? []
-  const recent = data?.recent_sessions ?? []
+  const overview = query.data
 
   return (
     <div className="content-grid py-10 md:py-14">
@@ -78,35 +75,37 @@ export default function CoachOverviewPage() {
         <CoachTabs active="overview" />
       </div>
 
-      {isLoading ? (
+      <QueryNotice queries={[query]} message="Die Übersicht konnte nicht geladen werden." />
+
+      {query.isPending ? (
         <div className="flex justify-center py-16">
           <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
         </div>
-      ) : (
+      ) : overview && (
         <>
           {/* Coach-Auslastung */}
           <section>
             <h2 className="mb-4 text-xl font-semibold text-white">Coaches</h2>
-            {coaches.length > 0 ? (
-              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c1017]">
+            {overview.coaches.length > 0 ? (
+              <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0c1017]">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-4 py-3 font-medium">Coach</th>
-                      <th className="px-4 py-3 text-right font-medium">Aktiv</th>
-                      <th className="px-4 py-3 text-right font-medium">Abgeschlossen</th>
-                      <th className="px-4 py-3 text-right font-medium">Gesamt</th>
+                      <th className="px-2 py-3 sm:px-4 font-medium">Coach</th>
+                      <th className="px-2 py-3 sm:px-4 text-right font-medium">Aktiv</th>
+                      <th className="px-2 py-3 sm:px-4 text-right font-medium">Abgeschlossen</th>
+                      <th className="px-2 py-3 sm:px-4 text-right font-medium">Gesamt</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
-                    {coaches.map((c) => (
+                    {overview.coaches.map((c) => (
                       <tr key={c.id} className="transition hover:bg-white/5">
-                        <td className="px-4 py-3">
+                        <td className="px-2 py-3 sm:px-4">
                           <span className="font-medium text-white">{c.display_name || c.discord_username || 'Coach'}</span>
                         </td>
-                        <td className="px-4 py-3 text-right text-sky-300">{c.active}</td>
-                        <td className="px-4 py-3 text-right text-emerald-300">{c.completed}</td>
-                        <td className="px-4 py-3 text-right text-slate-300">{c.total}</td>
+                        <td className="px-2 py-3 sm:px-4 text-right text-sky-300">{c.active}</td>
+                        <td className="px-2 py-3 sm:px-4 text-right text-emerald-300">{c.completed}</td>
+                        <td className="px-2 py-3 sm:px-4 text-right text-slate-300">{c.total}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -122,9 +121,9 @@ export default function CoachOverviewPage() {
           {/* Jüngste Sessions */}
           <section className="mt-12">
             <h2 className="mb-4 text-xl font-semibold text-white">Jüngste Sessions</h2>
-            {recent.length > 0 ? (
+            {overview.recent_sessions.length > 0 ? (
               <div className="space-y-2">
-                {recent.map((s) => (
+                {overview.recent_sessions.map((s) => (
                   <SessionRow key={s.id} s={s} />
                 ))}
               </div>

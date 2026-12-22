@@ -70,6 +70,10 @@
 .ddl-brand img.logo { width: 42px; height: 42px; object-fit: contain; }
 .ddl-brand img.wordmark { height: 44px; width: auto; object-fit: contain; }
 .ddl-header-nav { display: flex; align-items: center; gap: clamp(.9rem, 2vw, 1.8rem); }
+@media (max-width: 560px) {
+  .ddl-header { flex-wrap: wrap; gap: .5rem .9rem; }
+  .ddl-brand img.wordmark { display: none; }
+}
 .ddl-header-nav a {
   text-decoration: none;
   text-transform: uppercase;
@@ -358,6 +362,10 @@
   padding: .75rem 1rem;
   font-size: .9rem;
 }
+.ddl-refusal { display: grid; gap: .75rem; }
+.ddl-refusal .ddl-muted { margin: 0; }
+.ddl-refusal-message { margin: 0; color: var(--bone); font-size: 1.02rem; line-height: 1.6; }
+.ddl-refusal-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .25rem; }
 .ddl-empty {
   border: 1px dashed var(--line-strong);
   color: var(--bone-dim);
@@ -373,8 +381,8 @@
   border: 1px solid var(--line);
   padding: .9rem 1rem;
 }
-.ddl-row .grow { flex: 1; min-width: 0; }
-.ddl-row .name { font-weight: 700; color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ddl-row .grow { flex: 1 1 9rem; min-width: 0; }
+.ddl-row .name { font-weight: 700; color: var(--bone); overflow-wrap: anywhere; }
 
 .ddl-label {
   display: block;

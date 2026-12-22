@@ -1,8 +1,8 @@
 import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { isNotFound } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -48,19 +48,22 @@ function ReviewCard({ review }: { review: CoachReview }) {
 export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: coach, isLoading, isError, error } = useAppQuery({
+  const coachQuery = useAppQuery({
     queryKey: ['coach', id],
     queryFn: () => coaching.getCoach(id!),
     enabled: !!id,
   })
 
-  const { data: reviews, isError: reviewsIsError, error: reviewsError } = useAppQuery({
+  const reviewsQuery = useAppQuery({
     queryKey: ['coach-reviews', id],
     queryFn: () => coaching.getCoachReviews(id!),
     enabled: !!id,
   })
 
-  if (isLoading) {
+  const coach = coachQuery.data
+  const reviews = reviewsQuery.data
+
+  if (coachQuery.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
@@ -68,8 +71,8 @@ export default function CoachDetailPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
+  if (!coach && !isNotFound(coachQuery.error)) {
+    return <QueryNotice queries={[coachQuery]} message="Der Coach konnte nicht geladen werden." />
   }
 
   if (!coach) {
@@ -89,6 +92,8 @@ export default function CoachDetailPage() {
       <Link to="/coaching/coaches" className="inline-block mb-6 text-sm text-slate-400 hover:text-white">
         ← Zurück zu Coaches
       </Link>
+
+      <QueryNotice queries={[coachQuery, reviewsQuery]} message="Die Bewertungen konnten nicht geladen werden." />
 
       {/* Header */}
       <div className="rounded-xl border border-white/10 bg-[#0c1017] p-6">
@@ -157,23 +162,23 @@ export default function CoachDetailPage() {
         )}
       </div>
 
-      <div className="mt-8">
-        <h2 className="text-xl font-semibold text-white mb-4">Bewertungen</h2>
+      {reviews && (
+        <div className="mt-8">
+          <h2 className="text-xl font-semibold text-white mb-4">Bewertungen</h2>
 
-        {reviewsIsError && isAgentRefusal(reviewsError) ? (
-          <AgentRefusalCard error={reviewsError} />
-        ) : reviews && reviews.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {reviews.map(review => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center">
-            <p className="text-slate-400">Noch keine Bewertungen.</p>
-          </div>
-        )}
-      </div>
+          {reviews.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {reviews.map(review => (
+                <ReviewCard key={review.id} review={review} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center">
+              <p className="text-slate-400">Noch keine Bewertungen.</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

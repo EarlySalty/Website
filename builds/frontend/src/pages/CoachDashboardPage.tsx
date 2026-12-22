@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformQueueRequest, type CoacheeListItem } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 
 const fmtDateTime = (ts: number) =>
@@ -102,12 +102,12 @@ export default function CoachDashboardPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
   const [search, setSearch] = useState('')
 
-  const { data: queueData, isLoading: queueLoading, error: queueError } = useAppQuery({
+  const queueQuery = useAppQuery({
     queryKey: ['coaching-queue'],
     queryFn: () => coachingPlatform.queue(),
     enabled: isCoach,
   })
-  const { data: coacheeData, isLoading: coacheesLoading, error: coacheeError } = useAppQuery({
+  const coacheesQuery = useAppQuery({
     queryKey: ['coaching-coachees'],
     queryFn: () => coachingPlatform.listCoachees(),
     enabled: isCoach,
@@ -133,11 +133,8 @@ export default function CoachDashboardPage() {
     )
   }
 
-  const refusal = isAgentRefusal(queueError) ? queueError : isAgentRefusal(coacheeError) ? coacheeError : null
-  if (refusal) return <AgentRefusalCard error={refusal} />
-
-  const requests = queueData?.requests ?? []
-  const coachees = (coacheeData?.coachees ?? []).filter((c) => {
+  const requests = queueQuery.data?.requests
+  const coachees = coacheesQuery.data?.coachees.filter((c) => {
     const q = search.trim().toLowerCase()
     if (!q) return true
     return (
@@ -158,10 +155,15 @@ export default function CoachDashboardPage() {
         <CoachTabs active="dashboard" />
       </div>
 
+      <QueryNotice
+        queries={[queueQuery, coacheesQuery]}
+        message="Das Dashboard konnte nicht vollständig geladen werden."
+      />
+
       {/* Queue */}
-      <section>
+      {(requests || queueQuery.isPending) && <section>
         <h2 className="mb-4 text-xl font-semibold text-white">Anfragen-Queue</h2>
-        {queueLoading ? (
+        {!requests ? (
           <div className="flex justify-center py-10">
             <div className="animate-spin h-7 w-7 rounded-full border-2 border-accent-violet border-t-transparent" />
           </div>
@@ -176,10 +178,10 @@ export default function CoachDashboardPage() {
             Aktuell keine offenen Anfragen.
           </p>
         )}
-      </section>
+      </section>}
 
       {/* Spieler */}
-      <section className="mt-12">
+      {(coachees || coacheesQuery.isPending) && <section className="mt-12">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold text-white">Spieler</h2>
           <input
@@ -189,7 +191,7 @@ export default function CoachDashboardPage() {
             className="rounded-full border border-white/10 bg-[#080a10] px-4 py-2 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
           />
         </div>
-        {coacheesLoading ? (
+        {!coachees ? (
           <div className="flex justify-center py-10">
             <div className="animate-spin h-7 w-7 rounded-full border-2 border-accent-violet border-t-transparent" />
           </div>
@@ -204,7 +206,7 @@ export default function CoachDashboardPage() {
             {search ? 'Keine Treffer.' : 'Noch keine Spieler erfasst.'}
           </p>
         )}
-      </section>
+      </section>}
     </div>
   )
 }

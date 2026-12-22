@@ -1,18 +1,21 @@
 import { useParams, Link } from 'react-router-dom'
 import { tierLists } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { isNotFound } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 export default function TierListEditPage() {
   const { id } = useParams()
 
-  const { data: tierList, isLoading, isError, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['tierlist', id],
     queryFn: () => tierLists.get(id!),
   })
 
-  if (isLoading) {
+  const tierList = query.data
+  const notice = <QueryNotice queries={[query]} message="Die Tierliste konnte nicht geladen werden." />
+
+  if (query.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
@@ -20,9 +23,7 @@ export default function TierListEditPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  if (!tierList && !isNotFound(query.error)) return notice
 
   if (!tierList) {
     return (
@@ -37,6 +38,7 @@ export default function TierListEditPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
+      {notice}
       <div className="flex items-center gap-4 mb-8">
         <Link to="/tierlists" className="text-gray-400 hover:text-white">← Back</Link>
         <h1 className="text-2xl font-bold flex-1">{tierList.name}</h1>

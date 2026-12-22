@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { AGENT_END_URL, agentRefusalGuidance } from '@/api/refusal'
+import { AGENT_END_URL, agentRefusalGuidance, pickRefusal } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
+import { ShellRefusalContext } from '@/context/ShellRefusalContext'
 
 export default function Layout() {
   const { user, authError, logoutError, clearLogoutError, login, logout, isAdmin, isCoach } = useAuth()
   const location = useLocation()
+  const refusal = pickRefusal([authError, logoutError])
 
   useEffect(() => {
     clearLogoutError()
@@ -25,10 +27,10 @@ export default function Layout() {
     <div className="page-shell min-h-screen">
       <header className="sticky top-0 z-50 border-b border-white/5 bg-[#080a10]/85 backdrop-blur-xl">
         <div className="content-grid">
-          <div className="flex min-h-[78px] items-center justify-between gap-4">
+          <div className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3 md:py-0">
             <div className="flex items-center gap-8">
               <Link to="/" className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#84e4ff] via-[#7c6cff] to-[#ff9d66] text-sm font-black tracking-[0.24em] text-[#081019]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#84e4ff] via-[#7c6cff] to-[#ff9d66] text-sm font-black tracking-[0.24em] text-[#081019]">
                   DM
                 </span>
                 <div>
@@ -55,7 +57,7 @@ export default function Layout() {
               </nav>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {user ? (
                 <>
                   <div className="hidden rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300 sm:block">
@@ -90,18 +92,7 @@ export default function Layout() {
               ) : authError?.agent ? (
                 <a
                   href={AGENT_END_URL}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    padding: '0.55rem 1.05rem',
-                    borderRadius: '9999px',
-                    border: '1px solid rgba(201, 168, 106, 0.5)',
-                    background: 'rgba(201, 168, 106, 0.16)',
-                    color: '#efd49d',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
+                  className="inline-flex items-center rounded-full border border-[#c9a86a]/50 bg-[#c9a86a]/15 px-4 py-2 text-sm font-semibold text-[#efd49d]"
                 >
                   Agenten-Sitzung beenden
                 </a>
@@ -119,62 +110,31 @@ export default function Layout() {
       </header>
 
       <main className="relative z-10 flex-1">
-        {(logoutError || (authError?.agent && !location.pathname.startsWith('/coaching/me') && !location.pathname.startsWith('/coaching/dashboard') && !location.pathname.startsWith('/coaching/overview') && !location.pathname.startsWith('/coaching/coachees/') && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/feedback'))) && (
-          <div className="content-grid" style={{ paddingTop: '1.25rem' }}>
-            <div
-              role="alert"
-              style={{
-                background: 'rgba(22, 22, 22, 0.94)',
-                border: '1px solid rgba(201, 168, 106, 0.42)',
-                borderRadius: '12px',
-                padding: '1rem 1.25rem',
-                color: '#f2eee6',
-              }}
-            >
-              <p style={{ margin: 0, fontWeight: 600, fontSize: '0.95rem' }}>{logoutError ?? authError?.message}</p>
-              {!logoutError && authError && (
-                <p style={{ margin: '0.35rem 0 0', fontSize: '0.85rem', color: '#b5aea2' }}>{agentRefusalGuidance(authError.status)}</p>
+        {(refusal || logoutError) && (
+          <div className="content-grid pt-5">
+            <div role="alert" className="rounded-xl border border-[#c9a86a]/40 bg-[#161616]/95 px-5 py-4 text-[#f2eee6]">
+              <p className="text-[0.95rem] font-semibold">{(refusal ?? logoutError)?.message}</p>
+              {refusal && (
+                <>
+                  <p className="mt-1.5 text-sm text-[#b5aea2]">{agentRefusalGuidance(refusal.status)}</p>
+                  <div className="mt-3 flex flex-wrap gap-2.5">
+                    <a href={AGENT_END_URL} className="inline-flex min-h-10 items-center rounded-lg bg-[#c8a86b] px-4 py-2 text-sm font-bold text-[#0b0b0b]">
+                      Agenten-Sitzung beenden
+                    </a>
+                    {refusal.status !== 401 && (
+                      <a href="/" className="inline-flex min-h-10 items-center rounded-lg border border-[#c9a86a]/35 px-4 py-2 text-sm font-semibold text-[#f2eee6]">
+                        Zur Startseite
+                      </a>
+                    )}
+                  </div>
+                </>
               )}
-              <div style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-                <a
-                  href={AGENT_END_URL}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    padding: '0.45rem 0.95rem',
-                    borderRadius: '8px',
-                    background: '#c8a86b',
-                    color: '#0b0b0b',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Agenten-Sitzung beenden
-                </a>
-                {(!authError || authError.status !== 401) && (
-                  <a
-                    href="/"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      padding: '0.45rem 0.95rem',
-                      borderRadius: '8px',
-                      border: '1px solid rgba(201, 168, 106, 0.35)',
-                      color: '#f2eee6',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Zur Startseite
-                  </a>
-                )}
-              </div>
             </div>
           </div>
         )}
-        <Outlet />
+        <ShellRefusalContext.Provider value={refusal !== null}>
+          <Outlet />
+        </ShellRefusalContext.Provider>
       </main>
 
       <footer className="relative z-10 mt-20 border-t border-white/6 bg-[#07090f]/80">

@@ -1,17 +1,10 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiBase } from '@/api/base'
-import {
-  AGENT_END_URL,
-  type ApiError,
-  agentErrorText,
-  agentRefusalGuidance,
-  allOrRefusal,
-  failureKind,
-  isAgentRefusal,
-  nextRepeatDelay,
-  parseErrorResponse,
-} from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
+import { agentErrorText, allOrRefusal, isNotFound, parseErrorResponse } from '@/api/refusal'
+import { useRepeatingLoad } from '@/api/useRepeatingLoad'
+import { DdlQueryNotice } from '@/components/DdlRefusalPanel'
 import { useAuth } from '@/context/AuthContext'
 import '@/styles/ddl.css'
 
@@ -49,18 +42,22 @@ async function sendJson<T = unknown>(url: string, method: string, body?: unknown
   return response.json()
 }
 
-function AgentRefusalPanel({ error }: { error: ApiError }) {
-  return (
-    <section className="ddl-panel" role="alert" style={{ display: 'grid', gap: '.75rem' }}>
-      <p className="ddl-kicker">Agenten-Sitzung</p>
-      <p className="ddl-lead" style={{ margin: 0, color: 'var(--bone)' }}>{error.message}</p>
-      <p className="ddl-muted" style={{ margin: 0 }}>{agentRefusalGuidance(error.status)}</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '.25rem' }}>
-        <a className="ddl-btn mini" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
-        {error.status !== 401 && <a className="ddl-btn-ghost mini" href="/">Zur Startseite</a>}
-      </div>
-    </section>
-  )
+type Library = { taxonomy: Taxonomy[]; playlists: Playlist[] }
+type Creator = { videos: Video[]; channels: Channel[] }
+type Profile = { name?: string; avatar_url?: string; youtube_url: string; videos: Video[]; playlists: Playlist[] }
+
+const loadFeed = (query: string) => getJson<Video[]>(`${api}?${query}`)
+const loadPlaylist = (id: string) => getJson<Playlist>(`${api}/playlists/${id}`)
+const loadProfile = (id: string) => getJson<Profile>(`${api}/creators/${id}`)
+
+async function loadLibrary(): Promise<Library> {
+  const [taxonomy, playlists] = await allOrRefusal<[Taxonomy[], Playlist[]]>([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
+  return { taxonomy, playlists }
+}
+
+async function loadCreator(): Promise<Creator> {
+  const [videos, channels] = await allOrRefusal<[Video[], Channel[]]>([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
+  return { videos, channels }
 }
 
 function playlistId(value: string) {
@@ -131,14 +128,14 @@ function VideoTagEditor({ videoId, taxonomy, onNotice }: { videoId: number; taxo
         </fieldset>
       ))}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.6rem' }}>
-        <input value={freeTags} onChange={event => setFreeTags(event.target.value)} className="ddl-field" style={{ flex: 1, minWidth: '220px' }} placeholder="Freie Tags, mit Komma getrennt" />
+        <input value={freeTags} onChange={event => setFreeTags(event.target.value)} className="ddl-field" style={{ flex: 1, minWidth: 'min(100%, 220px)' }} placeholder="Freie Tags, mit Komma getrennt" />
         <button type="button" onClick={save} className="ddl-btn mini">Tags speichern</button>
       </div>
     </div>
   )
 }
 
-function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playlists: Playlist[]; ownVideos: Video[]; onChanged: () => Promise<void>; onNotice: (message: string) => void }) {
+function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playlists: Playlist[]; ownVideos: Video[]; onChanged: () => void; onNotice: (message: string) => void }) {
   const [draft, setDraft] = useState<PlaylistDraft>(emptyPlaylist)
   const toggleVideo = (id: number) => setDraft(value => ({ ...value, videoIds: value.videoIds.includes(id) ? value.videoIds.filter(videoId => videoId !== id) : [...value.videoIds, id] }))
   const move = (index: number, offset: number) => setDraft(value => {
@@ -169,7 +166,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
     try {
       const result = await sendJson<PlaylistMutationResult>(draft.id ? `${api}/playlists/${draft.id}` : `${api}/playlists`, draft.id ? 'PUT' : 'POST', payload)
       setDraft(emptyPlaylist)
-      await onChanged()
+      onChanged()
       onNotice(result.sync_failed
         ? 'Playlist gespeichert. Die Videos von YouTube konnten wir gerade nicht laden, wir versuchen es automatisch weiter.'
         : 'Playlist gespeichert.')
@@ -181,7 +178,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
     try {
       await sendJson(`${api}/playlists/${id}`, 'DELETE')
       if (draft.id === id) setDraft(emptyPlaylist)
-      await onChanged()
+      onChanged()
       onNotice('Playlist gelöscht.')
     } catch (error) {
       onNotice(agentErrorText(error, 'Playlist konnte nicht gelöscht werden.'))
@@ -209,7 +206,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
         <h3 className="ddl-h3">{draft.id ? 'Playlist bearbeiten' : 'Neue Playlist'}</h3>
         <input required value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} className="ddl-field" placeholder="Titel" />
         <textarea value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} className="ddl-textarea" placeholder="Beschreibung (optional)" />
-        <div style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: '1fr 1fr' }}>
+        <div style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))' }}>
           <button type="button" onClick={() => setDraft({ ...draft, source: 'manual' })} className={draft.source === 'manual' ? 'ddl-btn mini' : 'ddl-btn-ghost mini'}>Videos selbst auswählen</button>
           <button type="button" onClick={() => setDraft({ ...draft, source: 'yt' })} className={draft.source === 'yt' ? 'ddl-btn mini' : 'ddl-btn-ghost mini'}>YouTube-Playlist verknüpfen</button>
         </div>
@@ -218,7 +215,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
         ) : (
           <div style={{ display: 'grid', gap: '.8rem' }}>
             <p className="ddl-label" style={{ marginBottom: 0 }}>Videos auswählen und ordnen</p>
-            <div style={{ display: 'grid', gap: '.5rem', maxHeight: '13rem', overflowY: 'auto', gridTemplateColumns: '1fr 1fr' }}>
+            <div style={{ display: 'grid', gap: '.5rem', maxHeight: '13rem', overflowY: 'auto', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))' }}>
               {ownVideos.map(video => (
                 <label key={video.id} className="ddl-row" style={{ cursor: 'pointer', padding: '.6rem .8rem' }}>
                   <input type="checkbox" checked={draft.videoIds.includes(video.id)} onChange={() => toggleVideo(video.id)} style={{ accentColor: 'var(--gold)' }} />
@@ -249,43 +246,18 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
   )
 }
 
-function PlaylistDetail() {
-  const { id } = useParams()
-  const [playlist, setPlaylist] = useState<Playlist>()
-  const [error, setError] = useState<unknown>(null)
-  useEffect(() => {
-    let active = true
-    let timer: number | null = null
-    let attempt = 0
-    setError(null)
-    setPlaylist(undefined)
-
-    const load = async () => {
-      try {
-        const data = await getJson<Playlist>(`${api}/playlists/${id}`)
-        if (!active) return
-        attempt = 0
-        setPlaylist(data)
-        setError(null)
-      } catch (err) {
-        if (!active) return
-        setPlaylist(undefined)
-        setError(err)
-        const delay = nextRepeatDelay(failureKind(err), attempt)
-        attempt = delay === null ? 0 : attempt + 1
-        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
-      }
-    }
-
-    void load()
-    return () => {
-      active = false
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [id])
-  if (isAgentRefusal(error)) return <AgentRefusalPanel error={error} />
-  if (error) return <p className="ddl-muted" role="alert">Playlist konnte nicht geladen werden.</p>
-  if (!playlist) return <p className="ddl-muted">Playlist wird geladen …</p>
+function PlaylistDetail({ id }: { id: string }) {
+  const query = useRepeatingLoad(id, loadPlaylist)
+  const playlist = query.data
+  if (!playlist) return (
+    <section style={{ display: 'grid', gap: '2rem' }}>
+      <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
+      {isNotFound(query.error)
+        ? <p className="ddl-empty">Diese Playlist gibt es nicht oder nicht mehr.</p>
+        : <DdlQueryNotice queries={[query]} message="Die Playlist konnte nicht geladen werden." />}
+      {!query.isError && <p className="ddl-muted">Playlist wird geladen …</p>}
+    </section>
+  )
   return (
     <section style={{ display: 'grid', gap: '2rem' }}>
       <div className="ddl-reveal">
@@ -295,49 +267,25 @@ function PlaylistDetail() {
         <p className="ddl-lead">{playlist.description}</p>
       </div>
       <Divider />
-      <div className="ddl-grid two ddl-reveal d1">{playlist.videos?.map(video => <VideoCard key={video.id} video={video} />)}</div>
+      {playlist.videos?.length
+        ? <div className="ddl-grid two ddl-reveal d1">{playlist.videos.map(video => <VideoCard key={video.id} video={video} />)}</div>
+        : <p className="ddl-empty">In dieser Playlist gibt es noch keine Videos.</p>}
     </section>
   )
 }
 
-function CreatorProfile() {
-  const { id } = useParams()
-  type Profile = { name?: string; avatar_url?: string; youtube_url: string; videos: Video[]; playlists: Playlist[] }
-  const [profile, setProfile] = useState<Profile>()
-  const [error, setError] = useState<unknown>(null)
-  useEffect(() => {
-    let active = true
-    let timer: number | null = null
-    let attempt = 0
-    setError(null)
-    setProfile(undefined)
-
-    const load = async () => {
-      try {
-        const data = await getJson<Profile>(`${api}/creators/${id}`)
-        if (!active) return
-        attempt = 0
-        setProfile(data)
-        setError(null)
-      } catch (err) {
-        if (!active) return
-        setProfile(undefined)
-        setError(err)
-        const delay = nextRepeatDelay(failureKind(err), attempt)
-        attempt = delay === null ? 0 : attempt + 1
-        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
-      }
-    }
-
-    void load()
-    return () => {
-      active = false
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [id])
-  if (isAgentRefusal(error)) return <AgentRefusalPanel error={error} />
-  if (error) return <p className="ddl-muted" role="alert">Creator-Profil konnte nicht geladen werden.</p>
-  if (!profile) return <p className="ddl-muted">Creator-Profil wird geladen …</p>
+function CreatorProfile({ id }: { id: string }) {
+  const query = useRepeatingLoad(id, loadProfile)
+  const profile = query.data
+  if (!profile) return (
+    <section style={{ display: 'grid', gap: '2rem' }}>
+      <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
+      {isNotFound(query.error)
+        ? <p className="ddl-empty">Dieses Creator-Profil gibt es nicht oder nicht mehr.</p>
+        : <DdlQueryNotice queries={[query]} message="Das Creator-Profil konnte nicht geladen werden." />}
+      {!query.isError && <p className="ddl-muted">Creator-Profil wird geladen …</p>}
+    </section>
+  )
   return (
     <section style={{ display: 'grid', gap: '2rem' }}>
       <div className="ddl-reveal">
@@ -352,19 +300,21 @@ function CreatorProfile() {
         </div>
       </div>
       <Divider />
-      <div className="ddl-grid two ddl-reveal d1">{profile.videos.map(video => <VideoCard key={video.id} video={video} />)}</div>
+      {profile.videos.length > 0
+        ? <div className="ddl-grid two ddl-reveal d1">{profile.videos.map(video => <VideoCard key={video.id} video={video} />)}</div>
+        : <p className="ddl-empty">Von diesem Creator gibt es noch keine Videos.</p>}
     </section>
   )
 }
 
-function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxonomy[]; playlists: Playlist[]; refresh: () => Promise<void>; onNotice: (message: string) => void }) {
+function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxonomy[]; playlists: Playlist[]; refresh: () => void; onNotice: (message: string) => void }) {
   const [draft, setDraft] = useState<{ id?: number; dimension: Taxonomy['dimension']; name: string; slug: string }>({ dimension: 'hero', name: '', slug: '' })
   const save = async (event: FormEvent) => {
     event.preventDefault()
     try {
       await sendJson(draft.id ? `${apiBase}/admin/videos/taxonomy/${draft.id}` : `${apiBase}/admin/videos/taxonomy`, draft.id ? 'PUT' : 'POST', draft)
       setDraft({ dimension: 'hero', name: '', slug: '' })
-      await refresh()
+      refresh()
       onNotice('Eintrag gespeichert.')
     } catch (error) {
       onNotice(agentErrorText(error, 'Eintrag konnte nicht gespeichert werden.'))
@@ -373,7 +323,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
   const deactivate = async (id: number) => {
     try {
       await sendJson(`${apiBase}/admin/videos/taxonomy/${id}`, 'DELETE')
-      await refresh()
+      refresh()
       onNotice('Eintrag deaktiviert.')
     } catch (error) {
       onNotice(agentErrorText(error, 'Eintrag konnte nicht deaktiviert werden.'))
@@ -382,7 +332,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
   const toggleFeatured = async (playlist: Playlist) => {
     try {
       await sendJson(`${api}/playlists/${playlist.id}`, 'PUT', { title: playlist.title, description: playlist.description, source: playlist.source, yt_playlist_id: playlist.yt_playlist_id || null, featured: !playlist.featured })
-      await refresh()
+      refresh()
       onNotice('Lernpfad-Status geändert.')
     } catch (error) {
       onNotice(agentErrorText(error, 'Lernpfad-Status konnte nicht geändert werden.'))
@@ -393,7 +343,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       <Corners />
       <p className="ddl-kicker">Admin-Bereich</p>
       <h2 className="ddl-h2">Filter-Vokabular und Lernpfade verwalten</h2>
-      <form onSubmit={save} style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', marginTop: '1.4rem' }}>
+      <form onSubmit={save} style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', marginTop: '1.4rem' }}>
         <select value={draft.dimension} onChange={event => setDraft({ ...draft, dimension: event.target.value as Taxonomy['dimension'] })} className="ddl-select">
           <option value="type">Typ</option>
           <option value="hero">Held</option>
@@ -403,7 +353,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
         <input required value={draft.slug} onChange={event => setDraft({ ...draft, slug: event.target.value })} placeholder="Kennung, z.B. neuer-held" className="ddl-field" />
         <button className="ddl-btn mini">Speichern</button>
       </form>
-      <div style={{ display: 'grid', gap: '.5rem', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', marginTop: '1.4rem' }}>
+      <div style={{ display: 'grid', gap: '.5rem', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', marginTop: '1.4rem' }}>
         {taxonomy.map(tag => (
           <div key={tag.id} className="ddl-row" style={{ padding: '.55rem .8rem' }}>
             <span className="grow name" style={{ fontSize: '.85rem' }}>{tag.name}</span>
@@ -413,7 +363,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
         ))}
       </div>
       <h3 className="ddl-h3" style={{ marginTop: '2rem' }}>Lernpfade festlegen</h3>
-      <div style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', marginTop: '.9rem' }}>
+      <div style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', marginTop: '.9rem' }}>
         {playlists.map(playlist => (
           <div key={playlist.id} className="ddl-row">
             <span className="grow name">{playlist.title}</span>
@@ -426,141 +376,28 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
 }
 
 export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlist' | 'creator' }) {
-  const { user, isAdmin, authError } = useAuth()
-  const [videos, setVideos] = useState<Video[]>([])
-  const [taxonomy, setTaxonomy] = useState<Taxonomy[]>([])
-  const [playlists, setPlaylists] = useState<Playlist[]>([])
+  const { id = '' } = useParams()
+  if (view === 'playlist') return <PlaylistDetail key={id} id={id} />
+  if (view === 'creator') return <CreatorProfile key={id} id={id} />
+  return <VideoFeed />
+}
+
+function VideoFeed() {
+  const { user, isAdmin } = useAuth()
   const [filters, setFilters] = useState({ type: '', hero: '', level: '', q: '' })
   const [channel, setChannel] = useState('')
-  const [channels, setChannels] = useState<Channel[]>([])
   const [notice, setNotice] = useState('')
-  const [ownVideos, setOwnVideos] = useState<Video[]>([])
-  const [videosRefusal, setVideosRefusal] = useState<ApiError | null>(null)
-  const [libraryRefusal, setLibraryRefusal] = useState<ApiError | null>(null)
-  const [creatorRefusal, setCreatorRefusal] = useState<ApiError | null>(null)
-  const query = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters])
-
-  const refreshLibrary = useCallback(async () => {
-    const [tags, paths] = await allOrRefusal<[Taxonomy[], Playlist[]]>([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
-    setTaxonomy(tags)
-    setPlaylists(paths)
-    setLibraryRefusal(null)
-  }, [])
-  const refreshCreator = useCallback(async () => {
-    if (!user) return
-    const [mine, ownChannels] = await allOrRefusal<[Video[], Channel[]]>([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
-    setOwnVideos(mine)
-    setChannels(ownChannels)
-    setCreatorRefusal(null)
-  }, [user])
-
-  useEffect(() => {
-    let active = true
-    let timer: number | null = null
-    let attempt = 0
-
-    const load = async () => {
-      try {
-        const items = await getJson<Video[]>(`${api}?${query}`)
-        if (!active) return
-        attempt = 0
-        setVideos(items)
-        setVideosRefusal(null)
-      } catch (error) {
-        if (!active) return
-        setVideos([])
-        const delay = nextRepeatDelay(failureKind(error), attempt)
-        attempt = delay === null ? 0 : attempt + 1
-        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
-        if (isAgentRefusal(error)) setVideosRefusal(error)
-        else if (delay === null) setVideosRefusal(null)
-      }
-    }
-
-    void load()
-    return () => {
-      active = false
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [query])
-
-  useEffect(() => {
-    let active = true
-    let timer: number | null = null
-    let attempt = 0
-
-    const load = async () => {
-      try {
-        const [tags, paths] = await allOrRefusal<[Taxonomy[], Playlist[]]>([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
-        if (!active) return
-        attempt = 0
-        setTaxonomy(tags)
-        setPlaylists(paths)
-        setLibraryRefusal(null)
-      } catch (error) {
-        if (!active) return
-        const delay = nextRepeatDelay(failureKind(error), attempt)
-        attempt = delay === null ? 0 : attempt + 1
-        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
-        if (isAgentRefusal(error)) setLibraryRefusal(error)
-        else if (delay === null) setLibraryRefusal(null)
-      }
-    }
-
-    void load()
-    return () => {
-      active = false
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!user) {
-      setOwnVideos([])
-      setChannels([])
-      setCreatorRefusal(null)
-      return
-    }
-    let active = true
-    let timer: number | null = null
-    let attempt = 0
-
-    const load = async () => {
-      try {
-        const [mine, ownChannels] = await allOrRefusal<[Video[], Channel[]]>([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
-        if (!active) return
-        attempt = 0
-        setOwnVideos(mine)
-        setChannels(ownChannels)
-        setCreatorRefusal(null)
-      } catch (error) {
-        if (!active) return
-        setOwnVideos([])
-        setChannels([])
-        const delay = nextRepeatDelay(failureKind(error), attempt)
-        attempt = delay === null ? 0 : attempt + 1
-        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
-        if (isAgentRefusal(error)) setCreatorRefusal(error)
-        else if (delay === null) setCreatorRefusal(null)
-      }
-    }
-
-    void load()
-    return () => {
-      active = false
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [user])
-
-  if (view === 'playlist') return <PlaylistDetail />
-  if (view === 'creator') return <CreatorProfile />
+  const filterQuery = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters])
+  const feed = useRepeatingLoad(filterQuery, loadFeed)
+  const library = useRepeatingLoad('library', loadLibrary)
+  const creator = useRepeatingLoad(user?.id ?? null, loadCreator)
 
   const register = async (event: FormEvent) => {
     event.preventDefault()
     try {
       await sendJson(`${api}/channels`, 'POST', { channel })
       setChannel('')
-      await refreshCreator()
+      creator.refetch()
       setNotice('Kanal registriert. Deine Videos tauchen in den nächsten Minuten hier auf.')
     } catch (error) {
       setNotice(agentErrorText(error, 'Kanal konnte nicht registriert werden. Prüf den Link, vielleicht ist der Kanal auch schon vergeben.'))
@@ -569,7 +406,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
   const disconnect = async (id: number) => {
     try {
       await sendJson(`${api}/channels/${id}`, 'DELETE')
-      await refreshCreator()
+      creator.refetch()
       setNotice('Kanal getrennt.')
     } catch (error) {
       setNotice(agentErrorText(error, 'Kanal konnte nicht getrennt werden.'))
@@ -578,14 +415,16 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
   const moderate = async (id: number, action: 'approve' | 'hide') => {
     try {
       await sendJson(`${api}/${id}/${action}`, 'POST')
-      await refreshCreator()
+      creator.refetch()
       setNotice(action === 'approve' ? 'Video ist jetzt öffentlich.' : 'Video versteckt.')
     } catch (error) {
       setNotice(agentErrorText(error, 'Status konnte nicht geändert werden.'))
     }
   }
-  const options = (dimension: Taxonomy['dimension']) => taxonomy.filter(tag => tag.dimension === dimension)
-  const creatorPlaylists = playlists.filter(playlist => String(playlist.owner_discord_id) === user?.id)
+  const taxonomy = library.data?.taxonomy
+  const playlists = library.data?.playlists
+  const options = (dimension: Taxonomy['dimension']) => taxonomy?.filter(tag => tag.dimension === dimension) ?? []
+  const noticeLine = notice && <p className="ddl-notice" role="status" style={{ marginTop: '1.1rem' }}>{notice}</p>
 
   return (
     <>
@@ -596,25 +435,21 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
         <p className="ddl-lead">Guides, Gameplay und Analysen aus der deutschen Deadlock-Community, chronologisch und filterbar. Neu im Spiel? Die Lernpfade führen dich Schritt für Schritt rein.</p>
       </header>
 
-      <section className="ddl-reveal d1" aria-label="Videofilter" style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+      <DdlQueryNotice queries={[feed, library, creator]} message="Ein Teil der Video-Bibliothek konnte nicht geladen werden." />
+
+      {feed.everLoaded && (
+      <section className="ddl-reveal d1" aria-label="Videofilter" style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}>
         <input className="ddl-field" value={filters.q} onChange={event => setFilters({ ...filters, q: event.target.value })} placeholder="Suchen, z.B. Lash oder Farming" />
-        {(['type', 'hero', 'level'] as const).map(dimension => (
+        {(['type', 'hero', 'level'] as const).filter(dimension => options(dimension).length > 0).map(dimension => (
           <select key={dimension} className="ddl-select" value={filters[dimension]} onChange={event => setFilters({ ...filters, [dimension]: event.target.value })}>
             <option value="">{dimensionFilterLabels[dimension]}</option>
             {options(dimension).map(tag => <option key={tag.id} value={tag.slug}>{tag.name}</option>)}
           </select>
         ))}
       </section>
-
-      {libraryRefusal && !authError?.agent && (
-        <section className="ddl-reveal d2">
-          <p className="ddl-kicker">Kuratiert</p>
-          <h2 className="ddl-h2">Lernpfade und Playlists</h2>
-          <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={libraryRefusal} /></div>
-        </section>
       )}
 
-      {!libraryRefusal && playlists.length > 0 && (
+      {playlists && playlists.length > 0 && (
         <section className="ddl-reveal d2">
           <p className="ddl-kicker">Kuratiert</p>
           <h2 className="ddl-h2">Lernpfade und Playlists</h2>
@@ -630,37 +465,40 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
         </section>
       )}
 
-      <Divider />
+      {!failedWithoutData(feed) && (
+        <>
+          <Divider />
 
-      <section className="ddl-reveal d3">
-        <p className="ddl-kicker">Chronologisch</p>
-        <h2 className="ddl-h2">Neueste Videos</h2>
-        <div className="ddl-grid three" style={{ marginTop: '1.4rem' }}>
-          {videos.map(video => <VideoCard key={video.id} video={video} />)}
-        </div>
-        {videos.length === 0 && (
-          videosRefusal ? (
-            !authError?.agent ? <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={videosRefusal} /></div> : null
-          ) : !authError?.agent ? (
-            <p className="ddl-empty" style={{ marginTop: '1.4rem' }}>Keine passenden Videos gefunden. Probier andere Filter.</p>
-          ) : null
-        )}
-      </section>
+          <section className="ddl-reveal d3">
+            <p className="ddl-kicker">Chronologisch</p>
+            <h2 className="ddl-h2">Neueste Videos</h2>
+            {feed.data ? (
+              <div className="ddl-grid three" style={{ marginTop: '1.4rem' }}>
+                {feed.data.map(video => <VideoCard key={video.id} video={video} />)}
+              </div>
+            ) : (
+              <p className="ddl-muted" style={{ marginTop: '1.4rem' }}>Videos werden geladen …</p>
+            )}
+            {feed.data?.length === 0 && (
+              <p className="ddl-empty" style={{ marginTop: '1.4rem' }}>
+                {filterQuery ? 'Keine passenden Videos gefunden. Probier andere Filter.' : 'In der Bibliothek gibt es noch keine Videos.'}
+              </p>
+            )}
+          </section>
+        </>
+      )}
 
-      {user && (
+      {user && creator.data && (
         <section className="ddl-panel ddl-corners">
           <Corners />
           <p className="ddl-kicker">Creator-Bereich</p>
           <h2 className="ddl-h2">Deine Kanäle, Videos und Playlists</h2>
-          {creatorRefusal && !authError?.agent && (
-            <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={creatorRefusal} /></div>
-          )}
           <form onSubmit={register} style={{ display: 'flex', flexWrap: 'wrap', gap: '.7rem', marginTop: '1.4rem' }}>
-            <input required value={channel} onChange={event => setChannel(event.target.value)} className="ddl-field" style={{ flex: 1, minWidth: '260px' }} placeholder="YouTube-Kanal-Link oder Channel-ID" />
+            <input required value={channel} onChange={event => setChannel(event.target.value)} className="ddl-field" style={{ flex: 1, minWidth: 'min(100%, 260px)' }} placeholder="YouTube-Kanal-Link oder Channel-ID" />
             <button className="ddl-btn">Kanal registrieren</button>
           </form>
-          <div style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', marginTop: '1rem' }}>
-            {channels.map(item => (
+          <div style={{ display: 'grid', gap: '.7rem', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', marginTop: '1rem' }}>
+            {creator.data.channels.map(item => (
               <div key={item.id} className="ddl-row">
                 <div className="grow">
                   <p className="name">{item.title || item.youtube_channel_id}</p>
@@ -670,9 +508,9 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
               </div>
             ))}
           </div>
-          {notice && <p className="ddl-notice" style={{ marginTop: '1.1rem' }}>{notice}</p>}
+          {noticeLine}
           <div style={{ display: 'grid', gap: '1rem', marginTop: '1.8rem' }}>
-            {ownVideos.map(video => (
+            {creator.data.videos.map(video => (
               <article key={video.id} className="ddl-row" style={{ flexDirection: 'column', alignItems: 'stretch', padding: '1.1rem 1.2rem' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.8rem' }}>
                   <div className="grow">
@@ -682,15 +520,19 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
                   {video.status === 'pending' && <button type="button" onClick={() => moderate(video.id, 'approve')} className="ddl-btn mini">Freigeben</button>}
                   <button type="button" onClick={() => moderate(video.id, 'hide')} className="ddl-btn-ghost mini">Verstecken</button>
                 </div>
-                <VideoTagEditor videoId={video.id} taxonomy={taxonomy} onNotice={setNotice} />
+                {taxonomy && <VideoTagEditor videoId={video.id} taxonomy={taxonomy} onNotice={setNotice} />}
               </article>
             ))}
           </div>
-          <PlaylistManager playlists={creatorPlaylists} ownVideos={ownVideos} onChanged={refreshLibrary} onNotice={setNotice} />
+          {playlists && (
+            <PlaylistManager playlists={playlists.filter(playlist => String(playlist.owner_discord_id) === user.id)} ownVideos={creator.data.videos} onChanged={library.refetch} onNotice={setNotice} />
+          )}
         </section>
       )}
 
-      {isAdmin && <AdminPanel taxonomy={taxonomy} playlists={playlists} refresh={refreshLibrary} onNotice={setNotice} />}
+      {!(user && creator.data) && noticeLine}
+
+      {isAdmin && taxonomy && playlists && <AdminPanel taxonomy={taxonomy} playlists={playlists} refresh={library.refetch} onNotice={setNotice} />}
     </>
   )
 }

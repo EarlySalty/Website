@@ -1,9 +1,9 @@
 import { useParams, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { heroes, builds } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 const tierStyles: Record<string, string> = {
   'S+': 'bg-red-600 text-white',
@@ -26,21 +26,23 @@ export default function HeroDetailPage() {
   const { name } = useParams()
   const [activeTab, setActiveTab] = useState<'builds' | 'abilities' | 'stats'>('builds')
 
-  const { data: allHeroes, isLoading: heroesLoading, isError, error } = useAppQuery({
+  const heroesQuery = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
+  const allHeroes = heroesQuery.data
   const hero = allHeroes?.find((entry) => entry.name.toLowerCase().replace(/\s+/g, '-') === name)
 
-  const { data: heroBuilds, isError: buildsIsError, error: buildsError } = useAppQuery({
+  const buildsQuery = useAppQuery({
     queryKey: ['builds', hero?.id],
     queryFn: () => (hero ? builds.list({ heroId: hero.id }) : Promise.resolve([])),
     enabled: !!hero,
   })
-  const buildsRefusal = buildsIsError && isAgentRefusal(buildsError) ? buildsError : null
+  const heroBuilds = buildsQuery.data
+  const notice = <QueryNotice queries={[heroesQuery, buildsQuery]} message={hero ? 'Die Builds konnten nicht geladen werden.' : 'Die Helden konnten nicht geladen werden.'} />
 
-  if (heroesLoading) {
+  if (heroesQuery.isPending) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
@@ -48,9 +50,7 @@ export default function HeroDetailPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  if (failedWithoutData(heroesQuery)) return notice
 
   if (!hero) {
     return (
@@ -101,7 +101,7 @@ export default function HeroDetailPage() {
 
             <div className="mt-8 flex flex-wrap gap-2 rounded-full border border-white/8 bg-white/5 p-1">
               {[
-                { id: 'builds', label: buildsRefusal ? 'Builds' : `Builds (${heroBuilds?.length || 0})` },
+                { id: 'builds', label: heroBuilds ? `Builds (${heroBuilds.length})` : 'Builds' },
                 { id: 'abilities', label: 'Abilities' },
                 { id: 'stats', label: 'Stats' },
               ].map((tab) => (
@@ -120,7 +120,9 @@ export default function HeroDetailPage() {
         </div>
       </div>
 
-      {activeTab === 'builds' && (
+      {notice}
+
+      {activeTab === 'builds' && !failedWithoutData(buildsQuery) && (
         <section className="mt-8">
           <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
@@ -129,15 +131,15 @@ export default function HeroDetailPage() {
             </div>
             <Link
               to={`/builds/new?heroId=${hero.id}`}
-              className="rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/6"
+              className="self-start rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/6"
             >
               Add Build
             </Link>
           </div>
 
-          {buildsRefusal ? (
-            <AgentRefusalCard error={buildsRefusal} />
-          ) : heroBuilds && heroBuilds.length > 0 ? (
+          {!heroBuilds ? (
+            <p className="text-sm text-slate-400">Loading builds…</p>
+          ) : heroBuilds.length > 0 ? (
             <div className="grid gap-5 lg:grid-cols-2">
               {heroBuilds.map((build) => (
                 <article key={build.id} className="glass-panel rounded-[1.75rem] p-5">

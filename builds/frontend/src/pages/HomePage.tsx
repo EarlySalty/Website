@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { heroes, builds } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import type { Hero } from '@/types'
 
 const tierOrder = ['S+', 'S', 'A', 'B', 'C', 'D', 'F']
@@ -28,17 +27,20 @@ const tierBgColors: Record<string, string> = {
 }
 
 export default function HomePage() {
-  const { data: heroesData, isLoading: heroesLoading, isError: heroesIsError, error: heroesError } = useAppQuery({
+  const heroesQuery = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
-  const { data: buildsData, isError: buildsIsError, error: buildsError } = useAppQuery({
+  const buildsQuery = useAppQuery({
     queryKey: ['builds'],
     queryFn: () => builds.list(),
   })
 
-  if (heroesLoading) {
+  const heroesData = heroesQuery.data
+  const buildsData = buildsQuery.data
+
+  if (heroesQuery.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
@@ -46,20 +48,18 @@ export default function HomePage() {
     )
   }
 
-  if (heroesIsError && isAgentRefusal(heroesError)) {
-    return <AgentRefusalCard error={heroesError} />
-  }
-
-  const buildsRefusal = buildsIsError && isAgentRefusal(buildsError) ? buildsError : null
-
   const heroesByTier = tierOrder.reduce((acc, tier) => {
     acc[tier] = heroesData?.filter(h => h.tier === tier) || []
     return acc
   }, {} as Record<string, Hero[]>)
 
-  const totalHeroes = heroesData?.length || 0
-  const verifiedBuilds = buildsData?.filter((build) => build.status === 'verified').length || 0
-  const topTier = heroesByTier['S+'].length + heroesByTier['S'].length
+  const stats = [
+    ...(heroesData ? [
+      { label: 'Heroes Tracked', value: heroesData.length },
+      { label: 'Top Tier Picks', value: heroesByTier['S+'].length + heroesByTier['S'].length },
+    ] : []),
+    ...(buildsData ? [{ label: 'Verified Builds', value: buildsData.filter((build) => build.status === 'verified').length }] : []),
+  ]
   const newestBuilds = [...(buildsData || [])]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, 6)
@@ -88,23 +88,19 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="mt-10 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Heroes Tracked</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{totalHeroes}</p>
+              {stats.length > 0 && (
+                <div className="mt-10 grid gap-3 sm:grid-cols-3">
+                  {stats.map((stat) => (
+                    <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
+                      <p className="text-xs uppercase tracking-[0.2em] text-slate-500">{stat.label}</p>
+                      <p className="mt-2 text-3xl font-semibold text-white">{stat.value}</p>
+                    </div>
+                  ))}
                 </div>
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Top Tier Picks</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{topTier}</p>
-                </div>
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Verified Builds</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{buildsRefusal ? '-' : verifiedBuilds}</p>
-                </div>
-              </div>
+              )}
             </div>
 
-            <div className="grid gap-4">
+            {heroesData && <div className="grid gap-4">
               {tierOrder.slice(0, 4).map((tier) => (
                 <div key={tier} className="rounded-[1.4rem] border border-white/10 bg-[#0c1017]/88 p-4">
                   <div className="flex items-center justify-between">
@@ -123,11 +119,13 @@ export default function HomePage() {
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </section>
 
-        <section className="mt-16">
+        <QueryNotice queries={[heroesQuery, buildsQuery]} message="Ein Teil der Daten konnte nicht geladen werden." />
+
+        {heroesData && <section className="mt-16">
           <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <span className="eyebrow">Live Meta Snapshot</span>
@@ -194,16 +192,10 @@ export default function HomePage() {
               </div>
         ))}
           </div>
-        </section>
+        </section>}
       </div>
 
-      {buildsRefusal && (
-        <div className="content-grid mt-16">
-          <AgentRefusalCard error={buildsRefusal} />
-        </div>
-      )}
-
-      {!buildsRefusal && newestBuilds.length > 0 && (
+      {newestBuilds.length > 0 && (
         <div className="content-grid mt-16">
           <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>

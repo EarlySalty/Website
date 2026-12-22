@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Goal } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
@@ -62,7 +63,7 @@ function GoalCard({ goal }: { goal: Goal }) {
 export default function MyCoachingPage() {
   const { user, authError, login, isLoading: authLoading } = useAuth()
 
-  const { data, isLoading, isError, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['my-coaching'],
     queryFn: () => coachingPlatform.me(),
     enabled: !!user,
@@ -97,7 +98,7 @@ export default function MyCoachingPage() {
     )
   }
 
-  if (isLoading) {
+  if (query.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
@@ -105,13 +106,15 @@ export default function MyCoachingPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  const data = query.data
+  const notice = <QueryNotice queries={[query]} message="Dein Coaching konnte nicht geladen werden." />
+
+  if (failedWithoutData(query)) return notice
 
   if (!data?.profile) {
     return (
       <div className="content-grid py-10 md:py-14">
+        {notice}
         <span className="eyebrow">Coaching</span>
         <h1 className="section-title mt-4">Mein Coaching</h1>
         <div className="mt-8 rounded-xl border border-white/10 bg-[#0c1017] p-10 text-center">
@@ -131,6 +134,7 @@ export default function MyCoachingPage() {
 
   return (
     <div className="content-grid py-10 md:py-14">
+      {notice}
       <span className="eyebrow">Coaching</span>
       <h1 className="section-title mt-4">Mein Coaching</h1>
 

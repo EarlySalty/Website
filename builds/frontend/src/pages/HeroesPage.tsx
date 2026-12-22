@@ -1,16 +1,19 @@
 import { Link } from 'react-router-dom'
 import { heroes } from '@/api/client'
-import { isAgentRefusal } from '@/api/refusal'
+import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
-import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 
 export default function HeroesPage() {
-  const { data, isLoading, isError, error } = useAppQuery({
+  const query = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
-  if (isLoading) {
+  const { data } = query
+  const notice = <QueryNotice queries={[query]} message="Die Helden konnten nicht geladen werden." />
+
+  if (query.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
@@ -18,9 +21,7 @@ export default function HeroesPage() {
     )
   }
 
-  if (isError && isAgentRefusal(error)) {
-    return <AgentRefusalCard error={error} />
-  }
+  if (failedWithoutData(query)) return notice
 
   return (
     <div className="content-grid py-10 md:py-14">
@@ -31,6 +32,12 @@ export default function HeroesPage() {
           Browse every tracked hero with a cleaner card layout and faster access to tier data.
         </p>
       </div>
+
+      {notice}
+
+      {data?.length === 0 && (
+        <div className="glass-panel rounded-[1.75rem] px-6 py-12 text-center text-slate-400">No heroes yet.</div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {data?.map(hero => (

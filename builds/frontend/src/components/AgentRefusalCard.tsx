@@ -1,6 +1,11 @@
+import { useContext } from 'react'
 import { AGENT_END_URL, type ApiError, agentRefusalGuidance } from '@/api/refusal'
+import { ShellRefusalContext } from '@/context/ShellRefusalContext'
 
 export function AgentRefusalCard({ error }: { error: ApiError }) {
+  const shownByShell = useContext(ShellRefusalContext)
+  if (shownByShell) return null
+
   return (
     <div className="content-grid py-12">
       <div
