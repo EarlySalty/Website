@@ -186,11 +186,13 @@ impl Config {
         let scrim_turnier_base = scrim_base(
             scrim_backend_mode,
             "TURNIER_INTERNAL_API_BASE_URL",
+            env::var("TURNIER_INTERNAL_API_BASE_URL"),
             "http://127.0.0.1:8900",
         )?;
         let scrim_ai_base = scrim_base(
             scrim_backend_mode,
             "DL_SCRIM_LAGEBILD_INTERNAL_BASE_URL",
+            env::var("DL_SCRIM_LAGEBILD_INTERNAL_BASE_URL"),
             "http://127.0.0.1:8770",
         )?;
         let cookie_secure = cookie_secure_setting(
@@ -538,14 +540,27 @@ fn url_env(name: &str, default: &str) -> String {
     url_from(&first_env, &[name]).unwrap_or_else(|| default.to_string())
 }
 
-fn scrim_base(mode: ScrimBackendMode, name: &str, default: &str) -> anyhow::Result<String> {
-    if mode != ScrimBackendMode::Proxy {
-        return Ok(url_env(name, default));
-    }
-    Ok(required_env(name)?
+fn scrim_base(
+    mode: ScrimBackendMode,
+    name: &str,
+    raw: Result<String, env::VarError>,
+    default: &str,
+) -> anyhow::Result<String> {
+    let proxy = mode == ScrimBackendMode::Proxy;
+    let raw = if proxy {
+        required(name, raw)?
+    } else {
+        readable(name, raw)
+    };
+    let value = raw
         .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| default.to_string()))
+        .filter(|value| !value.is_empty());
+    let value = if proxy {
+        value
+    } else {
+        accepted(name, value, is_http_url)
+    };
+    Ok(value.unwrap_or_else(|| default.to_string()))
 }
 
 fn is_http_url(value: &str) -> bool {
@@ -722,12 +737,12 @@ fn switchable_id(name: &str, raw: Result<String, env::VarError>, default: i64) -
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::{
         cookie_domain_setting, cookie_secure_setting, env_value, flag, is_cookie_name,
         is_cookie_path, log_filter, owner_discord_ids, positive, readable, required,
-        same_site_setting, steam_app_with, switchable_id, ttl, url_from, Config, EnvFilter,
-        SameSite, ScrimBackendMode, DEFAULT_LOG_FILTER,
+        same_site_setting, scrim_base, steam_app_with, switchable_id, ttl, url_from, Config,
+        EnvFilter, SameSite, ScrimBackendMode, DEFAULT_LOG_FILTER,
     };
     use serial_test::serial;
 
@@ -881,7 +896,7 @@ mod tests {
         }
     }
 
-    fn logged<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
+    pub(crate) fn logged<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
         let capture = LogBuf::default();
         let subscriber = tracing_subscriber::fmt()
             .with_writer(capture.clone())
@@ -1125,6 +1140,31 @@ mod tests {
 
         let error = required("TEST_REQUIRED", not_utf8()).expect_err("unreadable");
         assert_eq!(format!("{error:#}"), "TEST_REQUIRED is not valid UTF-8");
+    }
+
+    #[test]
+    #[serial]
+    fn scrim_bases_fail_closed_in_proxy_mode_and_fall_back_elsewhere() {
+        let read = |mode, raw| {
+            logged(|| scrim_base(mode, "TEST_SCRIM_BASE", raw, "http://127.0.0.1:8900"))
+        };
+
+        let (value, lines) = read(ScrimBackendMode::Proxy, set("ftp://x"));
+        let value = value.expect("kept for the startup check");
+        assert_eq!(value, "ftp://x");
+        assert!(lines.is_empty(), "{lines:?}");
+        let mut cfg = Config::from_env();
+        cfg.scrim_turnier_base = value;
+        cfg.scrim_ai_base = "http://127.0.0.1:8770".into();
+        cfg.scrim_turnier_token = Some("test".into());
+        cfg.scrim_ai_token = Some("test".into());
+        assert!(cfg.validate_scrim_proxy().is_err());
+
+        assert!(read(ScrimBackendMode::Proxy, not_utf8()).0.is_err());
+
+        let (value, lines) = read(ScrimBackendMode::Legacy, set("ftp://x"));
+        assert_eq!(value.expect("default"), "http://127.0.0.1:8900");
+        assert_eq!(lines.len(), 1, "{lines:?}");
     }
 
     #[test]

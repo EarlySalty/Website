@@ -2680,6 +2680,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn unusable_field_key_warns_once_without_the_value() {
+        for (key, warnings) in [
+            (None, 0),
+            (Some("0f".repeat(32)), 0),
+            (Some("feedface".to_string()), 1),
+        ] {
+            let mut cfg = test_cfg();
+            cfg.db_master_key_v1 = key;
+            let (_, lines) =
+                crate::config::tests::logged(|| super::report_unusable_field_key(&cfg));
+            assert_eq!(lines.len(), warnings, "{lines:?}");
+            for line in lines {
+                assert!(line.contains("DB_MASTER_KEY_V1"), "{line}");
+                assert!(!line.contains("feedface"), "{line}");
+            }
+        }
+    }
+
     fn test_cfg() -> Config {
         Config {
             host: "127.0.0.1".into(),
