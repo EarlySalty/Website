@@ -2681,6 +2681,7 @@ mod tests {
             pre_auth_ttl_seconds: 600,
             session_audience: "ddc-web-test".into(),
             session_issuer: "ddc-auth-test".into(),
+            cookie_secure: None,
             cookie_domain: None,
             ddc_cookie_domain: "example.test".into(),
             cookie_path: "/".into(),

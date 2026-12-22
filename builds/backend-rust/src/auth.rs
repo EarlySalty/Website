@@ -361,7 +361,7 @@ pub fn set_cookie(
         format!("SameSite={}", same_site_label(&state.cfg.cookie_samesite)),
         format!("Max-Age={max_age}"),
     ];
-    if cookie_secure(request_headers) {
+    if cookie_secure(state.cfg.cookie_secure, request_headers) {
         parts.push("Secure".to_string());
     }
     if let Some(domain) = cookie_domain(state, request_headers) {
@@ -505,12 +505,9 @@ fn cookie_domain(state: &AppState, headers: &HeaderMap) -> Option<String> {
     }
 }
 
-fn cookie_secure(headers: &HeaderMap) -> bool {
-    if let Ok(explicit) = std::env::var("AUTH_COOKIE_SECURE") {
-        return is_truthy(Some(&explicit), false);
-    }
-    if is_truthy(std::env::var("AUTH_INSECURE_COOKIE").ok().as_deref(), false) {
-        return false;
+fn cookie_secure(setting: Option<bool>, headers: &HeaderMap) -> bool {
+    if let Some(secure) = setting {
+        return secure;
     }
     let host = request_host(headers);
     if matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1") {
@@ -525,17 +522,6 @@ fn cookie_secure(headers: &HeaderMap) -> bool {
         .unwrap_or("")
         .trim()
         == "https"
-}
-
-fn is_truthy(value: Option<&str>, default: bool) -> bool {
-    value
-        .map(|v| {
-            matches!(
-                v.trim().to_ascii_lowercase().as_str(),
-                "1" | "true" | "yes" | "on"
-            )
-        })
-        .unwrap_or(default)
 }
 
 fn bare_host(value: &str) -> String {

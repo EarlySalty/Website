@@ -85,6 +85,7 @@ pub struct Config {
     pub pre_auth_ttl_seconds: i64,
     pub session_audience: String,
     pub session_issuer: String,
+    pub cookie_secure: Option<bool>,
     pub cookie_domain: Option<String>,
     pub ddc_cookie_domain: String,
     pub cookie_path: String,
@@ -160,6 +161,10 @@ impl Config {
             pre_auth_ttl_seconds: number_env("AUTH_PRE_AUTH_TTL_SECONDS", 600),
             session_audience: env_or("AUTH_SESSION_AUDIENCE", "ddc-web"),
             session_issuer: env_or("AUTH_SESSION_ISSUER", "ddc-auth"),
+            cookie_secure: cookie_secure_setting(
+                env::var("AUTH_COOKIE_SECURE"),
+                env::var("AUTH_INSECURE_COOKIE"),
+            ),
             cookie_domain: env::var("AUTH_COOKIE_DOMAIN")
                 .ok()
                 .map(normalized_domain)
@@ -488,6 +493,15 @@ fn flag(value: &str) -> Option<bool> {
     }
 }
 
+fn cookie_secure_setting(
+    explicit: Result<String, env::VarError>,
+    insecure: Result<String, env::VarError>,
+) -> Option<bool> {
+    let explicit = env_value("AUTH_COOKIE_SECURE", explicit, None, |v| flag(v).map(Some));
+    let insecure = env_value("AUTH_INSECURE_COOKIE", insecure, false, flag);
+    explicit.or(insecure.then_some(false))
+}
+
 fn exact_number<T: FromStr>(value: &str) -> Option<T> {
     value.parse().ok()
 }
@@ -553,8 +567,8 @@ fn switchable_id(name: &str, raw: Result<String, env::VarError>, default: i64) -
 #[cfg(test)]
 mod tests {
     use super::{
-        env_value, exact_number, flag, owner_discord_ids, positive, steam_app_with, switchable_id,
-        trimmed_number, Config, ScrimBackendMode,
+        cookie_secure_setting, env_value, exact_number, flag, owner_discord_ids, positive,
+        steam_app_with, switchable_id, trimmed_number, Config, ScrimBackendMode,
     };
     use serial_test::serial;
 
@@ -839,5 +853,35 @@ mod tests {
                 (Some(" Off "), false, false),
             ],
         );
+    }
+
+    #[test]
+    fn invalid_cookie_settings_warn_and_leave_the_secure_flag_to_the_request() {
+        let read = |explicit: Option<&str>, insecure: Option<&str>| {
+            let raw = |value: Option<&str>| {
+                value
+                    .map(str::to_string)
+                    .ok_or(std::env::VarError::NotPresent)
+            };
+            logged(|| cookie_secure_setting(raw(explicit), raw(insecure)))
+        };
+        for (explicit, insecure, expected, warnings) in [
+            (None, None, None, 0),
+            (Some("bad_value"), None, None, 1),
+            (Some("bad_value"), Some("bad_value"), None, 2),
+            (Some(""), None, None, 0),
+            (Some("off"), None, Some(false), 0),
+            (Some("1"), Some("1"), Some(true), 0),
+            (None, Some("yes"), Some(false), 0),
+            (None, Some("0"), None, 0),
+        ] {
+            let (value, lines) = read(explicit, insecure);
+            assert_eq!(value, expected, "{explicit:?} {insecure:?}");
+            assert_eq!(
+                lines.len(),
+                warnings,
+                "{explicit:?} {insecure:?}: {lines:?}"
+            );
+        }
     }
 }
