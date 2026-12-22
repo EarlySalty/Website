@@ -42,7 +42,7 @@ function CoachCard({ coach }: { coach: CoachProfile }) {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StarRating rating={coach.avg_rating} />
             <span className="text-sm text-slate-300">{coach.avg_rating.toFixed(1)}</span>
-            <span className="text-sm text-slate-500">({coach.total_reviews} Bewertungen)</span>
+            <span className="text-sm text-slate-400">({coach.total_reviews} Bewertungen)</span>
           </div>
         </div>
       </div>

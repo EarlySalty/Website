@@ -92,7 +92,7 @@ export default function HomePage() {
                 <div className="mt-10 grid gap-3 sm:grid-cols-3">
                   {stats.map((stat) => (
                     <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                      <p className="text-xs uppercase tracking-[0.2em] text-slate-500">{stat.label}</p>
+                      <p className="text-xs uppercase tracking-[0.2em] text-slate-400">{stat.label}</p>
                       <p className="mt-2 text-3xl font-semibold text-white">{stat.value}</p>
                     </div>
                   ))}
@@ -110,7 +110,7 @@ export default function HomePage() {
                       </span>
                       <div>
                         <p className="text-sm font-semibold text-white">{heroesByTier[tier].length} heroes</p>
-                        <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Current bracket</p>
+                        <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Current bracket</p>
                       </div>
                     </div>
                     <p className="text-xs text-slate-400">
@@ -149,7 +149,7 @@ export default function HomePage() {
               </span>
                     <div>
                       <p className="text-base font-semibold text-white">{heroesByTier[tier].length} heroes</p>
-                      <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Priority tier</p>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Priority tier</p>
                     </div>
                   </div>
                   <p className="text-sm text-slate-400">
@@ -184,7 +184,7 @@ export default function HomePage() {
                       </div>
                       <div className="mt-3">
                         <p className="text-base font-semibold text-white transition group-hover:text-sky-300">{hero.name}</p>
-                        <p className="mt-1 text-xs uppercase tracking-[0.18em] text-slate-500">{hero.role}</p>
+                        <p className="mt-1 text-xs uppercase tracking-[0.18em] text-slate-400">{hero.role}</p>
                       </div>
                     </Link>
                   ))}

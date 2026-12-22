@@ -14,7 +14,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
 import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
-import { apiErrorText } from '@/lib/apiError'
+import { apiErrorText, leadingError } from '@/lib/apiError'
 import { failedWithoutData, type QueryView } from '@/lib/queryView'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
@@ -963,7 +963,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             )}
             {(mutation.isError || resyncMutation.isError) && (
               <span style={{ color: 'var(--red)' }}>
-                {apiErrorText(mutation.error ?? resyncMutation.error, 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.')}
+                {apiErrorText(leadingError([mutation.error, resyncMutation.error]), 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.')}
               </span>
             )}
           </div>

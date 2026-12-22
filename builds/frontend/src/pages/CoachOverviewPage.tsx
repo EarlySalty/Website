@@ -16,7 +16,7 @@ function SessionRow({ s }: { s: PlatformRecentSession }) {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#0c1017] px-4 py-3 text-sm">
       <div className="flex items-center gap-2">
         <span className="font-medium text-white">{s.coach_display || 'Coach'}</span>
-        <span className="text-slate-500">→</span>
+        <span className="text-slate-400">→</span>
         {s.coachee_id ? (
           <Link to={`/coaching/coachees/${s.coachee_id}`} className="text-violet-300 hover:underline">
             {coachee}
@@ -27,7 +27,7 @@ function SessionRow({ s }: { s: PlatformRecentSession }) {
       </div>
       <div className="flex items-center gap-3">
         <SessionStatusBadge status={s.status} />
-        <span className="text-slate-500">{fmtDate(s.started_at)}</span>
+        <span className="text-slate-400">{fmtDate(s.started_at)}</span>
       </div>
     </div>
   )
@@ -89,7 +89,7 @@ export default function CoachOverviewPage() {
             {overview.coaches.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0c1017]">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
+                  <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
                     <tr>
                       <th className="px-2 py-3 sm:px-4 font-medium">Coach</th>
                       <th className="px-2 py-3 sm:px-4 text-right font-medium">Aktiv</th>
@@ -112,7 +112,7 @@ export default function CoachOverviewPage() {
                 </table>
               </div>
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
                 Noch keine Coaches mit Sessions.
               </p>
             )}
@@ -128,7 +128,7 @@ export default function CoachOverviewPage() {
                 ))}
               </div>
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
                 Noch keine Sessions.
               </p>
             )}

@@ -80,7 +80,7 @@ export default function AdminPage() {
       {reports && (
         <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-bg-card rounded-lg p-4">
-            <p className="text-gray-500 text-sm">Total Reports</p>
+            <p className="text-gray-400 text-sm">Total Reports</p>
             <p className="text-2xl font-bold">{reports.length}</p>
           </div>
         </div>

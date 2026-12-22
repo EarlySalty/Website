@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { coachingPlatform, type Goal, type Milestone } from '@/api/client'
 import { NoProfileNote } from '@/components/coaching/Authoring'
 import { EmptyState } from '@/components/ui'
-import { agentErrorText, apiErrorText } from '@/lib/apiError'
+import { agentErrorText, apiErrorText, leadingError } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
 import { GOAL_STATUS } from '@/lib/goals'
 
@@ -29,7 +29,7 @@ function MilestoneRow({ milestone, onChange }: { milestone: Milestone; onChange:
       </span>
       {milestone.achieved_at && <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(milestone.achieved_at)}</span>}
       <button onClick={() => remove.mutate()} className="btn-ghost !min-h-0 !px-2 !py-1 !text-xs" aria-label={`Meilenstein ${milestone.title} löschen`}>Löschen</button>
-      {(toggle.isError || remove.isError) && <p className="request-error basis-full" role="alert">{agentErrorText(toggle.error ?? remove.error, 'Der Meilenstein konnte nicht geändert werden. Bitte erneut versuchen.')}</p>}
+      {(toggle.isError || remove.isError) && <p className="request-error basis-full" role="alert">{agentErrorText(leadingError([toggle.error, remove.error]), 'Der Meilenstein konnte nicht geändert werden. Bitte erneut versuchen.')}</p>}
     </li>
   )
 }
@@ -58,7 +58,7 @@ function GoalCard({ goal, onChange }: { goal: Goal; onChange: () => void }) {
         </div>
         <button onClick={() => remove.mutate()} className="btn-danger-ghost !px-2.5 !py-1 !text-xs">Ziel löschen</button>
       </div>
-      {(setStatus.isError || remove.isError) && <p className="request-error mt-2" role="alert">{agentErrorText(setStatus.error ?? remove.error, 'Das Ziel konnte nicht geändert werden. Bitte erneut versuchen.')}</p>}
+      {(setStatus.isError || remove.isError) && <p className="request-error mt-2" role="alert">{agentErrorText(leadingError([setStatus.error, remove.error]), 'Das Ziel konnte nicht geändert werden. Bitte erneut versuchen.')}</p>}
       <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Status des Ziels">
         {(['open', 'active', 'done', 'dropped'] as const).map((key) => (
           <button

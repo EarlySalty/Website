@@ -23,6 +23,10 @@ export function pickRefusal(errors: readonly unknown[]): ApiError | null {
   return errors.filter(isAgentError).find((error) => failureKind(error) === 'unavailable') ?? errors.find(isAgentError) ?? null
 }
 
+export function leadingError(errors: readonly unknown[]): unknown {
+  return pickRefusal(errors) ?? errors.find(Boolean)
+}
+
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404 && !error.agent
 }

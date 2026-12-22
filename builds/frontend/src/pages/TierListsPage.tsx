@@ -96,11 +96,11 @@ export default function TierListsPage() {
 
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="rounded-[1rem] border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Tiers</p>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Tiers</p>
                   <p className="mt-2 text-2xl font-semibold text-white">{Object.keys(list.tiers).length}</p>
                 </div>
                 <div className="rounded-[1rem] border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Status</p>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Status</p>
                   <p className="mt-2 text-base font-semibold text-white">{list.forkedFrom ? 'Forked' : 'Original'}</p>
                 </div>
               </div>

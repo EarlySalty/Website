@@ -55,13 +55,13 @@ export default function TierListEditPage() {
             className="flex-shrink-0 w-48 bg-bg-card rounded-lg p-3"
           >
             <div className={`text-center font-bold py-2 rounded mb-3 ${
-              tier === 'S+' ? 'bg-red-600/20 text-red-500' :
+              tier === 'S+' ? 'bg-red-600/20 text-red-400' :
               tier === 'S' ? 'bg-orange-500/20 text-orange-500' :
               tier === 'A' ? 'bg-yellow-500/20 text-yellow-500' :
               tier === 'B' ? 'bg-emerald-600/20 text-emerald-500' :
               tier === 'C' ? 'bg-indigo-500/20 text-indigo-400' :
               tier === 'D' ? 'bg-purple-600/20 text-purple-400' :
-              'bg-red-800/20 text-red-600'
+              'bg-red-800/20 text-red-400'
             }`}>
               {tier}
             </div>

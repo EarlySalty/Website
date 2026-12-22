@@ -86,7 +86,7 @@ export default function HeroDetailPage() {
             </div>
 
             <h1 className="mt-5 text-4xl font-semibold tracking-tight text-white md:text-5xl">{hero.name}</h1>
-            <p className="mt-3 text-sm uppercase tracking-[0.2em] text-slate-500">{hero.role}</p>
+            <p className="mt-3 text-sm uppercase tracking-[0.2em] text-slate-400">{hero.role}</p>
             <p className="mt-5 max-w-3xl text-base text-slate-300">
               Snapshot of current performance, core stat profile and the latest tracked builds for this hero.
             </p>
@@ -94,7 +94,7 @@ export default function HeroDetailPage() {
             <div className="mt-8 grid gap-4 sm:grid-cols-4">
               {statItems.map((item) => (
                 <div key={item.key} className="rounded-[1.25rem] border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{item.label}</p>
                   <p className="mt-2 text-2xl font-semibold text-white">{hero.stats[item.key]}</p>
                 </div>
               ))}
@@ -163,7 +163,7 @@ export default function HeroDetailPage() {
                   </p>
 
                   <div className="mt-5">
-                    <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Ability Order</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Ability Order</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {build.abilityOrder.map((level, index) => (
                         <span
@@ -177,7 +177,7 @@ export default function HeroDetailPage() {
                   </div>
 
                   <div className="mt-5">
-                    <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Core Items</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Core Items</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {build.items.map((item, index) => (
                         <span
@@ -239,7 +239,7 @@ export default function HeroDetailPage() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {statItems.map((item) => (
               <div key={item.key} className="glass-panel rounded-[1.5rem] p-5">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{item.label}</p>
                 <p className="mt-3 text-4xl font-semibold text-white">{hero.stats[item.key]}</p>
               </div>
             ))}

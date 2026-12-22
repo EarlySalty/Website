@@ -70,7 +70,7 @@ export default function HeroesPage() {
               <h3 className="text-base font-semibold text-white transition group-hover:text-sky-300">
                 {hero.name}
               </h3>
-              <span className="mt-1 block text-xs uppercase tracking-[0.18em] text-slate-500">{hero.role}</span>
+              <span className="mt-1 block text-xs uppercase tracking-[0.18em] text-slate-400">{hero.role}</span>
             </div>
           </Link>
         ))}

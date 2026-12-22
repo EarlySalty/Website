@@ -45,7 +45,7 @@ export default function PatchNotesPage() {
                   </span>
                   <h2 className="mt-4 text-2xl font-semibold text-white">{note.title}</h2>
                 </div>
-                <span className="text-sm text-slate-500">
+                <span className="text-sm text-slate-400">
                   {new Date(note.createdAt).toLocaleDateString('de-DE')}
                 </span>
               </div>

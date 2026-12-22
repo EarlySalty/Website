@@ -35,12 +35,12 @@ function ReviewCard({ review }: { review: CoachReview }) {
 
       {review.improved_areas && (
         <div className="mt-3">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Verbessert:</span>
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Verbessert:</span>
           <p className="mt-1 text-sm text-slate-400">{review.improved_areas}</p>
         </div>
       )}
 
-      <span className="mt-3 block text-xs text-slate-500">{date}</span>
+      <span className="mt-3 block text-xs text-slate-400">{date}</span>
     </div>
   )
 }

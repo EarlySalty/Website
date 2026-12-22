@@ -41,7 +41,7 @@ export default function LoginPage() {
           Login with Discord
         </button>
 
-        <p className="text-sm text-gray-500 mt-6">
+        <p className="text-sm text-gray-400 mt-6">
           By logging in, you agree to our Terms of Service
         </p>
       </div>

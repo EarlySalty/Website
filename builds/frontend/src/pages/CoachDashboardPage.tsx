@@ -62,7 +62,7 @@ function QueueCard({ req }: { req: PlatformQueueRequest }) {
         <p className="mt-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-400">{req.ai_summary}</p>
       )}
 
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+      <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
         {reservedForMe ? (
           <span>
             {req.reserved_until ? `reserviert bis ${fmtDateTime(req.reserved_until)}` : 'für dich reserviert'}
@@ -182,7 +182,7 @@ export default function CoachDashboardPage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-500">
+          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
             Aktuell keine offenen Anfragen.
           </p>
         )}
@@ -196,7 +196,7 @@ export default function CoachDashboardPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Spieler suchen…"
-            className="rounded-full border border-white/10 bg-[#080a10] px-4 py-2 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+            className="rounded-full border border-white/10 bg-[#080a10] px-4 py-2 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
           />
         </div>
         {!coachees ? (
@@ -210,7 +210,7 @@ export default function CoachDashboardPage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-500">
+          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
             {search ? 'Keine Treffer.' : 'Noch keine Spieler erfasst.'}
           </p>
         )}

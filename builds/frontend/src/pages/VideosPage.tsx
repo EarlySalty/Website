@@ -260,7 +260,7 @@ function PlaylistDetail({ id }: { id: string }) {
   )
   return (
     <section style={{ display: 'grid', gap: '2rem' }}>
-      <div className="ddl-reveal">
+      <div className="ddl-reveal ddl-detail-head">
         <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
         <p className="ddl-kicker" style={{ marginTop: '1.4rem' }}>{playlist.featured ? 'Lernpfad' : 'Playlist'}</p>
         <h1 className="ddl-h1">{playlist.title}</h1>
@@ -288,7 +288,7 @@ function CreatorProfile({ id }: { id: string }) {
   )
   return (
     <section style={{ display: 'grid', gap: '2rem' }}>
-      <div className="ddl-reveal">
+      <div className="ddl-reveal ddl-detail-head">
         <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.3rem', marginTop: '1.4rem', borderLeft: '2px solid var(--gold)', paddingLeft: '1.3rem' }}>
           {profile.avatar_url && <img src={profile.avatar_url} alt="" style={{ width: 84, height: 84, objectFit: 'cover', border: '1px solid var(--line-strong)' }} />}

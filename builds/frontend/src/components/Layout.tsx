@@ -34,7 +34,7 @@ export default function Layout() {
                   DM
                 </span>
                 <div>
-                  <p className="text-[0.68rem] uppercase tracking-[0.28em] text-slate-500">Deathy's</p>
+                  <p className="text-[0.68rem] uppercase tracking-[0.28em] text-slate-400">Deathy's</p>
                   <p className="text-lg font-semibold tracking-tight text-white">Deadlock Meta</p>
                 </div>
               </Link>
@@ -142,7 +142,7 @@ export default function Layout() {
           <div className="glass-panel rounded-[1.75rem] px-6 py-8">
             <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Weekly Updated Meta</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-400">Weekly Updated Meta</p>
                 <p className="mt-2 text-2xl font-semibold tracking-tight text-white">Deathy&apos;s Deadlock Meta</p>
                 <p className="mt-2 max-w-2xl text-sm text-slate-400">
                   Tier lists, pro builds and patch snapshots focused on competitive Deadlock play.
@@ -155,7 +155,7 @@ export default function Layout() {
               </div>
             </div>
           </div>
-          <div className="mt-6 text-center text-xs uppercase tracking-[0.24em] text-slate-600">
+          <div className="mt-6 text-center text-xs uppercase tracking-[0.24em] text-slate-400">
             © {new Date().getFullYear()} Deadlock Meta
           </div>
         </div>
