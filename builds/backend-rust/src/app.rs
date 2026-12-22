@@ -12,6 +12,7 @@ use sqlx::PgPool;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::{
+    agent::AgentGuard,
     auth::Auth,
     config::{Config, ScrimBackendMode},
     db,
@@ -175,6 +176,21 @@ impl std::ops::Deref for AppState {
 }
 
 pub fn router(state: AppState) -> Router {
+    let agent_guard = AgentGuard::new(&state);
+    routes(state.cfg.scrim_backend_mode)
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            routes::scrim_proxy::scrim_browser_security_middleware,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            agent_guard,
+            crate::agent::guard,
+        ))
+        .layer(cors_layer(&state.cfg))
+        .with_state(state)
+}
+
+pub(crate) fn routes(mode: ScrimBackendMode) -> Router<AppState> {
     Router::new()
         .route("/api/videos", get(crate::video::public_feed))
         .route("/api/videos/taxonomy", get(crate::video::list_taxonomy))
@@ -490,13 +506,7 @@ pub fn router(state: AppState) -> Router {
             get(routes::platform::get_my_coach_profile)
                 .patch(routes::platform::update_my_coach_profile),
         )
-        .merge(scrim_router(state.cfg.scrim_backend_mode))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            routes::scrim_proxy::scrim_browser_security_middleware,
-        ))
-        .layer(cors_layer(&state.cfg))
-        .with_state(state)
+        .merge(scrim_router(mode))
 }
 
 fn scrim_router(mode: ScrimBackendMode) -> Router<AppState> {

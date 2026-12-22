@@ -2,7 +2,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 use tokio::sync::Mutex;
 
-use crate::{app::AppState, error::AppResult};
+use crate::{agent, app::AppState, error::AppResult};
 
 use super::{discord, matches, twitch};
 
@@ -24,6 +24,9 @@ pub async fn subject_opted_out(pool: &PgPool, discord_id: i64) -> AppResult<bool
 }
 
 pub async fn forget_subject(pool: &PgPool, discord_id: i64) -> AppResult<()> {
+    if agent::is_agent() {
+        return Ok(());
+    }
     let mut tx = pool.begin().await?;
     sqlx::query("DELETE FROM website_wrapped.payloads WHERE discord_id = $1")
         .bind(discord_id)
@@ -103,6 +106,9 @@ pub async fn store_channels(
     login: &str,
     channels: &Value,
 ) -> AppResult<()> {
+    if agent::is_agent() {
+        return Ok(());
+    }
     sqlx::query(
         "INSERT INTO website_wrapped.twitch_channels (discord_id, year, login, channels, computed_at) \
          VALUES ($1, $2, $3, $4, now()) \
@@ -141,6 +147,9 @@ pub async fn store_payload(
     payload: &Value,
     person_ids: &[i64],
 ) -> AppResult<()> {
+    if agent::is_agent() {
+        return Ok(());
+    }
     sqlx::query(
         "INSERT INTO website_wrapped.payloads (discord_id, year, payload, person_ids, computed_at) \
          VALUES ($1, $2, $3, $4, now()) \
@@ -199,7 +208,8 @@ async fn build_community(state: &AppState, year: i32) -> AppResult<Community> {
     if let (Some(target), Some(Value::Object(extra))) = (community.as_object_mut(), twitch) {
         target.extend(extra);
     }
-    sqlx::query(
+    if !agent::is_agent() {
+        sqlx::query(
         "INSERT INTO website_wrapped.community (year, payload, computed_at) VALUES ($1, $2, now()) \
          ON CONFLICT (year) DO UPDATE SET payload = EXCLUDED.payload, computed_at = now()",
     )
@@ -207,6 +217,7 @@ async fn build_community(state: &AppState, year: i32) -> AppResult<Community> {
     .bind(&community)
     .execute(&state.pool)
     .await?;
+    }
     Ok(Community {
         payload: community,
         complete: true,
@@ -251,6 +262,9 @@ pub async fn store_matches(
     year: i32,
     matches: &Value,
 ) -> AppResult<()> {
+    if agent::is_agent() {
+        return Ok(());
+    }
     sqlx::query(
         "INSERT INTO website_wrapped.match_history (account_id, year, matches, fetched_at) \
          VALUES ($1, $2, $3, now()) \

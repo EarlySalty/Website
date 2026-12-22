@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use sqlx::{Postgres, QueryBuilder};
 
 use crate::{
+    agent,
     app::AppState,
     auth,
     coaching_domain::request_steam_linked,
@@ -1474,6 +1475,9 @@ pub(crate) async fn ensure_session_coachees(
     state: &AppState,
     visible_ids: Option<&[String]>,
 ) -> AppResult<()> {
+    if agent::is_agent() {
+        return Ok(());
+    }
     let missing = sqlx::query(concat!(
         "SELECT DISTINCT ON (s.discord_user_id) s.discord_user_id, s.discord_username \
          FROM coaching.sessions s \

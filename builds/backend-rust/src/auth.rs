@@ -12,6 +12,7 @@ use sqlx::Row;
 use url::Url;
 
 use crate::{
+    agent,
     app::AppState,
     config::Config,
     error::{AppError, AppResult},
@@ -146,6 +147,14 @@ pub async fn current_user(
     headers: &HeaderMap,
     peer: Option<SocketAddr>,
 ) -> AppResult<Option<User>> {
+    if let Some(user) = agent::current_user() {
+        return Ok(Some(user));
+    }
+    if agent::has_agent_cookie(headers) {
+        return Err(AppError::unauthorized(
+            "Die Agenten-Sitzung ist abgelaufen oder ungültig.",
+        ));
+    }
     if headers
         .get("X-Admin-Validated")
         .and_then(|v| v.to_str().ok())

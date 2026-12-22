@@ -8,6 +8,7 @@ use axum::{
 use serde_json::{json, Value};
 
 use crate::{
+    agent,
     app::AppState,
     auth,
     coaching_domain::{coach_on_vacation, coach_profile_complete, request_steam_linked},
@@ -232,6 +233,9 @@ async fn session_coachee_id(state: &AppState, row: &rows::DbRow) -> AppResult<Op
     let Some(discord_user_id) = rows::i64(row, "session_player") else {
         return Ok(None);
     };
+    if agent::is_agent() {
+        return Ok(None);
+    }
     let username = rows::string(row, "session_username");
     Ok(Some(
         upsert_coachee(state, discord_user_id, username.as_deref(), false).await?,
