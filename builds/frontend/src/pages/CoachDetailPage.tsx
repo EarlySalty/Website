@@ -153,7 +153,7 @@ export default function CoachDetailPage() {
             <h2 className="text-sm font-medium text-slate-400 uppercase tracking-wider mb-2">Specialties</h2>
             <div className="flex flex-wrap gap-2">
               {coach.specialties.map((s: string) => (
-                <span key={s} className="rounded-full bg-accent-violet/20 px-3 py-1.5 text-sm text-accent-violet">
+                <span key={s} className="rounded-full bg-accent-violet/20 px-3 py-1.5 text-sm text-violet-300">
                   {s}
                 </span>
               ))}

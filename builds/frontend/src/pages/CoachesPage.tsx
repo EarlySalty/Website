@@ -56,7 +56,7 @@ function CoachCard({ coach }: { coach: CoachProfile }) {
       {coach.specialties && coach.specialties.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
           {coach.specialties.map((s: string) => (
-            <span key={s} className="rounded-full bg-accent-violet/20 px-2.5 py-1 text-xs text-accent-violet">
+            <span key={s} className="rounded-full bg-accent-violet/20 px-2.5 py-1 text-xs text-violet-300">
               {s}
             </span>
           ))}

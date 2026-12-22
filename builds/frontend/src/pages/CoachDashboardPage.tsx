@@ -84,7 +84,7 @@ function CoacheeRow({ c }: { c: CoacheeListItem }) {
       <div className="min-w-0">
         <p className="truncate font-medium text-white">{c.display_name || c.discord_username || 'Spieler'}</p>
         <p className="truncate text-sm text-slate-400">
-          {c.profile_missing ? 'Noch kein Profil gespeichert' : c.rank || '—'}
+          {c.profile_missing ? 'Ohne Profil' : c.rank || '—'}
           {c.current_focus ? ` · ${c.current_focus}` : ''}
         </p>
       </div>
