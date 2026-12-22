@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { heroes, builds } from '@/api/client'
 import { failedWithoutData } from '@/api/queryView'
 import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
 import { QueryNotice } from '@/components/QueryNotice'
 
 const tierStyles: Record<string, string> = {
@@ -42,7 +43,9 @@ export default function HeroDetailPage() {
   const heroBuilds = buildsQuery.data
   const notice = <QueryNotice queries={[heroesQuery, buildsQuery]} message={hero ? 'Die Builds konnten nicht geladen werden.' : 'Die Helden konnten nicht geladen werden.'} />
 
-  if (heroesQuery.isPending) {
+  const ready = useFirstSettle(!heroesQuery.isPending && (!hero || !buildsQuery.isPending), name)
+
+  if (!ready || heroesQuery.isPending) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />

@@ -5,6 +5,7 @@ import { NoProfileNote } from '@/components/coaching/Authoring'
 import { useAuthoring } from '@/lib/authoring'
 import { failedWithoutData } from '@/lib/queryView'
 import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { EmptyState, PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 
@@ -21,6 +22,7 @@ function CoachTermine() {
   const appointments = useAppQuery({ queryKey: ['appointments'], queryFn: () => coachingPlatform.listAppointments('mine') })
   const coachees = useAppQuery({ queryKey: ['coaching-coachees'], queryFn: () => coachingPlatform.listCoachees() })
   const { summary, canAuthor } = useAuthoring()
+  const ready = useFirstSettle(!appointments.isPending && !coachees.isPending && !summary.isPending)
   const planning = canAuthor !== false
   const notice = (
     <QueryNotice
@@ -30,7 +32,7 @@ function CoachTermine() {
     />
   )
   const { upcoming, past } = sortAppointments(appointments.data?.appointments ?? [])
-  if (appointments.isPending && !coachees.data) return <PageSpinner />
+  if (!ready || (appointments.isPending && !coachees.data)) return <PageSpinner />
   if (failedWithoutData(appointments) && !coachees.data) return <div className="content-grid py-16">{notice}</div>
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">

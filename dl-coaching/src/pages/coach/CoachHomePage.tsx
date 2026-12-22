@@ -5,6 +5,7 @@ import { RequireCoach } from '@/components/coaching/Guards'
 import { isNotFound } from '@/lib/apiError'
 import { useAuthoring } from '@/lib/authoring'
 import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 
 const TITLE = 'Coach-Übersicht'
@@ -65,7 +66,8 @@ function Onboarding({ onboarding }: { onboarding: CoachOnboarding | undefined })
 function CoachHome() {
   const { summary, canAuthor } = useAuthoring()
   const me = useAppQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
-  if (summary.isPending) return <PageSpinner />
+  const ready = useFirstSettle(!summary.isPending && !me.isPending)
+  if (!ready || summary.isPending) return <PageSpinner />
   if (!summary.data) return (
     <div className="content-grid py-16">
       <QueryNotice queries={[summary]} silent={[me]} message="Deine Übersicht konnte nicht geladen werden." />

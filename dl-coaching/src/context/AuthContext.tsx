@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import type { User } from '@/types'
-import { type ApiError, parseErrorResponse } from '@/api/client'
+import { type ApiError, parseErrorResponse, readSignal } from '@/api/client'
 import { failureKind, logoutFailure, nextRepeatDelay } from '@/lib/apiError'
 
 interface AuthContextType {
@@ -48,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const checkAuth = async () => {
       clearRetry()
       try {
-        const res = await fetch(`${authBase}/me`, { credentials: 'include' })
+        const res = await fetch(`${authBase}/me`, { credentials: 'include', signal: readSignal() })
         if (!active) return
         if (res.ok) {
           const data = await res.json()

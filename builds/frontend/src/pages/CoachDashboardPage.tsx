@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformQueueRequest, type CoacheeListItem } from '@/api/client'
 import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
@@ -106,6 +107,14 @@ function CoacheeRow({ c }: { c: CoacheeListItem }) {
   )
 }
 
+function PageSpinner() {
+  return (
+    <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
+    </div>
+  )
+}
+
 export default function CoachDashboardPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
   const [search, setSearch] = useState('')
@@ -121,13 +130,9 @@ export default function CoachDashboardPage() {
     enabled: isCoach,
   })
 
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
-      </div>
-    )
-  }
+  const ready = useFirstSettle(isCoach && !queueQuery.isPending && !coacheesQuery.isPending)
+
+  if (authLoading) return <PageSpinner />
 
   if (!isCoach) {
     if (authError?.agent) return <AgentRefusalCard error={authError} />
@@ -140,6 +145,8 @@ export default function CoachDashboardPage() {
       </div>
     )
   }
+
+  if (!ready) return <PageSpinner />
 
   const requests = queueQuery.data?.requests
   const coachees = coacheesQuery.data?.coachees.filter((c) => {

@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { coachingPlatform, type CoachCoaching } from '@/api/client'
 import { useAuthoring } from '@/lib/authoring'
 import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -51,9 +52,10 @@ function CoachCoachings() {
   const [params, setParams] = useSearchParams()
   const player = params.get('spieler')
   const coachings = useAppQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
+  const ready = useFirstSettle(!coachings.isPending && !summary.isPending)
   const all = coachings.data
   const notice = <QueryNotice queries={[coachings]} silent={[summary]} message="Die Coachings konnten nicht geladen werden." />
-  if (coachings.isPending) return <PageSpinner />
+  if (!ready || coachings.isPending) return <PageSpinner />
   if (!all) return <div className="content-grid py-16">{notice}</div>
 
   const shown = player ? all.filter((c) => c.coachee_id === player) : all

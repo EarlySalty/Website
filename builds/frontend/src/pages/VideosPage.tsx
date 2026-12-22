@@ -1,8 +1,9 @@
 import { FormEvent, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { apiBase } from '@/api/base'
+import { apiBase, readSignal } from '@/api/base'
 import { failedWithoutData } from '@/api/queryView'
 import { agentErrorText, allOrRefusal, isNotFound, parseErrorResponse } from '@/api/refusal'
+import { useFirstSettle } from '@/api/useFirstSettle'
 import { useRepeatingLoad } from '@/api/useRepeatingLoad'
 import { DdlQueryNotice } from '@/components/DdlRefusalPanel'
 import { useAuth } from '@/context/AuthContext'
@@ -24,7 +25,7 @@ const dimensionFilterLabels: Record<Taxonomy['dimension'], string> = { type: 'Al
 const statusLabels: Record<string, string> = { pending: 'Wartet auf Freigabe', live: 'Öffentlich', hidden: 'Versteckt' }
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'include' })
+  const response = await fetch(url, { credentials: 'include', signal: readSignal() })
   if (!response.ok) throw await parseErrorResponse(response)
   return response.json()
 }
@@ -58,6 +59,10 @@ async function loadLibrary(): Promise<Library> {
 async function loadCreator(): Promise<Creator> {
   const [videos, channels] = await allOrRefusal<[Video[], Channel[]]>([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
   return { videos, channels }
+}
+
+function hasSettled(query: { data: unknown; error: unknown }) {
+  return query.data !== undefined || query.error !== null
 }
 
 function playlistId(value: string) {
@@ -383,7 +388,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
 }
 
 function VideoFeed() {
-  const { user, isAdmin } = useAuth()
+  const { user, isAdmin, isLoading: authLoading } = useAuth()
   const [filters, setFilters] = useState({ type: '', hero: '', level: '', q: '' })
   const [channel, setChannel] = useState('')
   const [notice, setNotice] = useState('')
@@ -391,6 +396,7 @@ function VideoFeed() {
   const feed = useRepeatingLoad(filterQuery, loadFeed)
   const library = useRepeatingLoad('library', loadLibrary)
   const creator = useRepeatingLoad(user?.id ?? null, loadCreator)
+  const ready = useFirstSettle(!authLoading && hasSettled(feed) && hasSettled(library) && (!user || hasSettled(creator)))
 
   const register = async (event: FormEvent) => {
     event.preventDefault()
@@ -425,6 +431,12 @@ function VideoFeed() {
   const playlists = library.data?.playlists
   const options = (dimension: Taxonomy['dimension']) => taxonomy?.filter(tag => tag.dimension === dimension) ?? []
   const noticeLine = notice && <p className="ddl-notice" role="status" style={{ marginTop: '1.1rem' }}>{notice}</p>
+
+  if (!ready) return (
+    <section className="ddl-status">
+      <p className="ddl-muted">Videos werden geladen …</p>
+    </section>
+  )
 
   return (
     <>

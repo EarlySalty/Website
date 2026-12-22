@@ -25,9 +25,12 @@ export async function parseErrorResponse(res: Response): Promise<ApiError> {
   return new ApiError(parsed.detail, res.status, parsed.agent, parsed.code, parsed.category)
 }
 
+export const readSignal = () => AbortSignal.timeout(12_000)
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     credentials: 'include',
+    signal: options?.method ? undefined : readSignal(),
     ...options,
     headers: {
       'Content-Type': 'application/json',

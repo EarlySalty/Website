@@ -3,6 +3,7 @@ import { coaching, type CoachReview } from '@/api/client'
 import { Avatar, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { isNotFound } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { fmtDate } from '@/lib/format'
 import { webUrl } from '@/lib/webUrl'
 import CoachFacts from '@/components/coaching/CoachFacts'
@@ -63,10 +64,11 @@ export default function CoachDetailPage() {
     enabled: !!id,
   })
 
+  const ready = useFirstSettle(!coachQuery.isPending && !reviewsQuery.isPending, id)
   const coach = coachQuery.data
   const reviews = reviewsQuery.data
 
-  if (coachQuery.isPending) return <PageSpinner />
+  if (!ready || coachQuery.isPending) return <PageSpinner />
 
   if (!coach && isNotFound(coachQuery.error)) {
     return (

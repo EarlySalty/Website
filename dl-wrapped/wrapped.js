@@ -792,7 +792,7 @@ async function loadWrapped(url, year, apiBase) {
   }
   let temporary = true
   try {
-    const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })
+    const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
     temporary = res.ok || res.status === 408 || res.status === 429 || res.status >= 500
     if (!res.ok) {
       const refusal = await readAgentRefusal(res)

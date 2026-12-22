@@ -3,11 +3,20 @@ import { tierLists } from '@/api/client'
 import { failedWithoutData } from '@/api/queryView'
 import { tierListPath } from '@/api/tierListPath'
 import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
 import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 
+function ListSpinner() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
+    </div>
+  )
+}
+
 export default function TierListsPage() {
-  const { user } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
   const location = useLocation()
   const isMineView = location.pathname.endsWith('/my')
 
@@ -26,15 +35,9 @@ export default function TierListsPage() {
 
   const notice = <QueryNotice queries={[activeQuery]} message="Die Tierlisten konnten nicht geladen werden." />
 
-  if (activeQuery.isPending) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
-      </div>
-    )
-  }
+  const ready = useFirstSettle(!authLoading && !activeQuery.isPending)
 
-  if (failedWithoutData(activeQuery)) return notice
+  if (!ready) return <ListSpinner />
 
   const activeLists = activeQuery.data ?? []
 
@@ -73,7 +76,9 @@ export default function TierListsPage() {
 
       {notice}
 
-      {activeLists.length > 0 ? (
+      {activeQuery.isPending ? (
+        <ListSpinner />
+      ) : failedWithoutData(activeQuery) ? null : activeLists.length > 0 ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {activeLists.map((list) => (
             <Link key={list.id} to={tierListPath(list)} className="glass-panel rounded-[1.75rem] p-5 transition hover:-translate-y-1">

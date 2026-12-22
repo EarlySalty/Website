@@ -196,6 +196,7 @@ async function readDashboard(isRetry) {
     state.dashboardRetryAttempt = 0
     setStatus('Patchdaten werden geladen')
   }
+  const firstView = state.patches.length === 0
 
   try {
     const timeline = await fetchJson(TIMELINE_API_URL)
@@ -240,7 +241,7 @@ async function readDashboard(isRetry) {
     }
   }
 
-  state.loading = false
+  state.loading = firstView && state.timelineAvailable
   primeSelection()
   render()
   loadEvents()
@@ -487,6 +488,7 @@ async function loadEvents(append = false, isRetry = false) {
   } finally {
     if (request === state.eventsRequest) {
       state.eventsLoading = false
+      state.loading = false
       render()
       if (restoreFocus) {
         const target = document.querySelector('[data-load-events]') || document.getElementById('event-count')

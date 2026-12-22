@@ -2,6 +2,7 @@ import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
 import { isNotFound } from '@/api/refusal'
 import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
 import { QueryNotice } from '@/components/QueryNotice'
 
 function StarRating({ rating }: { rating: number }) {
@@ -63,7 +64,9 @@ export default function CoachDetailPage() {
   const coach = coachQuery.data
   const reviews = reviewsQuery.data
 
-  if (coachQuery.isPending) {
+  const ready = useFirstSettle(!coachQuery.isPending && !reviewsQuery.isPending, id)
+
+  if (!ready || coachQuery.isPending) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />

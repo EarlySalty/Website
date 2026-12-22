@@ -4,6 +4,7 @@ import { coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '
 import { isNotFound } from '@/lib/apiError'
 import { useAuthoring } from '@/lib/authoring'
 import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { RequireCoach } from '@/components/coaching/Guards'
 import GoalsEditor from '@/components/coaching/GoalsEditor'
 import Precheck from '@/components/coaching/Precheck'
@@ -71,6 +72,7 @@ function CoachCoachingDetailView() {
   const { summary, canAuthor } = useAuthoring()
   const key = ['coach-coaching', sessionId]
   const detailQuery = useAppQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
+  const ready = useFirstSettle(!detailQuery.isPending && !summary.isPending, sessionId)
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key })
     qc.invalidateQueries({ queryKey: ['coach-coachings'] })
@@ -78,7 +80,7 @@ function CoachCoachingDetailView() {
 
   const data = detailQuery.data
   const notice = <QueryNotice queries={[detailQuery]} silent={[summary]} message="Das Coaching konnte nicht geladen werden." />
-  if (detailQuery.isPending) return <PageSpinner />
+  if (!ready || detailQuery.isPending) return <PageSpinner />
   if (!data && isNotFound(detailQuery.error)) return (
     <div className="content-grid py-16">
       <EmptyState title="Coaching nicht gefunden" copy="Dieses Coaching gibt es nicht oder es gehört zu einem anderen Coach.">

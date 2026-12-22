@@ -2,7 +2,7 @@ import type {
   Hero, Build, Item, TierList, PatchNote,
   User, TierHistoryEntry, Report, Announcement
 } from '@/types'
-import { apiBase } from './base'
+import { apiBase, readSignal } from './base'
 import { parseErrorResponse } from './refusal'
 
 const BASE = apiBase
@@ -10,6 +10,7 @@ const BASE = apiBase
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     credentials: 'include',
+    signal: options?.method ? undefined : readSignal(),
     ...options,
     headers: {
       'Content-Type': 'application/json',

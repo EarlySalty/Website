@@ -17,6 +17,7 @@ import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/
 import { apiErrorText, leadingError } from '@/lib/apiError'
 import { failedWithoutData, type QueryView } from '@/lib/queryView'
 import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const STATUS_OPTIONS = [
@@ -198,6 +199,7 @@ export default function ScrimPoolPage() {
     queryFn: () => scrims.pool(),
     enabled: isCoach,
   })
+  const ready = useFirstSettle(isCoach && !teamsQuery.isPending && !poolQuery.isPending)
   const createTeamMutation = useMutation({
     // Das Zeitfenster ist zugleich die Stammzeit des Teams — der Tag daraus fuellt nur den
     // ersten Roster-Vorschlag vor, die Uhrzeit bleibt dauerhaft am Team haengen.
@@ -218,6 +220,7 @@ export default function ScrimPoolPage() {
   })
 
   if (!isCoach) return <CoachOnly />
+  if (!ready) return <PageSpinner />
 
   const teams = teamsQuery.data ?? []
   const pool = poolQuery.data ?? []
