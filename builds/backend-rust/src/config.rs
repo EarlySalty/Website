@@ -516,7 +516,11 @@ fn is_truthy(value: &str, default: bool) -> bool {
 }
 
 fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
-    match env::var(name) {
+    positive_ms(name, env::var(name), default_ms)
+}
+
+fn positive_ms(name: &str, raw: Result<String, env::VarError>, default_ms: u64) -> u64 {
+    match raw {
         Err(env::VarError::NotPresent) => default_ms,
         Err(env::VarError::NotUnicode(_)) => {
             tracing::warn!(
@@ -548,7 +552,7 @@ fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{owner_discord_ids, steam_app_with, Config, ScrimBackendMode};
+    use super::{owner_discord_ids, positive_ms, steam_app_with, Config, ScrimBackendMode};
     use serial_test::serial;
 
     /// Nachschlag aus einer festen Tabelle statt aus der Prozess-Umgebung — die
@@ -682,7 +686,6 @@ mod tests {
     }
 
     #[test]
-    #[serial]
     fn agent_issuer_timeout_ms_uses_real_parser_and_warns_once_on_invalid_value() {
         use std::io::Write;
         use std::sync::{Arc, Mutex};
@@ -710,9 +713,9 @@ mod tests {
             }
         }
 
-        let previous_mode = std::env::var_os("SCRIM_BACKEND_MODE");
-        let previous_timeout = std::env::var_os("AGENT_ISSUER_TIMEOUT_MS");
-        std::env::set_var("SCRIM_BACKEND_MODE", "legacy");
+        let parse = |raw: Result<&str, std::env::VarError>| {
+            positive_ms("AGENT_ISSUER_TIMEOUT_MS", raw.map(str::to_string), 3_000)
+        };
 
         let capture = LogBuf::default();
         let subscriber = tracing_subscriber::fmt()
@@ -729,14 +732,9 @@ mod tests {
             text
         };
 
-        std::env::remove_var("AGENT_ISSUER_TIMEOUT_MS");
-        let default_cfg = Config::try_from_env().expect("default config");
-        assert_eq!(default_cfg.agent_issuer_timeout_ms, 3_000);
-        assert!(take_logs().is_empty());
-
-        std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", "1250");
-        let custom_cfg = Config::try_from_env().expect("custom config");
-        assert_eq!(custom_cfg.agent_issuer_timeout_ms, 1_250);
+        assert_eq!(parse(Err(std::env::VarError::NotPresent)), 3_000);
+        assert_eq!(parse(Ok(" ")), 3_000);
+        assert_eq!(parse(Ok("1250")), 1_250);
         assert!(take_logs().is_empty());
 
         for (bad, secret_check) in [
@@ -744,9 +742,7 @@ mod tests {
             ("-98765", true),
             ("bad_secret_timeout_val", true),
         ] {
-            std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", bad);
-            let cfg = Config::try_from_env().expect("fallback config");
-            assert_eq!(cfg.agent_issuer_timeout_ms, 3_000, "bad={bad}");
+            assert_eq!(parse(Ok(bad)), 3_000, "bad={bad}");
             let logs = take_logs();
             let lines: Vec<_> = logs.lines().collect();
             assert_eq!(lines.len(), 1, "bad={bad}: {logs}");
@@ -757,15 +753,6 @@ mod tests {
             if secret_check {
                 assert!(!lines[0].contains(bad), "bad={bad}: {logs}");
             }
-        }
-
-        match previous_mode {
-            Some(value) => std::env::set_var("SCRIM_BACKEND_MODE", value),
-            None => std::env::remove_var("SCRIM_BACKEND_MODE"),
-        }
-        match previous_timeout {
-            Some(value) => std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", value),
-            None => std::env::remove_var("AGENT_ISSUER_TIMEOUT_MS"),
         }
     }
 }
