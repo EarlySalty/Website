@@ -19,6 +19,22 @@ export function isAgentError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.agent
 }
 
+export function pickRefusal(errors: readonly unknown[]): ApiError | null {
+  return errors.filter(isAgentError).find((error) => failureKind(error) === 'unavailable') ?? errors.find(isAgentError) ?? null
+}
+
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404 && !error.agent
+}
+
+export const LOGOUT_UNCONFIRMED = 'Die Abmeldung wurde nicht bestätigt. Prüfe deine Verbindung und melde dich noch einmal ab.'
+
+export function logoutFailure(error: unknown): ApiError | null {
+  if (isAgentError(error)) return error
+  const status = error instanceof ApiError ? error.status : 0
+  return status === 401 ? null : new ApiError(LOGOUT_UNCONFIRMED, status)
+}
+
 export function failureKind(error: unknown): FailureKind {
   return error instanceof ApiError ? failureKindFor(error.status, error.code) : failureKindFor(null, null)
 }

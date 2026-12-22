@@ -2,10 +2,10 @@ import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coaching, type CreateCoachingRequest } from '@/api/client'
-import { apiErrorText, isAgentError } from '@/lib/apiError'
+import { apiErrorText } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
-import { AgentRefusalBanner, AgentRefusalNotice, Avatar, PageSpinner } from '@/components/ui'
+import { Avatar, PageSpinner, QueryNotice } from '@/components/ui'
 import { HEROES, heroImage } from '@/lib/heroes'
 import { PLAYER_EXPERIENCE, TIMES, keysOf } from '@/lib/labels'
 import { RANKS, RANK_IMAGES, TIERS, FOCUS_AREAS } from '@/lib/coachingRequest'
@@ -51,8 +51,8 @@ export default function CoachingRequestPage() {
   const [coachId, setCoachId] = useState(searchParams.get('coach') ?? '')
   const [attempted, setAttempted] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const { data: coaches, isError: coachesIsError, error: coachesError } = useAppQuery({ queryKey: ['coaches'], queryFn: () => coaching.listCoaches(), enabled: !!user })
-  const activeCoaches = (coaches ?? []).filter((coach) => coach.status === 'active' || !coach.status)
+  const coachesQuery = useAppQuery({ queryKey: ['coaches'], queryFn: () => coaching.listCoaches(), enabled: !!user })
+  const activeCoaches = (coachesQuery.data ?? []).filter((coach) => coach.status === 'active' || !coach.status)
   const problems = [...focus, notes.trim()].filter(Boolean).join('; ')
   const errors = validate(rank, tier, hero, experience, times, problems)
   const qc = useQueryClient()
@@ -70,6 +70,7 @@ export default function CoachingRequestPage() {
 
   if (authLoading) return <PageSpinner />
   if (submit.isSuccess) return <RequestSuccess />
+  if (!user && authError?.agent) return null
 
   return (
     <div className="request-page content-grid">
@@ -79,7 +80,7 @@ export default function CoachingRequestPage() {
         <div className="request-intro-detail"><span aria-hidden="true">01</span><p>Du stellst die Anfrage.</p><span aria-hidden="true">02</span><p>Ein Coach meldet sich in Discord und stimmt den Termin mit dir ab.</p></div>
         <Link to="/so-laeufts" className="request-coaches-link">So läuft’s im Detail</Link>
       </section>
-      {!user ? authError?.agent ? <div className="request-form"><AgentRefusalNotice error={authError} /></div> : <section className="request-form request-login">
+      {!user ? <section className="request-form request-login">
         <h2>Coaching anfragen</h2><p>Melde dich mit Discord an, damit die Coaches deine Anfrage zuordnen können.</p>
         <button onClick={login} className="btn-amber">Mit Discord einloggen</button>
       </section> : <form ref={formRef} className="request-form" noValidate onSubmit={(event) => {
@@ -150,9 +151,7 @@ export default function CoachingRequestPage() {
           <label className="request-field mt-4"><span>Noch etwas dazu? <small>Optional</small></span><textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Zum Beispiel eine Situation, in der du oft hängen bleibst" /></label>{errorMessage('problems')}
         </fieldset>
         <div className="request-section">
-          {coachesIsError && isAgentError(coachesError) && (
-            <div className="mb-3"><AgentRefusalBanner message={coachesError.message} /></div>
-          )}
+          <QueryNotice queries={[coachesQuery]} message="Die Coachliste konnte nicht geladen werden. Deine Anfrage kannst du trotzdem senden." />
           <label className="request-field"><span>Wunschcoach <small>Optional</small></span>
           <select value={coachId} onChange={(event) => setCoachId(event.target.value)}>
             <option value="">Kein Wunsch, jeder Coach passt</option>

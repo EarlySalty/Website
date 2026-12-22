@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 
-import { ApiError, scrims } from '@/api/client'
-import { apiErrorText, isAgentError, shouldRetryQuery } from '@/lib/apiError'
+import { scrims } from '@/api/client'
+import { isNotFound, shouldRetryQuery } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
-import { AgentRefusalNotice, CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import {
   openBatches,
   evidenceChipLabel,
@@ -39,7 +39,6 @@ const COPY = {
   unavailableCopy:
     'Dieser Bildschirm liest aus dem Turnier-Dienst. Solange die Website noch auf dem alten Scrim-Backend läuft, gibt es diese Übersicht nicht. Der Scrim-Pool und die Team-Boards funktionieren normal weiter.',
   toPool: 'Zum Scrim-Pool',
-  errorTitle: 'Die Lage lässt sich gerade nicht laden',
   deadline: 'Deadline',
   overdue: 'überfällig',
   createdBy: 'angelegt von',
@@ -67,37 +66,28 @@ export default function ScrimCommandCenterPage() {
     queryKey: ['scrim-command-center'],
     queryFn: () => scrims.commandCenter(),
     enabled: isCoach,
-    // Ein 404 heisst hier "Route im Legacy-Modus nicht gemountet", nicht "kaputt" — nicht nachschlagen.
-    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && shouldRetryQuery(count, error, 2),
+    retry: (count, error) => !isNotFound(error) && shouldRetryQuery(count, error, 2),
   })
 
   if (!isCoach) return <CoachOnly />
-  if (query.isLoading) return <PageSpinner />
+  if (query.isPending) return <PageSpinner />
 
-  if (query.error) {
-    if (isAgentError(query.error)) {
-      return (
-        <div className="content-grid py-16">
-          <AgentRefusalNotice error={query.error} />
-        </div>
-      )
-    }
-    const notMounted = query.error instanceof ApiError && query.error.status === 404
+  const data = query.data
+  const notice = <QueryNotice queries={[query]} message="Die Scrim-Lage konnte nicht geladen werden." />
+  if (!data) {
     return (
       <div className="content-grid py-16">
-        <EmptyState
-          title={notMounted ? COPY.unavailableTitle : COPY.errorTitle}
-          copy={notMounted ? COPY.unavailableCopy : apiErrorText(query.error, 'Die Scrim-Lage konnte nicht geladen werden. Bitte später erneut versuchen.')}
-        >
-          <Link to="/scrims" className="btn-amber rounded-sm px-4 py-2 text-sm">
-            {COPY.toPool}
-          </Link>
-        </EmptyState>
+        {isNotFound(query.error) ? (
+          <EmptyState title={COPY.unavailableTitle} copy={COPY.unavailableCopy}>
+            <Link to="/scrims" className="btn-amber rounded-sm px-4 py-2 text-sm">
+              {COPY.toPool}
+            </Link>
+          </EmptyState>
+        ) : notice}
       </div>
     )
   }
 
-  const data = query.data!
   const attention = resolveAttention(data)
   const batches = openBatches(data)
   const matches = upcomingMatches(data)
@@ -105,6 +95,7 @@ export default function ScrimCommandCenterPage() {
 
   return (
     <div className="content-grid space-y-10 py-8">
+      {notice}
       <div>
         <h1 className="font-display text-3xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
           {COPY.title}

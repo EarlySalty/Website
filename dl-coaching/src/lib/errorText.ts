@@ -28,7 +28,7 @@ export function agentUnavailableDelay(attempt: number): number {
 
 export type FailureKind = 'unavailable' | 'temporary' | 'definite'
 
-const repeatingQueries = new Set<string>()
+const repeatingSince = new Map<string, number>()
 
 export function failureKindFor(status: number | null, code: string | null): FailureKind {
   if (code === 'agent_session_unavailable') return 'unavailable'
@@ -77,11 +77,14 @@ export function retryDelayForCode(attemptIndex: number, code: string | null): nu
 }
 
 export function refetchIntervalForKind(queryHash: string, status: string, kind: FailureKind, errorUpdateCount: number): number | false {
-  if (status === 'success') repeatingQueries.delete(queryHash)
+  if (status === 'success') repeatingSince.delete(queryHash)
   if (status !== 'error') return false
-  if (kind === 'unavailable') repeatingQueries.add(queryHash)
-  if (kind === 'definite') repeatingQueries.delete(queryHash)
-  return repeatingQueries.has(queryHash) ? agentUnavailableDelay(Math.max(0, errorUpdateCount - 1)) : false
+  if (kind === 'definite') repeatingSince.delete(queryHash)
+  const known = repeatingSince.get(queryHash)
+  const restarted = known === undefined || errorUpdateCount <= known
+  if (kind === 'unavailable' && restarted) repeatingSince.set(queryHash, errorUpdateCount - 1)
+  const since = repeatingSince.get(queryHash)
+  return since === undefined ? false : agentUnavailableDelay(errorUpdateCount - 1 - since)
 }
 
 export function shouldRefetchOnFocusStatus(status: number | null): boolean {

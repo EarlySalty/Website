@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { coaching, type CoachProfile } from '@/api/client'
-import { AgentRefusalNotice, Avatar, EmptyState } from '@/components/ui'
-import { isAgentError } from '@/lib/apiError'
+import { Avatar, EmptyState, QueryNotice } from '@/components/ui'
 import { useAppQuery } from '@/lib/useAppQuery'
 import CoachFacts from '@/components/coaching/CoachFacts'
 import { CoachingHero } from '@/components/CoachingPublic'
@@ -84,59 +83,18 @@ function CoachCard({ coach, index }: { coach: CoachProfile; index: number }) {
   )
 }
 
-type StepIcon = 'request' | 'calendar' | 'growth'
-
-function ProcessIcon({ name }: { name: StepIcon }) {
-  if (name === 'request') {
-    return (
-      <svg className="process-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M8 4.75h8M7 8.75h10M7 12.75h6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        <path d="M6.5 3.75h11A1.75 1.75 0 0 1 19.25 5.5v13A1.75 1.75 0 0 1 17.5 20.25h-11a1.75 1.75 0 0 1-1.75-1.75v-13A1.75 1.75 0 0 1 6.5 3.75Z" stroke="currentColor" strokeWidth="1.7" />
-        <path d="m14.75 16.25 1.45 1.45 3.05-3.45" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-
-  if (name === 'calendar') {
-    return (
-      <svg className="process-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M7.75 3.75v3M16.25 3.75v3M5 9.25h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        <path d="M6.5 5.25h11A1.75 1.75 0 0 1 19.25 7v10.5a1.75 1.75 0 0 1-1.75 1.75h-11a1.75 1.75 0 0 1-1.75-1.75V7A1.75 1.75 0 0 1 6.5 5.25Z" stroke="currentColor" strokeWidth="1.7" />
-        <path d="M8.25 13.25h.01M12 13.25h.01M15.75 13.25h.01M8.25 16.25h.01M12 16.25h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg className="process-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M5 18.5h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M7 15.75 10.75 12l2.5 2.5L18 8.75" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M14.5 8.75H18v3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M7.25 8.5a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 0 0-4.5 0Z" stroke="currentColor" strokeWidth="1.7" />
-    </svg>
-  )
-}
-
-function ProcessStep({ nr, title, copy, icon }: { nr: string; title: string; copy: string; icon: StepIcon }) {
-  return (
-    <div className="process-step">
-      <span className="process-icon">
-        <ProcessIcon name={icon} />
-      </span>
-      <div>
-        <span className="process-number">{nr}</span>
-        <h3>{title}</h3>
-        <p>{copy}</p>
-      </div>
-    </div>
-  )
-}
+const PROCESS_STEPS = [
+  { title: 'Anfrage auf der Website', copy: 'Rang, Held, Erfahrung und Zeiten gehen als Karte an alle Coaches in Discord.' },
+  { title: 'Termin abstimmen', copy: 'Ein Coach meldet sich in deinem Coaching-Thread in Discord und stimmt den Termin mit dir ab.' },
+  { title: 'Fortschritt behalten', copy: 'Key Takeaways, Ziele und Termine findest du danach unter „Mein Coaching“.' },
+]
 
 export default function CoachesPage() {
-  const { data: coaches, isLoading, isError, error, refetch } = useAppQuery({
+  const coachesQuery = useAppQuery({
     queryKey: ['coaches'],
     queryFn: () => coaching.listCoaches(),
   })
+  const { data: coaches, isPending } = coachesQuery
 
   return (
     <div className="coaching-world pb-16">
@@ -147,33 +105,29 @@ export default function CoachesPage() {
           <span>So läuft’s</span>
           <i />
         </div>
-        <div className="process-line">
-          <ProcessStep nr="01" icon="request" title="Anfrage auf der Website" copy="Rang, Held, Erfahrung und Zeiten gehen als Karte an alle Coaches in Discord." />
-          <ProcessStep nr="02" icon="calendar" title="Termin abstimmen" copy="Ein Coach meldet sich in deinem Coaching-Thread in Discord und stimmt den Termin mit dir ab." />
-          <ProcessStep nr="03" icon="growth" title="Fortschritt behalten" copy="Key Takeaways, Ziele und Termine findest du danach unter „Mein Coaching“." />
-        </div>
+        <ol className="process-list">
+          {PROCESS_STEPS.map((step) => (
+            <li key={step.title}><strong>{step.title}</strong>{step.copy}</li>
+          ))}
+        </ol>
         <p className="mt-4"><Link to="/so-laeufts" className="world-button world-button--outline">So läuft’s im Detail</Link></p>
       </div>
 
-      <div id="coaches" className="salon-section-title mb-5">
-        <span>Deutschsprachige Coaches</span>
-        {!isLoading && !isError && (
-          <b>
-            {String(coaches?.length ?? 0).padStart(2, '0')}
-          </b>
-        )}
-        <i />
+      <div className="world-status">
+        <QueryNotice queries={[coachesQuery]} message="Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen." />
       </div>
 
-      {isLoading ? (
+      {(isPending || coaches) && (
+        <div id="coaches" className="salon-section-title mb-5">
+          <span>Deutschsprachige Coaches</span>
+          {coaches && <b>{String(coaches.length).padStart(2, '0')}</b>}
+          <i />
+        </div>
+      )}
+
+      {isPending ? (
         <p className="empty-state empty-state-copy" role="status">Coaches werden geladen.</p>
-      ) : isError ? (
-        isAgentError(error) ? (
-          <AgentRefusalNotice error={error} />
-        ) : (
-          <div className="empty-state" role="status"><p className="empty-state-copy">Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen.</p><button className="btn-ghost mt-3" onClick={() => refetch()}>Erneut laden</button></div>
-        )
-      ) : coaches && coaches.length > 0 ? (
+      ) : !coaches ? null : coaches.length > 0 ? (
         <div className="coach-list">
           {coaches.map((coach, i) => (
             <CoachCard key={coach.id} coach={coach} index={i} />

@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { scrims, type ScrimParticipant, type ScrimSignupRequest, type WeeklyAvailability } from '@/api/client'
-import { apiErrorText, isAgentError } from '@/lib/apiError'
+import { apiErrorText } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
-import { AgentRefusalNotice, Avatar, EmptyState, PageSpinner } from '@/components/ui'
+import { Avatar, EmptyState, PageSpinner, QueryNotice } from '@/components/ui'
 import { emptyWeekly, WEEKDAYS } from '@/lib/availability'
 import type { User } from '@/types'
 import { RANKS, TIERS } from '@/lib/coachingRequest'
@@ -225,42 +225,32 @@ export default function ScrimSignupPage() {
 
   if (authLoading) return <PageSpinner />
 
+  if (!user && authError?.agent) return null
+
   if (!user) {
     return (
       <div className="content-grid pb-16 pt-10 md:pt-14">
         <div className="eyebrow mb-4">Scrims</div>
         <h1 className="section-title mb-8">Web-Anmeldung</h1>
-        {authError?.agent ? (
-          <AgentRefusalNotice error={authError} />
-        ) : (
-          <EmptyState
-            title="Anmeldung nötig"
-            copy="Melde dich mit Discord an, damit dein Name serverseitig übernommen wird."
-          >
-            <button onClick={login} className="btn-amber">Login mit Discord</button>
-          </EmptyState>
-        )}
+        <EmptyState
+          title="Anmeldung nötig"
+          copy="Melde dich mit Discord an, damit dein Name serverseitig übernommen wird."
+        >
+          <button onClick={login} className="btn-amber">Login mit Discord</button>
+        </EmptyState>
       </div>
     )
   }
 
-  if (meQuery.isLoading) return <PageSpinner />
+  if (meQuery.isPending) return <PageSpinner />
 
-  if (meQuery.isError) {
-    if (isAgentError(meQuery.error)) {
-      return (
-        <div className="content-grid pb-16 pt-10 md:pt-14">
-          <AgentRefusalNotice error={meQuery.error} />
-        </div>
-      )
-    }
-    const message = apiErrorText(meQuery.error, 'Anmeldung konnte nicht geladen werden.')
-    return (
-      <div className="content-grid pb-16 pt-10 md:pt-14">
-        <EmptyState title="Fehler beim Laden" copy={message} />
-      </div>
-    )
-  }
+  const notice = <QueryNotice queries={[meQuery]} message="Deine Scrim-Anmeldung konnte nicht geladen werden." />
+  if (!meQuery.data) return <div className="content-grid py-16">{notice}</div>
 
-  return <ScrimSignupForm user={user} initialForm={formFromParticipant(meQuery.data?.participant)} />
+  return (
+    <>
+      <div className="content-grid">{notice}</div>
+      <ScrimSignupForm user={user} initialForm={formFromParticipant(meQuery.data.participant)} />
+    </>
+  )
 }

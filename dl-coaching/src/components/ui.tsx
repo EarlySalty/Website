@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import type { ApiError } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
-import { AGENT_END_URL, agentRefusalGuidance, isAgentError } from '@/lib/apiError'
+import { useOwnsRefusalNotice } from '@/context/refusalNotice'
+import { AGENT_END_URL, agentRefusalGuidance, isAgentError, pickRefusal } from '@/lib/apiError'
+import { failedWithoutData, type QueryView } from '@/lib/queryView'
 
 export function SectionHead({ label, count, action }: { label: string; count?: number; action?: ReactNode }) {
   return (
@@ -34,7 +36,8 @@ export function EmptyState({ title, copy, children }: { title: string; copy?: st
   )
 }
 
-export function AgentRefusalNotice({ error }: { error: ApiError }) {
+export function AgentRefusalNotice({ error, onDismiss }: { error: ApiError; onDismiss?: () => void }) {
+  if (!useOwnsRefusalNotice()) return null
   return (
     <div className="empty-state" role="alert">
       <span className="empty-state-mark">◇ ◇ ◇</span>
@@ -44,23 +47,17 @@ export function AgentRefusalNotice({ error }: { error: ApiError }) {
       <div className="mt-4 flex flex-wrap justify-center gap-3">
         <a href={AGENT_END_URL} className="btn-amber">Agenten-Sitzung beenden</a>
         {error.status !== 401 && <a href="/" className="btn-ghost">Zur Startseite</a>}
+        {onDismiss && <button type="button" className="btn-ghost" onClick={onDismiss}>Schließen</button>}
       </div>
     </div>
   )
 }
 
-export function AgentRefusalBanner({ message, onDismiss }: { message: string; onDismiss?: () => void }) {
+export function DismissibleAlert({ message, onDismiss }: { message: string; onDismiss: () => void }) {
   return (
-    <div
-      className="route-notice flex flex-wrap items-center justify-between gap-3"
-      role="alert"
-      style={{ borderColor: 'var(--amber-border)' }}
-    >
+    <div className="route-notice flex flex-wrap items-center justify-between gap-3" role="alert">
       <span>{message}</span>
-      <div className="flex flex-wrap items-center gap-3">
-        <a href={AGENT_END_URL} className="underline" style={{ color: 'var(--amber)' }}>Agenten-Sitzung beenden</a>
-        {onDismiss && <button type="button" className="text-xs underline" onClick={onDismiss}>Schließen</button>}
-      </div>
+      <button type="button" className="min-h-11 text-sm underline" onClick={onDismiss}>Schließen</button>
     </div>
   )
 }
@@ -103,44 +100,44 @@ export function PageIntro({ title, purpose, children }: { title: string; purpose
 
 export function LoginRequired({ title, purpose, onLogin }: { title: string; purpose: string; onLogin: () => void }) {
   const { authError } = useAuth()
+  if (authError?.agent) return null
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={title} purpose={purpose} />
-      {authError?.agent ? (
-        <AgentRefusalNotice error={authError} />
-      ) : (
-        <EmptyState title="Anmeldung nötig" copy="Melde dich mit deinem Discord-Konto an, um diese Seite zu sehen.">
-          <button onClick={onLogin} className="btn-amber">Mit Discord einloggen</button>
-        </EmptyState>
-      )}
+      <EmptyState title="Anmeldung nötig" copy="Melde dich mit deinem Discord-Konto an, um diese Seite zu sehen.">
+        <button onClick={onLogin} className="btn-amber">Mit Discord einloggen</button>
+      </EmptyState>
     </div>
   )
 }
 
-export function LoadError({ what, plural = false, error, onRetry }: { what: string; plural?: boolean; error?: unknown; onRetry?: () => void }) {
-  if (isAgentError(error)) {
-    return <AgentRefusalNotice error={error} />
-  }
+export function QueryNotice({ queries, silent = [], message }: { queries: QueryView[]; silent?: QueryView[]; message: string }) {
+  const refusal = pickRefusal([...queries, ...silent].filter((query) => query.isError).map((query) => query.error))
+  const failed = queries.filter((query) => failedWithoutData(query) && !isAgentError(query.error))
+
   return (
-    <div className="empty-state" role="alert">
-      <p className="empty-state-copy">{what} {plural ? 'konnten' : 'konnte'} nicht geladen werden. Bitte später erneut versuchen.</p>
-      {onRetry && <button className="btn-ghost mt-3" onClick={onRetry}>Erneut laden</button>}
-    </div>
+    <>
+      {refusal && <AgentRefusalNotice error={refusal} />}
+      {failed.length > 0 && (
+        <div className="empty-state" role="alert">
+          <p className="empty-state-copy">{message}</p>
+          <button type="button" className="btn-ghost mt-3" onClick={() => failed.forEach((query) => { void query.refetch() })}>Erneut laden</button>
+        </div>
+      )}
+    </>
   )
 }
 
 export function CoachOnly() {
-  const { authError } = useAuth()
+  const { authError, isLoading } = useAuth()
+  if (isLoading) return <PageSpinner />
+  if (authError?.agent) return null
   return (
     <div className="content-grid py-16">
-      {authError?.agent ? (
-        <AgentRefusalNotice error={authError} />
-      ) : (
-        <EmptyState
-          title="Nur für Coaches"
-          copy="Dieser Bereich ist Mitgliedern mit der Coach-Rolle vorbehalten. Wenn du Coach bist, melde dich mit deinem Discord-Account an."
-        />
-      )}
+      <EmptyState
+        title="Nur für Coaches"
+        copy="Dieser Bereich ist Mitgliedern mit der Coach-Rolle vorbehalten. Wenn du Coach bist, melde dich mit deinem Discord-Account an."
+      />
     </div>
   )
 }

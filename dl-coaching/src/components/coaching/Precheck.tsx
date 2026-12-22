@@ -1,38 +1,33 @@
 import { useState } from 'react'
 import { coachingPlatform } from '@/api/client'
-import { AGENT_END_URL, isAgentError } from '@/lib/apiError'
+import { QueryNotice } from '@/components/ui'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { fmtDate } from '@/lib/format'
 import { MATCH_RESULT, label } from '@/lib/labels'
 import { minutes, percent } from '@/lib/numbers'
 
 function PrecheckBody({ botRequestId }: { botRequestId: number }) {
-  const { data, isLoading, isError, error, refetch } = useAppQuery({
+  const precheck = useAppQuery({
     queryKey: ['precheck', botRequestId],
     queryFn: () => coachingPlatform.precheck(botRequestId),
     retry: false,
   })
-  if (isLoading) return <div className="flex justify-center py-4"><div className="spinner h-6 w-6" /></div>
-  if (isError) {
-    if (isAgentError(error)) {
-      return (
-        <p className="text-sm" role="alert" style={{ color: 'var(--text-secondary)' }}>
-          {error.message}{' '}
-          <a href={AGENT_END_URL} className="underline" style={{ color: 'var(--amber)' }}>Agenten-Sitzung beenden</a>
-        </p>
-      )
-    }
-    return (
+  const data = precheck.data
+  if (precheck.isPending) return <div className="flex justify-center py-4"><div className="spinner h-6 w-6" /></div>
+  if (!data) return (
+    <>
       <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-        Der Pre-Check konnte nicht geladen werden. <button className="underline" onClick={() => refetch()}>Erneut versuchen</button>
+        Der Pre-Check konnte nicht geladen werden. <button type="button" className="underline" onClick={() => precheck.refetch()}>Erneut laden</button>
       </p>
-    )
-  }
-  if (!data?.available || !data.summary) return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Gerade sind keine Matchdaten verfügbar.</p>
+      <QueryNotice queries={[]} silent={[precheck]} message="" />
+    </>
+  )
+  if (!data.available || !data.summary) return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Gerade sind keine Matchdaten verfügbar.</p>
   const summary = data.summary
   const matches = data.matches ?? []
   return (
     <div className="space-y-3">
+      <QueryNotice queries={[]} silent={[precheck]} message="" />
       <dl className="info-grid">
         <div><dt className="info-label">Matches</dt><dd className="info-value">{summary.matches}</dd></div>
         <div><dt className="info-label">Siegquote</dt><dd className="info-value">{percent(summary.win_rate)}</dd></div>

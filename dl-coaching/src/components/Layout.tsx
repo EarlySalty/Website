@@ -1,8 +1,9 @@
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { AgentRefusalBanner, Avatar } from '@/components/ui'
-import { AGENT_END_URL } from '@/lib/apiError'
+import { RefusalNoticeProvider } from '@/context/RefusalNoticeProvider'
+import { AgentRefusalNotice, Avatar, DismissibleAlert } from '@/components/ui'
+import { AGENT_END_URL, pickRefusal } from '@/lib/apiError'
 import communityWordmark from '@/assets/brand/community-wordmark.svg'
 import { coachingPageMetadata } from '@/seo'
 
@@ -120,6 +121,7 @@ export default function Layout() {
   const accountButton = useRef<HTMLButtonElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const notice = routeNotice(location.state)
+  const refusal = pickRefusal([authError, logoutError])
   const groups = menuGroups({ loggedIn: !!user, isCoach, isScrimCoach, isOwner })
 
   useDocumentMetadata(location.pathname)
@@ -213,12 +215,13 @@ export default function Layout() {
           </nav>
         </aside>
         <main id="inhalt" className="app-main" tabIndex={-1}>
-          {logoutError && <div className="content-grid pt-6"><AgentRefusalBanner message={logoutError} onDismiss={clearLogoutError} /></div>}
-          {!logoutError && authError?.agent && (location.pathname === '/so-laeufts' || location.pathname === '/coach/hilfe') && (
-            <div className="content-grid pt-6"><AgentRefusalBanner message={authError.message} /></div>
+          {refusal ? (
+            <div className="content-grid pt-6"><AgentRefusalNotice error={refusal} onDismiss={refusal === logoutError ? clearLogoutError : undefined} /></div>
+          ) : logoutError && (
+            <div className="content-grid pt-6"><DismissibleAlert message={logoutError.message} onDismiss={clearLogoutError} /></div>
           )}
           {notice && <div className="content-grid pt-6"><p className="route-notice" role="status">{notice}</p></div>}
-          <Outlet />
+          <RefusalNoticeProvider shellRefused={refusal !== null}><Outlet /></RefusalNoticeProvider>
         </main>
       </div>
       <footer className="relative z-10 mt-auto py-8" style={{ borderTop: '1px solid var(--border-dim)' }}>

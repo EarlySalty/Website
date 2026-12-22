@@ -13,8 +13,9 @@ import {
 } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
-import { CoachOnly, EmptyState, LoadError, PageSpinner, SectionHead } from '@/components/ui'
+import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { apiErrorText } from '@/lib/apiError'
+import { failedWithoutData, type QueryView } from '@/lib/queryView'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
@@ -55,6 +56,7 @@ const COPY = {
   announce: 'Aufruf posten',
   editTeam: 'Bearbeiten',
   noWindow: 'Keine Stammzeit',
+  currentCoach: 'Aktueller Coach',
   noCoach: '— kein Coach —',
   coachHint: 'Bekommt automatisch die Team-Rolle und sieht damit den Team-Kanal.',
   windowLabel: 'Übliche Spielzeit',
@@ -165,6 +167,20 @@ function groupPool(pool: ScrimPoolParticipant[]) {
   return groups
 }
 
+function failureText(teamsFailed: boolean, poolFailed: boolean): string {
+  if (!poolFailed) return 'Die Scrim-Teams konnten nicht geladen werden.'
+  return teamsFailed ? 'Die Scrim-Teams und der Scrim-Pool konnten nicht geladen werden.' : 'Der Scrim-Pool konnte nicht geladen werden.'
+}
+
+function CoachesFailure({ query }: { query: QueryView }) {
+  if (!failedWithoutData(query)) return null
+  return (
+    <span className="text-xs" role="alert" style={{ color: 'var(--red)' }}>
+      Die Coachliste konnte nicht geladen werden. <button type="button" className="underline" onClick={() => { void query.refetch() }}>Erneut laden</button>
+    </span>
+  )
+}
+
 export default function ScrimPoolPage() {
   const { isScrimCoach: isCoach } = useAuth()
   const qc = useQueryClient()
@@ -206,6 +222,10 @@ export default function ScrimPoolPage() {
   const teams = teamsQuery.data ?? []
   const pool = poolQuery.data ?? []
   const grouped = groupPool(pool)
+  const teamsFailed = failedWithoutData(teamsQuery)
+  const poolFailed = failedWithoutData(poolQuery)
+  const notice = <QueryNotice queries={[teamsQuery, poolQuery]} silent={[coachesQuery]} message={failureText(teamsFailed, poolFailed)} />
+  if (teamsFailed && poolFailed) return <div className="content-grid py-16">{notice}</div>
 
   return (
     <div className="content-grid space-y-8 py-8">
@@ -216,10 +236,12 @@ export default function ScrimPoolPage() {
         </p>
       </div>
 
-      <div>
+      {notice}
+
+      {!teamsFailed && <div>
         <SectionHead
           label="Teams"
-          count={teamsQuery.isLoading || teamsQuery.isError ? undefined : teams.length}
+          count={teamsQuery.data ? teams.length : undefined}
           action={
             <div className="flex flex-wrap gap-2">
               <button
@@ -243,10 +265,8 @@ export default function ScrimPoolPage() {
             </div>
           }
         />
-        {teamsQuery.isLoading ? (
+        {teamsQuery.isPending ? (
           <PageSpinner />
-        ) : teamsQuery.isError ? (
-          <LoadError what="Die Scrim-Teams" plural error={teamsQuery.error} onRetry={() => teamsQuery.refetch()} />
         ) : teams.length === 0 ? (
           <EmptyState title="Noch keine Teams" copy="Sobald Teams angelegt sind, erscheinen hier die Boards." />
         ) : (
@@ -279,13 +299,11 @@ export default function ScrimPoolPage() {
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
-      {poolQuery.isLoading ? (
+      {poolQuery.isPending ? (
         <PageSpinner />
-      ) : poolQuery.isError ? (
-        <LoadError what="Der Scrim-Pool" error={poolQuery.error} onRetry={() => poolQuery.refetch()} />
-      ) : (
+      ) : !poolFailed && (
         POOL_GROUPS.map(group => (
           <PoolGroup
             key={group.key}
@@ -317,6 +335,7 @@ export default function ScrimPoolPage() {
           form={teamForm}
           setForm={setTeamForm}
           mutation={createTeamMutation}
+          coachesQuery={coachesQuery}
           coaches={coachesQuery.data ?? []}
           onClose={() => setShowCreate(false)}
         />
@@ -495,12 +514,16 @@ function EditTeamModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
           <span className="stat-label">{COPY.coach}</span>
           <select className="input-field" value={coachId} onChange={e => setCoachId(e.target.value)}>
             <option value="">{COPY.noCoach}</option>
+            {coachId && !(coachesQuery.data ?? []).some(c => c.discord_user_id === coachId) && (
+              <option value={coachId}>{team.coach ?? COPY.currentCoach}</option>
+            )}
             {(coachesQuery.data ?? []).map(c => (
               <option key={c.discord_user_id} value={c.discord_user_id}>{c.display_name}</option>
             ))}
           </select>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{COPY.coachHint}</span>
         </label>
+        <CoachesFailure query={coachesQuery} />
 
         <div className="space-y-2">
           <label className="flex items-center gap-2">
@@ -687,12 +710,14 @@ function CreateTeamModal({
   form,
   setForm,
   mutation,
+  coachesQuery,
   coaches,
   onClose,
 }: {
   form: TeamForm
   setForm: React.Dispatch<React.SetStateAction<TeamForm>>
   mutation: UseMutationResult<ScrimTeam, Error, void, unknown>
+  coachesQuery: QueryView
   coaches: ScrimCoach[]
   onClose: () => void
 }) {
@@ -738,6 +763,7 @@ function CreateTeamModal({
           </select>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{COPY.coachHint}</span>
         </label>
+        <CoachesFailure query={coachesQuery} />
 
         <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-primary)' }}>
           <input

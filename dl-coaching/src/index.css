@@ -886,82 +886,27 @@ img { display: block; max-width: 100%; }
     padding: 0 0 2.5rem;
   }
 
-  .process-line {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.9rem;
-    margin-top: 1.25rem;
-  }
-
-  .process-step {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 1rem;
-    min-height: 11.5rem;
-    padding: 1.15rem;
-    overflow: hidden;
-    border: 1px solid var(--border-dim);
-    border-radius: 6px;
-    background:
-      radial-gradient(90% 80% at 90% 0%, rgba(201, 168, 106, 0.09), transparent 58%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 46%),
-      var(--bg-card);
-    box-shadow: var(--shadow-card-soft);
-  }
-
-  .process-step::after {
-    content: '';
-    position: absolute;
-    inset: auto 1rem 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(201, 168, 106, 0.28), transparent);
-  }
-
-  .process-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.8rem;
-    height: 2.8rem;
-    border: 1px solid rgba(201, 168, 106, 0.2);
-    border-radius: 999px;
-    color: var(--amber-light);
-    background: rgba(201, 168, 106, 0.07);
-    box-shadow: 0 0 24px rgba(201, 168, 106, 0.08);
-  }
-
-  .process-icon-svg {
-    width: 1.35rem;
-    height: 1.35rem;
-  }
-
-  .process-number {
-    display: block;
-    margin-bottom: 0.45rem;
-    font-family: var(--font-display);
-    color: var(--amber-light);
-    font-size: 1.15rem;
-    font-weight: 800;
-    line-height: 1;
-    opacity: 0.78;
-  }
-
-  .process-step h3 {
-    color: var(--text-primary);
-    font-family: var(--font-display);
-    font-size: 0.86rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    line-height: 1.2;
-    text-transform: uppercase;
-  }
-
-  .process-step p {
-    margin-top: 0.35rem;
+  .process-list {
+    margin-top: 0.75rem;
+    padding-left: 1.4rem;
+    list-style: decimal;
     color: var(--text-secondary);
-    font-size: 0.82rem;
+    font-size: 0.9rem;
     line-height: 1.55;
+  }
+
+  .process-list li + li {
+    margin-top: 0.4rem;
+  }
+
+  .process-list li::marker {
+    color: var(--amber-light);
+    font-weight: 800;
+  }
+
+  .process-list strong {
+    margin-right: 0.4rem;
+    color: var(--text-primary);
   }
 
   .coach-list {
@@ -1196,15 +1141,6 @@ img { display: block; max-width: 100%; }
       gap: 1.3rem 2rem;
     }
 
-    .process-line {
-      grid-template-columns: 1fr;
-      gap: 1rem;
-    }
-
-    .process-step {
-      min-height: auto;
-    }
-
     .coach-row {
       grid-template-columns: 3.5rem 5.5rem minmax(0, 1fr);
     }
@@ -1256,16 +1192,6 @@ img { display: block; max-width: 100%; }
       left: -0.7rem;
     }
 
-    .process-step {
-      grid-template-columns: 1fr;
-      padding: 1rem;
-    }
-
-    .process-icon {
-      width: 2.55rem;
-      height: 2.55rem;
-    }
-
     .coach-row {
       grid-template-columns: 1fr;
       gap: 0.75rem;
@@ -1306,21 +1232,18 @@ img { display: block; max-width: 100%; }
     }
   }
   .hero-display > span,
-  .section-title,
-  .process-step h3 {
+  .section-title {
     color: var(--amber-light);
   }
 
   .panel,
   .panel-strong,
   .card,
-  .process-step,
   .coach-row {
     border-color: var(--amber-border);
     box-shadow: var(--edge-lit), 0 14px 34px rgba(0, 0, 0, 0.42);
   }
 
-  .process-step { border-top: 2px solid #bf953f; }
   .btn-amber { background: var(--gold-sheen); }
 
 }
@@ -1344,6 +1267,10 @@ img { display: block; max-width: 100%; }
 .account-heading { font-size: 13px; font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--border-soft); margin-bottom: 4px; overflow-wrap: anywhere; }
 .account-logout { width: 100%; padding: 12px; margin-top: 6px; text-align: left; font-size: 14px; border-top: 1px solid var(--border-soft); color: var(--text-secondary); }
 .header-login, .mobile-menu-toggle { color: var(--text-primary); font-size: 13px; min-height: 44px; cursor: pointer; }
+.header-login { display: inline-flex; align-items: center; text-align: right; }
+.deadlock-world a.btn-amber { color: #120c05; }
+.deadlock-world a.btn-ghost { color: var(--text-secondary); }
+.deadlock-world a.btn-ghost:hover { color: var(--amber-light); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); outline-offset: 4px; }
 .request-page { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: 48px; padding-top: 48px; }
 .request-intro { top: 120px; }

@@ -1,7 +1,7 @@
 import { coachingPlatform, type OpenRequest } from '@/api/client'
 import { RequireCoach } from '@/components/coaching/Guards'
 import Precheck from '@/components/coaching/Precheck'
-import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice } from '@/components/ui'
 import { fmtDateTime } from '@/lib/format'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { useScrollToHash } from '@/lib/useScrollToHash'
@@ -39,13 +39,17 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
 }
 
 function CoachAnfragen() {
-  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
-  const requests = data ?? []
-  const anchor = useScrollToHash(!isLoading && requests.length > 0)
+  const requestsQuery = useAppQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
+  const requests = requestsQuery.data
+  const anchor = useScrollToHash(!!requests && requests.length > 0)
+  const notice = <QueryNotice queries={[requestsQuery]} message="Die offenen Anfragen konnten nicht geladen werden." />
+  if (requestsQuery.isPending) return <PageSpinner />
+  if (!requests) return <div className="content-grid py-16">{notice}</div>
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Die offenen Anfragen" plural error={error} onRetry={() => refetch()} /> : requests.length > 0 ? (
+      {notice}
+      {requests.length > 0 ? (
         <ul className="space-y-3">
           {requests.map((r, i) => <RequestCard key={r.bot_request_id ?? `ohne-id-${i}`} request={r} highlighted={r.bot_request_id !== null && anchor === `anfrage-${r.bot_request_id}`} />)}
         </ul>

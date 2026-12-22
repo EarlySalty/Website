@@ -13,11 +13,11 @@ import type {
   WeeklyOverlap,
 } from '@/api/client'
 import { scrims } from '@/api/client'
-import { apiErrorText, isAgentError } from '@/lib/apiError'
+import { apiErrorText, isNotFound } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
-import { AgentRefusalNotice, CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { overlapWindowText, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const COPY = {
@@ -87,7 +87,7 @@ export default function ScrimBoardPage() {
   const [windowDraft, setWindowDraft] = useState(() => draftFromWindow(initialWindow))
   const [size, setSize] = useState('6')
 
-  const { data, isLoading, isError, error } = useAppQuery({
+  const boardQuery = useAppQuery({
     queryKey: ['scrim-board', teamId],
     queryFn: () => scrims.teamBoard(teamId),
     enabled: isCoach && Number.isFinite(teamId),
@@ -133,20 +133,19 @@ export default function ScrimBoardPage() {
   })
 
   if (!isCoach) return <CoachOnly />
-  if (isLoading) return <PageSpinner />
-  if (isError || !data) {
-    if (isAgentError(error)) {
-      return (
-        <div className="content-grid py-12">
-          <AgentRefusalNotice error={error} />
-        </div>
-      )
-    }
+  const data = boardQuery.data
+  const unknownTeam = !Number.isFinite(teamId) || (!data && isNotFound(boardQuery.error))
+  if (!unknownTeam && boardQuery.isPending) return <PageSpinner />
+
+  const notice = <QueryNotice queries={[boardQuery]} message="Das Team-Board konnte nicht geladen werden." />
+  if (!data) {
     return (
       <div className="content-grid py-12">
-        <EmptyState title="Team-Board nicht verfügbar" copy={apiErrorText(error, 'Bitte später erneut versuchen.')}>
-          <Link to="/scrims" className="btn-ghost rounded-sm px-4 py-2 text-sm">Zurück zum Pool</Link>
-        </EmptyState>
+        {unknownTeam ? (
+          <EmptyState title="Team nicht gefunden" copy="Vielleicht wurde das Team aufgelöst oder der Link ist veraltet.">
+            <Link to="/scrims" className="btn-ghost rounded-sm px-4 py-2 text-sm">Zurück zum Pool</Link>
+          </EmptyState>
+        ) : notice}
       </div>
     )
   }
@@ -159,6 +158,7 @@ export default function ScrimBoardPage() {
 
   return (
     <div className="content-grid space-y-8 py-8">
+      {notice}
       <div>
         <Link to="/scrims" className="eyebrow mb-2 inline-block hover:underline">← Scrim-Pool</Link>
         <div className="flex flex-wrap items-end justify-between gap-3">

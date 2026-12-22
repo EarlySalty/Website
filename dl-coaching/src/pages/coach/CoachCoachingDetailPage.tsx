@@ -1,14 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
-import { useCanAuthor } from '@/lib/authoring'
+import { coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
+import { isNotFound } from '@/lib/apiError'
+import { useAuthoring } from '@/lib/authoring'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
 import GoalsEditor from '@/components/coaching/GoalsEditor'
 import Precheck from '@/components/coaching/Precheck'
 import Takeaways from '@/components/coaching/Takeaways'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
 
@@ -67,29 +68,32 @@ function EarlierProtocols({ focus, protocols }: { focus: string | null; protocol
 function CoachCoachingDetailView() {
   const { sessionId = '' } = useParams()
   const qc = useQueryClient()
-  const canAuthor = useCanAuthor()
+  const { summary, canAuthor } = useAuthoring()
   const key = ['coach-coaching', sessionId]
-  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
+  const detailQuery = useAppQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key })
     qc.invalidateQueries({ queryKey: ['coach-coachings'] })
   }
 
-  if (isLoading) return <PageSpinner />
-  if (isError && error instanceof ApiError && error.status === 404) return (
+  const data = detailQuery.data
+  const notice = <QueryNotice queries={[detailQuery]} silent={[summary]} message="Das Coaching konnte nicht geladen werden." />
+  if (detailQuery.isPending) return <PageSpinner />
+  if (!data && isNotFound(detailQuery.error)) return (
     <div className="content-grid py-16">
       <EmptyState title="Coaching nicht gefunden" copy="Dieses Coaching gibt es nicht oder es gehört zu einem anderen Coach.">
         <Link to="/coach/coachings" className="btn-ghost">Zu meinen Coachings</Link>
       </EmptyState>
     </div>
   )
-  if (isError || !data) return <div className="content-grid py-16"><LoadError what="Das Coaching" error={error} onRetry={() => refetch()} /></div>
+  if (!data) return <div className="content-grid py-16">{notice}</div>
 
   const coacheeId = data.player.coachee_id
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
       <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
+      {notice}
       <RequestFacts detail={data} />
       {coacheeId ? (
         <>

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ApiError, coachingPlatform, type CoachSelf } from '@/api/client'
-import { apiErrorText } from '@/lib/apiError'
+import { coachingPlatform, type CoachSelf } from '@/api/client'
+import { apiErrorText, isNotFound } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
-import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice } from '@/components/ui'
 import { dateOnly, validateProfileRanges } from '@/lib/coachProfile'
 import { RANKS } from '@/lib/coachingRequest'
 import { HEROES, heroImage } from '@/lib/heroes'
@@ -159,12 +159,16 @@ function ProfileForm({ me }: { me: CoachSelf }) {
 }
 
 function CoachProfil() {
-  const { data, error, isLoading, isError, refetch } = useAppQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
-  const noProfile = error instanceof ApiError && error.status === 404
+  const profile = useAppQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const me = profile.data
+  const noProfile = !me && isNotFound(profile.error)
+  const notice = <QueryNotice queries={[profile]} message="Dein Profil konnte nicht geladen werden." />
+  if (profile.isPending) return <PageSpinner />
+  if (!me && !noProfile) return <div className="content-grid py-16">{notice}</div>
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={noProfile ? NO_PROFILE_PURPOSE : PURPOSE} />
-      {isLoading ? <PageSpinner /> : noProfile ? <EmptyState title="Kein Coach-Profil" copy="Für dein Konto ist kein Coach eingetragen. Ein Profil gibt es erst, wenn du als Coach aufgenommen bist." /> : isError || !data ? <LoadError what="Dein Profil" error={error} onRetry={() => refetch()} /> : <ProfileForm me={data} />}
+      {me ? <>{notice}<ProfileForm me={me} /></> : <EmptyState title="Kein Coach-Profil" copy="Für dein Konto ist kein Coach eingetragen. Ein Profil gibt es erst, wenn du als Coach aufgenommen bist." />}
     </div>
   )
 }

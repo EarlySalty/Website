@@ -1,11 +1,11 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { coachingPlatform, type CoachCoaching } from '@/api/client'
-import { useCanAuthor } from '@/lib/authoring'
+import { useAuthoring } from '@/lib/authoring'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 
 const TITLE = 'Meine Coachings'
@@ -47,24 +47,29 @@ function CoachingRow({ coaching }: { coaching: CoachCoaching }) {
 
 function CoachCoachings() {
   const { isOwner } = useAuth()
-  const canAuthor = useCanAuthor()
+  const { summary, canAuthor } = useAuthoring()
   const [params, setParams] = useSearchParams()
   const player = params.get('spieler')
-  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
-  const all = data ?? []
+  const coachings = useAppQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
+  const all = coachings.data
+  const notice = <QueryNotice queries={[coachings]} silent={[summary]} message="Die Coachings konnten nicht geladen werden." />
+  if (coachings.isPending) return <PageSpinner />
+  if (!all) return <div className="content-grid py-16">{notice}</div>
+
   const shown = player ? all.filter((c) => c.coachee_id === player) : all
   const playerName = player ? all.find((c) => c.coachee_id === player)?.player_display : null
 
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={purposeFor(isOwner, canAuthor)} />
+      {notice}
       {player && (
         <p className="route-notice mb-4 flex flex-wrap items-center gap-3" role="status">
           <span>Gefiltert auf {playerName || 'einen Spieler'}.</span>
           <button className="underline" onClick={() => { const next = new URLSearchParams(params); next.delete('spieler'); setParams(next) }}>Alle zeigen</button>
         </p>
       )}
-      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Deine Coachings" plural error={error} onRetry={() => refetch()} /> : shown.length > 0 ? (
+      {shown.length > 0 ? (
         <ul className="space-y-2">{shown.map((c) => <CoachingRow key={c.session_id} coaching={c} />)}</ul>
       ) : (
         <EmptyState

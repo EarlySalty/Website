@@ -7,18 +7,19 @@ import { apiErrorText } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
-import { AgentRefusalNotice, EmptyState, LoadError, PageSpinner, SectionHead } from '@/components/ui'
+import { EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { emptyWeekly } from '@/lib/availability'
 
 export default function MyScrimPage() {
-  const { user, authError, login } = useAuth()
+  const { user, authError, login, isLoading: authLoading } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading, isError, error, refetch } = useAppQuery({
+  const scrimQuery = useAppQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
     enabled: !!user,
   })
+  const data = scrimQuery.data
 
   const [draft, setDraft] = useState<WeeklyAvailability>(emptyWeekly())
   const [saved, setSaved] = useState(false)
@@ -36,38 +37,33 @@ export default function MyScrimPage() {
     },
   })
 
+  if (authLoading) return <PageSpinner />
+  if (!user && authError?.agent) return null
+
   if (!user) {
     return (
       <div className="content-grid py-16">
-        {authError?.agent ? (
-          <AgentRefusalNotice error={authError} />
-        ) : (
-          <EmptyState title="Melde dich an" copy="Logge dich mit Discord ein, um dein Scrim-Team und deine Verfügbarkeit zu sehen.">
-            <button onClick={login} className="btn-amber rounded-sm px-5 py-2 text-sm">Mit Discord anmelden</button>
-          </EmptyState>
-        )}
+        <EmptyState title="Melde dich an" copy="Logge dich mit Discord ein, um dein Scrim-Team und deine Verfügbarkeit zu sehen.">
+          <button onClick={login} className="btn-amber rounded-sm px-5 py-2 text-sm">Mit Discord anmelden</button>
+        </EmptyState>
       </div>
     )
   }
 
-  if (isLoading) return <PageSpinner />
+  if (scrimQuery.isPending) return <PageSpinner />
 
-  if (isError) {
-    return (
-      <div className="content-grid py-16">
-        <LoadError what="Dein Scrim-Team" error={error} onRetry={() => refetch()} />
-      </div>
-    )
-  }
+  const notice = <QueryNotice queries={[scrimQuery]} message="Dein Scrim-Team konnte nicht geladen werden." />
+  if (!data) return <div className="content-grid py-16">{notice}</div>
 
-  const participant = data?.participant ?? null
-  const team = data?.team ?? null
-  const members = data?.members ?? []
-  const nextMatch = data?.next_match ?? null
+  const participant = data.participant ?? null
+  const team = data.team ?? null
+  const members = data.members ?? []
+  const nextMatch = data.next_match ?? null
 
   if (!participant) {
     return (
       <div className="content-grid py-16">
+        {notice}
         <EmptyState
           title="Noch nicht im Scrim-Pool"
           copy="Melde dich einmal für den Scrim-Pool an, dann kannst du hier deine Verfügbarkeit pflegen."
@@ -80,9 +76,10 @@ export default function MyScrimPage() {
 
   return (
     <div className="content-grid space-y-8 py-8">
+      {notice}
       <div>
         <h1 className="section-title">Mein Scrim-Team</h1>
-        <p className="section-copy">Halte deine Verfügbarkeit aktuell — daraus finden die Coaches den besten Scrim-Termin.</p>
+        <p className="section-copy">Halte deine Verfügbarkeit aktuell, daraus finden die Coaches den besten Scrim-Termin.</p>
       </div>
 
       {team ? (
@@ -110,7 +107,7 @@ export default function MyScrimPage() {
       ) : (
         <div className="panel p-5">
           <p className="section-copy">
-            Du bist im Pool, aber noch keinem Team zugeordnet. Halte deine Verfügbarkeit trotzdem aktuell — so kann dich ein Coach passend einplanen.
+            Du bist im Pool, aber noch keinem Team zugeordnet. Halte deine Verfügbarkeit trotzdem aktuell, so kann dich ein Coach passend einplanen.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {participant.rank && <span className="badge">{participant.rank}</span>}
@@ -135,7 +132,7 @@ export default function MyScrimPage() {
         />
         {!participant.availability_confirmed && (
           <p className="mb-3 text-xs" style={{ color: 'var(--amber)' }}>
-            Deine Verfügbarkeit wurde aus der alten Scrim-Liste übernommen — bitte einmal prüfen und speichern.
+            Deine Verfügbarkeit wurde aus der alten Scrim-Liste übernommen. Bitte einmal prüfen und speichern.
           </p>
         )}
         <AvailabilityEditor value={draft} onChange={next => { setDraft(next); setSaved(false) }} disabled={mutation.isPending} />

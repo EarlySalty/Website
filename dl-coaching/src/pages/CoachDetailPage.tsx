@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
-import { AgentRefusalNotice, Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
-import { isAgentError } from '@/lib/apiError'
+import { Avatar, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
+import { isNotFound } from '@/lib/apiError'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { fmtDate } from '@/lib/format'
 import { webUrl } from '@/lib/webUrl'
@@ -51,24 +51,29 @@ function ReviewCard({ review, index }: { review: CoachReview; index: number }) {
 export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: coach, isLoading, isError, error } = useAppQuery({
+  const coachQuery = useAppQuery({
     queryKey: ['coach', id],
     queryFn: () => coaching.getCoach(id!),
     enabled: !!id,
   })
 
-  const { data: reviews, isError: reviewsIsError, error: reviewsError } = useAppQuery({
+  const reviewsQuery = useAppQuery({
     queryKey: ['coach-reviews', id],
     queryFn: () => coaching.getCoachReviews(id!),
     enabled: !!id,
   })
 
-  if (isLoading) return <PageSpinner />
+  const coach = coachQuery.data
+  const reviews = reviewsQuery.data
 
-  if (isError && isAgentError(error)) {
+  if (coachQuery.isPending) return <PageSpinner />
+
+  if (!coach && isNotFound(coachQuery.error)) {
     return (
       <div className="content-grid py-16">
-        <AgentRefusalNotice error={error} />
+        <EmptyState title="Coach nicht gefunden" copy="Vielleicht wurde das Profil deaktiviert oder der Link ist veraltet.">
+          <Link to="/" className="btn-ghost">Zurück zu den Coaches</Link>
+        </EmptyState>
       </div>
     )
   }
@@ -76,9 +81,7 @@ export default function CoachDetailPage() {
   if (!coach) {
     return (
       <div className="content-grid py-16">
-        <EmptyState title="Coach nicht gefunden" copy="Vielleicht wurde das Profil deaktiviert oder der Link ist veraltet.">
-          <Link to="/" className="btn-ghost">Zurück zu den Coaches</Link>
-        </EmptyState>
+        <QueryNotice queries={[coachQuery]} message="Das Coach-Profil konnte nicht geladen werden." />
       </div>
     )
   }
@@ -175,14 +178,10 @@ export default function CoachDetailPage() {
         )}
       </div>
 
-      <div className="mt-12">
-        <SectionHead
-          label="Bewertungen"
-          count={reviewsIsError && isAgentError(reviewsError) ? undefined : (reviews?.length ?? 0)}
-        />
-        {reviewsIsError && isAgentError(reviewsError) ? (
-          <AgentRefusalNotice error={reviewsError} />
-        ) : reviews && reviews.length > 0 ? (
+      <div className="mt-12 space-y-6">
+        <QueryNotice queries={[coachQuery, reviewsQuery]} message="Die Bewertungen konnten nicht geladen werden." />
+        {reviews && <SectionHead label="Bewertungen" count={reviews.length} />}
+        {!reviews ? null : reviews.length > 0 ? (
           <div className="grid gap-3 md:grid-cols-2">
             {reviews.map((review, i) => (
               <ReviewCard key={review.id} review={review} index={i} />

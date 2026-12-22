@@ -1,6 +1,6 @@
 import { coachingPlatform, type Leitung, type LeitungCoachRow } from '@/api/client'
 import { RequireOwner } from '@/components/coaching/Guards'
-import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 import { hours, percent } from '@/lib/numbers'
 import { useAppQuery } from '@/lib/useAppQuery'
@@ -74,17 +74,18 @@ function CoachTable({ rows }: { rows: LeitungCoachRow[] }) {
 }
 
 function LeitungView() {
-  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['leitung'], queryFn: () => coachingPlatform.leitung() })
+  const leitungQuery = useAppQuery({ queryKey: ['leitung'], queryFn: () => coachingPlatform.leitung() })
+  const data = leitungQuery.data
+  const notice = <QueryNotice queries={[leitungQuery]} message="Die Gesamtübersicht konnte nicht geladen werden." />
+  if (leitungQuery.isPending) return <PageSpinner />
+  if (!data) return <div className="content-grid py-16">{notice}</div>
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isLoading ? <PageSpinner /> : isError || !data ? <LoadError what="Die Gesamtübersicht" error={error} onRetry={() => refetch()} /> : (
-        <>
-          <Heads heads={data.heads} />
-          <SectionHead label="Coaches der letzten 30 Tage" count={(data.coaches ?? []).length} />
-          <CoachTable rows={data.coaches ?? []} />
-        </>
-      )}
+      {notice}
+      <Heads heads={data.heads} />
+      <SectionHead label="Coaches der letzten 30 Tage" count={(data.coaches ?? []).length} />
+      <CoachTable rows={data.coaches ?? []} />
     </div>
   )
 }

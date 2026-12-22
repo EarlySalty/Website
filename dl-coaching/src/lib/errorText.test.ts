@@ -109,9 +109,13 @@ test('a started repeat survives ordinary temporary failures and ends on a defini
   assert.equal(refetchIntervalForKind('b', 'error', 'temporary', 2), false)
   assert.equal(refetchIntervalForKind('a', 'error', 'definite', 3), false)
   assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 4), false)
-  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 5), 30_000)
-  assert.equal(refetchIntervalForKind('a', 'success', 'temporary', 5), false)
-  assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 6), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 5), 2_000)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 6), 5_000)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 6), 5_000)
+  assert.equal(refetchIntervalForKind('a', 'success', 'temporary', 6), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 7), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 8), 2_000)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 1), 2_000)
 })
 
 test('guidance text has no dashes as sentence breaks', () => {
