@@ -118,12 +118,12 @@ export default function CoachDetailPage() {
             <p className="text-slate-400">@{coach.discord_username}</p>
 
             {/* Rating */}
-            <div className="mt-4 flex items-center gap-4">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
               <div className="flex items-center gap-2">
                 <StarRating rating={coach.avg_rating} />
                 <span className="text-xl font-bold text-white">{coach.avg_rating.toFixed(1)}</span>
               </div>
-              <span className="text-slate-400">({coach.total_reviews} Bewertungen)</span>
+              <span className="whitespace-nowrap text-slate-400">({coach.total_reviews} Bewertungen)</span>
             </div>
 
             {/* Stats */}

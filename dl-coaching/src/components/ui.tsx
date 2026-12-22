@@ -7,8 +7,8 @@ import { failedWithoutData, type QueryView } from '@/lib/queryView'
 
 export function SectionHead({ label, count, action }: { label: string; count?: number; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-3">
-      <span className="font-mono-data text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: 'var(--amber)' }}>
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      <span className="font-mono-data whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: 'var(--amber)' }}>
         {'// '}{label}
       </span>
       {count !== undefined && (
@@ -62,7 +62,7 @@ export function EmptyState({ title, copy, children }: { title: string; copy?: st
 export function AgentRefusalNotice({ error, onDismiss }: { error: ApiError; onDismiss?: () => void }) {
   if (!useOwnsRefusalNotice()) return null
   return (
-    <div className="empty-state" role="alert">
+    <div className="empty-state mb-6" role="alert">
       <span className="empty-state-mark">◇ ◇ ◇</span>
       <p className="empty-state-title">Agenten-Sitzung</p>
       <p className="empty-state-copy">{error.message}</p>

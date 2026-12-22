@@ -374,7 +374,7 @@ function PoolGroup({
           <span className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
           <span className="badge badge-amber">{participants.length}</span>
         </span>
-        <span className="eyebrow">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
+        <span className="eyebrow whitespace-nowrap">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
       </button>
 
       {open && (

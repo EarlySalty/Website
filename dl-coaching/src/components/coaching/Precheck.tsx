@@ -35,7 +35,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
         <div><dt className="info-label">Meistgespielt</dt><dd className="info-value">{(summary.top_heroes ?? []).join(', ') || 'Keine Daten'}</dd></div>
       </dl>
       {matches.length > 0 && (
-        <TableScroll label="Letzte Matches">
+        <TableScroll label="Letzte Matches" className="data-table-matches">
           <table className="data-table">
             <thead><tr><th>Held</th><th>Ergebnis</th><th>KDA</th><th className="num">Dauer</th><th>Gespielt</th></tr></thead>
             <tbody>

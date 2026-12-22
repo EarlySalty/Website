@@ -127,7 +127,7 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
             {DURATIONS.map((d) => <option key={d} value={d}>{d} Min.</option>)}
           </select>
         </label>
-        <label className="request-field flex min-w-[180px] flex-[2] flex-col gap-1">
+        <label className="request-field flex min-w-full flex-[2] flex-col gap-1 sm:min-w-[180px]">
           <span className="!text-sm">Thema <small>Optional</small></span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Zum Beispiel Laning-Review mit Haze" className="input-field" />
         </label>

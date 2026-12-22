@@ -79,6 +79,7 @@ export default function DdlShell() {
 export function DdlPage() {
   return (
     <div className="ddl-page">
+      <link rel="stylesheet" href="/brand/tokens.css" />
       <div className="ddl-main">
         <Outlet />
       </div>
