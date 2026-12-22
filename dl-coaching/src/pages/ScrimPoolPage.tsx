@@ -13,7 +13,7 @@ import {
 } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
-import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { CoachOnly, EmptyState, LoadError, PageSpinner, SectionHead } from '@/components/ui'
 import { apiErrorText } from '@/lib/apiError'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
@@ -244,6 +244,8 @@ export default function ScrimPoolPage() {
         />
         {teamsQuery.isLoading ? (
           <PageSpinner />
+        ) : teamsQuery.isError ? (
+          <LoadError what="Die Scrim-Teams" plural error={teamsQuery.error} onRetry={() => teamsQuery.refetch()} />
         ) : teams.length === 0 ? (
           <EmptyState title="Noch keine Teams" copy="Sobald Teams angelegt sind, erscheinen hier die Boards." />
         ) : (
@@ -280,6 +282,8 @@ export default function ScrimPoolPage() {
 
       {poolQuery.isLoading ? (
         <PageSpinner />
+      ) : poolQuery.isError ? (
+        <LoadError what="Der Scrim-Pool" error={poolQuery.error} onRetry={() => poolQuery.refetch()} />
       ) : (
         POOL_GROUPS.map(group => (
           <PoolGroup

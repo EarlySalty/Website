@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { heroes, builds } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 const tierStyles: Record<string, string> = {
   'S+': 'bg-red-600 text-white',
@@ -24,7 +26,7 @@ export default function HeroDetailPage() {
   const { name } = useParams()
   const [activeTab, setActiveTab] = useState<'builds' | 'abilities' | 'stats'>('builds')
 
-  const { data: allHeroes, isLoading: heroesLoading } = useQuery({
+  const { data: allHeroes, isLoading: heroesLoading, isError, error } = useQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
@@ -43,6 +45,10 @@ export default function HeroDetailPage() {
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   if (!hero) {

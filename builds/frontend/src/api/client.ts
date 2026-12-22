@@ -3,6 +3,7 @@ import type {
   User, TierHistoryEntry, Report, Announcement
 } from '@/types'
 import { apiBase } from './base'
+import { parseErrorResponse } from './refusal'
 
 const BASE = apiBase
 
@@ -16,8 +17,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: 'Request failed' }))
-    throw new Error(err.detail || 'Request failed')
+    throw await parseErrorResponse(res)
   }
   return res.json()
 }

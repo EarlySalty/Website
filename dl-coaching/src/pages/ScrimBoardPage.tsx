@@ -13,10 +13,10 @@ import type {
   WeeklyOverlap,
 } from '@/api/client'
 import { scrims } from '@/api/client'
-import { apiErrorText } from '@/lib/apiError'
+import { apiErrorText, isAgentError } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
-import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { AgentRefusalNotice, CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import { overlapWindowText, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const COPY = {
@@ -134,6 +134,13 @@ export default function ScrimBoardPage() {
   if (!isCoach) return <CoachOnly />
   if (isLoading) return <PageSpinner />
   if (isError || !data) {
+    if (isAgentError(error)) {
+      return (
+        <div className="content-grid py-12">
+          <AgentRefusalNotice error={error} />
+        </div>
+      )
+    }
     return (
       <div className="content-grid py-12">
         <EmptyState title="Team-Board nicht verfügbar" copy={apiErrorText(error, 'Bitte später erneut versuchen.')}>

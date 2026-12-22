@@ -4,6 +4,29 @@ import { sourceFromUrl } from './source-from-url.mjs'
 
 const TIMELINE_API_URL = '/api/public/patch-timeline'
 const PATCH_NOTES_API_URL = '/api/public/patch-notes'
+const AGENT_END_URL = 'https://deutsche-deadlock-community.de/agent-login'
+
+class AgentRefusalError extends Error {
+  constructor(status, code, message) {
+    super(message)
+    this.name = 'AgentRefusalError'
+    this.status = status
+    this.code = code
+  }
+}
+
+function agentRefusalGuidance(status) {
+  if (status === 401) {
+    return 'Beende die Agenten-Sitzung zuerst, bevor du dich normal anmeldest oder weiterarbeitest.'
+  }
+  if (status === 403) {
+    return 'Du kannst auf der Website weiterlesen oder die Agenten-Sitzung beenden, um dich normal anzumelden.'
+  }
+  if (status === 503) {
+    return 'Warte einen Moment und lade die Seite neu, oder beende die Agenten-Sitzung.'
+  }
+  return 'Beende die Agenten-Sitzung oder versuche es später erneut.'
+}
 const ASSET_ITEMS_URL = 'https://api.deadlock-api.com/v1/assets/items'
 const ASSET_HEROES_URL = 'https://api.deadlock-api.com/v1/assets/heroes'
 
@@ -55,6 +78,7 @@ function heroDocLink(entity) {
 const state = {
   loading: true,
   error: '',
+  agentRefusal: null,
   summary: {},
   patches: [],
   entities: [],
@@ -62,6 +86,7 @@ const state = {
   timelineAvailable: false,
   eventsLoading: false,
   eventsError: '',
+  eventsAgentRefusal: null,
   nextOffset: null,
   eventsRequest: 0,
   eventsController: null,
@@ -98,6 +123,18 @@ async function loadDashboard() {
     applyTimelinePayload(timeline)
     setStatus('Patchdaten geladen')
   } catch (error) {
+    if (error instanceof AgentRefusalError) {
+      state.error = error.message
+      state.agentRefusal = error
+      state.loading = false
+      setStatus('Agenten-Sitzung')
+      const title = document.getElementById('latest-patch-title')
+      const meta = document.getElementById('latest-patch-meta')
+      if (title) title.textContent = error.message
+      if (meta) meta.textContent = agentRefusalGuidance(error.status)
+      render()
+      return
+    }
     console.warn('[patch] Timeline-Endpunkt nicht erreichbar, nutze Fallback:', error)
     try {
       const fallback = await fetchJson(PATCH_NOTES_API_URL)
@@ -105,7 +142,17 @@ async function loadDashboard() {
       setStatus('Patchnotes geladen')
     } catch (fallbackError) {
       console.error('[patch] Fehler beim Laden:', fallbackError)
-      state.error = 'Patchdaten konnten nicht geladen werden.'
+      if (fallbackError instanceof AgentRefusalError) {
+        state.error = fallbackError.message
+        state.agentRefusal = fallbackError
+        setStatus('Agenten-Sitzung')
+        const title = document.getElementById('latest-patch-title')
+        const meta = document.getElementById('latest-patch-meta')
+        if (title) title.textContent = fallbackError.message
+        if (meta) meta.textContent = agentRefusalGuidance(fallbackError.status)
+      } else {
+        state.error = 'Patchdaten konnten nicht geladen werden.'
+      }
       state.loading = false
       render()
       return
@@ -164,7 +211,16 @@ async function fetchJson(url, timeoutMs = 12000, controller = new AbortControlle
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(url, { signal: controller.signal })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      if (body && typeof body.error === 'string' && body.error.startsWith('agent_')) {
+        const text =
+          (typeof body.message === 'string' && body.message.trim()) ||
+          (typeof body.detail === 'string' && body.detail.trim())
+        if (text) throw new AgentRefusalError(response.status, body.error, text)
+      }
+      throw new Error(`HTTP ${response.status}`)
+    }
     return await response.json()
   } finally {
     window.clearTimeout(timeoutId)
@@ -304,6 +360,7 @@ async function loadEvents(append = false) {
   }
   state.eventsLoading = true
   state.eventsError = ''
+  state.eventsAgentRefusal = null
   render()
   const params = new URLSearchParams({ limit: String(append ? 50 : 20), offset: String(offset) })
   const { entityType, changeType, source, search } = state.filters
@@ -328,7 +385,13 @@ async function loadEvents(append = false) {
   } catch (error) {
     if (request !== state.eventsRequest) return
     console.warn('[patch] Events konnten nicht geladen werden:', error)
-    state.eventsError = 'Änderungen konnten nicht geladen werden. Bitte erneut versuchen.'
+    if (error instanceof AgentRefusalError) {
+      state.eventsError = error.message
+      state.eventsAgentRefusal = error
+    } else {
+      state.eventsError = 'Änderungen konnten nicht geladen werden. Bitte erneut versuchen.'
+      state.eventsAgentRefusal = null
+    }
   } finally {
     if (request === state.eventsRequest) {
       state.eventsLoading = false
@@ -433,6 +496,25 @@ function renderLoading() {
 function renderError() {
   const dashboard = document.getElementById('patch-dashboard')
   if (!dashboard) return
+  if (state.agentRefusal) {
+    const homeLink = state.agentRefusal.status === 401
+      ? ''
+      : '<a class="button" href="/" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.2rem;border-radius:9px;border:1px solid rgba(201,168,106,.45);color:#f2eee6;font-weight:600;text-decoration:none">Zur Startseite</a>'
+    dashboard.innerHTML = `
+      <div class="container">
+        <div class="patch-error" role="alert" style="color:#f2eee6;text-align:center;padding:2rem 1.5rem">
+          <h2 style="margin:0 0 .6rem;color:#f2eee6">Agenten-Sitzung</h2>
+          <p style="margin:0 0 .5rem;color:#f2eee6;font-weight:600">${escapeHtml(state.agentRefusal.message)}</p>
+          <p style="margin:0 0 1.25rem;color:#b5aea2">${escapeHtml(agentRefusalGuidance(state.agentRefusal.status))}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center">
+            <a class="button button-primary" href="${AGENT_END_URL}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.2rem;border-radius:9px;background:#c8a86b;color:#0b0b0b;font-weight:700;text-decoration:none">Agenten-Sitzung beenden</a>
+            ${homeLink}
+          </div>
+        </div>
+      </div>
+    `
+    return
+  }
   dashboard.innerHTML = `
     <div class="container">
       <div class="patch-error">${escapeHtml(state.error)}</div>
@@ -634,6 +716,22 @@ function renderEventFeed(events) {
   const empty = state.eventsLoading ? 'Änderungen werden geladen.'
     : state.timelineAvailable ? 'Keine Events im Filter.' : 'Einzelne Änderungen sind derzeit nicht verfügbar.'
   const button = state.eventsError ? 'Erneut versuchen' : state.eventsLoading ? 'Wird geladen…' : '50 weitere laden'
+  if (state.eventsAgentRefusal) {
+    const homeLink = state.eventsAgentRefusal.status === 401
+      ? ''
+      : '<a class="button" href="/" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.2rem;border-radius:9px;border:1px solid rgba(201,168,106,.45);color:#f2eee6;font-weight:600;text-decoration:none">Zur Startseite</a>'
+    feed.innerHTML = `
+      <div class="patch-error" role="alert" style="color:#f2eee6;text-align:center;padding:1.75rem 1.25rem">
+        <p style="margin:0 0 .5rem;color:#f2eee6;font-weight:600">${escapeHtml(state.eventsAgentRefusal.message)}</p>
+        <p style="margin:0 0 1rem;color:#b5aea2">${escapeHtml(agentRefusalGuidance(state.eventsAgentRefusal.status))}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center">
+          <a class="button button-primary" href="${AGENT_END_URL}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.2rem;border-radius:9px;background:#c8a86b;color:#0b0b0b;font-weight:700;text-decoration:none">Agenten-Sitzung beenden</a>
+          ${homeLink}
+        </div>
+      </div>
+    `
+    return
+  }
   feed.innerHTML = `
     ${events.length ? events.map(renderEventRow).join('') : `<div class="panel-empty">${empty}</div>`}
     ${state.eventsError ? `<p class="panel-empty" role="alert">${escapeHtml(state.eventsError)}</p>` : ''}

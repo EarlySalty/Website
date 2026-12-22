@@ -1,9 +1,15 @@
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { AGENT_END_URL, agentRefusalGuidance } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 
 export default function Layout() {
-  const { user, login, logout, isAdmin, isCoach } = useAuth()
+  const { user, authError, logoutError, clearLogoutError, login, logout, isAdmin, isCoach } = useAuth()
   const location = useLocation()
+
+  useEffect(() => {
+    clearLogoutError()
+  }, [location.pathname, clearLogoutError])
 
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/')
   const navigation = [
@@ -81,6 +87,24 @@ export default function Layout() {
                     Logout
                   </button>
                 </>
+              ) : authError?.agent ? (
+                <a
+                  href={AGENT_END_URL}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0.55rem 1.05rem',
+                    borderRadius: '9999px',
+                    border: '1px solid rgba(201, 168, 106, 0.5)',
+                    background: 'rgba(201, 168, 106, 0.16)',
+                    color: '#efd49d',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Agenten-Sitzung beenden
+                </a>
               ) : (
                 <button
                   onClick={login}
@@ -95,6 +119,61 @@ export default function Layout() {
       </header>
 
       <main className="relative z-10 flex-1">
+        {(logoutError || (authError?.agent && !location.pathname.startsWith('/coaching/me') && !location.pathname.startsWith('/coaching/dashboard') && !location.pathname.startsWith('/coaching/overview') && !location.pathname.startsWith('/coaching/coachees/') && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/feedback'))) && (
+          <div className="content-grid" style={{ paddingTop: '1.25rem' }}>
+            <div
+              role="alert"
+              style={{
+                background: 'rgba(22, 22, 22, 0.94)',
+                border: '1px solid rgba(201, 168, 106, 0.42)',
+                borderRadius: '12px',
+                padding: '1rem 1.25rem',
+                color: '#f2eee6',
+              }}
+            >
+              <p style={{ margin: 0, fontWeight: 600, fontSize: '0.95rem' }}>{logoutError ?? authError?.message}</p>
+              {!logoutError && authError && (
+                <p style={{ margin: '0.35rem 0 0', fontSize: '0.85rem', color: '#b5aea2' }}>{agentRefusalGuidance(authError.status)}</p>
+              )}
+              <div style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <a
+                  href={AGENT_END_URL}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0.45rem 0.95rem',
+                    borderRadius: '8px',
+                    background: '#c8a86b',
+                    color: '#0b0b0b',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Agenten-Sitzung beenden
+                </a>
+                {(!authError || authError.status !== 401) && (
+                  <a
+                    href="/"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '0.45rem 0.95rem',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(201, 168, 106, 0.35)',
+                      color: '#f2eee6',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Zur Startseite
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
         <Outlet />
       </main>
 

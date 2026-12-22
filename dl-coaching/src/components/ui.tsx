@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import type { ApiError } from '@/api/client'
+import { useAuth } from '@/context/AuthContext'
+import { AGENT_END_URL, agentRefusalGuidance, isAgentError } from '@/lib/apiError'
 
 export function SectionHead({ label, count, action }: { label: string; count?: number; action?: ReactNode }) {
   return (
@@ -27,6 +30,37 @@ export function EmptyState({ title, copy, children }: { title: string; copy?: st
       <p className="empty-state-title">{title}</p>
       {copy && <p className="empty-state-copy">{copy}</p>}
       {children && <div className="mt-4 flex justify-center">{children}</div>}
+    </div>
+  )
+}
+
+export function AgentRefusalNotice({ error }: { error: ApiError }) {
+  return (
+    <div className="empty-state" role="alert">
+      <span className="empty-state-mark">◇ ◇ ◇</span>
+      <p className="empty-state-title">Agenten-Sitzung</p>
+      <p className="empty-state-copy">{error.message}</p>
+      <p className="empty-state-copy mt-2" style={{ color: 'var(--text-muted)' }}>{agentRefusalGuidance(error.status)}</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-3">
+        <a href={AGENT_END_URL} className="btn-amber">Agenten-Sitzung beenden</a>
+        {error.status !== 401 && <a href="/" className="btn-ghost">Zur Startseite</a>}
+      </div>
+    </div>
+  )
+}
+
+export function AgentRefusalBanner({ message, onDismiss }: { message: string; onDismiss?: () => void }) {
+  return (
+    <div
+      className="route-notice flex flex-wrap items-center justify-between gap-3"
+      role="alert"
+      style={{ borderColor: 'var(--amber-border)' }}
+    >
+      <span>{message}</span>
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={AGENT_END_URL} className="underline" style={{ color: 'var(--amber)' }}>Agenten-Sitzung beenden</a>
+        {onDismiss && <button type="button" className="text-xs underline" onClick={onDismiss}>Schließen</button>}
+      </div>
     </div>
   )
 }
@@ -68,17 +102,25 @@ export function PageIntro({ title, purpose, children }: { title: string; purpose
 }
 
 export function LoginRequired({ title, purpose, onLogin }: { title: string; purpose: string; onLogin: () => void }) {
+  const { authError } = useAuth()
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={title} purpose={purpose} />
-      <EmptyState title="Anmeldung nötig" copy="Melde dich mit deinem Discord-Konto an, um diese Seite zu sehen.">
-        <button onClick={onLogin} className="btn-amber">Mit Discord einloggen</button>
-      </EmptyState>
+      {authError?.agent ? (
+        <AgentRefusalNotice error={authError} />
+      ) : (
+        <EmptyState title="Anmeldung nötig" copy="Melde dich mit deinem Discord-Konto an, um diese Seite zu sehen.">
+          <button onClick={onLogin} className="btn-amber">Mit Discord einloggen</button>
+        </EmptyState>
+      )}
     </div>
   )
 }
 
-export function LoadError({ what, plural = false, onRetry }: { what: string; plural?: boolean; onRetry?: () => void }) {
+export function LoadError({ what, plural = false, error, onRetry }: { what: string; plural?: boolean; error?: unknown; onRetry?: () => void }) {
+  if (isAgentError(error)) {
+    return <AgentRefusalNotice error={error} />
+  }
   return (
     <div className="empty-state" role="alert">
       <p className="empty-state-copy">{what} {plural ? 'konnten' : 'konnte'} nicht geladen werden. Bitte später erneut versuchen.</p>
@@ -88,12 +130,17 @@ export function LoadError({ what, plural = false, onRetry }: { what: string; plu
 }
 
 export function CoachOnly() {
+  const { authError } = useAuth()
   return (
     <div className="content-grid py-16">
-      <EmptyState
-        title="Nur für Coaches"
-        copy="Dieser Bereich ist Mitgliedern mit der Coach-Rolle vorbehalten. Wenn du Coach bist, melde dich mit deinem Discord-Account an."
-      />
+      {authError?.agent ? (
+        <AgentRefusalNotice error={authError} />
+      ) : (
+        <EmptyState
+          title="Nur für Coaches"
+          copy="Dieser Bereich ist Mitgliedern mit der Coach-Rolle vorbehalten. Wenn du Coach bist, melde dich mit deinem Discord-Account an."
+        />
+      )}
     </div>
   )
 }

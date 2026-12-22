@@ -1,22 +1,33 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform } from '@/api/client'
+import { AGENT_END_URL, isAgentError } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
 import { MATCH_RESULT, label } from '@/lib/labels'
 import { minutes, percent } from '@/lib/numbers'
 
 function PrecheckBody({ botRequestId }: { botRequestId: number }) {
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['precheck', botRequestId],
     queryFn: () => coachingPlatform.precheck(botRequestId),
     retry: false,
   })
   if (isLoading) return <div className="flex justify-center py-4"><div className="spinner h-6 w-6" /></div>
-  if (isError) return (
-    <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-      Der Pre-Check konnte nicht geladen werden. <button className="underline" onClick={() => refetch()}>Erneut versuchen</button>
-    </p>
-  )
+  if (isError) {
+    if (isAgentError(error)) {
+      return (
+        <p className="text-sm" role="alert" style={{ color: 'var(--text-secondary)' }}>
+          {error.message}{' '}
+          <a href={AGENT_END_URL} className="underline" style={{ color: 'var(--amber)' }}>Agenten-Sitzung beenden</a>
+        </p>
+      )
+    }
+    return (
+      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+        Der Pre-Check konnte nicht geladen werden. <button className="underline" onClick={() => refetch()}>Erneut versuchen</button>
+      </p>
+    )
+  }
   if (!data?.available || !data.summary) return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Gerade sind keine Matchdaten verfügbar.</p>
   const summary = data.summary
   const matches = data.matches ?? []

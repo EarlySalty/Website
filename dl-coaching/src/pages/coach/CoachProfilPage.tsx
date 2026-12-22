@@ -163,7 +163,7 @@ function CoachProfil() {
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={noProfile ? NO_PROFILE_PURPOSE : PURPOSE} />
-      {isLoading ? <PageSpinner /> : noProfile ? <EmptyState title="Kein Coach-Profil" copy="Für dein Konto ist kein Coach eingetragen. Ein Profil gibt es erst, wenn du als Coach aufgenommen bist." /> : isError || !data ? <LoadError what="Dein Profil" onRetry={() => refetch()} /> : <ProfileForm me={data} />}
+      {isLoading ? <PageSpinner /> : noProfile ? <EmptyState title="Kein Coach-Profil" copy="Für dein Konto ist kein Coach eingetragen. Ein Profil gibt es erst, wenn du als Coach aufgenommen bist." /> : isError || !data ? <LoadError what="Dein Profil" error={error} onRetry={() => refetch()} /> : <ProfileForm me={data} />}
     </div>
   )
 }

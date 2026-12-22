@@ -1,11 +1,13 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { tierLists } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function TierListEditPage() {
   const { id } = useParams()
 
-  const { data: tierList, isLoading } = useQuery({
+  const { data: tierList, isLoading, isError, error } = useQuery({
     queryKey: ['tierlist', id],
     queryFn: () => tierLists.get(id!),
   })
@@ -16,6 +18,10 @@ export default function TierListEditPage() {
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   if (!tierList) {

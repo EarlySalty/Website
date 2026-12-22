@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Goal } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
@@ -58,9 +60,9 @@ function GoalCard({ goal }: { goal: Goal }) {
 }
 
 export default function MyCoachingPage() {
-  const { user, login, isLoading: authLoading } = useAuth()
+  const { user, authError, login, isLoading: authLoading } = useAuth()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['my-coaching'],
     queryFn: () => coachingPlatform.me(),
     enabled: !!user,
@@ -75,6 +77,9 @@ export default function MyCoachingPage() {
   }
 
   if (!user) {
+    if (authError?.agent) {
+      return <AgentRefusalCard error={authError} />
+    }
     return (
       <div className="content-grid py-10 md:py-14">
         <span className="eyebrow">Coaching</span>
@@ -98,6 +103,10 @@ export default function MyCoachingPage() {
         <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   if (!data?.profile) {

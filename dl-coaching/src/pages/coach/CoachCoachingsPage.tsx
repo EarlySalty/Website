@@ -50,7 +50,7 @@ function CoachCoachings() {
   const canAuthor = useCanAuthor()
   const [params, setParams] = useSearchParams()
   const player = params.get('spieler')
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
   const all = data ?? []
   const shown = player ? all.filter((c) => c.coachee_id === player) : all
   const playerName = player ? all.find((c) => c.coachee_id === player)?.player_display : null
@@ -64,7 +64,7 @@ function CoachCoachings() {
           <button className="underline" onClick={() => { const next = new URLSearchParams(params); next.delete('spieler'); setParams(next) }}>Alle zeigen</button>
         </p>
       )}
-      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Deine Coachings" plural onRetry={() => refetch()} /> : shown.length > 0 ? (
+      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Deine Coachings" plural error={error} onRetry={() => refetch()} /> : shown.length > 0 ? (
         <ul className="space-y-2">{shown.map((c) => <CoachingRow key={c.session_id} coaching={c} />)}</ul>
       ) : (
         <EmptyState

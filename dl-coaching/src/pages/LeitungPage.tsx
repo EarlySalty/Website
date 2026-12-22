@@ -74,11 +74,11 @@ function CoachTable({ rows }: { rows: LeitungCoachRow[] }) {
 }
 
 function LeitungView() {
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['leitung'], queryFn: () => coachingPlatform.leitung() })
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['leitung'], queryFn: () => coachingPlatform.leitung() })
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isLoading ? <PageSpinner /> : isError || !data ? <LoadError what="Die Gesamtübersicht" onRetry={() => refetch()} /> : (
+      {isLoading ? <PageSpinner /> : isError || !data ? <LoadError what="Die Gesamtübersicht" error={error} onRetry={() => refetch()} /> : (
         <>
           <Heads heads={data.heads} />
           <SectionHead label="Coaches der letzten 30 Tage" count={(data.coaches ?? []).length} />

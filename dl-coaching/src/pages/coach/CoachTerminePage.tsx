@@ -23,7 +23,7 @@ function CoachTermine() {
       {canAuthor && <AppointmentPlanner coachees={coachees.data?.coachees ?? []} />}
       <section className="mb-10">
         <SectionHead label="Anstehende Termine" count={appointments.isLoading ? undefined : upcoming.length} />
-        {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" plural onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
+        {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" plural error={appointments.error} onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
           <div className="space-y-2">{upcoming.map((a) => <AppointmentRow key={a.id} appt={a} />)}</div>
         ) : (
           <EmptyState title="Nichts geplant" copy={canAuthor === false ? 'Für dein Konto gibt es keine eigenen Termine.' : canAuthor ? 'Plane oben einen Termin mit einem deiner Spieler. Er bekommt dazu eine DM in Discord, wenn er DMs vom Bot zulässt.' : 'Gerade ist kein Termin geplant.'} />

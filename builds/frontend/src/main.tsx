@@ -4,13 +4,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './context/AuthContext'
+import { queryRetryDelay, shouldRefetchOnFocus, shouldRetryQuery } from './api/refusal'
 import './index.css'
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
-      retry: 1,
+      retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 1),
+      retryDelay: (attemptIndex, error) => queryRetryDelay(attemptIndex, error),
+      refetchOnWindowFocus: (query) => shouldRefetchOnFocus(query.state.error),
     },
   },
 })

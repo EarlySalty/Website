@@ -6,14 +6,14 @@ import { scrims } from '@/api/client'
 import { apiErrorText } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
-import { EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { AgentRefusalNotice, EmptyState, LoadError, PageSpinner, SectionHead } from '@/components/ui'
 import { emptyWeekly } from '@/lib/availability'
 
 export default function MyScrimPage() {
-  const { user, login } = useAuth()
+  const { user, authError, login } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
     enabled: !!user,
@@ -38,14 +38,26 @@ export default function MyScrimPage() {
   if (!user) {
     return (
       <div className="content-grid py-16">
-        <EmptyState title="Melde dich an" copy="Logge dich mit Discord ein, um dein Scrim-Team und deine Verfügbarkeit zu sehen.">
-          <button onClick={login} className="btn-amber rounded-sm px-5 py-2 text-sm">Mit Discord anmelden</button>
-        </EmptyState>
+        {authError?.agent ? (
+          <AgentRefusalNotice error={authError} />
+        ) : (
+          <EmptyState title="Melde dich an" copy="Logge dich mit Discord ein, um dein Scrim-Team und deine Verfügbarkeit zu sehen.">
+            <button onClick={login} className="btn-amber rounded-sm px-5 py-2 text-sm">Mit Discord anmelden</button>
+          </EmptyState>
+        )}
       </div>
     )
   }
 
   if (isLoading) return <PageSpinner />
+
+  if (isError) {
+    return (
+      <div className="content-grid py-16">
+        <LoadError what="Dein Scrim-Team" error={error} onRetry={() => refetch()} />
+      </div>
+    )
+  }
 
   const participant = data?.participant ?? null
   const team = data?.team ?? null

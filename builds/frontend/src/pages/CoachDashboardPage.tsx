@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformQueueRequest, type CoacheeListItem } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 
 const fmtDateTime = (ts: number) =>
@@ -97,15 +99,15 @@ function CoacheeRow({ c }: { c: CoacheeListItem }) {
 }
 
 export default function CoachDashboardPage() {
-  const { isCoach, isLoading: authLoading } = useAuth()
+  const { isCoach, authError, isLoading: authLoading } = useAuth()
   const [search, setSearch] = useState('')
 
-  const { data: queueData, isLoading: queueLoading } = useQuery({
+  const { data: queueData, isLoading: queueLoading, error: queueError } = useQuery({
     queryKey: ['coaching-queue'],
     queryFn: () => coachingPlatform.queue(),
     enabled: isCoach,
   })
-  const { data: coacheeData, isLoading: coacheesLoading } = useQuery({
+  const { data: coacheeData, isLoading: coacheesLoading, error: coacheeError } = useQuery({
     queryKey: ['coaching-coachees'],
     queryFn: () => coachingPlatform.listCoachees(),
     enabled: isCoach,
@@ -120,6 +122,7 @@ export default function CoachDashboardPage() {
   }
 
   if (!isCoach) {
+    if (authError?.agent) return <AgentRefusalCard error={authError} />
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
@@ -129,6 +132,9 @@ export default function CoachDashboardPage() {
       </div>
     )
   }
+
+  const refusal = isAgentRefusal(queueError) ? queueError : isAgentRefusal(coacheeError) ? coacheeError : null
+  if (refusal) return <AgentRefusalCard error={refusal} />
 
   const requests = queueData?.requests ?? []
   const coachees = (coacheeData?.coachees ?? []).filter((c) => {

@@ -39,13 +39,13 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
 }
 
 function CoachAnfragen() {
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
   const requests = data ?? []
   const anchor = useScrollToHash(!isLoading && requests.length > 0)
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Die offenen Anfragen" plural onRetry={() => refetch()} /> : requests.length > 0 ? (
+      {isLoading ? <PageSpinner /> : isError ? <LoadError what="Die offenen Anfragen" plural error={error} onRetry={() => refetch()} /> : requests.length > 0 ? (
         <ul className="space-y-3">
           {requests.map((r, i) => <RequestCard key={r.bot_request_id ?? `ohne-id-${i}`} request={r} highlighted={r.bot_request_id !== null && anchor === `anfrage-${r.bot_request_id}`} />)}
         </ul>

@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { ApiError, scrims } from '@/api/client'
-import { apiErrorText } from '@/lib/apiError'
+import { apiErrorText, isAgentError, shouldRetryQuery } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
-import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { AgentRefusalNotice, CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import {
   openBatches,
   evidenceChipLabel,
@@ -68,13 +68,20 @@ export default function ScrimCommandCenterPage() {
     queryFn: () => scrims.commandCenter(),
     enabled: isCoach,
     // Ein 404 heisst hier "Route im Legacy-Modus nicht gemountet", nicht "kaputt" — nicht nachschlagen.
-    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && shouldRetryQuery(count, error, 2),
   })
 
   if (!isCoach) return <CoachOnly />
   if (query.isLoading) return <PageSpinner />
 
   if (query.error) {
+    if (isAgentError(query.error)) {
+      return (
+        <div className="content-grid py-16">
+          <AgentRefusalNotice error={query.error} />
+        </div>
+      )
+    }
     const notMounted = query.error instanceof ApiError && query.error.status === 404
     return (
       <div className="content-grid py-16">

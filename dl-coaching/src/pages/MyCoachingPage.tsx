@@ -151,7 +151,7 @@ function Section({ label, count, empty, children }: { label: string; count: numb
 
 export default function MyCoachingPage() {
   const { user, login, isLoading: authLoading } = useAuth()
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['my-coaching'], queryFn: () => coachingPlatform.me(), enabled: !!user })
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['my-coaching'], queryFn: () => coachingPlatform.me(), enabled: !!user })
 
   if (authLoading) return <PageSpinner />
   if (!user) return <LoginRequired title={TITLE} purpose={PURPOSE} onLogin={login} />
@@ -167,7 +167,7 @@ export default function MyCoachingPage() {
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isError ? <LoadError what="Dein Coaching" onRetry={() => refetch()} /> : empty ? (
+      {isError ? <LoadError what="Dein Coaching" error={error} onRetry={() => refetch()} /> : empty ? (
         <EmptyState title="Noch nichts da" copy="Sobald du eine Anfrage stellst, siehst du hier ihren Stand und später dein Coaching.">
           <Link to="/anfrage" className="btn-amber">Coaching anfragen</Link>
         </EmptyState>

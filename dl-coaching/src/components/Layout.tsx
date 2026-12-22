@@ -1,7 +1,8 @@
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { Avatar } from '@/components/ui'
+import { AgentRefusalBanner, Avatar } from '@/components/ui'
+import { AGENT_END_URL } from '@/lib/apiError'
 import communityWordmark from '@/assets/brand/community-wordmark.svg'
 import { coachingPageMetadata } from '@/seo'
 
@@ -110,7 +111,7 @@ function useDocumentMetadata(pathname: string) {
 }
 
 export default function Layout() {
-  const { user, login, logout, isCoach, isScrimCoach, isOwner } = useAuth()
+  const { user, authError, logoutError, clearLogoutError, login, logout, isCoach, isScrimCoach, isOwner } = useAuth()
   const location = useLocation()
   const navigationType = useNavigationType()
   const [open, setOpen] = useState<'account' | 'navigation' | null>(null)
@@ -125,7 +126,8 @@ export default function Layout() {
 
   useEffect(() => {
     setOpen(null)
-  }, [location.pathname])
+    clearLogoutError()
+  }, [location.pathname, clearLogoutError])
 
   useLayoutEffect(() => {
     if (navigationType !== 'POP' && !location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
@@ -173,7 +175,9 @@ export default function Layout() {
                 <p className="account-heading">{user.displayName}</p>
                 <button className="account-logout" onClick={() => { setOpen(null); logout() }}>Abmelden</button>
               </div>}
-            </div> : <button className="header-login" onClick={login}>Einloggen</button>}
+            </div> : authError?.agent ? (
+              <a className="header-login" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
+            ) : <button className="header-login" onClick={login}>Einloggen</button>}
             <button ref={menuButton} className="mobile-menu-toggle" aria-expanded={open === 'navigation'} aria-controls="seitenmenue" onClick={() => setOpen(open === 'navigation' ? null : 'navigation')}>
               {open === 'navigation' ? 'Schließen' : 'Menü'}
             </button>
@@ -209,6 +213,10 @@ export default function Layout() {
           </nav>
         </aside>
         <main id="inhalt" className="app-main" tabIndex={-1}>
+          {logoutError && <div className="content-grid pt-6"><AgentRefusalBanner message={logoutError} onDismiss={clearLogoutError} /></div>}
+          {!logoutError && authError?.agent && (location.pathname === '/so-laeufts' || location.pathname === '/coach/hilfe') && (
+            <div className="content-grid pt-6"><AgentRefusalBanner message={authError.message} /></div>
+          )}
           {notice && <div className="content-grid pt-6"><p className="route-notice" role="status">{notice}</p></div>}
           <Outlet />
         </main>

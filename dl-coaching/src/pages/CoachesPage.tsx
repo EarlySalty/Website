@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coaching, type CoachProfile } from '@/api/client'
-import { Avatar, EmptyState } from '@/components/ui'
+import { AgentRefusalNotice, Avatar, EmptyState } from '@/components/ui'
+import { isAgentError } from '@/lib/apiError'
 import CoachFacts from '@/components/coaching/CoachFacts'
 import { CoachingHero } from '@/components/CoachingPublic'
 
@@ -132,7 +133,7 @@ function ProcessStep({ nr, title, copy, icon }: { nr: string; title: string; cop
 }
 
 export default function CoachesPage() {
-  const { data: coaches, isLoading, isError, refetch } = useQuery({
+  const { data: coaches, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['coaches'],
     queryFn: () => coaching.listCoaches(),
   })
@@ -167,7 +168,11 @@ export default function CoachesPage() {
       {isLoading ? (
         <p className="empty-state empty-state-copy" role="status">Coaches werden geladen.</p>
       ) : isError ? (
-        <div className="empty-state" role="status"><p className="empty-state-copy">Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen.</p><button className="btn-ghost mt-3" onClick={() => refetch()}>Erneut laden</button></div>
+        isAgentError(error) ? (
+          <AgentRefusalNotice error={error} />
+        ) : (
+          <div className="empty-state" role="status"><p className="empty-state-copy">Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen.</p><button className="btn-ghost mt-3" onClick={() => refetch()}>Erneut laden</button></div>
+        )
       ) : coaches && coaches.length > 0 ? (
         <div className="coach-list">
           {coaches.map((coach, i) => (

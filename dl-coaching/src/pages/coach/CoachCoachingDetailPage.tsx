@@ -82,7 +82,7 @@ function CoachCoachingDetailView() {
       </EmptyState>
     </div>
   )
-  if (isError || !data) return <div className="content-grid py-16"><LoadError what="Das Coaching" onRetry={() => refetch()} /></div>
+  if (isError || !data) return <div className="content-grid py-16"><LoadError what="Das Coaching" error={error} onRetry={() => refetch()} /></div>
 
   const coacheeId = data.player.coachee_id
   return (

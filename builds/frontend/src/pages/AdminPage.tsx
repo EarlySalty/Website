@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { admin } from '@/api/client'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function AdminPage() {
-  const { isAdmin, isLoading: authLoading } = useAuth()
+  const { isAdmin, authError, isLoading: authLoading } = useAuth()
   const location = useLocation()
 
   const { data: reports } = useQuery({
@@ -22,6 +23,9 @@ export default function AdminPage() {
   }
 
   if (!isAdmin) {
+    if (authError?.agent) {
+      return <AgentRefusalCard error={authError} />
+    }
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-4">Access Denied</h1>

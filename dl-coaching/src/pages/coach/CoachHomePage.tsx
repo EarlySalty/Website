@@ -68,12 +68,14 @@ function CoachHome() {
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
-      {canAuthor === false ? <NoProfileNote /> : (
+      {summary.isError ? (
+        <LoadError what="Deine Übersicht" error={summary.error} onRetry={() => summary.refetch()} />
+      ) : canAuthor === false ? <NoProfileNote /> : (
         <>
           {summary.data?.on_vacation && <p className="route-notice mb-6" role="status">Du bist gerade im Urlaub und bekommst keine Vorschläge.</p>}
           <Onboarding onboarding={me.data?.onboarding} />
           <SectionHead label="Deine Zahlen der letzten 30 Tage" />
-          {summary.isLoading ? <PageSpinner /> : summary.isError || !summary.data ? <LoadError what="Deine Übersicht" onRetry={() => summary.refetch()} /> : <SummaryTiles summary={summary.data} />}
+          {summary.isLoading ? <PageSpinner /> : !summary.data ? <LoadError what="Deine Übersicht" error={summary.error} onRetry={() => summary.refetch()} /> : <SummaryTiles summary={summary.data} />}
         </>
       )}
       <p className="mt-6 flex flex-wrap gap-3">

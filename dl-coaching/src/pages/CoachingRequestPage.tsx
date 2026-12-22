@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { coaching, type CreateCoachingRequest } from '@/api/client'
 import { apiErrorText } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
-import { Avatar, PageSpinner } from '@/components/ui'
+import { AgentRefusalNotice, Avatar, PageSpinner } from '@/components/ui'
 import { HEROES, heroImage } from '@/lib/heroes'
 import { PLAYER_EXPERIENCE, TIMES, keysOf } from '@/lib/labels'
 import { RANKS, RANK_IMAGES, TIERS, FOCUS_AREAS } from '@/lib/coachingRequest'
@@ -37,7 +37,7 @@ function RequestSuccess() {
 }
 
 export default function CoachingRequestPage() {
-  const { user, login, isLoading: authLoading } = useAuth()
+  const { user, authError, login, isLoading: authLoading } = useAuth()
   const [searchParams] = useSearchParams()
   const [rank, setRank] = useState('')
   const [tier, setTier] = useState('')
@@ -78,7 +78,7 @@ export default function CoachingRequestPage() {
         <div className="request-intro-detail"><span aria-hidden="true">01</span><p>Du stellst die Anfrage.</p><span aria-hidden="true">02</span><p>Ein Coach meldet sich in Discord und stimmt den Termin mit dir ab.</p></div>
         <Link to="/so-laeufts" className="request-coaches-link">So läuft’s im Detail</Link>
       </section>
-      {!user ? <section className="request-form request-login">
+      {!user ? authError?.agent ? <div className="request-form"><AgentRefusalNotice error={authError} /></div> : <section className="request-form request-login">
         <h2>Coaching anfragen</h2><p>Melde dich mit Discord an, damit die Coaches deine Anfrage zuordnen können.</p>
         <button onClick={login} className="btn-amber">Mit Discord einloggen</button>
       </section> : <form ref={formRef} className="request-form" noValidate onSubmit={(event) => {

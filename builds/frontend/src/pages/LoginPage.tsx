@@ -1,8 +1,9 @@
 import { Navigate } from 'react-router-dom'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 
 export default function LoginPage() {
-  const { user, login, isLoading } = useAuth()
+  const { user, authError, login, isLoading } = useAuth()
 
   if (isLoading) {
     return (
@@ -14,6 +15,14 @@ export default function LoginPage() {
 
   if (user) {
     return <Navigate to="/" replace />
+  }
+
+  if (authError?.agent) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-bg-primary px-4">
+        <AgentRefusalCard error={authError} />
+      </div>
+    )
   }
 
   return (

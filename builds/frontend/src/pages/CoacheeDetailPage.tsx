@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coachingPlatform, type Goal, type Milestone, type SessionNote } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
@@ -57,6 +59,11 @@ function MilestoneRow({ milestone, coacheeId }: { milestone: Milestone; coacheeI
       >
         ✕
       </button>
+      {(isAgentRefusal(toggle.error) || isAgentRefusal(remove.error)) && (
+        <span className="text-xs text-rose-300" role="alert">
+          {(toggle.error ?? remove.error)?.message}
+        </span>
+      )}
     </li>
   )
 }
@@ -160,6 +167,11 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
             +
           </button>
         </form>
+        {(isAgentRefusal(setStatus.error) || isAgentRefusal(remove.error) || isAgentRefusal(addMilestone.error)) && (
+          <p className="mt-2 text-xs text-rose-300" role="alert">
+            {(setStatus.error ?? remove.error ?? addMilestone.error)?.message}
+          </p>
+        )}
       </div>
     </div>
   )
@@ -199,16 +211,21 @@ function NoteItem({ note, coacheeId }: { note: SessionNote; coacheeId: string })
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-200">{note.content}</p>
+      {(isAgentRefusal(toggle.error) || isAgentRefusal(remove.error)) && (
+        <p className="mt-2 text-xs text-rose-300" role="alert">
+          {(toggle.error ?? remove.error)?.message}
+        </p>
+      )}
     </div>
   )
 }
 
 export default function CoacheeDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { isCoach, isLoading: authLoading } = useAuth()
+  const { isCoach, authError, isLoading: authLoading } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['coachee', id],
     queryFn: () => coachingPlatform.getCoachee(id!),
     enabled: !!id && isCoach,
@@ -253,6 +270,7 @@ export default function CoacheeDetailPage() {
   if (authLoading) return <Spinner />
 
   if (!isCoach) {
+    if (authError?.agent) return <AgentRefusalCard error={authError} />
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
@@ -264,6 +282,10 @@ export default function CoacheeDetailPage() {
   }
 
   if (isLoading) return <Spinner />
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
+  }
 
   if (!data?.profile) {
     return (
@@ -343,6 +365,9 @@ export default function CoacheeDetailPage() {
               </button>
             </form>
           )}
+          {isAgentRefusal(saveFocus.error) && (
+            <p className="mt-2 text-xs text-rose-300" role="alert">{saveFocus.error.message}</p>
+          )}
         </div>
       </div>
 
@@ -377,6 +402,9 @@ export default function CoacheeDetailPage() {
             >
               Ziel hinzufügen
             </button>
+            {isAgentRefusal(addGoal.error) && (
+              <p className="text-xs text-rose-300" role="alert">{addGoal.error.message}</p>
+            )}
           </form>
 
           <div className="space-y-4">
@@ -426,6 +454,9 @@ export default function CoacheeDetailPage() {
                 Notiz speichern
               </button>
             </div>
+            {isAgentRefusal(addNote.error) && (
+              <p className="text-xs text-rose-300" role="alert">{addNote.error.message}</p>
+            )}
           </form>
 
           <div className="space-y-3">

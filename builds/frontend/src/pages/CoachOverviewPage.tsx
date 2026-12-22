@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformRecentSession } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 import { CoachTabs } from './CoachDashboardPage'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -32,8 +34,8 @@ function SessionRow({ s }: { s: PlatformRecentSession }) {
 }
 
 export default function CoachOverviewPage() {
-  const { isCoach, isLoading: authLoading } = useAuth()
-  const { data, isLoading } = useQuery({
+  const { isCoach, authError, isLoading: authLoading } = useAuth()
+  const { data, isLoading, error } = useQuery({
     queryKey: ['coaching-overview'],
     queryFn: () => coachingPlatform.overview(),
     enabled: isCoach,
@@ -48,6 +50,7 @@ export default function CoachOverviewPage() {
   }
 
   if (!isCoach) {
+    if (authError?.agent) return <AgentRefusalCard error={authError} />
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
@@ -57,6 +60,8 @@ export default function CoachOverviewPage() {
       </div>
     )
   }
+
+  if (isAgentRefusal(error)) return <AgentRefusalCard error={error} />
 
   const coaches = data?.coaches ?? []
   const recent = data?.recent_sessions ?? []

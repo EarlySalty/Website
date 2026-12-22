@@ -1,6 +1,14 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiBase } from '@/api/base'
+import {
+  AGENT_END_URL,
+  type ApiError,
+  agentErrorText,
+  agentRefusalGuidance,
+  isAgentRefusal,
+  parseErrorResponse,
+} from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import '@/styles/ddl.css'
 
@@ -21,14 +29,8 @@ const statusLabels: Record<string, string> = { pending: 'Wartet auf Freigabe', l
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: 'include' })
-  if (!response.ok) throw new Error(String(response.status))
+  if (!response.ok) throw await parseErrorResponse(response)
   return response.json()
-}
-
-class AgentRefusal extends Error {}
-
-function failureText(error: unknown, fallback: string) {
-  return error instanceof AgentRefusal ? error.message : fallback
 }
 
 async function sendJson<T = unknown>(url: string, method: string, body?: unknown): Promise<T> {
@@ -39,11 +41,23 @@ async function sendJson<T = unknown>(url: string, method: string, body?: unknown
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) {
-    const refusal = await response.json().catch(() => null)
-    if (typeof refusal?.error === 'string' && refusal.error.startsWith('agent_')) throw new AgentRefusal(refusal.message)
-    throw new Error(String(response.status))
+    throw await parseErrorResponse(response)
   }
   return response.json()
+}
+
+function AgentRefusalPanel({ error }: { error: ApiError }) {
+  return (
+    <section className="ddl-panel" role="alert" style={{ display: 'grid', gap: '.75rem' }}>
+      <p className="ddl-kicker">Agenten-Sitzung</p>
+      <p className="ddl-lead" style={{ margin: 0, color: 'var(--bone)' }}>{error.message}</p>
+      <p className="ddl-muted" style={{ margin: 0 }}>{agentRefusalGuidance(error.status)}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '.25rem' }}>
+        <a className="ddl-btn mini" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
+        {error.status !== 401 && <a className="ddl-btn-ghost mini" href="/">Zur Startseite</a>}
+      </div>
+    </section>
+  )
 }
 
 function playlistId(value: string) {
@@ -98,7 +112,7 @@ function VideoTagEditor({ videoId, taxonomy, onNotice }: { videoId: number; taxo
       await sendJson(`${api}/${videoId}/tags`, 'PUT', { taxonomy_ids: selected, free_tags: freeTags.split(',').map(tag => tag.trim()).filter(Boolean) })
       onNotice('Tags gespeichert.')
     } catch (error) {
-      onNotice(failureText(error, 'Tags konnten nicht gespeichert werden.'))
+      onNotice(agentErrorText(error, 'Tags konnten nicht gespeichert werden.'))
     }
   }
   return (
@@ -135,8 +149,8 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
     try {
       const detail = await getJson<Playlist>(`${api}/playlists/${playlist.id}`)
       setDraft({ id: playlist.id, title: playlist.title, description: playlist.description, source: playlist.source, ytPlaylist: playlist.yt_playlist_id || '', videoIds: detail.videos?.map(video => video.id) || [], featured: playlist.featured })
-    } catch {
-      onNotice('Playlist konnte nicht geladen werden.')
+    } catch (error) {
+      onNotice(agentErrorText(error, 'Playlist konnte nicht geladen werden.'))
     }
   }
   const save = async (event: FormEvent) => {
@@ -157,7 +171,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
         ? 'Playlist gespeichert. Die Videos von YouTube konnten wir gerade nicht laden, wir versuchen es automatisch weiter.'
         : 'Playlist gespeichert.')
     } catch (error) {
-      onNotice(failureText(error, 'Playlist konnte nicht gespeichert werden.'))
+      onNotice(agentErrorText(error, 'Playlist konnte nicht gespeichert werden.'))
     }
   }
   const remove = async (id: string) => {
@@ -167,7 +181,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
       await onChanged()
       onNotice('Playlist gelöscht.')
     } catch (error) {
-      onNotice(failureText(error, 'Playlist konnte nicht gelöscht werden.'))
+      onNotice(agentErrorText(error, 'Playlist konnte nicht gelöscht werden.'))
     }
   }
   return (
@@ -235,7 +249,13 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
 function PlaylistDetail() {
   const { id } = useParams()
   const [playlist, setPlaylist] = useState<Playlist>()
-  useEffect(() => { getJson<Playlist>(`${api}/playlists/${id}`).then(setPlaylist).catch(() => setPlaylist(undefined)) }, [id])
+  const [error, setError] = useState<unknown>(null)
+  useEffect(() => {
+    setError(null)
+    getJson<Playlist>(`${api}/playlists/${id}`).then(setPlaylist).catch(err => { setPlaylist(undefined); setError(err) })
+  }, [id])
+  if (isAgentRefusal(error)) return <AgentRefusalPanel error={error} />
+  if (error) return <p className="ddl-muted" role="alert">Playlist konnte nicht geladen werden.</p>
   if (!playlist) return <p className="ddl-muted">Playlist wird geladen …</p>
   return (
     <section style={{ display: 'grid', gap: '2rem' }}>
@@ -255,7 +275,13 @@ function CreatorProfile() {
   const { id } = useParams()
   type Profile = { name?: string; avatar_url?: string; youtube_url: string; videos: Video[]; playlists: Playlist[] }
   const [profile, setProfile] = useState<Profile>()
-  useEffect(() => { getJson<Profile>(`${api}/creators/${id}`).then(setProfile).catch(() => setProfile(undefined)) }, [id])
+  const [error, setError] = useState<unknown>(null)
+  useEffect(() => {
+    setError(null)
+    getJson<Profile>(`${api}/creators/${id}`).then(setProfile).catch(err => { setProfile(undefined); setError(err) })
+  }, [id])
+  if (isAgentRefusal(error)) return <AgentRefusalPanel error={error} />
+  if (error) return <p className="ddl-muted" role="alert">Creator-Profil konnte nicht geladen werden.</p>
   if (!profile) return <p className="ddl-muted">Creator-Profil wird geladen …</p>
   return (
     <section style={{ display: 'grid', gap: '2rem' }}>
@@ -286,7 +312,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       await refresh()
       onNotice('Eintrag gespeichert.')
     } catch (error) {
-      onNotice(failureText(error, 'Eintrag konnte nicht gespeichert werden.'))
+      onNotice(agentErrorText(error, 'Eintrag konnte nicht gespeichert werden.'))
     }
   }
   const deactivate = async (id: number) => {
@@ -295,7 +321,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       await refresh()
       onNotice('Eintrag deaktiviert.')
     } catch (error) {
-      onNotice(failureText(error, 'Eintrag konnte nicht deaktiviert werden.'))
+      onNotice(agentErrorText(error, 'Eintrag konnte nicht deaktiviert werden.'))
     }
   }
   const toggleFeatured = async (playlist: Playlist) => {
@@ -304,7 +330,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       await refresh()
       onNotice('Lernpfad-Status geändert.')
     } catch (error) {
-      onNotice(failureText(error, 'Lernpfad-Status konnte nicht geändert werden.'))
+      onNotice(agentErrorText(error, 'Lernpfad-Status konnte nicht geändert werden.'))
     }
   }
   return (
@@ -345,7 +371,7 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
 }
 
 export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlist' | 'creator' }) {
-  const { user, isAdmin } = useAuth()
+  const { user, isAdmin, authError } = useAuth()
   const [videos, setVideos] = useState<Video[]>([])
   const [taxonomy, setTaxonomy] = useState<Taxonomy[]>([])
   const [playlists, setPlaylists] = useState<Playlist[]>([])
@@ -354,6 +380,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
   const [channels, setChannels] = useState<Channel[]>([])
   const [notice, setNotice] = useState('')
   const [ownVideos, setOwnVideos] = useState<Video[]>([])
+  const [loadRefusal, setLoadRefusal] = useState<ApiError | null>(null)
   const query = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters])
 
   async function refreshLibrary() {
@@ -368,9 +395,26 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
     setChannels(ownChannels)
   }
 
-  useEffect(() => { getJson<Video[]>(`${api}?${query}`).then(setVideos).catch(() => setVideos([])) }, [query])
-  useEffect(() => { refreshLibrary().catch(() => undefined) }, [])
-  useEffect(() => { refreshCreator().catch(() => { setOwnVideos([]); setChannels([]) }) }, [user])
+  useEffect(() => {
+    getJson<Video[]>(`${api}?${query}`)
+      .then(items => { setVideos(items); setLoadRefusal(null) })
+      .catch(error => {
+        setVideos([])
+        if (isAgentRefusal(error)) setLoadRefusal(error)
+      })
+  }, [query])
+  useEffect(() => {
+    refreshLibrary().catch(error => {
+      if (isAgentRefusal(error)) setLoadRefusal(error)
+    })
+  }, [])
+  useEffect(() => {
+    refreshCreator().catch(error => {
+      setOwnVideos([])
+      setChannels([])
+      if (isAgentRefusal(error)) setLoadRefusal(error)
+    })
+  }, [user])
 
   if (view === 'playlist') return <PlaylistDetail />
   if (view === 'creator') return <CreatorProfile />
@@ -383,7 +427,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       await refreshCreator()
       setNotice('Kanal registriert. Deine Videos tauchen in den nächsten Minuten hier auf.')
     } catch (error) {
-      setNotice(failureText(error, 'Kanal konnte nicht registriert werden. Prüf den Link, vielleicht ist der Kanal auch schon vergeben.'))
+      setNotice(agentErrorText(error, 'Kanal konnte nicht registriert werden. Prüf den Link, vielleicht ist der Kanal auch schon vergeben.'))
     }
   }
   const disconnect = async (id: number) => {
@@ -392,7 +436,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       await refreshCreator()
       setNotice('Kanal getrennt.')
     } catch (error) {
-      setNotice(failureText(error, 'Kanal konnte nicht getrennt werden.'))
+      setNotice(agentErrorText(error, 'Kanal konnte nicht getrennt werden.'))
     }
   }
   const moderate = async (id: number, action: 'approve' | 'hide') => {
@@ -401,7 +445,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       await refreshCreator()
       setNotice(action === 'approve' ? 'Video ist jetzt öffentlich.' : 'Video versteckt.')
     } catch (error) {
-      setNotice(failureText(error, 'Status konnte nicht geändert werden.'))
+      setNotice(agentErrorText(error, 'Status konnte nicht geändert werden.'))
     }
   }
   const options = (dimension: Taxonomy['dimension']) => taxonomy.filter(tag => tag.dimension === dimension)
@@ -450,7 +494,13 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
         <div className="ddl-grid three" style={{ marginTop: '1.4rem' }}>
           {videos.map(video => <VideoCard key={video.id} video={video} />)}
         </div>
-        {videos.length === 0 && <p className="ddl-empty" style={{ marginTop: '1.4rem' }}>Keine passenden Videos gefunden. Probier andere Filter.</p>}
+        {videos.length === 0 && (
+          loadRefusal && !authError?.agent ? (
+            <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={loadRefusal} /></div>
+          ) : !authError?.agent ? (
+            <p className="ddl-empty" style={{ marginTop: '1.4rem' }}>Keine passenden Videos gefunden. Probier andere Filter.</p>
+          ) : null
+        )}
       </section>
 
       {user && (

@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { scrims, type ScrimParticipant, type ScrimSignupRequest, type WeeklyAvailability } from '@/api/client'
-import { apiErrorText } from '@/lib/apiError'
+import { apiErrorText, isAgentError } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
-import { Avatar, EmptyState, PageSpinner } from '@/components/ui'
+import { AgentRefusalNotice, Avatar, EmptyState, PageSpinner } from '@/components/ui'
 import { emptyWeekly, WEEKDAYS } from '@/lib/availability'
 import type { User } from '@/types'
 import { RANKS, TIERS } from '@/lib/coachingRequest'
@@ -215,7 +215,7 @@ function ScrimSignupForm({ user, initialForm }: { user: User; initialForm: Signu
 }
 
 export default function ScrimSignupPage() {
-  const { user, login, isLoading: authLoading } = useAuth()
+  const { user, authError, login, isLoading: authLoading } = useAuth()
   const meQuery = useQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
@@ -229,12 +229,16 @@ export default function ScrimSignupPage() {
       <div className="content-grid pb-16 pt-10 md:pt-14">
         <div className="eyebrow mb-4">Scrims</div>
         <h1 className="section-title mb-8">Web-Anmeldung</h1>
-        <EmptyState
-          title="Anmeldung nötig"
-          copy="Melde dich mit Discord an, damit dein Name serverseitig übernommen wird."
-        >
-          <button onClick={login} className="btn-amber">Login mit Discord</button>
-        </EmptyState>
+        {authError?.agent ? (
+          <AgentRefusalNotice error={authError} />
+        ) : (
+          <EmptyState
+            title="Anmeldung nötig"
+            copy="Melde dich mit Discord an, damit dein Name serverseitig übernommen wird."
+          >
+            <button onClick={login} className="btn-amber">Login mit Discord</button>
+          </EmptyState>
+        )}
       </div>
     )
   }
@@ -242,6 +246,13 @@ export default function ScrimSignupPage() {
   if (meQuery.isLoading) return <PageSpinner />
 
   if (meQuery.isError) {
+    if (isAgentError(meQuery.error)) {
+      return (
+        <div className="content-grid pb-16 pt-10 md:pt-14">
+          <AgentRefusalNotice error={meQuery.error} />
+        </div>
+      )
+    }
     const message = apiErrorText(meQuery.error, 'Anmeldung konnte nicht geladen werden.')
     return (
       <div className="content-grid pb-16 pt-10 md:pt-14">

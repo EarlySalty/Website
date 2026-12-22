@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { AGENT_END_URL, agentRefusalGuidance } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
 import '@/styles/ddl.css'
 
@@ -33,7 +34,13 @@ function useBrandAssets() {
 
 export default function DdlShell() {
   useBrandAssets()
-  const { user, login, logout } = useAuth()
+  const { user, authError, logoutError, clearLogoutError, login, logout } = useAuth()
+  const location = useLocation()
+
+  useEffect(() => {
+    clearLogoutError()
+  }, [location.pathname, clearLogoutError])
+
   return (
     <div className="ddl-shell">
       <header className="ddl-header">
@@ -46,12 +53,29 @@ export default function DdlShell() {
           <Link to="/videos" className="active">Videos</Link>
           {user ? (
             <a href="#" onClick={event => { event.preventDefault(); logout() }}>Abmelden</a>
-          ) : (
+          ) : authError?.agent ? null : (
             <a href="#" onClick={event => { event.preventDefault(); login() }}>Anmelden</a>
           )}
         </nav>
       </header>
       <main className="ddl-main">
+        {logoutError && (
+          <div className="ddl-notice" role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
+            <span>{logoutError}</span>
+            <a className="ddl-link" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
+          </div>
+        )}
+        {!logoutError && authError?.agent && (
+          <section className="ddl-panel" role="alert" style={{ display: 'grid', gap: '.75rem' }}>
+            <p className="ddl-kicker">Agenten-Sitzung</p>
+            <p className="ddl-lead" style={{ margin: 0, color: 'var(--bone)' }}>{authError.message}</p>
+            <p className="ddl-muted" style={{ margin: 0 }}>{agentRefusalGuidance(authError.status)}</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '.25rem' }}>
+              <a className="ddl-btn mini" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
+              {authError.status !== 401 && <a className="ddl-btn-ghost mini" href="/">Zur Startseite</a>}
+            </div>
+          </section>
+        )}
         <Outlet />
       </main>
       <footer className="ddl-footer">

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 
 export default function FeedbackPage() {
-  const { user, login } = useAuth()
+  const { user, authError, login } = useAuth()
   const [message, setMessage] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
@@ -15,6 +16,9 @@ export default function FeedbackPage() {
   }
 
   if (!user) {
+    if (authError?.agent) {
+      return <AgentRefusalCard error={authError} />
+    }
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-4">Feedback</h1>

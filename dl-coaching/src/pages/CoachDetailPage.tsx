@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
-import { Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { AgentRefusalNotice, Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { isAgentError } from '@/lib/apiError'
 import { fmtDate } from '@/lib/format'
 import { webUrl } from '@/lib/webUrl'
 import CoachFacts from '@/components/coaching/CoachFacts'
@@ -50,7 +51,7 @@ function ReviewCard({ review, index }: { review: CoachReview; index: number }) {
 export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: coach, isLoading } = useQuery({
+  const { data: coach, isLoading, isError, error } = useQuery({
     queryKey: ['coach', id],
     queryFn: () => coaching.getCoach(id!),
     enabled: !!id,
@@ -63,6 +64,14 @@ export default function CoachDetailPage() {
   })
 
   if (isLoading) return <PageSpinner />
+
+  if (isError && isAgentError(error)) {
+    return (
+      <div className="content-grid py-16">
+        <AgentRefusalNotice error={error} />
+      </div>
+    )
+  }
 
   if (!coach) {
     return (

@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { REQUEST_FAILED_DETAIL, isAgentErrorCode, serverErrorText } from './errorText.ts'
+import {
+  REQUEST_FAILED_DETAIL,
+  agentRefusalGuidance,
+  isAgentErrorCode,
+  parseErrorBody,
+  retryDelayForCode,
+  serverErrorText,
+  shouldRefetchOnFocusStatus,
+  shouldRetryStatus,
+} from './errorText.ts'
 
 const FALLBACK = 'Das hat nicht geklappt.'
 
@@ -26,5 +35,53 @@ test('only agent session refusals count as agent errors', () => {
   }
   for (const code of ['forbidden', '', undefined, null, 403]) {
     assert.equal(isAgentErrorCode(code), false, String(code))
+  }
+})
+
+test('parseErrorBody reads agent refusals from message or detail', () => {
+  const fromMessage = parseErrorBody({
+    error: 'agent_session_invalid',
+    message: 'Die Agenten-Sitzung ist abgelaufen oder ungültig.',
+  })
+  assert.equal(fromMessage.agent, true)
+  assert.equal(fromMessage.code, 'agent_session_invalid')
+  assert.equal(fromMessage.detail, 'Die Agenten-Sitzung ist abgelaufen oder ungültig.')
+
+  const fromDetail = parseErrorBody({
+    error: 'agent_action_blocked',
+    detail: 'Diese Aktion ist in Agenten-Sitzungen gesperrt.',
+    category: 'social',
+  })
+  assert.equal(fromDetail.agent, true)
+  assert.equal(fromDetail.category, 'social')
+  assert.equal(fromDetail.detail, 'Diese Aktion ist in Agenten-Sitzungen gesperrt.')
+
+  const normal = parseErrorBody({ detail: 'Nicht gefunden' })
+  assert.equal(normal.agent, false)
+  assert.equal(normal.detail, 'Nicht gefunden')
+
+  const empty = parseErrorBody(null)
+  assert.equal(empty.agent, false)
+  assert.equal(empty.detail, REQUEST_FAILED_DETAIL)
+})
+
+test('retry stops on 401 and 403 and slows down on agent_session_unavailable', () => {
+  assert.equal(shouldRetryStatus(0, 401, 'agent_session_invalid', 2), false)
+  assert.equal(shouldRetryStatus(0, 403, 'agent_action_blocked', 2), false)
+  assert.equal(shouldRetryStatus(0, 503, 'agent_session_unavailable', 2), true)
+  assert.equal(shouldRetryStatus(1, 503, 'agent_session_unavailable', 2), false)
+  assert.equal(shouldRetryStatus(0, 500, null, 1), true)
+  assert.equal(retryDelayForCode(0, 'agent_session_unavailable'), 15_000)
+  assert.equal(retryDelayForCode(0, null), 1000)
+  assert.equal(shouldRefetchOnFocusStatus(401), false)
+  assert.equal(shouldRefetchOnFocusStatus(403), false)
+  assert.equal(shouldRefetchOnFocusStatus(503), true)
+})
+
+test('guidance text has no dashes as sentence breaks', () => {
+  for (const status of [401, 403, 503, 409]) {
+    const text = agentRefusalGuidance(status)
+    assert.ok(text.length > 10)
+    assert.ok(!text.includes('—') && !text.includes('–') && !text.includes(' - '), text)
   }
 })

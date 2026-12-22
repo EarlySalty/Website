@@ -1,12 +1,16 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react'
 import type { User } from '@/types'
 import { apiBase } from '@/api/base'
+import { type ApiError, parseErrorResponse } from '@/api/refusal'
 
 interface AuthContextType {
   user: User | null
   isLoading: boolean
+  authError: ApiError | null
+  logoutError: string | null
+  clearLogoutError: () => void
   login: () => void
-  logout: () => void
+  logout: () => Promise<void>
   isAdmin: boolean
   isCoach: boolean
 }
@@ -17,6 +21,8 @@ const authBase = `${apiBase}/auth`
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [authError, setAuthError] = useState<ApiError | null>(null)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
 
   useEffect(() => {
     checkAuth()
@@ -28,9 +34,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         const data = await res.json()
         setUser(data.user)
+        setAuthError(null)
+      } else {
+        const err = await parseErrorResponse(res)
+        setUser(null)
+        setAuthError(err.agent ? err : null)
       }
     } catch {
-      // not logged in
+      setUser(null)
+      setAuthError(null)
     } finally {
       setIsLoading(false)
     }
@@ -44,14 +56,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = async () => {
-    await fetch(`${authBase}/logout`, { method: 'POST', credentials: 'include' })
-    setUser(null)
+    try {
+      const res = await fetch(`${authBase}/logout`, { method: 'POST', credentials: 'include' })
+      if (!res.ok) {
+        const err = await parseErrorResponse(res)
+        if (err.agent) {
+          setLogoutError(err.message)
+          return
+        }
+      }
+      setLogoutError(null)
+      setUser(null)
+    } catch {
+      setUser(null)
+    }
   }
+
+  const clearLogoutError = useCallback(() => setLogoutError(null), [])
 
   return (
     <AuthContext.Provider value={{
       user,
       isLoading,
+      authError,
+      logoutError,
+      clearLogoutError,
       login,
       logout,
       isAdmin: user?.role === 'admin',
