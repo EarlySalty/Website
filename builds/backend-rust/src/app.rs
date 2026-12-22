@@ -175,6 +175,20 @@ impl std::ops::Deref for AppState {
 }
 
 pub fn router(state: AppState) -> Router {
+    routes(state.cfg.scrim_backend_mode)
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::route_access::enforce,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            routes::scrim_proxy::scrim_browser_security_middleware,
+        ))
+        .layer(cors_layer(&state.cfg))
+        .with_state(state)
+}
+
+pub(crate) fn routes(mode: ScrimBackendMode) -> Router<AppState> {
     Router::new()
         .route("/api/videos", get(crate::video::public_feed))
         .route("/api/videos/taxonomy", get(crate::video::list_taxonomy))
@@ -490,13 +504,7 @@ pub fn router(state: AppState) -> Router {
             get(routes::platform::get_my_coach_profile)
                 .patch(routes::platform::update_my_coach_profile),
         )
-        .merge(scrim_router(state.cfg.scrim_backend_mode))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            routes::scrim_proxy::scrim_browser_security_middleware,
-        ))
-        .layer(cors_layer(&state.cfg))
-        .with_state(state)
+        .merge(scrim_router(mode))
 }
 
 fn scrim_router(mode: ScrimBackendMode) -> Router<AppState> {
@@ -4113,7 +4121,7 @@ mod tests {
         let pool = state.pool.clone();
         let app = router(state);
 
-        let hero = request(
+        let hero = admin_request(
             Method::POST,
             "/api/heroes",
             Some(json!({
@@ -4131,7 +4139,7 @@ mod tests {
         assert_eq!(hero_body["abilities_json"][0]["name"], "Dash");
         assert_eq!(hero_body["stats_json"]["hp"], 650);
 
-        let build = request(
+        let build = admin_request(
             Method::POST,
             "/api/builds",
             Some(json!({
@@ -5085,7 +5093,7 @@ mod tests {
         let pool = state.pool.clone();
         let app = router(state);
 
-        let tierlist = request(
+        let tierlist = admin_request(
             Method::POST,
             "/api/tierlists",
             Some(json!({

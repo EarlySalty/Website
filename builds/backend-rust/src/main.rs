@@ -10,6 +10,7 @@ mod error;
 mod http;
 mod ids;
 mod read_only_session;
+mod route_access;
 mod routes;
 mod rows;
 mod scrim_upstream;

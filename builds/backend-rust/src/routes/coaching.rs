@@ -158,7 +158,7 @@ pub async fn get_coach(
     State(state): State<AppState>,
     Path(coach_id): Path<String>,
 ) -> AppResult<Json<Value>> {
-    let sql = format!("{COACH_SELECT} WHERE id=$1");
+    let sql = format!("{COACH_SELECT} WHERE id=$1 AND status='active'");
     let row = sqlx::query(&sql)
         .bind(coach_id)
         .fetch_optional(&state.pool)
