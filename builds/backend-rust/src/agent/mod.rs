@@ -3,7 +3,11 @@ mod table;
 #[cfg(test)]
 mod tests;
 
-use std::net::{IpAddr, SocketAddr};
+use std::{
+    net::{IpAddr, SocketAddr},
+    sync::{Arc, Mutex, PoisonError},
+    time::{Duration, Instant},
+};
 
 use axum::{
     extract::{ConnectInfo, MatchedPath, Request, State},
@@ -30,6 +34,7 @@ const TOKEN_PREFIX: &str = "agt_";
 const MIN_ISSUED_TOKEN_BODY: usize = 43;
 const MAX_TOKEN_LENGTH: usize = 128;
 const CLIENT_IP_HEADER: &str = "x-ddc-client-ip";
+const PROXY_WARNING_INTERVAL: Duration = Duration::from_secs(60);
 const BLOCKED_MESSAGE: &str = "Diese Aktion ist in Agenten-Sitzungen gesperrt.";
 const AGENT_END_URL: &str = "https://deutsche-deadlock-community.de/agent-login";
 const REFUSAL_CSP: &str =
@@ -51,6 +56,25 @@ struct Session {
 pub struct AgentGuard {
     issuer: Issuer,
     outbox: Outbox,
+    proxy_warning: ProxyWarning,
+}
+
+#[derive(Clone, Default)]
+struct ProxyWarning(Arc<Mutex<Option<Instant>>>);
+
+impl ProxyWarning {
+    fn report(&self, cause: &'static str) {
+        let mut last = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.is_some_and(|at| at.elapsed() < PROXY_WARNING_INTERVAL) {
+            return;
+        }
+        *last = Some(Instant::now());
+        tracing::warn!(
+            cause,
+            header = CLIENT_IP_HEADER,
+            "Agenten-Sitzung abgewiesen, der Proxy liefert keine eindeutige Client-IP"
+        );
+    }
 }
 
 impl AgentGuard {
@@ -59,6 +83,7 @@ impl AgentGuard {
         Self {
             outbox: Outbox::new(issuer.clone()),
             issuer,
+            proxy_warning: ProxyWarning::default(),
         }
     }
 }
@@ -99,8 +124,15 @@ pub async fn guard(State(guard): State<AgentGuard>, mut request: Request, next: 
     if cookies.is_empty() {
         return next.run(request).await;
     }
-    let Some((token, client_ip)) = local_proof(&request, &cookies) else {
+    let Some(token) = local_token(&request, &cookies) else {
         return refuse(&request, Refusal::SessionInvalid);
+    };
+    let client_ip = match client_ip(request.headers()) {
+        Ok(client_ip) => client_ip,
+        Err(cause) => {
+            guard.proxy_warning.report(cause);
+            return refuse(&request, Refusal::SessionInvalid);
+        }
     };
     let session = match guard.issuer.validate(&token, client_ip).await {
         Validation::Active(session) => session,
@@ -202,7 +234,7 @@ fn carries_foreign_agent_token(request: &Request) -> bool {
     in_cookie || in_header || in_parameter
 }
 
-fn local_proof(request: &Request, cookies: &[String]) -> Option<(String, IpAddr)> {
+fn local_token(request: &Request, cookies: &[String]) -> Option<String> {
     let [token] = cookies else {
         return None;
     };
@@ -210,15 +242,23 @@ fn local_proof(request: &Request, cookies: &[String]) -> Option<(String, IpAddr)
         return None;
     }
     let ConnectInfo(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>()?;
-    if !peer.ip().to_canonical().is_loopback() {
-        return None;
+    peer.ip()
+        .to_canonical()
+        .is_loopback()
+        .then(|| token.clone())
+}
+
+fn client_ip(headers: &HeaderMap) -> Result<IpAddr, &'static str> {
+    let mut values = headers.get_all(CLIENT_IP_HEADER).iter();
+    let value = values.next().ok_or("client_ip_missing")?;
+    if values.next().is_some() {
+        return Err("client_ip_doubled");
     }
-    let mut client_ips = request.headers().get_all(CLIENT_IP_HEADER).iter();
-    let client_ip = client_ips.next()?.to_str().ok()?.parse().ok()?;
-    if client_ips.next().is_some() {
-        return None;
-    }
-    Some((token.clone(), client_ip))
+    value
+        .to_str()
+        .ok()
+        .and_then(|text| text.parse().ok())
+        .ok_or("client_ip_unreadable")
 }
 
 fn strip_identity_headers(headers: &mut HeaderMap) {

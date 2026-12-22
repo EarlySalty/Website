@@ -121,9 +121,15 @@ Check on the server, expected 200 and the page title:
 curl -sS -w '%{http_code}\n' https://deutsche-deadlock-community.de/agent-login | grep -E '<title>|^[0-9]{3}$'
 ```
 
-The issuer must run and list `website` in its `enabled_services` before agents
-can use this backend. Without it every agent session is refused; other visitors
-are not affected.
+Prerequisites, without them every agent session is refused; other visitors are
+not affected:
+
+- The issuer runs and lists `website` in its `enabled_services`.
+- The proxy in front of this backend sets the header `X-DDC-Client-IP` exactly
+  once to the address of the visitor and drops any value the visitor sent. If
+  the header is missing, doubled or unreadable, the backend logs a warning with
+  `cause="client_ip_missing"`, `"client_ip_doubled"` or `"client_ip_unreadable"`,
+  at most once per minute.
 
 ## Public patch timeline
 

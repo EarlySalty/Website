@@ -646,6 +646,32 @@ async fn unavailable_logs_the_cause_and_never_a_token() {
     let logs = take_logs();
     assert!(logs.contains("cause=\"missing_token\""), "logs: {logs}");
     assert!(!logs.contains("agt_"), "logs: {logs}");
+
+    for (cause, values) in [
+        ("client_ip_missing", vec![]),
+        ("client_ip_doubled", vec!["203.0.113.7", "203.0.113.7"]),
+        ("client_ip_unreadable", vec!["unbekannt"]),
+    ] {
+        let app = app::router(harness.state.clone());
+        let call = || {
+            values.iter().fold(
+                Call::new(Method::GET, "/api/auth/me")
+                    .header("cookie", "agent_dash_session=agt_active"),
+                |call, value| call.header("x-ddc-client-ip", *value),
+            )
+        };
+        let (status, _, _) = call().send(&app).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{cause}");
+        let logs = take_logs();
+        assert!(
+            logs.contains(&format!("cause=\"{cause}\"")),
+            "{cause}: {logs}"
+        );
+        assert!(logs.contains("x-ddc-client-ip"), "{cause}: {logs}");
+        assert!(!logs.contains("agt_"), "{cause}: {logs}");
+        call().send(&app).await;
+        assert_eq!(take_logs(), "", "{cause}: repeated within a minute");
+    }
 }
 
 #[tokio::test]
@@ -768,10 +794,7 @@ async fn agent_token_outside_its_cookie_is_rejected() {
         get().header("x-internal-token", "agt_active"),
         get().header("x-admin-user", "agt_active"),
         Call::new(Method::GET, &format!("/api/auth/me?token={issued}")),
-        Call::new(
-            Method::GET,
-            &format!("/api/auth/me?token={encoded_issued}"),
-        ),
+        Call::new(Method::GET, &format!("/api/auth/me?token={encoded_issued}")),
         Call::new(Method::GET, &format!("/api/builds/{issued}")),
         Call::new(Method::GET, &format!("/api/builds/{encoded_issued}")),
         Call::agent(Method::GET, "/api/auth/me").header("authorization", "Bearer agt_active"),
@@ -801,7 +824,12 @@ async fn short_agt_text_in_query_and_path_passes_for_normal_users() {
         &format!("/api/builds/{short_42}"),
     ] {
         let (status, _, body) = Call::new(Method::GET, uri).send(&harness.app).await;
-        assert_ne!(status, StatusCode::UNAUTHORIZED, "{uri}: {:?}", parsed(&body));
+        assert_ne!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "{uri}: {:?}",
+            parsed(&body)
+        );
         assert_ne!(parsed(&body)["error"], "agent_session_invalid", "{uri}");
     }
     assert!(harness
@@ -813,16 +841,8 @@ async fn short_agt_text_in_query_and_path_passes_for_normal_users() {
 }
 
 #[tokio::test]
-#[serial_test::serial]
-async fn agent_issuer_timeout_env_controls_guard_timeout() {
-    let previous = std::env::var_os("AGENT_ISSUER_TIMEOUT_MS");
-    std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", "50");
-    let harness = harness().await;
-    match previous {
-        Some(value) => std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", value),
-        None => std::env::remove_var("AGENT_ISSUER_TIMEOUT_MS"),
-    }
-    assert_eq!(harness.state.cfg.agent_issuer_timeout_ms, 50);
+async fn agent_issuer_timeout_config_controls_guard_timeout() {
+    let harness = harness_with(|cfg| cfg.agent_issuer_timeout_ms = 50).await;
 
     let (status, _, body) = Call::new(Method::GET, "/api/auth/me")
         .header("cookie", "agent_dash_session=agt_slow")
@@ -1002,6 +1022,87 @@ async fn agent_reads_change_no_row() {
         before,
         "control: the seeded row must trigger a write for a real admin"
     );
+}
+
+#[tokio::test]
+async fn agent_sees_session_players_without_a_stored_profile() {
+    let harness = harness().await;
+    let pool = harness.db.pool();
+    for statement in [
+        "INSERT INTO coaching.coachees \
+         (id, discord_user_id, discord_username, display_name, created_at, updated_at) \
+         VALUES ('stored', 4241, 'alt', 'alt', now(), now())",
+        "INSERT INTO coaching.sessions \
+         (id, discord_user_id, discord_username, status, created_at) \
+         VALUES ('s-old', 4241, 'alt', 'completed', now()), \
+                ('s-new', 4242, 'neu', 'completed', now()), \
+                ('s-new-2', 4242, 'neu', 'active', now() - interval '1 day'), \
+                ('s-other', 4243, 'weiter', 'active', now()), \
+                ('s-none', NULL, NULL, 'active', now())",
+        "INSERT INTO coaching.session_notes \
+         (id, session_id, content, visibility, created_at, updated_at) \
+         VALUES ('n1', 's-new', 'Lane halten', 'shared_with_user', now(), now())",
+    ] {
+        sqlx::query(statement).execute(pool).await.expect("seed");
+    }
+    let before = snapshot(pool).await;
+    let read = |uri: &'static str| {
+        let app = harness.app.clone();
+        async move {
+            let (status, _, body) = Call::agent(Method::GET, uri).send(&app).await;
+            assert_eq!(status, StatusCode::OK, "{uri}");
+            parsed(&body)
+        }
+    };
+
+    let agent_list = read("/api/coaching/platform/coachees").await;
+    let detail = read("/api/coaching/platform/coach/coachings/s-new").await;
+    assert_eq!(detail["player"]["coachee_id"], Value::Null);
+    assert_eq!(detail["player"]["profile_missing"], true);
+    assert_eq!(detail["takeaways"][0]["content"], "Lane halten");
+    let stored = read("/api/coaching/platform/coach/coachings/s-old").await;
+    assert_eq!(stored["player"]["coachee_id"], "stored");
+    assert!(stored["player"].get("profile_missing").is_none());
+    let nobody = read("/api/coaching/platform/coach/coachings/s-none").await;
+    assert_eq!(nobody["player"]["coachee_id"], Value::Null);
+    assert!(nobody["player"].get("profile_missing").is_none());
+    assert_eq!(snapshot(pool).await, before, "agent reads wrote rows");
+
+    let (status, _, body) = Call::new(Method::GET, "/api/coaching/platform/coachees")
+        .header("x-admin-validated", "1")
+        .send(&harness.app)
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let owner_list = parsed(&body);
+    let comparable = |list: &Value| {
+        list["coachees"]
+            .as_array()
+            .expect("coachees")
+            .iter()
+            .map(|entry| {
+                let mut entry = entry.as_object().expect("coachee").clone();
+                entry.remove("id");
+                entry.remove("profile_missing");
+                entry
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(comparable(&agent_list), comparable(&owner_list));
+    let marked: Vec<_> = agent_list["coachees"]
+        .as_array()
+        .expect("coachees")
+        .iter()
+        .map(|entry| {
+            (
+                entry["id"].is_null(),
+                entry.get("profile_missing").is_some(),
+            )
+        })
+        .collect();
+    assert_eq!(marked, [(true, true), (true, true), (false, false)]);
+    assert!(!body
+        .windows(b"profile_missing".len())
+        .any(|part| part == b"profile_missing"));
 }
 
 async fn seed_activity(pool: &PgPool, discord_id: i64) {
