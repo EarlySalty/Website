@@ -7,7 +7,6 @@ import TierListsPage from './pages/TierListsPage'
 import TierListEditPage from './pages/TierListEditPage'
 import PatchNotesPage from './pages/PatchNotesPage'
 import HistoryPage from './pages/HistoryPage'
-import FeedbackPage from './pages/FeedbackPage'
 import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/LoginPage'
 import CoachesPage from './pages/CoachesPage'
@@ -50,13 +49,7 @@ export default function App() {
         <Route path="tierlists/:id/edit" element={<TierListEditPage />} />
         <Route path="patchnotes" element={<PatchNotesPage />} />
         <Route path="history" element={<HistoryPage />} />
-        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="admin" element={<AdminPage />} />
-        <Route path="admin/heroes" element={<AdminPage />} />
-        <Route path="admin/patches" element={<AdminPage />} />
-        <Route path="admin/reports" element={<AdminPage />} />
-        <Route path="admin/votes" element={<AdminPage />} />
-        <Route path="admin/users" element={<AdminPage />} />
         <Route path="coaching" element={<CoachesPage />} />
         <Route path="coaching/coaches" element={<CoachesPage />} />
         <Route path="coaching/coaches/:id" element={<CoachDetailPage />} />

@@ -150,7 +150,6 @@ export default function Layout() {
               </div>
               <div className="flex flex-wrap gap-3 text-sm text-slate-300">
                 <Link to="/history" className="rounded-full border border-white/10 px-4 py-2 transition hover:bg-white/6 hover:text-white">History</Link>
-                <Link to="/feedback" className="rounded-full border border-white/10 px-4 py-2 transition hover:bg-white/6 hover:text-white">Feedback</Link>
                 <Link to="/heroes" className="rounded-full border border-white/10 px-4 py-2 transition hover:bg-white/6 hover:text-white">Heroes</Link>
               </div>
             </div>
