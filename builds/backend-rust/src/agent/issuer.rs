@@ -28,8 +28,11 @@ pub(super) struct Issuer {
 }
 
 enum PostError {
+    MissingToken,
+    Timeout,
+    Network,
     Status(StatusCode),
-    Unreachable,
+    UnreadableBody,
 }
 
 pub(super) enum Validation {
@@ -68,12 +71,19 @@ impl Issuer {
 
     pub(super) async fn validate(&self, token: &str, client_ip: IpAddr) -> Validation {
         let body = json!({ "token": token, "client_ip": client_ip, "service": SERVICE });
-        let Ok(reply) = self.post("validate", &body).await else {
-            return Validation::Unavailable;
+        let reply = match self.post("validate", &body).await {
+            Ok(reply) => reply,
+            Err(error) => {
+                log_unavailable(error);
+                return Validation::Unavailable;
+            }
         };
         match serde_json::from_value::<Reply>(reply) {
             Ok(reply) => reply.into_validation(),
-            Err(_) => Validation::Unavailable,
+            Err(_) => {
+                log_unavailable(PostError::UnreadableBody);
+                Validation::Unavailable
+            }
         }
     }
 
@@ -83,7 +93,7 @@ impl Issuer {
     }
 
     async fn post(&self, endpoint: &str, body: &Value) -> Result<Value, PostError> {
-        let token = self.token.as_deref().ok_or(PostError::Unreachable)?;
+        let token = self.token.as_deref().ok_or(PostError::MissingToken)?;
         let response = self
             .http
             .post(format!("{}/internal/agent/v1/{endpoint}", self.base))
@@ -92,11 +102,43 @@ impl Issuer {
             .json(body)
             .send()
             .await
-            .map_err(|_| PostError::Unreachable)?;
+            .map_err(|err| {
+                if err.is_timeout() {
+                    PostError::Timeout
+                } else {
+                    PostError::Network
+                }
+            })?;
         if response.status() != StatusCode::OK {
             return Err(PostError::Status(response.status()));
         }
-        response.json().await.map_err(|_| PostError::Unreachable)
+        response.json().await.map_err(|_| PostError::UnreadableBody)
+    }
+}
+
+fn log_unavailable(error: PostError) {
+    match error {
+        PostError::MissingToken => tracing::warn!(
+            cause = "missing_token",
+            "Agenten-Sitzung konnte nicht geprüft werden"
+        ),
+        PostError::Timeout => tracing::warn!(
+            cause = "timeout",
+            "Agenten-Sitzung konnte nicht geprüft werden"
+        ),
+        PostError::Network => tracing::warn!(
+            cause = "network",
+            "Agenten-Sitzung konnte nicht geprüft werden"
+        ),
+        PostError::Status(status) => tracing::warn!(
+            cause = "status",
+            status = status.as_u16(),
+            "Agenten-Sitzung konnte nicht geprüft werden"
+        ),
+        PostError::UnreadableBody => tracing::warn!(
+            cause = "unreadable_body",
+            "Agenten-Sitzung konnte nicht geprüft werden"
+        ),
     }
 }
 
@@ -108,12 +150,14 @@ impl Reply {
         let (Some(id), Some(expires_at), Some(identity)) =
             (self.session_id, self.expires_at, self.identity)
         else {
+            log_unavailable(PostError::UnreadableBody);
             return Validation::Unavailable;
         };
         if expires_at <= Utc::now() {
             return Validation::Inactive;
         }
         if auth::parse_discord_user_id(&identity.discord_user_id).is_err() {
+            log_unavailable(PostError::UnreadableBody);
             return Validation::Unavailable;
         }
         Validation::Active(Session {

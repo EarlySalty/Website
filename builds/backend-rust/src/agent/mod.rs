@@ -8,7 +8,10 @@ use std::net::{IpAddr, SocketAddr};
 use axum::{
     extract::{ConnectInfo, MatchedPath, Request, State},
     http::{
-        header::{ACCEPT, AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, COOKIE, SET_COOKIE},
+        header::{
+            ACCEPT, AUTHORIZATION, CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, COOKIE,
+            SET_COOKIE,
+        },
         HeaderMap, HeaderName, HeaderValue, Method, StatusCode,
     },
     middleware::Next,
@@ -27,6 +30,9 @@ const TOKEN_PREFIX: &str = "agt_";
 const MAX_TOKEN_LENGTH: usize = 128;
 const CLIENT_IP_HEADER: &str = "x-ddc-client-ip";
 const BLOCKED_MESSAGE: &str = "Diese Aktion ist in Agenten-Sitzungen gesperrt.";
+const AGENT_END_URL: &str = "https://deutsche-deadlock-community.de/agent-login";
+const REFUSAL_CSP: &str =
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 tokio::task_local! {
     static SESSION: Session;
@@ -147,6 +153,14 @@ fn agent_cookies(headers: &HeaderMap) -> Vec<String> {
         .collect()
 }
 
+fn is_credential_header(name: &HeaderName) -> bool {
+    let name = name.as_str();
+    matches!(
+        name,
+        "authorization" | "proxy-authorization" | "x-internal-token" | "x-bot-token" | "x-api-key"
+    ) || name.starts_with("x-admin-")
+}
+
 fn carries_foreign_agent_token(request: &Request) -> bool {
     let in_cookie = cookie_pairs(request.headers())
         .iter()
@@ -154,7 +168,7 @@ fn carries_foreign_agent_token(request: &Request) -> bool {
     let in_header = request
         .headers()
         .iter()
-        .filter(|(name, _)| **name != COOKIE)
+        .filter(|(name, _)| is_credential_header(name))
         .any(|(_, value)| {
             String::from_utf8_lossy(value.as_bytes())
                 .split(|c: char| c.is_whitespace() || c == ',')
@@ -226,11 +240,17 @@ fn refuse(request: &Request, refusal: Refusal) -> Response {
         ),
     };
     let mut response = if is_navigation(request) {
-        let page = format!(
-            "<!doctype html><html lang=\"de\"><meta charset=\"utf-8\">\
-             <title>Agenten-Sitzung</title><p>{message}</p></html>"
-        );
-        (status, [(CONTENT_TYPE, "text/html; charset=utf-8")], page).into_response()
+        let page = refusal_page(status, message);
+        (
+            status,
+            [
+                (CONTENT_TYPE, "text/html; charset=utf-8"),
+                (CONTENT_SECURITY_POLICY, REFUSAL_CSP),
+                (HeaderName::from_static("x-robots-tag"), "noindex, nofollow"),
+            ],
+            page,
+        )
+            .into_response()
     } else {
         let mut body = json!({ "error": error, "message": message, "detail": message });
         if let Some(category) = category {
@@ -242,6 +262,73 @@ fn refuse(request: &Request, refusal: Refusal) -> Response {
         .headers_mut()
         .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
+}
+
+fn refusal_guidance(status: StatusCode) -> &'static str {
+    match status {
+        StatusCode::UNAUTHORIZED => {
+            "Beende die Agenten-Sitzung zuerst, bevor du dich normal anmeldest oder weiterarbeitest."
+        }
+        StatusCode::FORBIDDEN => {
+            "Du kannst auf der Website weiterlesen oder die Agenten-Sitzung beenden, um dich normal anzumelden."
+        }
+        StatusCode::SERVICE_UNAVAILABLE => {
+            "Warte einen Moment und lade die Seite neu, oder beende die Agenten-Sitzung."
+        }
+        _ => "Beende die Agenten-Sitzung oder versuche es später erneut.",
+    }
+}
+
+fn refusal_page(status: StatusCode, message: &str) -> String {
+    let guidance = refusal_guidance(status);
+    let home_link = if status == StatusCode::UNAUTHORIZED {
+        ""
+    } else {
+        "<a class=\"btn secondary\" href=\"/\">Zur Startseite</a>"
+    };
+    format!(
+        "<!doctype html>\
+<html lang=\"de\">\
+<head>\
+<meta charset=\"utf-8\">\
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
+<meta name=\"robots\" content=\"noindex, nofollow\">\
+<title>Agenten-Sitzung | Deutsche Deadlock Community</title>\
+<style>\
+:root{{--ink:#0b0b0b;--panel:#161616;--bone:#f2eee6;--bone-dim:#b5aea2;--gold:#c8a86b;--gold-bright:#efd49d;--line:rgba(201,168,106,.34)}}\
+*,*::before,*::after{{box-sizing:border-box}}\
+html,body{{margin:0;min-height:100vh;background:radial-gradient(100% 60% at 50% -5%,rgba(201,168,106,.12),transparent 60%),linear-gradient(180deg,#0e0d0c,#0b0b0b 45%,#080808);color:var(--bone);font-family:\"Manrope\",\"Segoe UI\",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}}\
+body{{display:flex;align-items:center;justify-content:center;padding:1.25rem;line-height:1.55}}\
+main{{width:100%;max-width:34rem;background:rgba(22,22,22,.94);border:1px solid var(--line);border-radius:14px;padding:1.75rem 1.5rem;box-shadow:0 26px 70px rgba(0,0,0,.56)}}\
+.kicker{{margin:0 0 .5rem;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}}\
+h1{{margin:0 0 1rem;font-family:\"Sora\",Georgia,serif;font-size:clamp(1.45rem,4.5vw,1.9rem);line-height:1.2;color:var(--bone)}}\
+.message{{margin:0 0 .85rem;font-size:1.05rem;font-weight:600;color:var(--bone)}}\
+.guidance{{margin:0 0 1.5rem;font-size:.95rem;color:var(--bone-dim)}}\
+.actions{{display:flex;flex-wrap:wrap;gap:.75rem}}\
+.btn{{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.15rem;border-radius:9px;font-size:.92rem;font-weight:700;text-decoration:none;border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease}}\
+.btn.primary{{background:var(--gold);color:#0b0b0b}}\
+.btn.primary:hover{{background:var(--gold-bright)}}\
+.btn.secondary{{background:transparent;color:var(--bone);border-color:var(--line)}}\
+.btn.secondary:hover{{border-color:var(--gold);color:var(--gold-bright)}}\
+.btn:focus-visible{{outline:2px solid var(--gold-bright);outline-offset:2px}}\
+@media (min-width:640px){{main{{padding:2.25rem 2.25rem}}}}\
+@media (max-width:440px){{.actions{{flex-direction:column}}.btn{{width:100%}}}}\
+</style>\
+</head>\
+<body>\
+<main>\
+<p class=\"kicker\">Deutsche Deadlock Community</p>\
+<h1>Agenten-Sitzung</h1>\
+<p class=\"message\">{message}</p>\
+<p class=\"guidance\">{guidance}</p>\
+<div class=\"actions\">\
+<a class=\"btn primary\" href=\"{AGENT_END_URL}\">Agenten-Sitzung beenden</a>\
+{home_link}\
+</div>\
+</main>\
+</body>\
+</html>"
+    )
 }
 
 fn is_navigation(request: &Request) -> bool {

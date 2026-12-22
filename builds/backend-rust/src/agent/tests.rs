@@ -85,6 +85,10 @@ async fn stub_validate(
         "agt_noidentity" => {
             Json(json!({ "active": true, "session_id": SESSION_ID })).into_response()
         }
+        "agt_slow" => {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            Json(active_reply(ChronoDuration::minutes(45))).into_response()
+        }
         _ => Json(json!({ "active": false, "reason": "expired" })).into_response(),
     }
 }
@@ -365,16 +369,287 @@ async fn rejection_reaches_the_issuer_log() {
 }
 
 #[tokio::test]
-async fn navigation_gets_a_german_page() {
+async fn navigation_gets_a_styled_refusal_page_for_every_status() {
     let harness = harness().await;
-    let (status, headers, body) = Call::agent(Method::GET, "/api/auth/discord/login")
-        .header("accept", "text/html")
+    let cases = [
+        (
+            "401",
+            Call::new(Method::GET, "/api/auth/discord/login")
+                .header("cookie", "agent_dash_session=agt_revoked")
+                .header("x-ddc-client-ip", "203.0.113.7")
+                .header("accept", "text/html"),
+            StatusCode::UNAUTHORIZED,
+            "Die Agenten-Sitzung ist abgelaufen oder ungültig.",
+            false,
+        ),
+        (
+            "403",
+            Call::agent(Method::GET, "/api/auth/discord/login").header("accept", "text/html"),
+            StatusCode::FORBIDDEN,
+            BLOCKED_MESSAGE,
+            true,
+        ),
+        (
+            "503",
+            Call::new(Method::GET, "/api/auth/discord/login")
+                .header("cookie", "agent_dash_session=agt_broken")
+                .header("x-ddc-client-ip", "203.0.113.7")
+                .header("accept", "text/html"),
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Die Agenten-Sitzung kann gerade nicht geprüft werden.",
+            true,
+        ),
+    ];
+
+    for (label, call, expected_status, expected_message, expect_home_link) in cases {
+        let (status, headers, body) = call.send(&harness.app).await;
+        let html = String::from_utf8_lossy(&body);
+        assert_eq!(status, expected_status, "{label}");
+        assert_eq!(
+            headers[header::CONTENT_TYPE],
+            "text/html; charset=utf-8",
+            "{label}"
+        );
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{label}");
+        assert_eq!(headers["x-robots-tag"], "noindex, nofollow", "{label}");
+        assert!(
+            headers[header::CONTENT_SECURITY_POLICY]
+                .to_str()
+                .expect("csp")
+                .contains("style-src 'unsafe-inline'"),
+            "{label}"
+        );
+        assert!(!headers.contains_key(header::SET_COOKIE), "{label}");
+        assert!(
+            html.contains(
+                "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+            ),
+            "{label}"
+        );
+        assert!(
+            html.contains("<meta name=\"robots\" content=\"noindex, nofollow\">"),
+            "{label}"
+        );
+        assert!(html.contains("<h1>Agenten-Sitzung</h1>"), "{label}");
+        assert!(html.contains(expected_message), "{label}");
+        assert!(html.contains("class=\"guidance\""), "{label}");
+        assert!(
+            html.contains(
+                "href=\"https://deutsche-deadlock-community.de/agent-login\">Agenten-Sitzung beenden</a>"
+            ),
+            "{label}"
+        );
+        assert_eq!(
+            html.contains("href=\"/\">Zur Startseite</a>"),
+            expect_home_link,
+            "{label}"
+        );
+        assert!(!html.contains("<script"), "{label}");
+        assert!(!html.contains("<link"), "{label}");
+        assert!(!html.contains("<img"), "{label}");
+        assert!(!html.contains("url("), "{label}");
+        assert!(!html.contains('—'), "{label}");
+        assert!(!html.contains('–'), "{label}");
+    }
+}
+
+#[tokio::test]
+async fn json_refusals_always_include_detail_matching_message() {
+    let harness = harness().await;
+    for (token, expected, code, message) in [
+        (
+            "agt_revoked",
+            StatusCode::UNAUTHORIZED,
+            "agent_session_invalid",
+            "Die Agenten-Sitzung ist abgelaufen oder ungültig.",
+        ),
+        (
+            "agt_active",
+            StatusCode::FORBIDDEN,
+            "agent_action_blocked",
+            BLOCKED_MESSAGE,
+        ),
+        (
+            "agt_broken",
+            StatusCode::SERVICE_UNAVAILABLE,
+            "agent_session_unavailable",
+            "Die Agenten-Sitzung kann gerade nicht geprüft werden.",
+        ),
+    ] {
+        let (status, headers, body) = Call::new(Method::POST, "/api/builds")
+            .header("cookie", format!("agent_dash_session={token}"))
+            .header("x-ddc-client-ip", "203.0.113.7")
+            .send(&harness.app)
+            .await;
+        let json = parsed(&body);
+        assert_eq!(status, expected, "{token}");
+        assert_eq!(json["error"], code, "{token}");
+        assert_eq!(json["message"], message, "{token}");
+        assert_eq!(json["detail"], message, "{token}");
+        assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{token}");
+        assert!(!headers.contains_key(header::SET_COOKIE), "{token}");
+    }
+}
+
+#[tokio::test]
+async fn free_text_headers_with_agt_prefix_pass_while_credential_headers_fail() {
+    let harness = harness().await;
+    for (header_name, header_value) in [
+        ("x-actor-display-name", "agt_smith"),
+        ("x-display-name", "agt_smith"),
+        ("user-agent", "agt_smith/1.0"),
+        (
+            "referer",
+            "https://deutsche-deadlock-community.de/u/agt_smith",
+        ),
+    ] {
+        let (status, _, _) = Call::new(Method::GET, "/api/health")
+            .header(header_name, header_value)
+            .send(&harness.app)
+            .await;
+        assert_eq!(status, StatusCode::OK, "{header_name}: {header_value}");
+    }
+
+    for (header_name, header_value) in [
+        ("authorization", "Bearer agt_active"),
+        ("proxy-authorization", "Basic agt_active"),
+        ("x-internal-token", "agt_active"),
+        ("x-bot-token", "agt_active"),
+        ("x-api-key", "agt_active"),
+        ("x-admin-user", "agt_active"),
+        ("x-admin-validated", "agt_active"),
+    ] {
+        let (status, _, body) = Call::new(Method::GET, "/api/health")
+            .header(header_name, header_value)
+            .send(&harness.app)
+            .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{header_name}");
+        assert_eq!(
+            parsed(&body)["error"],
+            "agent_session_invalid",
+            "{header_name}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn unavailable_logs_the_cause_and_never_a_token() {
+    use std::io::Write;
+    use tracing_subscriber::fmt::MakeWriter;
+
+    #[derive(Clone, Default)]
+    struct LogBuffer(Arc<Mutex<Vec<u8>>>);
+
+    impl<'a> MakeWriter<'a> for LogBuffer {
+        type Writer = BufferWriter;
+        fn make_writer(&'a self) -> Self::Writer {
+            BufferWriter(self.0.clone())
+        }
+    }
+
+    struct BufferWriter(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for BufferWriter {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("log lock").extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let harness = harness().await;
+    let capture = LogBuffer::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(capture.clone())
+        .with_ansi(false)
+        .with_max_level(tracing::Level::WARN)
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+
+    let take_logs = || {
+        let mut buf = capture.0.lock().expect("log lock");
+        let text = String::from_utf8_lossy(&buf).to_string();
+        buf.clear();
+        text
+    };
+
+    // status
+    let (status, _, _) = Call::new(Method::GET, "/api/auth/me")
+        .header("cookie", "agent_dash_session=agt_broken")
+        .header("x-ddc-client-ip", "203.0.113.7")
         .send(&harness.app)
         .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
-    assert_eq!(headers[header::CONTENT_TYPE], "text/html; charset=utf-8");
-    assert!(String::from_utf8_lossy(&body).contains(BLOCKED_MESSAGE));
-    assert!(!headers.contains_key(header::SET_COOKIE));
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let logs = take_logs();
+    assert!(logs.contains("cause=\"status\""), "logs: {logs}");
+    assert!(logs.contains("status=500"), "logs: {logs}");
+    assert!(!logs.contains("agt_"), "logs: {logs}");
+    assert!(!logs.contains("test-internal"), "logs: {logs}");
+
+    // unreadable_body (non-json and missing identity)
+    for token in ["agt_garbage", "agt_noidentity"] {
+        let (status, _, _) = Call::new(Method::GET, "/api/auth/me")
+            .header("cookie", format!("agent_dash_session={token}"))
+            .header("x-ddc-client-ip", "203.0.113.7")
+            .send(&harness.app)
+            .await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        let logs = take_logs();
+        assert!(
+            logs.contains("cause=\"unreadable_body\""),
+            "{token}: {logs}"
+        );
+        assert!(!logs.contains("agt_"), "{token}: {logs}");
+        assert!(!logs.contains("test-internal"), "{token}: {logs}");
+    }
+
+    // timeout
+    let mut timeout_cfg = isolated_config(
+        &harness.state.cfg.dashboard_internal_api_base,
+        ScrimBackendMode::Legacy,
+    );
+    timeout_cfg.agent_issuer_timeout_ms = 50;
+    let timeout_app = app::router(state_for(harness.db.pool().clone(), timeout_cfg));
+    let (status, _, _) = Call::new(Method::GET, "/api/auth/me")
+        .header("cookie", "agent_dash_session=agt_slow")
+        .header("x-ddc-client-ip", "203.0.113.7")
+        .send(&timeout_app)
+        .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let logs = take_logs();
+    assert!(logs.contains("cause=\"timeout\""), "logs: {logs}");
+    assert!(!logs.contains("agt_"), "logs: {logs}");
+    assert!(!logs.contains("test-internal"), "logs: {logs}");
+
+    // network
+    let mut net_cfg = isolated_config(DEAD_BASE, ScrimBackendMode::Legacy);
+    net_cfg.master_broker_token = Some("test-internal".to_string());
+    let net_app = app::router(state_for(harness.db.pool().clone(), net_cfg));
+    let (status, _, _) = Call::agent(Method::GET, "/api/auth/me")
+        .send(&net_app)
+        .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let logs = take_logs();
+    assert!(logs.contains("cause=\"network\""), "logs: {logs}");
+    assert!(!logs.contains("agt_"), "logs: {logs}");
+    assert!(!logs.contains("test-internal"), "logs: {logs}");
+
+    // missing_token
+    let mut no_token_cfg = isolated_config(
+        &harness.state.cfg.dashboard_internal_api_base,
+        ScrimBackendMode::Legacy,
+    );
+    no_token_cfg.master_broker_token = None;
+    let no_token_app = app::router(state_for(harness.db.pool().clone(), no_token_cfg));
+    let (status, _, _) = Call::agent(Method::GET, "/api/auth/me")
+        .send(&no_token_app)
+        .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    let logs = take_logs();
+    assert!(logs.contains("cause=\"missing_token\""), "logs: {logs}");
+    assert!(!logs.contains("agt_"), "logs: {logs}");
 }
 
 #[tokio::test]
