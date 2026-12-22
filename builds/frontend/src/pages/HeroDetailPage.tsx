@@ -55,6 +55,7 @@ export default function HeroDetailPage() {
   if (!hero) {
     return (
       <div className="content-grid py-20 text-center">
+        {notice}
         <h1 className="text-3xl font-semibold text-white">Hero not found</h1>
         <Link to="/heroes" className="mt-4 inline-block text-sm font-semibold text-sky-300 transition hover:text-sky-200">
           ← Back to Heroes
