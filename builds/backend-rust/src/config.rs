@@ -516,11 +516,34 @@ fn is_truthy(value: &str, default: bool) -> bool {
 }
 
 fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
-    env::var(name)
-        .ok()
-        .and_then(|v| v.trim().parse().ok())
-        .filter(|v| *v > 0)
-        .unwrap_or(default_ms)
+    match env::var(name) {
+        Err(env::VarError::NotPresent) => default_ms,
+        Err(env::VarError::NotUnicode(_)) => {
+            tracing::warn!(
+                key = name,
+                default_ms,
+                "Konfigurationswert unlesbar, Standard wird genutzt"
+            );
+            default_ms
+        }
+        Ok(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return default_ms;
+            }
+            match trimmed.parse::<u64>() {
+                Ok(value) if value > 0 => value,
+                _ => {
+                    tracing::warn!(
+                        key = name,
+                        default_ms,
+                        "Konfigurationswert ungültig, Standard wird genutzt"
+                    );
+                    default_ms
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -656,5 +679,93 @@ mod tests {
 
         let config = config.expect("valid legacy configuration");
         assert!(config.scrim_ai_token.as_deref() == Some("shared-test-token"));
+    }
+
+    #[test]
+    #[serial]
+    fn agent_issuer_timeout_ms_uses_real_parser_and_warns_once_on_invalid_value() {
+        use std::io::Write;
+        use std::sync::{Arc, Mutex};
+        use tracing_subscriber::fmt::MakeWriter;
+
+        #[derive(Clone, Default)]
+        struct LogBuf(Arc<Mutex<Vec<u8>>>);
+
+        impl<'a> MakeWriter<'a> for LogBuf {
+            type Writer = LogWriter;
+            fn make_writer(&'a self) -> Self::Writer {
+                LogWriter(self.0.clone())
+            }
+        }
+
+        struct LogWriter(Arc<Mutex<Vec<u8>>>);
+
+        impl Write for LogWriter {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().expect("log lock").extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let previous_mode = std::env::var_os("SCRIM_BACKEND_MODE");
+        let previous_timeout = std::env::var_os("AGENT_ISSUER_TIMEOUT_MS");
+        std::env::set_var("SCRIM_BACKEND_MODE", "legacy");
+
+        let capture = LogBuf::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::WARN)
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let take_logs = || {
+            let mut buf = capture.0.lock().expect("log lock");
+            let text = String::from_utf8_lossy(&buf).to_string();
+            buf.clear();
+            text
+        };
+
+        std::env::remove_var("AGENT_ISSUER_TIMEOUT_MS");
+        let default_cfg = Config::try_from_env().expect("default config");
+        assert_eq!(default_cfg.agent_issuer_timeout_ms, 3_000);
+        assert!(take_logs().is_empty());
+
+        std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", "1250");
+        let custom_cfg = Config::try_from_env().expect("custom config");
+        assert_eq!(custom_cfg.agent_issuer_timeout_ms, 1_250);
+        assert!(take_logs().is_empty());
+
+        for (bad, secret_check) in [
+            ("0", false),
+            ("-98765", true),
+            ("bad_secret_timeout_val", true),
+        ] {
+            std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", bad);
+            let cfg = Config::try_from_env().expect("fallback config");
+            assert_eq!(cfg.agent_issuer_timeout_ms, 3_000, "bad={bad}");
+            let logs = take_logs();
+            let lines: Vec<_> = logs.lines().collect();
+            assert_eq!(lines.len(), 1, "bad={bad}: {logs}");
+            assert!(
+                lines[0].contains("AGENT_ISSUER_TIMEOUT_MS"),
+                "bad={bad}: {logs}"
+            );
+            if secret_check {
+                assert!(!lines[0].contains(bad), "bad={bad}: {logs}");
+            }
+        }
+
+        match previous_mode {
+            Some(value) => std::env::set_var("SCRIM_BACKEND_MODE", value),
+            None => std::env::remove_var("SCRIM_BACKEND_MODE"),
+        }
+        match previous_timeout {
+            Some(value) => std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", value),
+            None => std::env::remove_var("AGENT_ISSUER_TIMEOUT_MS"),
+        }
     }
 }

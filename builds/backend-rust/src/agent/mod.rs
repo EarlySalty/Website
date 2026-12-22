@@ -27,6 +27,7 @@ use table::Access;
 
 const COOKIE_NAME: &str = "agent_dash_session";
 const TOKEN_PREFIX: &str = "agt_";
+const MIN_ISSUED_TOKEN_BODY: usize = 43;
 const MAX_TOKEN_LENGTH: usize = 128;
 const CLIENT_IP_HEADER: &str = "x-ddc-client-ip";
 const BLOCKED_MESSAGE: &str = "Diese Aktion ist in Agenten-Sitzungen gesperrt.";
@@ -161,6 +162,23 @@ fn is_credential_header(name: &HeaderName) -> bool {
     ) || name.starts_with("x-admin-")
 }
 
+fn is_issued_token_shape(value: &str) -> bool {
+    value
+        .trim_matches('"')
+        .strip_prefix(TOKEN_PREFIX)
+        .is_some_and(|rest| {
+            rest.len() >= MIN_ISSUED_TOKEN_BODY
+                && rest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+        })
+}
+
+fn contains_issued_token(text: &str) -> bool {
+    text.split(|c: char| c.is_whitespace() || c == ',')
+        .any(is_issued_token_shape)
+}
+
 fn carries_foreign_agent_token(request: &Request) -> bool {
     let in_cookie = cookie_pairs(request.headers())
         .iter()
@@ -180,7 +198,7 @@ fn carries_foreign_agent_token(request: &Request) -> bool {
         .split('/')
         .chain(uri.query())
         .flat_map(|part| form_urlencoded::parse(part.as_bytes()))
-        .any(|(key, value)| key.starts_with(TOKEN_PREFIX) || value.starts_with(TOKEN_PREFIX));
+        .any(|(key, value)| contains_issued_token(&key) || contains_issued_token(&value));
     in_cookie || in_header || in_parameter
 }
 

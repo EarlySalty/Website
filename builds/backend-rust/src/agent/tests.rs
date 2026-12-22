@@ -755,6 +755,10 @@ async fn issuer_answers_never_fall_back_to_the_real_login() {
 async fn agent_token_outside_its_cookie_is_rejected() {
     let harness = harness().await;
     let session = harness.state.auth.session_cookie_name().to_string();
+    let issued_body = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm01-_";
+    assert_eq!(issued_body.len(), 43);
+    let issued = format!("agt_{issued_body}");
+    let encoded_issued = format!("%61gt_{issued_body}");
     let get = || Call::new(Method::GET, "/api/auth/me");
     let calls = [
         get().header("cookie", format!("{session}=agt_active")),
@@ -763,9 +767,13 @@ async fn agent_token_outside_its_cookie_is_rejected() {
         get().header("authorization", "Bearer agt_active"),
         get().header("x-internal-token", "agt_active"),
         get().header("x-admin-user", "agt_active"),
-        Call::new(Method::GET, "/api/auth/me?token=agt_active"),
-        Call::new(Method::GET, "/api/auth/me?token=%61gt_active"),
-        Call::new(Method::GET, "/api/builds/agt_active"),
+        Call::new(Method::GET, &format!("/api/auth/me?token={issued}")),
+        Call::new(
+            Method::GET,
+            &format!("/api/auth/me?token={encoded_issued}"),
+        ),
+        Call::new(Method::GET, &format!("/api/builds/{issued}")),
+        Call::new(Method::GET, &format!("/api/builds/{encoded_issued}")),
         Call::agent(Method::GET, "/api/auth/me").header("authorization", "Bearer agt_active"),
     ];
     for (index, call) in calls.into_iter().enumerate() {
@@ -778,6 +786,51 @@ async fn agent_token_outside_its_cookie_is_rejected() {
         .lock()
         .expect("validations")
         .is_empty());
+}
+
+#[tokio::test]
+async fn short_agt_text_in_query_and_path_passes_for_normal_users() {
+    let harness = harness().await;
+    let short_42 = format!("agt_{}", "a".repeat(42));
+    for uri in [
+        "/api/health?q=agt_smith",
+        "/api/health?q=agt_",
+        &format!("/api/health?q={short_42}"),
+        "/api/builds/agt_smith",
+        "/api/builds/agt_",
+        &format!("/api/builds/{short_42}"),
+    ] {
+        let (status, _, body) = Call::new(Method::GET, uri).send(&harness.app).await;
+        assert_ne!(status, StatusCode::UNAUTHORIZED, "{uri}: {:?}", parsed(&body));
+        assert_ne!(parsed(&body)["error"], "agent_session_invalid", "{uri}");
+    }
+    assert!(harness
+        .stub
+        .validations
+        .lock()
+        .expect("validations")
+        .is_empty());
+}
+
+#[tokio::test]
+#[serial_test::serial]
+async fn agent_issuer_timeout_env_controls_guard_timeout() {
+    let previous = std::env::var_os("AGENT_ISSUER_TIMEOUT_MS");
+    std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", "50");
+    let harness = harness().await;
+    match previous {
+        Some(value) => std::env::set_var("AGENT_ISSUER_TIMEOUT_MS", value),
+        None => std::env::remove_var("AGENT_ISSUER_TIMEOUT_MS"),
+    }
+    assert_eq!(harness.state.cfg.agent_issuer_timeout_ms, 50);
+
+    let (status, _, body) = Call::new(Method::GET, "/api/auth/me")
+        .header("cookie", "agent_dash_session=agt_slow")
+        .header("x-ddc-client-ip", "203.0.113.7")
+        .send(&harness.app)
+        .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(parsed(&body)["error"], "agent_session_unavailable");
 }
 
 #[tokio::test]
