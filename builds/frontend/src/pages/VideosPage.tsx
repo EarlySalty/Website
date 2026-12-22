@@ -221,6 +221,7 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
           <div style={{ display: 'grid', gap: '.8rem' }}>
             <p className="ddl-label" style={{ marginBottom: 0 }}>Videos auswählen und ordnen</p>
             <div style={{ display: 'grid', gap: '.5rem', maxHeight: '13rem', overflowY: 'auto', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))' }}>
+              {ownVideos.length === 0 && <p className="ddl-muted">Noch keine eigenen Videos vorhanden.</p>}
               {ownVideos.map(video => (
                 <label key={video.id} className="ddl-row" style={{ cursor: 'pointer', padding: '.6rem .8rem' }}>
                   <input type="checkbox" checked={draft.videoIds.includes(video.id)} onChange={() => toggleVideo(video.id)} style={{ accentColor: 'var(--gold)' }} />

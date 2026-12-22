@@ -368,13 +368,13 @@ function PoolGroup({
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="card card-hover flex w-full items-center justify-between gap-3 p-4 text-left"
+        className="card card-hover flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 text-left"
       >
         <span className="flex items-center gap-2">
           <span className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
           <span className="badge badge-amber">{participants.length}</span>
         </span>
-        <span className="eyebrow whitespace-nowrap">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
+        <span className="eyebrow ml-auto whitespace-nowrap">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
       </button>
 
       {open && (
