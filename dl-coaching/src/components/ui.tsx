@@ -82,7 +82,7 @@ export function Avatar({ url, name, size = 48, className = '' }: { url?: string 
 
 export function PageSpinner() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
+    <div className="page-spinner flex min-h-[50vh] items-center justify-center">
       <div className="spinner h-8 w-8" />
     </div>
   )

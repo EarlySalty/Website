@@ -21,7 +21,7 @@ const GOAL_STATUS: Record<string, { label: string; cls: string }> = {
 
 function Spinner() {
   return (
-    <div className="flex items-center justify-center min-h-[50vh]">
+    <div className="flex items-center justify-center min-h-screen">
       <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
     </div>
   )

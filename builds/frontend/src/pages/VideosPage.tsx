@@ -255,7 +255,7 @@ function PlaylistDetail({ id }: { id: string }) {
   const query = useRepeatingLoad(id, loadPlaylist)
   const playlist = query.data
   if (!playlist) return (
-    <section className="ddl-status">
+    <section className={query.isError ? 'ddl-status' : 'ddl-status ddl-loading'}>
       <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
       {isNotFound(query.error)
         ? <p className="ddl-empty">Diese Playlist gibt es nicht oder nicht mehr.</p>
@@ -283,7 +283,7 @@ function CreatorProfile({ id }: { id: string }) {
   const query = useRepeatingLoad(id, loadProfile)
   const profile = query.data
   if (!profile) return (
-    <section className="ddl-status">
+    <section className={query.isError ? 'ddl-status' : 'ddl-status ddl-loading'}>
       <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
       {isNotFound(query.error)
         ? <p className="ddl-empty">Dieses Creator-Profil gibt es nicht oder nicht mehr.</p>
@@ -433,7 +433,7 @@ function VideoFeed() {
   const noticeLine = notice && <p className="ddl-notice" role="status" style={{ marginTop: '1.1rem' }}>{notice}</p>
 
   if (!ready) return (
-    <section className="ddl-status">
+    <section className="ddl-status ddl-loading">
       <p className="ddl-muted">Videos werden geladen …</p>
     </section>
   )

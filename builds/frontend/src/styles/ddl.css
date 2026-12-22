@@ -376,6 +376,7 @@
   padding: 2.4rem 1rem;
 }
 .ddl-status { display: grid; gap: 2rem; }
+.ddl-loading { min-height: 100vh; align-content: start; }
 @media (max-width: 1024px) {
   .ddl-empty { margin-inline: 2.7rem; }
   .ddl-refusal, .ddl-detail-head { padding-left: 2.7rem; }
