@@ -798,7 +798,7 @@ async function loadWrapped(url, year, apiBase) {
       const refusal = await readAgentRefusal(res)
       if (refusal) {
         const home = refusal.status === 401 ? '' : '<a class="btn btn--ghost" href="/">Zur Startseite</a>'
-        gate(`<p class="title">Agenten-Sitzung</p><p class="lead">${esc(refusal.message)}</p><p class="sub">${esc(agentRefusalGuidance(refusal.status))}</p><div class="actions" style="flex-wrap:wrap"><a class="btn" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>${home}</div>`)
+        gate(`<p class="title">Agenten-Sitzung</p><p class="lead" role="alert">${esc(refusal.message)}</p><p class="sub">${esc(agentRefusalGuidance(refusal.status))}</p><div class="actions" style="flex-wrap:wrap"><a class="btn" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>${home}</div>`)
         if (refusal.code === 'agent_session_unavailable') repeatWrapped(url, year, apiBase)
         return
       }
@@ -822,7 +822,12 @@ async function loadWrapped(url, year, apiBase) {
     $('stage').innerHTML = ''
     createPlayer(data, Number(data.year) || year)
   } catch {
-    gate('<p class="title">Da ist was schiefgelaufen</p><p class="lead">Dein Wrapped konnte gerade nicht geladen werden. Versuch es gleich nochmal.</p>')
+    gate('<p class="title">Da ist was schiefgelaufen</p><p class="lead">Dein Wrapped konnte gerade nicht geladen werden. Versuch es gleich nochmal.</p><button class="btn" type="button" id="wrapped-reload">Erneut laden</button>')
+    $('wrapped-reload').addEventListener('click', (event) => {
+      event.currentTarget.disabled = true
+      event.currentTarget.textContent = 'Wird geladen…'
+      loadWrapped(url, year, apiBase)
+    })
     if (temporary && wrappedRetryAttempt > 0) repeatWrapped(url, year, apiBase)
   }
 }

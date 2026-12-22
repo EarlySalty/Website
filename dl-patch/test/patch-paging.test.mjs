@@ -133,7 +133,7 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
       if (selector === '[data-dashboard-error]') return overlay
       return null
     },
-    appendChild: (el) => { overlay = el },
+    prepend: (el) => { overlay = el },
   }
   const statusEl = { textContent: '' }
   const titleEl = { textContent: '' }
@@ -196,9 +196,9 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
   await first
 
   assert.equal(statusEl.textContent, 'Agenten-Sitzung')
-  assert.equal(titleEl.textContent, 'Die Agenten-Sitzung kann gerade nicht geprüft werden.')
+  assert.equal(titleEl.textContent, '')
   assert.equal(contentContainer.hidden, true)
-  assert.ok(overlay)
+  assert.match(overlay.innerHTML, /Die Agenten-Sitzung kann gerade nicht geprüft werden\./)
   const retry1 = scheduled.find((item) => !item.cleared && item.delay === 2000)
   assert.ok(retry1)
 
@@ -220,7 +220,36 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
   const retry3 = scheduled.find((item) => !item.cleared && item.delay === 10000)
   assert.ok(retry3)
 
-  const third = retry3.fn()
+  const fallbackRun = retry3.fn()
+  pending.shift().reply(500, {})
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  pending.shift().reply(200, { patches: [{ id: 'n1', title: 'Notizen 1', posted_at: '2026-12-01' }] })
+  await fallbackRun
+  assert.equal(overlay, null)
+  assert.equal(titleEl.textContent, 'Notizen 1')
+
+  const refusedAgain = scheduled.find((item) => !item.cleared && item.delay === 15000 && item.id > retry3.id)
+  const refusedRun = refusedAgain.fn()
+  pending.shift().reply(503, {
+    error: 'agent_session_unavailable',
+    message: 'Die Agenten-Sitzung kann gerade nicht geprüft werden.',
+  })
+  await refusedRun
+  assert.match(overlay.innerHTML, /Die Agenten-Sitzung kann gerade nicht geprüft werden\./)
+  assert.equal(contentContainer.hidden, false)
+  assert.equal(titleEl.textContent, 'Notizen 1')
+
+  const recovering = scheduled.find((item) => !item.cleared && item.delay === 30000 && item.id > refusedAgain.id)
+  const recoveringRun = recovering.fn()
+  pending.shift().reply(500, {})
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.match(pending[0].url, /patch-notes/)
+  pending.shift().reply(200, { patches: [{ id: 'n1', title: 'Notizen 1', posted_at: '2026-12-01' }] })
+  await recoveringRun
+  assert.equal(overlay, null)
+
+  const last = scheduled.find((item) => !item.cleared && item.delay === 30000 && item.id > recovering.id)
+  const third = last.fn()
   pending.shift().reply(200, {
     summary: { total_events: 12, total_patches: 1, named_entities: 1, value_events: 2 },
     patches: [{ patch_id: 'p1', title: 'Patch 1.0', url: 'https://example.test/p1', posted_at: '2026-12-01', event_count: 12 }],
@@ -241,7 +270,7 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
   await new Promise((resolve) => setTimeout(resolve, 0))
   assert.equal(countEl.textContent, '-')
   assert.doesNotMatch(countEl.textContent, /0 Events/)
-  const eventRetry = scheduled.find((item) => !item.cleared && item.delay === 2000 && item.id > retry3.id)
+  const eventRetry = scheduled.find((item) => !item.cleared && item.delay === 2000 && item.id > last.id)
   assert.ok(eventRetry)
 
   const eventInterrupted = eventRetry.fn()
