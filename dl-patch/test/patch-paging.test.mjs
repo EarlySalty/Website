@@ -212,7 +212,15 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
   const retry2 = scheduled.find((item) => !item.cleared && item.delay === 5000)
   assert.ok(retry2)
 
-  const third = retry2.fn()
+  const interrupted = retry2.fn()
+  pending.shift().reply(500, {})
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  pending.shift().reply(500, {})
+  await interrupted
+  const retry3 = scheduled.find((item) => !item.cleared && item.delay === 10000)
+  assert.ok(retry3)
+
+  const third = retry3.fn()
   pending.shift().reply(200, {
     summary: { total_events: 12, total_patches: 1, named_entities: 1, value_events: 2 },
     patches: [{ patch_id: 'p1', title: 'Patch 1.0', url: 'https://example.test/p1', posted_at: '2026-12-01', event_count: 12 }],
@@ -233,15 +241,21 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
   await new Promise((resolve) => setTimeout(resolve, 0))
   assert.equal(countEl.textContent, '-')
   assert.doesNotMatch(countEl.textContent, /0 Events/)
-  const eventRetry = scheduled.find((item) => !item.cleared && item.delay === 2000 && item.id > retry2.id)
+  const eventRetry = scheduled.find((item) => !item.cleared && item.delay === 2000 && item.id > retry3.id)
   assert.ok(eventRetry)
 
-  const eventSecond = eventRetry.fn()
+  const eventInterrupted = eventRetry.fn()
+  pending.shift().reply(502, {})
+  await eventInterrupted
+  const eventRetry2 = scheduled.find((item) => !item.cleared && item.delay === 5000 && item.id > eventRetry.id)
+  assert.ok(eventRetry2)
+
+  const eventSecond = eventRetry2.fn()
   pending.shift().reply(401, {
     error: 'agent_session_invalid',
     message: 'Die Agenten-Sitzung ist abgelaufen oder ungültig.',
   })
   await eventSecond
-  const extraEventRetry = scheduled.find((item) => !item.cleared && item.id > eventRetry.id && item.delay >= 2000)
+  const extraEventRetry = scheduled.find((item) => !item.cleared && item.id > eventRetry2.id && item.delay >= 2000)
   assert.equal(extraEventRetry, undefined)
 })

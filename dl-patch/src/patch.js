@@ -13,6 +13,12 @@ function agentUnavailableDelay(attempt) {
   ]
 }
 
+function isTemporaryFailure(error) {
+  if (error instanceof AgentRefusalError) return error.code === 'agent_session_unavailable'
+  const status = error?.status
+  return !status || status === 408 || status === 429 || status >= 500
+}
+
 class AgentRefusalError extends Error {
   constructor(status, code, message) {
     super(message)
@@ -99,6 +105,7 @@ const state = {
   eventsController: null,
   dashboardRetryTimer: 0,
   dashboardRetryAttempt: 0,
+  fallbackShown: false,
   eventsRetryTimer: 0,
   eventsRetryAttempt: 0,
   assets: {
@@ -152,13 +159,20 @@ function handleDashboardAgentRefusal(error) {
   if (meta) meta.textContent = agentRefusalGuidance(error.status)
   if (link) link.hidden = true
   render()
-  if (error.code === 'agent_session_unavailable') {
-    const delay = agentUnavailableDelay(state.dashboardRetryAttempt)
-    state.dashboardRetryAttempt += 1
-    state.dashboardRetryTimer = window.setTimeout(() => loadDashboard(true), delay)
-  } else {
-    state.dashboardRetryAttempt = 0
-  }
+  if (isTemporaryFailure(error)) repeatDashboard()
+  else state.dashboardRetryAttempt = 0
+}
+
+function repeatDashboard() {
+  const delay = agentUnavailableDelay(state.dashboardRetryAttempt)
+  state.dashboardRetryAttempt += 1
+  state.dashboardRetryTimer = window.setTimeout(() => loadDashboard(true), delay)
+}
+
+function repeatEvents(append) {
+  const delay = agentUnavailableDelay(state.eventsRetryAttempt)
+  state.eventsRetryAttempt += 1
+  state.eventsRetryTimer = window.setTimeout(() => loadEvents(append, true), delay)
 }
 
 async function loadDashboard(isRetry = false) {
@@ -173,6 +187,7 @@ async function loadDashboard(isRetry = false) {
     state.error = ''
     state.agentRefusal = null
     state.dashboardRetryAttempt = 0
+    state.fallbackShown = false
     applyTimelinePayload(timeline)
     setStatus('Patchdaten geladen')
   } catch (error) {
@@ -180,13 +195,19 @@ async function loadDashboard(isRetry = false) {
       handleDashboardAgentRefusal(error)
       return
     }
+    const repeating = isRetry && isTemporaryFailure(error)
+    if (repeating && state.fallbackShown) {
+      repeatDashboard()
+      return
+    }
     console.warn('[patch] Timeline-Endpunkt nicht erreichbar, nutze Fallback:', error)
     try {
       const fallback = await fetchJson(PATCH_NOTES_API_URL)
       state.error = ''
       state.agentRefusal = null
-      state.dashboardRetryAttempt = 0
+      state.fallbackShown = true
       applyPatchNotesFallback(fallback)
+      if (repeating) repeatDashboard()
       setStatus('Patchnotes geladen')
     } catch (fallbackError) {
       console.error('[patch] Fehler beim Laden:', fallbackError)
@@ -198,6 +219,7 @@ async function loadDashboard(isRetry = false) {
       state.agentRefusal = null
       state.loading = false
       render()
+      if (repeating || (isRetry && isTemporaryFailure(fallbackError))) repeatDashboard()
       return
     }
   }
@@ -262,7 +284,7 @@ async function fetchJson(url, timeoutMs = 12000, controller = new AbortControlle
           (typeof body.detail === 'string' && body.detail.trim())
         if (text) throw new AgentRefusalError(response.status, body.error, text)
       }
-      throw new Error(`HTTP ${response.status}`)
+      throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status })
     }
     return await response.json()
   } finally {
@@ -438,17 +460,13 @@ async function loadEvents(append = false, isRetry = false) {
     if (error instanceof AgentRefusalError) {
       state.eventsError = error.message
       state.eventsAgentRefusal = error
-      if (error.code === 'agent_session_unavailable') {
-        const delay = agentUnavailableDelay(state.eventsRetryAttempt)
-        state.eventsRetryAttempt += 1
-        state.eventsRetryTimer = window.setTimeout(() => loadEvents(append, true), delay)
-      } else {
-        state.eventsRetryAttempt = 0
-      }
+      if (isTemporaryFailure(error)) repeatEvents(append)
+      else state.eventsRetryAttempt = 0
     } else {
       state.eventsError = 'Änderungen konnten nicht geladen werden. Bitte erneut versuchen.'
       state.eventsAgentRefusal = null
-      state.eventsRetryAttempt = 0
+      if (isRetry && isTemporaryFailure(error)) repeatEvents(append)
+      else state.eventsRetryAttempt = 0
     }
   } finally {
     if (request === state.eventsRequest) {

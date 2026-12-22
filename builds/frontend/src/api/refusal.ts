@@ -33,6 +33,35 @@ export function agentUnavailableDelay(attempt: number): number {
   return AGENT_UNAVAILABLE_RETRY_DELAYS_MS[index]
 }
 
+export type FailureKind = 'unavailable' | 'temporary' | 'definite'
+
+const repeatingQueries = new Set<string>()
+
+export function failureKindFor(status: number | null, code: string | null): FailureKind {
+  if (code === 'agent_session_unavailable') return 'unavailable'
+  if (isAgentErrorCode(code)) return 'definite'
+  if (status === null || status === 408 || status === 429 || status >= 500) return 'temporary'
+  return 'definite'
+}
+
+export function nextRepeatDelay(kind: FailureKind, attempt: number): number | null {
+  if (kind === 'unavailable' || (kind === 'temporary' && attempt > 0)) return agentUnavailableDelay(attempt)
+  return null
+}
+
+export function failureKind(error: unknown): FailureKind {
+  return error instanceof ApiError ? failureKindFor(error.status, error.code) : failureKindFor(null, null)
+}
+
+export async function allOrRefusal<T extends readonly unknown[]>(requests: { [K in keyof T]: Promise<T[K]> }): Promise<T> {
+  const results = await Promise.allSettled(requests)
+  const failures = results.flatMap(result => result.status === 'rejected' ? [result.reason as unknown] : [])
+  if (failures.length > 0) {
+    throw failures.find(isAgentUnavailable) ?? failures.find(isAgentRefusal) ?? failures[0]
+  }
+  return results.map(result => (result as PromiseFulfilledResult<unknown>).value) as unknown as T
+}
+
 export function parseErrorBody(body: unknown): {
   detail: string
   code: string | null
@@ -88,11 +117,13 @@ export function queryRetryDelay(attemptIndex: number, error: unknown): number {
   return Math.min(1000 * 2 ** attemptIndex, 30_000)
 }
 
-export function queryRefetchInterval(status: string, error: unknown, errorUpdateCount: number): number | false {
-  if (status === 'error' && isAgentUnavailable(error)) {
-    return agentUnavailableDelay(Math.max(0, errorUpdateCount - 1))
-  }
-  return false
+export function queryRefetchInterval(queryHash: string, status: string, error: unknown, errorUpdateCount: number): number | false {
+  const kind = failureKind(error)
+  if (status === 'success') repeatingQueries.delete(queryHash)
+  if (status !== 'error') return false
+  if (kind === 'unavailable') repeatingQueries.add(queryHash)
+  if (kind === 'definite') repeatingQueries.delete(queryHash)
+  return repeatingQueries.has(queryHash) ? agentUnavailableDelay(Math.max(0, errorUpdateCount - 1)) : false
 }
 
 export function shouldRefetchOnFocus(error: unknown): boolean {
@@ -118,7 +149,7 @@ export interface StickyRefusalResolution<TError> {
 export function resolveStickyRefusal<TError>(
   previous: TError | null,
   snapshot: StickyRefusalSnapshot<TError>,
-  isUnavailable: (error: unknown) => boolean,
+  kindOf: (error: unknown) => FailureKind,
 ): StickyRefusalResolution<TError> {
   if (!snapshot.enabled) {
     return { remembered: previous, holdRefusal: false, error: snapshot.error }
@@ -127,7 +158,8 @@ export function resolveStickyRefusal<TError>(
     return { remembered: null, holdRefusal: false, error: null }
   }
   if (snapshot.status === 'error') {
-    if (isUnavailable(snapshot.error)) {
+    const kind = kindOf(snapshot.error)
+    if (kind === 'unavailable' || (kind === 'temporary' && previous !== null)) {
       return { remembered: snapshot.error, holdRefusal: false, error: snapshot.error }
     }
     return { remembered: null, holdRefusal: false, error: snapshot.error }

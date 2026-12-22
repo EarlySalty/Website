@@ -4,9 +4,11 @@ import {
   REQUEST_FAILED_DETAIL,
   agentRefusalGuidance,
   agentUnavailableDelay,
+  failureKindFor,
   isAgentErrorCode,
+  nextRepeatDelay,
   parseErrorBody,
-  refetchIntervalForStatus,
+  refetchIntervalForKind,
   resolveStickyRefusal,
   retryDelayForCode,
   serverErrorText,
@@ -82,16 +84,34 @@ test('retry stops on 401 and 403 and schedules growing pauses on agent_session_u
   assert.equal(agentUnavailableDelay(3), 15_000)
   assert.equal(agentUnavailableDelay(4), 30_000)
   assert.equal(agentUnavailableDelay(10), 30_000)
-  assert.equal(refetchIntervalForStatus('error', 'agent_session_unavailable', 1), 2_000)
-  assert.equal(refetchIntervalForStatus('error', 'agent_session_unavailable', 2), 5_000)
-  assert.equal(refetchIntervalForStatus('error', 'agent_session_unavailable', 3), 10_000)
-  assert.equal(refetchIntervalForStatus('success', 'agent_session_unavailable', 3), false)
-  assert.equal(refetchIntervalForStatus('error', 'agent_session_invalid', 1), false)
-  assert.equal(refetchIntervalForStatus('error', 'agent_action_blocked', 1), false)
-  assert.equal(refetchIntervalForStatus('error', null, 1), false)
   assert.equal(shouldRefetchOnFocusStatus(401), false)
   assert.equal(shouldRefetchOnFocusStatus(403), false)
   assert.equal(shouldRefetchOnFocusStatus(503), true)
+})
+
+test('a started repeat survives ordinary temporary failures and ends on a definite answer', () => {
+  assert.equal(failureKindFor(503, 'agent_session_unavailable'), 'unavailable')
+  for (const status of [null, 408, 429, 500, 502, 503]) assert.equal(failureKindFor(status, null), 'temporary', String(status))
+  for (const status of [400, 401, 403, 404, 409]) assert.equal(failureKindFor(status, null), 'definite', String(status))
+  for (const code of ['agent_session_invalid', 'agent_action_blocked', 'agent_access_off']) {
+    assert.equal(failureKindFor(503, code), 'definite', code)
+  }
+
+  assert.equal(nextRepeatDelay('unavailable', 0), 2_000)
+  assert.equal(nextRepeatDelay('temporary', 0), null)
+  assert.equal(nextRepeatDelay('temporary', 1), 5_000)
+  assert.equal(nextRepeatDelay('definite', 3), null)
+
+  assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 1), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 1), 2_000)
+  assert.equal(refetchIntervalForKind('a', 'pending', 'temporary', 1), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 2), 5_000)
+  assert.equal(refetchIntervalForKind('b', 'error', 'temporary', 2), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'definite', 3), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 4), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'unavailable', 5), 30_000)
+  assert.equal(refetchIntervalForKind('a', 'success', 'temporary', 5), false)
+  assert.equal(refetchIntervalForKind('a', 'error', 'temporary', 6), false)
 })
 
 test('guidance text has no dashes as sentence breaks', () => {
@@ -104,8 +124,7 @@ test('guidance text has no dashes as sentence breaks', () => {
 
 test('sticky refusal holds 503 during in-flight repeats and drops on success, different error, or normal flow', () => {
   type Err = { status: number; code: string | null }
-  const isUnavailable = (err: unknown) =>
-    Boolean(err && typeof err === 'object' && (err as Err).code === 'agent_session_unavailable')
+  const kindOf = (err: unknown) => failureKindFor((err as Err).status, (err as Err).code)
   const err503: Err = { status: 503, code: 'agent_session_unavailable' }
   const err401: Err = { status: 401, code: 'agent_session_invalid' }
   const err500: Err = { status: 500, code: null }
@@ -113,56 +132,63 @@ test('sticky refusal holds 503 during in-flight repeats and drops on success, di
   const normalInitial = resolveStickyRefusal<Err>(
     null,
     { enabled: true, status: 'pending', fetchStatus: 'fetching', error: null },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(normalInitial, { remembered: null, holdRefusal: false, error: null })
 
   const normalError = resolveStickyRefusal<Err>(
     null,
     { enabled: true, status: 'error', fetchStatus: 'idle', error: err500 },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(normalError, { remembered: null, holdRefusal: false, error: err500 })
 
   const first503 = resolveStickyRefusal<Err>(
     null,
     { enabled: true, status: 'error', fetchStatus: 'idle', error: err503 },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(first503, { remembered: err503, holdRefusal: false, error: err503 })
 
   const repeatInFlight = resolveStickyRefusal<Err>(
     first503.remembered,
     { enabled: true, status: 'pending', fetchStatus: 'fetching', error: null },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(repeatInFlight, { remembered: err503, holdRefusal: true, error: err503 })
 
   const repeatPaused = resolveStickyRefusal<Err>(
     repeatInFlight.remembered,
     { enabled: true, status: 'pending', fetchStatus: 'paused', error: null },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(repeatPaused, { remembered: err503, holdRefusal: true, error: err503 })
 
   const afterSuccess = resolveStickyRefusal<Err>(
     repeatInFlight.remembered,
     { enabled: true, status: 'success', fetchStatus: 'idle', error: null },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(afterSuccess, { remembered: null, holdRefusal: false, error: null })
 
   const after401 = resolveStickyRefusal<Err>(
     repeatInFlight.remembered,
     { enabled: true, status: 'error', fetchStatus: 'idle', error: err401 },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(after401, { remembered: null, holdRefusal: false, error: err401 })
+
+  const during500 = resolveStickyRefusal<Err>(
+    repeatInFlight.remembered,
+    { enabled: true, status: 'error', fetchStatus: 'idle', error: err500 },
+    kindOf,
+  )
+  assert.deepEqual(during500, { remembered: err500, holdRefusal: false, error: err500 })
 
   const disabled = resolveStickyRefusal<Err>(
     first503.remembered,
     { enabled: false, status: 'pending', fetchStatus: 'idle', error: null },
-    isUnavailable,
+    kindOf,
   )
   assert.deepEqual(disabled, { remembered: err503, holdRefusal: false, error: null })
 })

@@ -779,29 +779,30 @@ function agentRefusalGuidance(status) {
   return 'Beende die Agenten-Sitzung oder versuche es später erneut.'
 }
 
+function repeatWrapped(url, year, apiBase) {
+  const delay = AGENT_UNAVAILABLE_RETRY_DELAYS_MS[Math.min(wrappedRetryAttempt, AGENT_UNAVAILABLE_RETRY_DELAYS_MS.length - 1)]
+  wrappedRetryAttempt += 1
+  wrappedRetryTimer = setTimeout(() => loadWrapped(url, year, apiBase), delay)
+}
+
 async function loadWrapped(url, year, apiBase) {
   if (wrappedRetryTimer) {
     clearTimeout(wrappedRetryTimer)
     wrappedRetryTimer = 0
   }
+  let temporary = true
   try {
     const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })
+    temporary = res.ok || res.status === 408 || res.status === 429 || res.status >= 500
     if (!res.ok) {
       const refusal = await readAgentRefusal(res)
       if (refusal) {
         const home = refusal.status === 401 ? '' : '<a class="btn btn--ghost" href="/">Zur Startseite</a>'
         gate(`<p class="title">Agenten-Sitzung</p><p class="lead">${esc(refusal.message)}</p><p class="sub">${esc(agentRefusalGuidance(refusal.status))}</p><div class="actions" style="flex-wrap:wrap"><a class="btn" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>${home}</div>`)
-        if (refusal.code === 'agent_session_unavailable') {
-          const delay = AGENT_UNAVAILABLE_RETRY_DELAYS_MS[Math.min(wrappedRetryAttempt, AGENT_UNAVAILABLE_RETRY_DELAYS_MS.length - 1)]
-          wrappedRetryAttempt += 1
-          wrappedRetryTimer = setTimeout(() => loadWrapped(url, year, apiBase), delay)
-        } else {
-          wrappedRetryAttempt = 0
-        }
+        if (refusal.code === 'agent_session_unavailable') repeatWrapped(url, year, apiBase)
         return
       }
     }
-    wrappedRetryAttempt = 0
     if (res.status === 401) {
       const login = `${apiBase}/api/auth/discord/login?next=${encodeURIComponent(location.pathname + location.search)}`
       gate(`<p class="poster" style="font-size:12cqw">Wrapped ${year}</p><p class="lead">Melde dich mit Discord an, um dein persönliches Jahr zu sehen. Twitch-Daten erscheinen, wenn du dein Twitch-Konto verknüpft hast.</p><a class="btn" href="${esc(login)}">Mit Discord anmelden</a>`)
@@ -815,13 +816,14 @@ async function loadWrapped(url, year, apiBase) {
     }
     if (!res.ok) throw new Error(String(res.status))
     const data = await res.json()
+    temporary = false
     if (data.schema !== 2) throw new Error('schema')
     if (data.state === 'opted_out') { gate(`<p class="title">Kein Wrapped für dich</p><p class="lead">Du hast der Auswertung deiner Aktivität widersprochen. Deshalb zeigen wir dir hier keine Daten. Wenn du das ändern möchtest, melde dich beim Team.</p>`); return }
     $('stage').innerHTML = ''
     createPlayer(data, Number(data.year) || year)
   } catch {
-    wrappedRetryAttempt = 0
     gate('<p class="title">Da ist was schiefgelaufen</p><p class="lead">Dein Wrapped konnte gerade nicht geladen werden. Versuch es gleich nochmal.</p>')
+    if (temporary && wrappedRetryAttempt > 0) repeatWrapped(url, year, apiBase)
   }
 }
 

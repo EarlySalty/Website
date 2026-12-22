@@ -8,7 +8,7 @@ import {
   type UseQueryOptions,
   type UseQueryResult,
 } from '@tanstack/react-query'
-import { isAgentUnavailable, resolveStickyRefusal } from '@/api/refusal'
+import { failureKind, resolveStickyRefusal } from '@/api/refusal'
 
 const stickyRefusals = new WeakMap<QueryClient, Map<string, unknown>>()
 
@@ -43,7 +43,7 @@ export function useAppQuery<
       fetchStatus: result.fetchStatus,
       error: result.error,
     },
-    isAgentUnavailable,
+    failureKind,
   )
   if (resolved.remembered === null) {
     map.delete(key)

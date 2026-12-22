@@ -6,9 +6,10 @@ import {
   type ApiError,
   agentErrorText,
   agentRefusalGuidance,
-  agentUnavailableDelay,
+  allOrRefusal,
+  failureKind,
   isAgentRefusal,
-  isAgentUnavailable,
+  nextRepeatDelay,
   parseErrorResponse,
 } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
@@ -270,13 +271,9 @@ function PlaylistDetail() {
         if (!active) return
         setPlaylist(undefined)
         setError(err)
-        if (isAgentUnavailable(err)) {
-          const delay = agentUnavailableDelay(attempt)
-          attempt += 1
-          timer = window.setTimeout(() => { void load() }, delay)
-        } else {
-          attempt = 0
-        }
+        const delay = nextRepeatDelay(failureKind(err), attempt)
+        attempt = delay === null ? 0 : attempt + 1
+        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
       }
     }
 
@@ -326,13 +323,9 @@ function CreatorProfile() {
         if (!active) return
         setProfile(undefined)
         setError(err)
-        if (isAgentUnavailable(err)) {
-          const delay = agentUnavailableDelay(attempt)
-          attempt += 1
-          timer = window.setTimeout(() => { void load() }, delay)
-        } else {
-          attempt = 0
-        }
+        const delay = nextRepeatDelay(failureKind(err), attempt)
+        attempt = delay === null ? 0 : attempt + 1
+        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
       }
     }
 
@@ -448,14 +441,14 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
   const query = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters])
 
   const refreshLibrary = useCallback(async () => {
-    const [tags, paths] = await Promise.all([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
+    const [tags, paths] = await allOrRefusal<[Taxonomy[], Playlist[]]>([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
     setTaxonomy(tags)
     setPlaylists(paths)
     setLibraryRefusal(null)
   }, [])
   const refreshCreator = useCallback(async () => {
     if (!user) return
-    const [mine, ownChannels] = await Promise.all([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
+    const [mine, ownChannels] = await allOrRefusal<[Video[], Channel[]]>([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
     setOwnVideos(mine)
     setChannels(ownChannels)
     setCreatorRefusal(null)
@@ -476,19 +469,11 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       } catch (error) {
         if (!active) return
         setVideos([])
-        if (isAgentRefusal(error)) {
-          setVideosRefusal(error)
-          if (isAgentUnavailable(error)) {
-            const delay = agentUnavailableDelay(attempt)
-            attempt += 1
-            timer = window.setTimeout(() => { void load() }, delay)
-          } else {
-            attempt = 0
-          }
-        } else {
-          attempt = 0
-          setVideosRefusal(null)
-        }
+        const delay = nextRepeatDelay(failureKind(error), attempt)
+        attempt = delay === null ? 0 : attempt + 1
+        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
+        if (isAgentRefusal(error)) setVideosRefusal(error)
+        else if (delay === null) setVideosRefusal(null)
       }
     }
 
@@ -506,7 +491,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
 
     const load = async () => {
       try {
-        const [tags, paths] = await Promise.all([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
+        const [tags, paths] = await allOrRefusal<[Taxonomy[], Playlist[]]>([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
         if (!active) return
         attempt = 0
         setTaxonomy(tags)
@@ -514,19 +499,11 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
         setLibraryRefusal(null)
       } catch (error) {
         if (!active) return
-        if (isAgentRefusal(error)) {
-          setLibraryRefusal(error)
-          if (isAgentUnavailable(error)) {
-            const delay = agentUnavailableDelay(attempt)
-            attempt += 1
-            timer = window.setTimeout(() => { void load() }, delay)
-          } else {
-            attempt = 0
-          }
-        } else {
-          attempt = 0
-          setLibraryRefusal(null)
-        }
+        const delay = nextRepeatDelay(failureKind(error), attempt)
+        attempt = delay === null ? 0 : attempt + 1
+        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
+        if (isAgentRefusal(error)) setLibraryRefusal(error)
+        else if (delay === null) setLibraryRefusal(null)
       }
     }
 
@@ -550,7 +527,7 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
 
     const load = async () => {
       try {
-        const [mine, ownChannels] = await Promise.all([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
+        const [mine, ownChannels] = await allOrRefusal<[Video[], Channel[]]>([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
         if (!active) return
         attempt = 0
         setOwnVideos(mine)
@@ -560,19 +537,11 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
         if (!active) return
         setOwnVideos([])
         setChannels([])
-        if (isAgentRefusal(error)) {
-          setCreatorRefusal(error)
-          if (isAgentUnavailable(error)) {
-            const delay = agentUnavailableDelay(attempt)
-            attempt += 1
-            timer = window.setTimeout(() => { void load() }, delay)
-          } else {
-            attempt = 0
-          }
-        } else {
-          attempt = 0
-          setCreatorRefusal(null)
-        }
+        const delay = nextRepeatDelay(failureKind(error), attempt)
+        attempt = delay === null ? 0 : attempt + 1
+        if (delay !== null) timer = window.setTimeout(() => { void load() }, delay)
+        if (isAgentRefusal(error)) setCreatorRefusal(error)
+        else if (delay === null) setCreatorRefusal(null)
       }
     }
 

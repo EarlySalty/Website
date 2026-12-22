@@ -2,8 +2,10 @@ import { ApiError } from '@/api/client'
 import {
   AGENT_END_URL,
   agentRefusalGuidance,
-  agentUnavailableDelay,
-  refetchIntervalForStatus,
+  failureKindFor,
+  nextRepeatDelay,
+  refetchIntervalForKind,
+  type FailureKind,
   resolveStickyRefusal,
   retryDelayForCode,
   serverErrorText,
@@ -11,14 +13,14 @@ import {
   shouldRetryStatus,
 } from '@/lib/errorText'
 
-export { AGENT_END_URL, agentRefusalGuidance, agentUnavailableDelay, resolveStickyRefusal }
+export { AGENT_END_URL, agentRefusalGuidance, nextRepeatDelay, resolveStickyRefusal }
 
 export function isAgentError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.agent
 }
 
-export function isAgentUnavailable(error: unknown): error is ApiError {
-  return error instanceof ApiError && error.code === 'agent_session_unavailable'
+export function failureKind(error: unknown): FailureKind {
+  return error instanceof ApiError ? failureKindFor(error.status, error.code) : failureKindFor(null, null)
 }
 
 export function agentErrorText(error: unknown, fallback: string): string {
@@ -42,9 +44,8 @@ export function queryRetryDelay(attemptIndex: number, error: unknown): number {
   return retryDelayForCode(attemptIndex, code)
 }
 
-export function queryRefetchInterval(status: string, error: unknown, errorUpdateCount: number): number | false {
-  const code = error instanceof ApiError ? error.code : null
-  return refetchIntervalForStatus(status, code, errorUpdateCount)
+export function queryRefetchInterval(queryHash: string, status: string, error: unknown, errorUpdateCount: number): number | false {
+  return refetchIntervalForKind(queryHash, status, failureKind(error), errorUpdateCount)
 }
 
 export function shouldRefetchOnFocus(error: unknown): boolean {

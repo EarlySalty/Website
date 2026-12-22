@@ -26,6 +26,22 @@ export function agentUnavailableDelay(attempt: number): number {
   return AGENT_UNAVAILABLE_RETRY_DELAYS_MS[index]
 }
 
+export type FailureKind = 'unavailable' | 'temporary' | 'definite'
+
+const repeatingQueries = new Set<string>()
+
+export function failureKindFor(status: number | null, code: string | null): FailureKind {
+  if (code === 'agent_session_unavailable') return 'unavailable'
+  if (isAgentErrorCode(code)) return 'definite'
+  if (status === null || status === 408 || status === 429 || status >= 500) return 'temporary'
+  return 'definite'
+}
+
+export function nextRepeatDelay(kind: FailureKind, attempt: number): number | null {
+  if (kind === 'unavailable' || (kind === 'temporary' && attempt > 0)) return agentUnavailableDelay(attempt)
+  return null
+}
+
 export function parseErrorBody(body: unknown): ParsedErrorBody {
   const record = body && typeof body === 'object' ? body as Record<string, unknown> : null
   const code = typeof record?.error === 'string' && record.error.trim() ? record.error.trim() : null
@@ -60,11 +76,12 @@ export function retryDelayForCode(attemptIndex: number, code: string | null): nu
   return Math.min(1000 * 2 ** attemptIndex, 30_000)
 }
 
-export function refetchIntervalForStatus(status: string, code: string | null, errorUpdateCount: number): number | false {
-  if (status === 'error' && code === 'agent_session_unavailable') {
-    return agentUnavailableDelay(Math.max(0, errorUpdateCount - 1))
-  }
-  return false
+export function refetchIntervalForKind(queryHash: string, status: string, kind: FailureKind, errorUpdateCount: number): number | false {
+  if (status === 'success') repeatingQueries.delete(queryHash)
+  if (status !== 'error') return false
+  if (kind === 'unavailable') repeatingQueries.add(queryHash)
+  if (kind === 'definite') repeatingQueries.delete(queryHash)
+  return repeatingQueries.has(queryHash) ? agentUnavailableDelay(Math.max(0, errorUpdateCount - 1)) : false
 }
 
 export function shouldRefetchOnFocusStatus(status: number | null): boolean {
@@ -87,7 +104,7 @@ export interface StickyRefusalResolution<TError> {
 export function resolveStickyRefusal<TError>(
   previous: TError | null,
   snapshot: StickyRefusalSnapshot<TError>,
-  isUnavailable: (error: unknown) => boolean,
+  kindOf: (error: unknown) => FailureKind,
 ): StickyRefusalResolution<TError> {
   if (!snapshot.enabled) {
     return { remembered: previous, holdRefusal: false, error: snapshot.error }
@@ -96,7 +113,8 @@ export function resolveStickyRefusal<TError>(
     return { remembered: null, holdRefusal: false, error: null }
   }
   if (snapshot.status === 'error') {
-    if (isUnavailable(snapshot.error)) {
+    const kind = kindOf(snapshot.error)
+    if (kind === 'unavailable' || (kind === 'temporary' && previous !== null)) {
       return { remembered: snapshot.error, holdRefusal: false, error: snapshot.error }
     }
     return { remembered: null, holdRefusal: false, error: snapshot.error }

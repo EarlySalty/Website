@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import type { User } from '@/types'
 import { apiBase } from '@/api/base'
-import { type ApiError, agentUnavailableDelay, isAgentUnavailable, parseErrorResponse } from '@/api/refusal'
+import { type ApiError, failureKind, nextRepeatDelay, parseErrorResponse } from '@/api/refusal'
 
 interface AuthContextType {
   user: User | null
@@ -36,6 +36,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    const repeatAfter = (error: unknown) => {
+      const delay = nextRepeatDelay(failureKind(error), attempt)
+      attempt = delay === null ? 0 : attempt + 1
+      if (delay !== null) retryTimer.current = window.setTimeout(() => { void checkAuth() }, delay)
+      return delay !== null
+    }
+
     const checkAuth = async () => {
       clearRetry()
       try {
@@ -51,20 +58,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const err = await parseErrorResponse(res)
           if (!active) return
           setUser(null)
-          setAuthError(err.agent ? err : null)
-          if (isAgentUnavailable(err)) {
-            const delay = agentUnavailableDelay(attempt)
-            attempt += 1
-            retryTimer.current = window.setTimeout(() => { void checkAuth() }, delay)
-          } else {
-            attempt = 0
-          }
+          const repeating = repeatAfter(err)
+          if (err.agent || !repeating) setAuthError(err.agent ? err : null)
         }
-      } catch {
+      } catch (error) {
         if (!active) return
-        attempt = 0
         setUser(null)
-        setAuthError(null)
+        if (!repeatAfter(error)) setAuthError(null)
       } finally {
         if (active) setIsLoading(false)
       }

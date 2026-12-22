@@ -13,7 +13,7 @@ const queryClient = new QueryClient({
       staleTime: 1000 * 60 * 5,
       retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 1),
       retryDelay: (attemptIndex, error) => queryRetryDelay(attemptIndex, error),
-      refetchInterval: (query) => queryRefetchInterval(query.state.status, query.state.error, query.state.errorUpdateCount),
+      refetchInterval: (query) => queryRefetchInterval(query.queryHash, query.state.status, query.state.error, query.state.errorUpdateCount),
       refetchOnWindowFocus: (query) => shouldRefetchOnFocus(query.state.error),
     },
   },
