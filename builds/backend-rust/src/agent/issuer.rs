@@ -15,7 +15,6 @@ use super::Session;
 use crate::{auth, config::Config};
 
 const SERVICE: &str = "website";
-const TIMEOUT: Duration = Duration::from_secs(3);
 const RETRY_DELAY: Duration = Duration::from_secs(5);
 const QUEUE_CAPACITY: usize = 1024;
 const BATCH_SIZE: usize = 50;
@@ -24,6 +23,7 @@ const BATCH_SIZE: usize = 50;
 pub(super) struct Issuer {
     base: String,
     token: Option<String>,
+    timeout: Duration,
     http: Client,
 }
 
@@ -61,6 +61,7 @@ impl Issuer {
                 .trim_end_matches('/')
                 .to_string(),
             token: cfg.master_broker_token.clone(),
+            timeout: Duration::from_millis(cfg.agent_issuer_timeout_ms),
             http,
         }
     }
@@ -86,7 +87,7 @@ impl Issuer {
         let response = self
             .http
             .post(format!("{}/internal/agent/v1/{endpoint}", self.base))
-            .timeout(TIMEOUT)
+            .timeout(self.timeout)
             .header("X-Internal-Token", token)
             .json(body)
             .send()
