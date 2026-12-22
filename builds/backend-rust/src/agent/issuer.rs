@@ -6,7 +6,7 @@ use std::{
 
 use axum::http::Method;
 use chrono::{DateTime, SecondsFormat, Utc};
-use reqwest::Client;
+use reqwest::{Client, StatusCode};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
@@ -25,6 +25,11 @@ pub(super) struct Issuer {
     base: String,
     token: Option<String>,
     http: Client,
+}
+
+enum PostError {
+    Status(StatusCode),
+    Unreachable,
 }
 
 pub(super) enum Validation {
@@ -62,7 +67,7 @@ impl Issuer {
 
     pub(super) async fn validate(&self, token: &str, client_ip: IpAddr) -> Validation {
         let body = json!({ "token": token, "client_ip": client_ip, "service": SERVICE });
-        let Some(reply) = self.post("validate", &body).await else {
+        let Ok(reply) = self.post("validate", &body).await else {
             return Validation::Unavailable;
         };
         match serde_json::from_value::<Reply>(reply) {
@@ -71,13 +76,13 @@ impl Issuer {
         }
     }
 
-    async fn deliver(&self, events: &[Value]) -> bool {
+    async fn deliver(&self, events: &[Value]) -> Result<(), PostError> {
         let body = json!({ "service": SERVICE, "events": events });
-        self.post("events", &body).await.is_some()
+        self.post("events", &body).await.map(drop)
     }
 
-    async fn post(&self, endpoint: &str, body: &Value) -> Option<Value> {
-        let token = self.token.as_deref()?;
+    async fn post(&self, endpoint: &str, body: &Value) -> Result<Value, PostError> {
+        let token = self.token.as_deref().ok_or(PostError::Unreachable)?;
         let response = self
             .http
             .post(format!("{}/internal/agent/v1/{endpoint}", self.base))
@@ -86,11 +91,11 @@ impl Issuer {
             .json(body)
             .send()
             .await
-            .ok()?;
-        if response.status() != reqwest::StatusCode::OK {
-            return None;
+            .map_err(|_| PostError::Unreachable)?;
+        if response.status() != StatusCode::OK {
+            return Err(PostError::Status(response.status()));
         }
-        response.json().await.ok()
+        response.json().await.map_err(|_| PostError::Unreachable)
     }
 }
 
@@ -169,10 +174,30 @@ async fn drain(issuer: Issuer, mut receiver: mpsc::Receiver<Value>) {
             };
             batch.push(event);
         }
-        while !issuer.deliver(&batch).await {
-            tokio::time::sleep(RETRY_DELAY).await;
-        }
+        send_batch(&issuer, &batch).await;
     }
+}
+
+async fn send_batch(issuer: &Issuer, batch: &[Value]) {
+    while let Err(error) = issuer.deliver(batch).await {
+        if let PostError::Status(status) = error {
+            if is_permanent(status) {
+                tracing::warn!(
+                    status = status.as_u16(),
+                    events = batch.len(),
+                    "Agenten-Protokoll abgelehnt, Stapel verworfen"
+                );
+                return;
+            }
+        }
+        tokio::time::sleep(RETRY_DELAY).await;
+    }
+}
+
+fn is_permanent(status: StatusCode) -> bool {
+    status.is_client_error()
+        && status != StatusCode::REQUEST_TIMEOUT
+        && status != StatusCode::TOO_MANY_REQUESTS
 }
 
 fn event_id() -> String {

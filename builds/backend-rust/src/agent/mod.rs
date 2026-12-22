@@ -26,6 +26,7 @@ const COOKIE_NAME: &str = "agent_dash_session";
 const TOKEN_PREFIX: &str = "agt_";
 const MAX_TOKEN_LENGTH: usize = 128;
 const CLIENT_IP_HEADER: &str = "x-ddc-client-ip";
+const BLOCKED_MESSAGE: &str = "Diese Aktion ist in Agenten-Sitzungen gesperrt.";
 
 tokio::task_local! {
     static SESSION: Session;
@@ -220,7 +221,7 @@ fn refuse(request: &Request, refusal: Refusal) -> Response {
         Refusal::Blocked(category) => (
             StatusCode::FORBIDDEN,
             "agent_action_blocked",
-            "Diese Aktion ist in Agenten-Sitzungen gesperrt.",
+            BLOCKED_MESSAGE,
             Some(category),
         ),
     };

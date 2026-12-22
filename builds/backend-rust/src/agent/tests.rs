@@ -20,7 +20,7 @@ use tower::ServiceExt;
 
 use super::{
     table::{self, Access, ROUTES},
-    Session, SESSION,
+    Session, BLOCKED_MESSAGE, SESSION,
 };
 use crate::{
     app::{self, AppState},
@@ -42,6 +42,8 @@ const MODES: [ScrimBackendMode; 3] = [
 struct Stub {
     validations: Arc<Mutex<Vec<(String, Value)>>>,
     events: Arc<Mutex<Vec<Value>>>,
+    arrived: Arc<tokio::sync::Notify>,
+    refusal: Arc<Mutex<Option<StatusCode>>>,
 }
 
 fn active_reply(expires_in: ChronoDuration) -> Value {
@@ -87,11 +89,15 @@ async fn stub_validate(
     }
 }
 
-async fn stub_events(State(stub): State<Stub>, Json(body): Json<Value>) -> Json<Value> {
+async fn stub_events(State(stub): State<Stub>, Json(body): Json<Value>) -> Response {
     let events = body["events"].as_array().cloned().unwrap_or_default();
     let accepted = events.len();
     stub.events.lock().expect("events").extend(events);
-    Json(json!({ "accepted": accepted }))
+    stub.arrived.notify_one();
+    if let Some(status) = stub.refusal.lock().expect("refusal").take() {
+        return status.into_response();
+    }
+    Json(json!({ "accepted": accepted })).into_response()
 }
 
 async fn start_stub() -> (Stub, String) {
@@ -333,10 +339,7 @@ async fn rejection_reaches_the_issuer_log() {
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let body = parsed(&body);
-    assert_eq!(
-        body["message"],
-        "Diese Aktion ist in Agenten-Sitzungen gesperrt."
-    );
+    assert_eq!(body["message"], BLOCKED_MESSAGE);
     assert_eq!(body["detail"], body["message"]);
 
     let (internal, validation) = harness.stub.validations.lock().expect("validations")[0].clone();
@@ -346,14 +349,10 @@ async fn rejection_reaches_the_issuer_log() {
         json!({ "token": "agt_active", "client_ip": "203.0.113.7", "service": "website" })
     );
 
-    let mut events = Vec::new();
-    for _ in 0..100 {
-        events = harness.stub.events.lock().expect("events").clone();
-        if !events.is_empty() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    tokio::time::timeout(Duration::from_secs(30), harness.stub.arrived.notified())
+        .await
+        .expect("reject event");
+    let events = harness.stub.events.lock().expect("events").clone();
     let event = &events[0];
     assert_eq!(event["kind"], "reject");
     assert_eq!(event["session_id"], SESSION_ID);
@@ -374,7 +373,7 @@ async fn navigation_gets_a_german_page() {
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(headers[header::CONTENT_TYPE], "text/html; charset=utf-8");
-    assert!(String::from_utf8_lossy(&body).contains("in Agenten-Sitzungen gesperrt"));
+    assert!(String::from_utf8_lossy(&body).contains(BLOCKED_MESSAGE));
     assert!(!headers.contains_key(header::SET_COOKIE));
 }
 
@@ -745,4 +744,21 @@ async fn agent_wrapped_view_leaves_the_cache_alone() {
         .await;
     assert_eq!(status, StatusCode::OK);
     assert_ne!(snapshot(pool).await, before, "control: a real view writes");
+}
+
+#[tokio::test]
+async fn refused_event_batch_does_not_block_later_events() {
+    let harness = harness().await;
+    *harness.stub.refusal.lock().expect("refusal") = Some(StatusCode::BAD_REQUEST);
+    for _ in 0..2 {
+        Call::agent(Method::POST, "/api/builds")
+            .send(&harness.app)
+            .await;
+        tokio::time::timeout(Duration::from_secs(30), harness.stub.arrived.notified())
+            .await
+            .expect("event batch");
+    }
+    let events = harness.stub.events.lock().expect("events").clone();
+    assert_eq!(events.len(), 2);
+    assert_ne!(events[0]["event_id"], events[1]["event_id"]);
 }
