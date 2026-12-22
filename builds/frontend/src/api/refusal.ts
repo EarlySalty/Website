@@ -1,7 +1,7 @@
 export const AGENT_END_URL = 'https://deutsche-deadlock-community.de/agent-login'
 export const REQUEST_FAILED_DETAIL = 'Request failed'
 
-const AGENT_UNAVAILABLE_RETRY_DELAY_MS = 15_000
+const AGENT_UNAVAILABLE_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 15_000, 30_000]
 
 export class ApiError extends Error {
   constructor(
@@ -22,6 +22,15 @@ export function isAgentErrorCode(code: unknown): boolean {
 
 export function isAgentRefusal(error: unknown): error is ApiError {
   return error instanceof ApiError && error.agent
+}
+
+export function isAgentUnavailable(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === 'agent_session_unavailable'
+}
+
+export function agentUnavailableDelay(attempt: number): number {
+  const index = Math.min(Math.max(0, attempt), AGENT_UNAVAILABLE_RETRY_DELAYS_MS.length - 1)
+  return AGENT_UNAVAILABLE_RETRY_DELAYS_MS[index]
 }
 
 export function parseErrorBody(body: unknown): {
@@ -65,17 +74,25 @@ export function agentRefusalGuidance(status: number): string {
 
 export function shouldRetryQuery(failureCount: number, error: unknown, maxRetries = 1): boolean {
   if (error instanceof ApiError) {
-    if (error.status === 401 || error.status === 403) return false
-    if (error.code === 'agent_session_unavailable') return failureCount < 1
+    if (error.status === 401 || error.status === 403 || error.code === 'agent_session_unavailable') {
+      return false
+    }
   }
   return failureCount < maxRetries
 }
 
 export function queryRetryDelay(attemptIndex: number, error: unknown): number {
-  if (error instanceof ApiError && error.code === 'agent_session_unavailable') {
-    return AGENT_UNAVAILABLE_RETRY_DELAY_MS
+  if (isAgentUnavailable(error)) {
+    return agentUnavailableDelay(attemptIndex)
   }
   return Math.min(1000 * 2 ** attemptIndex, 30_000)
+}
+
+export function queryRefetchInterval(status: string, error: unknown, errorUpdateCount: number): number | false {
+  if (status === 'error' && isAgentUnavailable(error)) {
+    return agentUnavailableDelay(Math.max(0, errorUpdateCount - 1))
+  }
+  return false
 }
 
 export function shouldRefetchOnFocus(error: unknown): boolean {

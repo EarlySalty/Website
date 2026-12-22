@@ -22,7 +22,7 @@ function CoachTermine() {
       {canAuthor === false && <NoProfileNote />}
       {canAuthor && <AppointmentPlanner coachees={coachees.data?.coachees ?? []} />}
       <section className="mb-10">
-        <SectionHead label="Anstehende Termine" count={appointments.isLoading ? undefined : upcoming.length} />
+        <SectionHead label="Anstehende Termine" count={appointments.isLoading || appointments.isError ? undefined : upcoming.length} />
         {appointments.isLoading ? <PageSpinner /> : appointments.isError ? <LoadError what="Deine Termine" plural error={appointments.error} onRetry={() => appointments.refetch()} /> : upcoming.length > 0 ? (
           <div className="space-y-2">{upcoming.map((a) => <AppointmentRow key={a.id} appt={a} />)}</div>
         ) : (

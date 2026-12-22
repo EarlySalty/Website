@@ -2,16 +2,22 @@ import { ApiError } from '@/api/client'
 import {
   AGENT_END_URL,
   agentRefusalGuidance,
+  agentUnavailableDelay,
+  refetchIntervalForStatus,
   retryDelayForCode,
   serverErrorText,
   shouldRefetchOnFocusStatus,
   shouldRetryStatus,
 } from '@/lib/errorText'
 
-export { AGENT_END_URL, agentRefusalGuidance }
+export { AGENT_END_URL, agentRefusalGuidance, agentUnavailableDelay }
 
 export function isAgentError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.agent
+}
+
+export function isAgentUnavailable(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === 'agent_session_unavailable'
 }
 
 export function agentErrorText(error: unknown, fallback: string): string {
@@ -33,6 +39,11 @@ export function shouldRetryQuery(failureCount: number, error: unknown, maxRetrie
 export function queryRetryDelay(attemptIndex: number, error: unknown): number {
   const code = error instanceof ApiError ? error.code : null
   return retryDelayForCode(attemptIndex, code)
+}
+
+export function queryRefetchInterval(status: string, error: unknown, errorUpdateCount: number): number | false {
+  const code = error instanceof ApiError ? error.code : null
+  return refetchIntervalForStatus(status, code, errorUpdateCount)
 }
 
 export function shouldRefetchOnFocus(error: unknown): boolean {

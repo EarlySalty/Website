@@ -218,7 +218,7 @@ export default function ScrimPoolPage() {
       <div>
         <SectionHead
           label="Teams"
-          count={teams.length}
+          count={teamsQuery.isLoading || teamsQuery.isError ? undefined : teams.length}
           action={
             <div className="flex flex-wrap gap-2">
               <button

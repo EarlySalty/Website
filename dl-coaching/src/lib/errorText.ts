@@ -2,7 +2,7 @@ export const REQUEST_FAILED_DETAIL = 'Request failed'
 export const AGENT_END_URL = 'https://deutsche-deadlock-community.de/agent-login'
 
 const SERVER_TEXT_STATUSES = new Set([400, 403, 404, 409])
-const AGENT_UNAVAILABLE_RETRY_DELAY_MS = 15_000
+const AGENT_UNAVAILABLE_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 15_000, 30_000]
 
 export interface ParsedErrorBody {
   detail: string
@@ -19,6 +19,11 @@ export function serverErrorText(status: number, detail: string, fallback: string
 
 export function isAgentErrorCode(code: unknown): boolean {
   return typeof code === 'string' && code.startsWith('agent_')
+}
+
+export function agentUnavailableDelay(attempt: number): number {
+  const index = Math.min(Math.max(0, attempt), AGENT_UNAVAILABLE_RETRY_DELAYS_MS.length - 1)
+  return AGENT_UNAVAILABLE_RETRY_DELAYS_MS[index]
 }
 
 export function parseErrorBody(body: unknown): ParsedErrorBody {
@@ -46,14 +51,20 @@ export function agentRefusalGuidance(status: number): string {
 }
 
 export function shouldRetryStatus(failureCount: number, status: number | null, code: string | null, maxRetries = 1): boolean {
-  if (status === 401 || status === 403) return false
-  if (code === 'agent_session_unavailable') return failureCount < 1
+  if (status === 401 || status === 403 || code === 'agent_session_unavailable') return false
   return failureCount < maxRetries
 }
 
 export function retryDelayForCode(attemptIndex: number, code: string | null): number {
-  if (code === 'agent_session_unavailable') return AGENT_UNAVAILABLE_RETRY_DELAY_MS
+  if (code === 'agent_session_unavailable') return agentUnavailableDelay(attemptIndex)
   return Math.min(1000 * 2 ** attemptIndex, 30_000)
+}
+
+export function refetchIntervalForStatus(status: string, code: string | null, errorUpdateCount: number): number | false {
+  if (status === 'error' && code === 'agent_session_unavailable') {
+    return agentUnavailableDelay(Math.max(0, errorUpdateCount - 1))
+  }
+  return false
 }
 
 export function shouldRefetchOnFocusStatus(status: number | null): boolean {

@@ -3,8 +3,10 @@ import test from 'node:test'
 import {
   REQUEST_FAILED_DETAIL,
   agentRefusalGuidance,
+  agentUnavailableDelay,
   isAgentErrorCode,
   parseErrorBody,
+  refetchIntervalForStatus,
   retryDelayForCode,
   serverErrorText,
   shouldRefetchOnFocusStatus,
@@ -65,14 +67,27 @@ test('parseErrorBody reads agent refusals from message or detail', () => {
   assert.equal(empty.detail, REQUEST_FAILED_DETAIL)
 })
 
-test('retry stops on 401 and 403 and slows down on agent_session_unavailable', () => {
+test('retry stops on 401 and 403 and schedules growing pauses on agent_session_unavailable', () => {
   assert.equal(shouldRetryStatus(0, 401, 'agent_session_invalid', 2), false)
   assert.equal(shouldRetryStatus(0, 403, 'agent_action_blocked', 2), false)
-  assert.equal(shouldRetryStatus(0, 503, 'agent_session_unavailable', 2), true)
-  assert.equal(shouldRetryStatus(1, 503, 'agent_session_unavailable', 2), false)
+  assert.equal(shouldRetryStatus(0, 503, 'agent_session_unavailable', 2), false)
   assert.equal(shouldRetryStatus(0, 500, null, 1), true)
-  assert.equal(retryDelayForCode(0, 'agent_session_unavailable'), 15_000)
+  assert.equal(retryDelayForCode(0, 'agent_session_unavailable'), 2_000)
+  assert.equal(retryDelayForCode(1, 'agent_session_unavailable'), 5_000)
   assert.equal(retryDelayForCode(0, null), 1000)
+  assert.equal(agentUnavailableDelay(0), 2_000)
+  assert.equal(agentUnavailableDelay(1), 5_000)
+  assert.equal(agentUnavailableDelay(2), 10_000)
+  assert.equal(agentUnavailableDelay(3), 15_000)
+  assert.equal(agentUnavailableDelay(4), 30_000)
+  assert.equal(agentUnavailableDelay(10), 30_000)
+  assert.equal(refetchIntervalForStatus('error', 'agent_session_unavailable', 1), 2_000)
+  assert.equal(refetchIntervalForStatus('error', 'agent_session_unavailable', 2), 5_000)
+  assert.equal(refetchIntervalForStatus('error', 'agent_session_unavailable', 3), 10_000)
+  assert.equal(refetchIntervalForStatus('success', 'agent_session_unavailable', 3), false)
+  assert.equal(refetchIntervalForStatus('error', 'agent_session_invalid', 1), false)
+  assert.equal(refetchIntervalForStatus('error', 'agent_action_blocked', 1), false)
+  assert.equal(refetchIntervalForStatus('error', null, 1), false)
   assert.equal(shouldRefetchOnFocusStatus(401), false)
   assert.equal(shouldRefetchOnFocusStatus(403), false)
   assert.equal(shouldRefetchOnFocusStatus(503), true)

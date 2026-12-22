@@ -33,11 +33,12 @@ export default function HeroDetailPage() {
 
   const hero = allHeroes?.find((entry) => entry.name.toLowerCase().replace(/\s+/g, '-') === name)
 
-  const { data: heroBuilds } = useQuery({
+  const { data: heroBuilds, isError: buildsIsError, error: buildsError } = useQuery({
     queryKey: ['builds', hero?.id],
     queryFn: () => (hero ? builds.list({ heroId: hero.id }) : Promise.resolve([])),
     enabled: !!hero,
   })
+  const buildsRefusal = buildsIsError && isAgentRefusal(buildsError) ? buildsError : null
 
   if (heroesLoading) {
     return (
@@ -100,7 +101,7 @@ export default function HeroDetailPage() {
 
             <div className="mt-8 flex flex-wrap gap-2 rounded-full border border-white/8 bg-white/5 p-1">
               {[
-                { id: 'builds', label: `Builds (${heroBuilds?.length || 0})` },
+                { id: 'builds', label: buildsRefusal ? 'Builds' : `Builds (${heroBuilds?.length || 0})` },
                 { id: 'abilities', label: 'Abilities' },
                 { id: 'stats', label: 'Stats' },
               ].map((tab) => (
@@ -134,7 +135,9 @@ export default function HeroDetailPage() {
             </Link>
           </div>
 
-          {heroBuilds && heroBuilds.length > 0 ? (
+          {buildsRefusal ? (
+            <AgentRefusalCard error={buildsRefusal} />
+          ) : heroBuilds && heroBuilds.length > 0 ? (
             <div className="grid gap-5 lg:grid-cols-2">
               {heroBuilds.map((build) => (
                 <article key={build.id} className="glass-panel rounded-[1.75rem] p-5">

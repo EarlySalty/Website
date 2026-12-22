@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { apiBase } from '@/api/base'
 import {
@@ -6,7 +6,9 @@ import {
   type ApiError,
   agentErrorText,
   agentRefusalGuidance,
+  agentUnavailableDelay,
   isAgentRefusal,
+  isAgentUnavailable,
   parseErrorResponse,
 } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
@@ -251,8 +253,38 @@ function PlaylistDetail() {
   const [playlist, setPlaylist] = useState<Playlist>()
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
+    let active = true
+    let timer: number | null = null
+    let attempt = 0
     setError(null)
-    getJson<Playlist>(`${api}/playlists/${id}`).then(setPlaylist).catch(err => { setPlaylist(undefined); setError(err) })
+    setPlaylist(undefined)
+
+    const load = async () => {
+      try {
+        const data = await getJson<Playlist>(`${api}/playlists/${id}`)
+        if (!active) return
+        attempt = 0
+        setPlaylist(data)
+        setError(null)
+      } catch (err) {
+        if (!active) return
+        setPlaylist(undefined)
+        setError(err)
+        if (isAgentUnavailable(err)) {
+          const delay = agentUnavailableDelay(attempt)
+          attempt += 1
+          timer = window.setTimeout(() => { void load() }, delay)
+        } else {
+          attempt = 0
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+      if (timer !== null) window.clearTimeout(timer)
+    }
   }, [id])
   if (isAgentRefusal(error)) return <AgentRefusalPanel error={error} />
   if (error) return <p className="ddl-muted" role="alert">Playlist konnte nicht geladen werden.</p>
@@ -277,8 +309,38 @@ function CreatorProfile() {
   const [profile, setProfile] = useState<Profile>()
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
+    let active = true
+    let timer: number | null = null
+    let attempt = 0
     setError(null)
-    getJson<Profile>(`${api}/creators/${id}`).then(setProfile).catch(err => { setProfile(undefined); setError(err) })
+    setProfile(undefined)
+
+    const load = async () => {
+      try {
+        const data = await getJson<Profile>(`${api}/creators/${id}`)
+        if (!active) return
+        attempt = 0
+        setProfile(data)
+        setError(null)
+      } catch (err) {
+        if (!active) return
+        setProfile(undefined)
+        setError(err)
+        if (isAgentUnavailable(err)) {
+          const delay = agentUnavailableDelay(attempt)
+          attempt += 1
+          timer = window.setTimeout(() => { void load() }, delay)
+        } else {
+          attempt = 0
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+      if (timer !== null) window.clearTimeout(timer)
+    }
   }, [id])
   if (isAgentRefusal(error)) return <AgentRefusalPanel error={error} />
   if (error) return <p className="ddl-muted" role="alert">Creator-Profil konnte nicht geladen werden.</p>
@@ -380,40 +442,145 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
   const [channels, setChannels] = useState<Channel[]>([])
   const [notice, setNotice] = useState('')
   const [ownVideos, setOwnVideos] = useState<Video[]>([])
-  const [loadRefusal, setLoadRefusal] = useState<ApiError | null>(null)
+  const [videosRefusal, setVideosRefusal] = useState<ApiError | null>(null)
+  const [libraryRefusal, setLibraryRefusal] = useState<ApiError | null>(null)
+  const [creatorRefusal, setCreatorRefusal] = useState<ApiError | null>(null)
   const query = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters])
 
-  async function refreshLibrary() {
+  const refreshLibrary = useCallback(async () => {
     const [tags, paths] = await Promise.all([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
     setTaxonomy(tags)
     setPlaylists(paths)
-  }
-  async function refreshCreator() {
+    setLibraryRefusal(null)
+  }, [])
+  const refreshCreator = useCallback(async () => {
     if (!user) return
     const [mine, ownChannels] = await Promise.all([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
     setOwnVideos(mine)
     setChannels(ownChannels)
-  }
+    setCreatorRefusal(null)
+  }, [user])
 
   useEffect(() => {
-    getJson<Video[]>(`${api}?${query}`)
-      .then(items => { setVideos(items); setLoadRefusal(null) })
-      .catch(error => {
+    let active = true
+    let timer: number | null = null
+    let attempt = 0
+
+    const load = async () => {
+      try {
+        const items = await getJson<Video[]>(`${api}?${query}`)
+        if (!active) return
+        attempt = 0
+        setVideos(items)
+        setVideosRefusal(null)
+      } catch (error) {
+        if (!active) return
         setVideos([])
-        if (isAgentRefusal(error)) setLoadRefusal(error)
-      })
+        if (isAgentRefusal(error)) {
+          setVideosRefusal(error)
+          if (isAgentUnavailable(error)) {
+            const delay = agentUnavailableDelay(attempt)
+            attempt += 1
+            timer = window.setTimeout(() => { void load() }, delay)
+          } else {
+            attempt = 0
+          }
+        } else {
+          attempt = 0
+          setVideosRefusal(null)
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+      if (timer !== null) window.clearTimeout(timer)
+    }
   }, [query])
+
   useEffect(() => {
-    refreshLibrary().catch(error => {
-      if (isAgentRefusal(error)) setLoadRefusal(error)
-    })
+    let active = true
+    let timer: number | null = null
+    let attempt = 0
+
+    const load = async () => {
+      try {
+        const [tags, paths] = await Promise.all([getJson<Taxonomy[]>(`${api}/taxonomy`), getJson<Playlist[]>(`${api}/playlists`)])
+        if (!active) return
+        attempt = 0
+        setTaxonomy(tags)
+        setPlaylists(paths)
+        setLibraryRefusal(null)
+      } catch (error) {
+        if (!active) return
+        if (isAgentRefusal(error)) {
+          setLibraryRefusal(error)
+          if (isAgentUnavailable(error)) {
+            const delay = agentUnavailableDelay(attempt)
+            attempt += 1
+            timer = window.setTimeout(() => { void load() }, delay)
+          } else {
+            attempt = 0
+          }
+        } else {
+          attempt = 0
+          setLibraryRefusal(null)
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+      if (timer !== null) window.clearTimeout(timer)
+    }
   }, [])
+
   useEffect(() => {
-    refreshCreator().catch(error => {
+    if (!user) {
       setOwnVideos([])
       setChannels([])
-      if (isAgentRefusal(error)) setLoadRefusal(error)
-    })
+      setCreatorRefusal(null)
+      return
+    }
+    let active = true
+    let timer: number | null = null
+    let attempt = 0
+
+    const load = async () => {
+      try {
+        const [mine, ownChannels] = await Promise.all([getJson<Video[]>(`${api}/mine`), getJson<Channel[]>(`${api}/channels`)])
+        if (!active) return
+        attempt = 0
+        setOwnVideos(mine)
+        setChannels(ownChannels)
+        setCreatorRefusal(null)
+      } catch (error) {
+        if (!active) return
+        setOwnVideos([])
+        setChannels([])
+        if (isAgentRefusal(error)) {
+          setCreatorRefusal(error)
+          if (isAgentUnavailable(error)) {
+            const delay = agentUnavailableDelay(attempt)
+            attempt += 1
+            timer = window.setTimeout(() => { void load() }, delay)
+          } else {
+            attempt = 0
+          }
+        } else {
+          attempt = 0
+          setCreatorRefusal(null)
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+      if (timer !== null) window.clearTimeout(timer)
+    }
   }, [user])
 
   if (view === 'playlist') return <PlaylistDetail />
@@ -470,7 +637,15 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
         ))}
       </section>
 
-      {playlists.length > 0 && (
+      {libraryRefusal && !authError?.agent && (
+        <section className="ddl-reveal d2">
+          <p className="ddl-kicker">Kuratiert</p>
+          <h2 className="ddl-h2">Lernpfade und Playlists</h2>
+          <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={libraryRefusal} /></div>
+        </section>
+      )}
+
+      {!libraryRefusal && playlists.length > 0 && (
         <section className="ddl-reveal d2">
           <p className="ddl-kicker">Kuratiert</p>
           <h2 className="ddl-h2">Lernpfade und Playlists</h2>
@@ -495,8 +670,8 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
           {videos.map(video => <VideoCard key={video.id} video={video} />)}
         </div>
         {videos.length === 0 && (
-          loadRefusal && !authError?.agent ? (
-            <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={loadRefusal} /></div>
+          videosRefusal ? (
+            !authError?.agent ? <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={videosRefusal} /></div> : null
           ) : !authError?.agent ? (
             <p className="ddl-empty" style={{ marginTop: '1.4rem' }}>Keine passenden Videos gefunden. Probier andere Filter.</p>
           ) : null
@@ -508,6 +683,9 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
           <Corners />
           <p className="ddl-kicker">Creator-Bereich</p>
           <h2 className="ddl-h2">Deine Kanäle, Videos und Playlists</h2>
+          {creatorRefusal && !authError?.agent && (
+            <div style={{ marginTop: '1.4rem' }}><AgentRefusalPanel error={creatorRefusal} /></div>
+          )}
           <form onSubmit={register} style={{ display: 'flex', flexWrap: 'wrap', gap: '.7rem', marginTop: '1.4rem' }}>
             <input required value={channel} onChange={event => setChannel(event.target.value)} className="ddl-field" style={{ flex: 1, minWidth: '260px' }} placeholder="YouTube-Kanal-Link oder Channel-ID" />
             <button className="ddl-btn">Kanal registrieren</button>

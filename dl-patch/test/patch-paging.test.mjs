@@ -120,3 +120,128 @@ test('failed pagination preserves loaded rows and the retry offset', async () =>
   assert.equal(run('Boolean(state.eventsError)'), true)
   assert.equal(run('window.focusRestored'), true)
 })
+
+test('503 refusal on dashboard retries with growing pauses and restores every element on success', async () => {
+  const scheduled = []
+  let nextTimer = 1
+  const pending = []
+  const contentContainer = { hidden: false }
+  let overlay = null
+  const dashboardEl = {
+    querySelector: (selector) => {
+      if (selector.includes('not([data-dashboard-error])')) return contentContainer
+      if (selector === '[data-dashboard-error]') return overlay
+      return null
+    },
+    appendChild: (el) => { overlay = el },
+  }
+  const statusEl = { textContent: '' }
+  const titleEl = { textContent: '' }
+  const metaEl = { textContent: '' }
+  const linkEl = { hidden: true, href: '' }
+  const countEl = { textContent: '', setAttribute() {} }
+  const feedEl = { innerHTML: '', setAttribute() {}, querySelector: () => null }
+  const elements = {
+    'patch-dashboard': dashboardEl,
+    'data-status': statusEl,
+    'latest-patch-title': titleEl,
+    'latest-patch-meta': metaEl,
+    'latest-patch-link': linkEl,
+    'event-count': countEl,
+    'event-feed': feedEl,
+  }
+  const context = vm.createContext({
+    Intl, URL, URLSearchParams, AbortController, sourceFromUrl,
+    console: { warn() {}, error() {} },
+    document: {
+      documentElement: { classList: { add() {} } },
+      querySelectorAll: () => [],
+      querySelector: () => null,
+      getElementById: (id) => elements[id] || null,
+      createElement: () => ({
+        className: '',
+        innerHTML: '',
+        setAttribute() {},
+        remove() { overlay = null },
+      }),
+      addEventListener() {},
+    },
+    window: {
+      location: { pathname: '/patch/' },
+      matchMedia: () => ({ matches: true }),
+      setTimeout: (fn, delay) => {
+        const id = nextTimer++
+        scheduled.push({ id, fn, delay, cleared: false })
+        return id
+      },
+      clearTimeout: (id) => {
+        const entry = scheduled.find((item) => item.id === id)
+        if (entry) entry.cleared = true
+      },
+    },
+    fetch: (url) => new Promise((resolve) => {
+      pending.push({
+        url,
+        reply: (status, body) => resolve({ ok: status >= 200 && status < 300, status, json: async () => body }),
+      })
+    }),
+  })
+  vm.runInContext(source, context)
+
+  const first = vm.runInContext('loadDashboard()', context)
+  pending.shift().reply(503, {
+    error: 'agent_session_unavailable',
+    message: 'Die Agenten-Sitzung kann gerade nicht geprüft werden.',
+  })
+  await first
+
+  assert.equal(statusEl.textContent, 'Agenten-Sitzung')
+  assert.equal(titleEl.textContent, 'Die Agenten-Sitzung kann gerade nicht geprüft werden.')
+  assert.equal(contentContainer.hidden, true)
+  assert.ok(overlay)
+  const retry1 = scheduled.find((item) => !item.cleared && item.delay === 2000)
+  assert.ok(retry1)
+
+  const second = retry1.fn()
+  pending.shift().reply(503, {
+    error: 'agent_session_unavailable',
+    message: 'Die Agenten-Sitzung kann gerade nicht geprüft werden.',
+  })
+  await second
+
+  const retry2 = scheduled.find((item) => !item.cleared && item.delay === 5000)
+  assert.ok(retry2)
+
+  const third = retry2.fn()
+  pending.shift().reply(200, {
+    summary: { total_events: 12, total_patches: 1, named_entities: 1, value_events: 2 },
+    patches: [{ patch_id: 'p1', title: 'Patch 1.0', url: 'https://example.test/p1', posted_at: '2026-12-01', event_count: 12 }],
+    entities: [{ entity_type: 'hero', entity_name: 'Shiv', event_count: 12 }],
+  })
+  await third
+
+  assert.equal(statusEl.textContent, 'Patchdaten geladen')
+  assert.equal(titleEl.textContent, 'Patch 1.0')
+  assert.equal(linkEl.hidden, false)
+  assert.equal(contentContainer.hidden, false)
+  assert.equal(overlay, null)
+
+  pending.shift().reply(503, {
+    error: 'agent_session_unavailable',
+    message: 'Die Agenten-Sitzung kann gerade nicht geprüft werden.',
+  })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(countEl.textContent, '-')
+  assert.doesNotMatch(countEl.textContent, /0 Events/)
+  const eventRetry = scheduled.find((item) => !item.cleared && item.delay === 2000 && item.id > retry2.id)
+  assert.ok(eventRetry)
+
+  const eventSecond = eventRetry.fn()
+  pending.shift().reply(401, {
+    error: 'agent_session_invalid',
+    message: 'Die Agenten-Sitzung ist abgelaufen oder ungültig.',
+  })
+  await eventSecond
+  const extraEventRetry = scheduled.find((item) => !item.cleared && item.id > eventRetry.id && item.delay >= 2000)
+  assert.equal(extraEventRetry, undefined)
+})

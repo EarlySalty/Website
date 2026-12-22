@@ -54,7 +54,7 @@ export default function CoachDetailPage() {
     enabled: !!id,
   })
 
-  const { data: reviews } = useQuery({
+  const { data: reviews, isError: reviewsIsError, error: reviewsError } = useQuery({
     queryKey: ['coach-reviews', id],
     queryFn: () => coaching.getCoachReviews(id!),
     enabled: !!id,
@@ -157,11 +157,12 @@ export default function CoachDetailPage() {
         )}
       </div>
 
-      {/* Reviews */}
       <div className="mt-8">
         <h2 className="text-xl font-semibold text-white mb-4">Bewertungen</h2>
 
-        {reviews && reviews.length > 0 ? (
+        {reviewsIsError && isAgentRefusal(reviewsError) ? (
+          <AgentRefusalCard error={reviewsError} />
+        ) : reviews && reviews.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {reviews.map(review => (
               <ReviewCard key={review.id} review={review} />

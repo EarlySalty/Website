@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coaching, type CreateCoachingRequest } from '@/api/client'
-import { apiErrorText } from '@/lib/apiError'
+import { apiErrorText, isAgentError } from '@/lib/apiError'
 import { useAuth } from '@/context/AuthContext'
-import { AgentRefusalNotice, Avatar, PageSpinner } from '@/components/ui'
+import { AgentRefusalBanner, AgentRefusalNotice, Avatar, PageSpinner } from '@/components/ui'
 import { HEROES, heroImage } from '@/lib/heroes'
 import { PLAYER_EXPERIENCE, TIMES, keysOf } from '@/lib/labels'
 import { RANKS, RANK_IMAGES, TIERS, FOCUS_AREAS } from '@/lib/coachingRequest'
@@ -50,7 +50,7 @@ export default function CoachingRequestPage() {
   const [coachId, setCoachId] = useState(searchParams.get('coach') ?? '')
   const [attempted, setAttempted] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const { data: coaches } = useQuery({ queryKey: ['coaches'], queryFn: () => coaching.listCoaches(), enabled: !!user })
+  const { data: coaches, isError: coachesIsError, error: coachesError } = useQuery({ queryKey: ['coaches'], queryFn: () => coaching.listCoaches(), enabled: !!user })
   const activeCoaches = (coaches ?? []).filter((coach) => coach.status === 'active' || !coach.status)
   const problems = [...focus, notes.trim()].filter(Boolean).join('; ')
   const errors = validate(rank, tier, hero, experience, times, problems)
@@ -148,7 +148,11 @@ export default function CoachingRequestPage() {
           <div className="choice-row">{FOCUS_AREAS.map((value) => <button type="button" key={value} className={`choice-chip${focus.includes(value) ? ' is-selected' : ''}`} aria-pressed={focus.includes(value)} aria-invalid={invalid('problems')} aria-describedby={describedBy('problems')} onClick={() => setFocus(toggle(focus, value))}>{value}</button>)}</div>
           <label className="request-field mt-4"><span>Noch etwas dazu? <small>Optional</small></span><textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Zum Beispiel eine Situation, in der du oft hängen bleibst" /></label>{errorMessage('problems')}
         </fieldset>
-        <div className="request-section"><label className="request-field"><span>Wunschcoach <small>Optional</small></span>
+        <div className="request-section">
+          {coachesIsError && isAgentError(coachesError) && (
+            <div className="mb-3"><AgentRefusalBanner message={coachesError.message} /></div>
+          )}
+          <label className="request-field"><span>Wunschcoach <small>Optional</small></span>
           <select value={coachId} onChange={(event) => setCoachId(event.target.value)}>
             <option value="">Kein Wunsch, jeder Coach passt</option>
             {activeCoaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.display_name}</option>)}
