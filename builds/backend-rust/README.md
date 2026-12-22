@@ -98,6 +98,33 @@ runtime mode for the Rust backend anymore.
 
 The removed Python backend is no longer available as a runtime fallback.
 
+## Agent sessions
+
+A request with the cookie `agent_dash_session` or a token that starts with `agt_`
+is read-only. `src/agent/table.rs` lists every route with its access class; a
+route that is not listed is refused. The session is checked with the issuer on
+every request.
+
+The refusal pages and the frontends link to
+`https://deutsche-deadlock-community.de/agent-login`. This route does not belong
+to this repository:
+
+- owner: `dl-web` in the repository Deadlock-Bots,
+  `rust/crates/dl-dashboard/src/agent_access/http.rs`
+- purpose: without a code it shows the page with the button
+  "Agenten-Sitzung beenden", which ends the agent session in this browser
+- reach: only from the server itself, every other address gets 404
+
+Check on the server, expected 200 and the page title:
+
+```bash
+curl -sS -w '%{http_code}\n' https://deutsche-deadlock-community.de/agent-login | grep -E '<title>|^[0-9]{3}$'
+```
+
+The issuer must run and list `website` in its `enabled_services` before agents
+can use this backend. Without it every agent session is refused; other visitors
+are not affected.
+
 ## Public patch timeline
 
 `GET /api/public/patch-timeline` returns the global `summary`, `patches` and
