@@ -7,7 +7,7 @@ import { useAppQuery } from '@/api/useAppQuery'
 import { useFirstSettle } from '@/api/useFirstSettle'
 import { failedWithoutData } from '@/api/queryView'
 import { QueryNotice } from '@/components/QueryNotice'
-import { ScrollBox } from '@/components/ScrollBox'
+import { ScrollBox } from '@/components/Layout'
 
 function ShareBlock({ path }: { path: string }) {
   const url = new URL(useHref(path), window.location.origin).toString()

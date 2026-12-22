@@ -17,8 +17,7 @@ import CoacheeDetailPage from './pages/CoacheeDetailPage'
 import MyCoachingPage from './pages/MyCoachingPage'
 import VideosPage from './pages/VideosPage'
 import NotFoundPage, { DdlNotFoundPage } from './pages/NotFoundPage'
-import DdlShell from './components/DdlShell'
-import DdlPage from './components/DdlPage'
+import DdlShell, { DdlPage } from './components/DdlShell'
 
 const DDL_SHELL = import.meta.env.MODE === 'ddl'
 

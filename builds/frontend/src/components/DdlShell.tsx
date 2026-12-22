@@ -75,3 +75,13 @@ export default function DdlShell() {
     </div>
   )
 }
+
+export function DdlPage() {
+  return (
+    <div className="ddl-page">
+      <div className="ddl-main">
+        <Outlet />
+      </div>
+    </div>
+  )
+}
