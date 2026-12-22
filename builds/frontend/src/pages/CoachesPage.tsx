@@ -106,7 +106,7 @@ export default function CoachesPage() {
       <div className="mb-8 flex gap-4">
         <Link
           to="/coaching/apply"
-          className="rounded-lg bg-accent-violet/20 px-4 py-2 text-sm font-medium text-accent-violet transition hover:bg-accent-violet/30"
+          className="rounded-lg bg-accent-violet/20 px-4 py-2 text-sm font-medium text-violet-300 transition hover:bg-accent-violet/30"
         >
           Coach werden
         </Link>

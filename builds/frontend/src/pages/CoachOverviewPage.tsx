@@ -18,7 +18,7 @@ function SessionRow({ s }: { s: PlatformRecentSession }) {
         <span className="font-medium text-white">{s.coach_display || 'Coach'}</span>
         <span className="text-slate-500">→</span>
         {s.coachee_id ? (
-          <Link to={`/coaching/coachees/${s.coachee_id}`} className="text-accent-violet hover:underline">
+          <Link to={`/coaching/coachees/${s.coachee_id}`} className="text-violet-300 hover:underline">
             {coachee}
           </Link>
         ) : (
@@ -54,7 +54,7 @@ export default function CoachOverviewPage() {
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
-        <Link to="/coaching" className="mt-4 inline-block text-accent-violet hover:underline">
+        <Link to="/coaching" className="mt-4 inline-block text-violet-300 hover:underline">
           ← Zu den Coaches
         </Link>
       </div>

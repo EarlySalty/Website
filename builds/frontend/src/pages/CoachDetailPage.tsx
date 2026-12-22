@@ -79,7 +79,7 @@ export default function CoachDetailPage() {
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Coach nicht gefunden.</p>
-        <Link to="/coaching/coaches" className="mt-4 text-accent-violet hover:underline">
+        <Link to="/coaching/coaches" className="mt-4 text-violet-300 hover:underline">
           ← Zurück zu Coaches
         </Link>
       </div>

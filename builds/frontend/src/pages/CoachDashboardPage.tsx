@@ -134,7 +134,7 @@ export default function CoachDashboardPage() {
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
-        <Link to="/coaching" className="mt-4 inline-block text-accent-violet hover:underline">
+        <Link to="/coaching" className="mt-4 inline-block text-violet-300 hover:underline">
           ← Zu den Coaches
         </Link>
       </div>
