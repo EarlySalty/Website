@@ -10,7 +10,7 @@ import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
 const fmtDate = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ohne Datum'
 
 const GOAL_STATUS: Record<string, { label: string; cls: string }> = {
   open: { label: 'Offen', cls: 'bg-slate-500/15 text-slate-300' },
@@ -316,7 +316,7 @@ export default function CoacheeDetailPage() {
             <h1 className="text-2xl font-bold text-white">{name}</h1>
             {profile.discord_username && <p className="text-slate-400">@{profile.discord_username}</p>}
             <div className="mt-2 flex flex-wrap gap-4 text-sm text-slate-400">
-              <span>Rang: {profile.rank || '—'}</span>
+              <span>Rang: {profile.rank || 'Keine Angabe'}</span>
               <span>·</span>
               <span>{sessions.length} Sessions</span>
             </div>

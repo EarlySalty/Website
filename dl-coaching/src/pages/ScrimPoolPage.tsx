@@ -42,7 +42,7 @@ const POOL_GROUPS = [
   {
     key: 'reserve' as const,
     title: 'Auswechselspieler',
-    hint: 'Springen ein, wenn einem Team jemand fehlt — über die Discord-Rolle „Auswechselspieler" anpingbar.',
+    hint: 'Springen ein, wenn einem Team jemand fehlt. Über die Discord-Rolle „Auswechselspieler" anpingbar.',
   },
   {
     key: 'assigned' as const,
@@ -57,19 +57,19 @@ const COPY = {
   editTeam: 'Bearbeiten',
   noWindow: 'Keine Stammzeit',
   currentCoach: 'Aktueller Coach',
-  noCoach: '— kein Coach —',
+  noCoach: 'Kein Coach',
   coachHint: 'Bekommt automatisch die Team-Rolle und sieht damit den Team-Kanal.',
   windowLabel: 'Übliche Spielzeit',
   defaultWindowHint: 'Wann spielt das Team normalerweise? Steht im Aufruf und füllt die Einspringer-Suche vor. Der Wochentag bleibt offen.',
   openEnd: 'offenes Ende',
   announceTitle: 'Aufruf posten',
-  announceHint: 'Der Bot postet das im Scrim-Kanal und pingt die Teilnehmer. Du entscheidest, wann — geschrieben wird es fertig.',
+  announceHint: 'Der Bot postet das im Scrim-Kanal und pingt die Teilnehmer. Der Text steht schon, du entscheidest nur, wann er rausgeht.',
   announceNote: 'Noch was dazusagen? (optional)',
   announceSend: 'Im Scrim-Kanal posten',
   announceSending: 'Poste …',
   preview: 'Vorschau',
   findSub: 'Auswechselspieler finden',
-  findSubHint: 'Sag uns, für welches Team und wann — wir schauen, wer von der Auswechselbank zu der Zeit kann.',
+  findSubHint: 'Sag uns, für welches Team und wann. Wir schauen, wer von der Auswechselbank zu der Zeit kann.',
   forTeam: 'Für welches Team',
   search: 'Passende suchen',
   searching: 'Suche …',
@@ -406,8 +406,8 @@ function AnnounceModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
   const windowText = teamWindowText(team)
   const hasWindow = team.default_from != null && team.default_to != null
   const previewText = hasWindow
-    ? `Das Team spielt üblicherweise ${windowText}. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅ — wir melden uns bei dir.`
-    : 'Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅ — wir melden uns bei dir.'
+    ? `Das Team spielt üblicherweise ${windowText}. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅. Wir melden uns dann bei dir.`
+    : 'Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅. Wir melden uns dann bei dir.'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6">
@@ -668,7 +668,7 @@ function FindSubstituteModal({ teams, onClose }: { teams: ScrimTeam[]; onClose: 
                       {candidate.display_name}
                     </span>
                     <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {[candidate.rank, candidate.roles].filter(Boolean).join(' · ') || '—'}
+                      {[candidate.rank, candidate.roles].filter(Boolean).join(' · ') || 'Keine Angabe'}
                       {candidate.fit_minutes > 0
                         ? ` · ${COPY.canPlay} (${candidate.fit_minutes} ${COPY.minutes})`
                         : ` · ${COPY.cannotPlay}`}
@@ -863,7 +863,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             {!participant.discord_linked && <span className="badge" title="Kein Discord verknüpft">kein Discord</span>}
           </div>
           <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-muted)' }}>
-            {[participant.rank || '—', participant.roles || '—'].join(' · ')}
+            {[participant.rank || 'Ohne Rang', participant.roles || 'Ohne Rolle'].join(' · ')}
           </p>
         </div>
 
@@ -883,7 +883,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             }}
           >
             <option value="">{COPY.assign}</option>
-            {participant.team && <option value="none">— aus Team nehmen —</option>}
+            {participant.team && <option value="none">Aus Team nehmen</option>}
             {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>

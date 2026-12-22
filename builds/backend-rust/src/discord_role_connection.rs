@@ -42,10 +42,10 @@ pub const METADATA_CREATOR_APPROVED_DESCRIPTION: &str =
 // Gilt fuer beide Provider — deshalb ohne "Steam" im Text.
 pub const MSG_NOT_CONFIGURED: &str = "Diese Verknüpfung ist serverseitig nicht konfiguriert.";
 pub const MSG_CREATOR_SOURCE_UNAVAILABLE: &str =
-    "Creator-Daten sind gerade nicht abrufbar — versuch es später nochmal.";
-pub const MSG_RELINK_REQUIRED: &str = "Discord-Verknüpfung abgelaufen — bitte neu verknüpfen.";
+    "Creator-Daten sind gerade nicht abrufbar. Versuch es später nochmal.";
+pub const MSG_RELINK_REQUIRED: &str = "Discord-Verknüpfung abgelaufen. Bitte neu verknüpfen.";
 pub const MSG_DISCORD_UNAVAILABLE: &str =
-    "Discord ist gerade nicht erreichbar — versuch es später nochmal.";
+    "Discord ist gerade nicht erreichbar. Versuch es später nochmal.";
 pub const MSG_CRYPTO_UNAVAILABLE: &str = "Interner Fehler bei der sicheren Speicherung.";
 pub const MSG_CALLBACK_URL_UNAVAILABLE: &str = "Callback-URL konnte nicht bestimmt werden.";
 pub const MSG_DISCORD_ID_REQUIRED: &str = "discord_id fehlt oder ist ungültig.";

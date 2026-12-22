@@ -8,7 +8,7 @@ import { CoachTabs } from './CoachDashboardPage'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
 const fmtDate = (s: string | null) =>
-  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ohne Datum'
 
 function SessionRow({ s }: { s: PlatformRecentSession }) {
   const coachee = s.coachee_display || s.discord_username || 'Spieler'
@@ -68,7 +68,7 @@ export default function CoachOverviewPage() {
       <span className="eyebrow">Coaching</span>
       <h1 className="section-title mt-4">Übersicht</h1>
       <p className="section-copy mt-2 max-w-2xl">
-        Auslastung aller Coaches und die jüngsten Sessions — wer hat wen gecoacht.
+        Auslastung aller Coaches und die jüngsten Sessions: wer hat wen gecoacht?
       </p>
 
       <div className="mt-8">

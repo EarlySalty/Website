@@ -184,7 +184,7 @@ function ScrimSignupForm({ user, initialForm }: { user: User; initialForm: Signu
             <span className="stat-label">{COPY.weeklyLabel}</span>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
               Das Wichtigste: Daran rechnen wir aus, wann dein Team gemeinsam kann. Trag mindestens
-              einen Tag ein — lieber grob und ehrlich als zu genau.
+              einen Tag ein. Lieber grob und ehrlich als zu genau.
             </p>
             <AvailabilityEditor
               value={form.availability_slots}

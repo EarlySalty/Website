@@ -31,7 +31,7 @@ const COPY = {
   invalidWindow: 'Startzeit muss vor Endzeit liegen.',
   findSub: 'Einspringer finden',
   suggestion: 'Bestes Fenster',
-  noSuggestion: 'Noch kein Vorschlag — auf „Roster vorschlagen" klicken.',
+  noSuggestion: 'Noch kein Vorschlag. Klick auf „Roster vorschlagen".',
   noCandidates: 'Keine passenden Spieler im freien Pool gefunden.',
   noSubs: 'Kein Auswechselspieler hat zu dieser Zeit Zeit.',
   fits: 'passt',
@@ -345,7 +345,7 @@ function SuggestionResult({
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap gap-2">
         <span className="badge badge-amber">
-          {COPY.suggestion}: {result.best_window ? scrimWindowText(result.best_window) : '—'}
+          {COPY.suggestion}: {result.best_window ? scrimWindowText(result.best_window) : 'Kein gemeinsames Zeitfenster'}
         </span>
         <span className="badge">
           {result.fit_count}/{result.requested_size} {COPY.fitSuffix}
@@ -399,7 +399,7 @@ function CandidateRow({
           {!candidate.availability_confirmed && <span className="badge" title="Verfügbarkeit stammt aus der alten Liste, nicht selbst bestätigt">unbestätigt</span>}
         </div>
         <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-muted)' }}>
-          {[candidate.rank || '—', candidate.roles || '—'].join(' · ')}
+          {[candidate.rank || 'Ohne Rang', candidate.roles || 'Ohne Rolle'].join(' · ')}
         </p>
         <span className="badge mt-2 inline-flex">{fitText}</span>
       </div>

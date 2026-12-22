@@ -39,7 +39,7 @@ function QueueCard({ req }: { req: PlatformQueueRequest }) {
         <div className="min-w-0">
           <h3 className="font-semibold text-white">{req.discord_username || 'Spieler'}</h3>
           <p className="text-sm text-slate-400">
-            {req.rank || '—'}
+            {req.rank || 'Ohne Rang'}
             {req.subrank ? ` ${req.subrank}` : ''}
             {req.hero ? ` · ${req.hero}` : ''}
           </p>
@@ -84,7 +84,7 @@ function CoacheeRow({ c }: { c: CoacheeListItem }) {
       <div className="min-w-0">
         <p className="truncate font-medium text-white">{c.display_name || c.discord_username || 'Spieler'}</p>
         <p className="truncate text-sm text-slate-400">
-          {c.profile_missing ? 'Ohne Profil' : c.rank || '—'}
+          {c.profile_missing ? 'Ohne Profil' : c.rank || 'Ohne Rang'}
           {c.current_focus ? ` · ${c.current_focus}` : ''}
         </p>
       </div>
