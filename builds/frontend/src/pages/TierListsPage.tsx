@@ -9,7 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 
 function ListSpinner() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center">
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
     </div>
   )
@@ -106,7 +106,7 @@ export default function TierListsPage() {
               </div>
 
               <div className="mt-5 flex items-center justify-between border-t border-white/8 pt-4 text-sm text-slate-400">
-                <span>{new Date(list.createdAt).toLocaleDateString('de-DE')}</span>
+                <span>{list.createdAt && new Date(list.createdAt).toLocaleDateString('de-DE')}</span>
                 <span className="font-semibold text-sky-300">Open List →</span>
               </div>
             </Link>

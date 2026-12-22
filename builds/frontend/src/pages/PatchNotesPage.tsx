@@ -14,7 +14,7 @@ export default function PatchNotesPage() {
 
   if (query.isPending) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
@@ -46,7 +46,7 @@ export default function PatchNotesPage() {
                   <h2 className="mt-4 text-2xl font-semibold text-white">{note.title}</h2>
                 </div>
                 <span className="text-sm text-slate-400">
-                  {new Date(note.createdAt).toLocaleDateString('de-DE')}
+                  {note.createdAt && new Date(note.createdAt).toLocaleDateString('de-DE')}
                 </span>
               </div>
               <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-slate-300">

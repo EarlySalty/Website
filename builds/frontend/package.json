@@ -9,6 +9,7 @@
     "build:builds": "tsc && vite build --mode builds",
     "build:ddl": "tsc && vite build --mode ddl",
     "preview": "vite preview",
+    "test": "node --test",
     "lint": "eslint . --ext ts,tsx"
   },
   "dependencies": {

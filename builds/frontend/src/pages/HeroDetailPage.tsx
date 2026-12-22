@@ -47,7 +47,7 @@ export default function HeroDetailPage() {
 
   if (!ready || heroesQuery.isPending) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
@@ -108,7 +108,7 @@ export default function HeroDetailPage() {
                 { id: 'builds', label: heroBuilds ? `Builds (${heroBuilds.length})` : 'Builds' },
                 { id: 'abilities', label: 'Abilities' },
                 { id: 'stats', label: 'Stats' },
-              ].map((tab) => (
+              ].filter((tab) => tab.id !== 'abilities' || hero.abilities.length > 0).map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as 'builds' | 'abilities' | 'stats')}
@@ -186,7 +186,7 @@ export default function HeroDetailPage() {
                   </div>
 
                   <div className="mt-6 flex items-center justify-between border-t border-white/8 pt-4 text-sm">
-                    <span className="text-slate-400">{new Date(build.createdAt).toLocaleDateString('de-DE')}</span>
+                    <span className="text-slate-400">{build.createdAt && new Date(build.createdAt).toLocaleDateString('de-DE')}</span>
                     <div className="flex gap-4">
                       <span className="text-emerald-300">↑ {build.upvotes}</span>
                       <span className="text-rose-300">↓ {build.downvotes}</span>

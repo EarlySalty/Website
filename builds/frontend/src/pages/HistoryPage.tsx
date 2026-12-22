@@ -14,7 +14,7 @@ export default function HistoryPage() {
 
   if (query.isPending) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
@@ -38,7 +38,7 @@ export default function HistoryPage() {
               <div className="flex-1">
                 <p className="font-medium">{entry.heroName}</p>
                 <p className="text-sm text-gray-400">
-                  Changed by {entry.changedBy} on {new Date(entry.changedAt).toLocaleDateString('de-DE')}
+                  Changed by {entry.changedBy}{entry.changedAt && ` on ${new Date(entry.changedAt).toLocaleDateString('de-DE')}`}
                 </p>
               </div>
               <div className="flex items-center gap-2">

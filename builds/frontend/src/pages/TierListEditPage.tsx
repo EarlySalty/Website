@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useParams, useSearchParams, useHref, Link } from 'react-router-dom'
-import { tierLists } from '@/api/client'
+import { heroes, tierLists } from '@/api/client'
 import { isNotFound } from '@/api/refusal'
 import { tierListPath } from '@/api/tierListPath'
 import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
+import { failedWithoutData } from '@/api/queryView'
 import { QueryNotice } from '@/components/QueryNotice'
 
 function ShareBlock({ path }: { path: string }) {
@@ -49,18 +51,26 @@ export default function TierListEditPage() {
     queryFn: () => tierLists.get(id!, secret),
   })
 
-  const tierList = query.data
-  const notice = <QueryNotice queries={[query]} message="Die Tierliste konnte nicht geladen werden." />
+  const heroesQuery = useAppQuery({
+    queryKey: ['heroes'],
+    queryFn: heroes.list,
+  })
 
-  if (query.isPending) {
+  const tierList = query.data
+  const heroNames = new Map((heroesQuery.data ?? []).map((hero) => [hero.id, hero.name]))
+  const notice = <QueryNotice queries={[query, heroesQuery]} message="Die Tierliste konnte nicht geladen werden." />
+
+  const ready = useFirstSettle(!query.isPending && !heroesQuery.isPending, id)
+
+  if (!ready || query.isPending) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
   }
 
-  if (!tierList && !isNotFound(query.error)) return notice
+  if ((!tierList && !isNotFound(query.error)) || (tierList && failedWithoutData(heroesQuery))) return notice
 
   if (!tierList) {
     return (
@@ -104,7 +114,7 @@ export default function TierListEditPage() {
                   key={heroId}
                   className="bg-bg-secondary p-2 rounded text-sm"
                 >
-                  {heroId}
+                  {heroNames.get(heroId) ?? heroId}
                 </div>
               ))}
             </div>
