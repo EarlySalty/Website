@@ -109,7 +109,11 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
             <span className="!text-sm">Spieler</span>
             <select value={coacheeId} onChange={(e) => setCoacheeId(e.target.value)} className="input-field" required>
               <option value="" disabled>Spieler wählen</option>
-              {sorted.map((c) => <option key={c.id} value={c.id}>{c.display_name || c.discord_username || c.id}</option>)}
+              {sorted.map((c, index) => {
+                const value = c.id ?? `ohne-profil-${index}`
+                const name = c.display_name || c.discord_username || c.id || 'Spieler'
+                return <option key={value} value={value} disabled={c.profile_missing}>{c.profile_missing ? `${name} (noch ohne Profil)` : name}</option>
+              })}
             </select>
           </label>
         )}

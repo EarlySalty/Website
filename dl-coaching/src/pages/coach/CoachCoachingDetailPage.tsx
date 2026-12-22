@@ -89,21 +89,24 @@ function CoachCoachingDetailView() {
   if (!data) return <div className="content-grid py-16">{notice}</div>
 
   const coacheeId = data.player.coachee_id
+  const profileMissing = data.player.profile_missing === true
+  const canCreate = profileMissing ? undefined : canAuthor
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
-      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
+      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false || profileMissing ? READ_PURPOSE : PURPOSE} />
       {notice}
       <RequestFacts detail={data} />
-      {coacheeId ? (
+      {coacheeId || profileMissing ? (
         <>
+          {profileMissing && <p className="card mb-10 p-4 text-sm" style={{ color: 'var(--text-secondary)' }}>Für diesen Spieler ist noch kein Profil gespeichert. Es entsteht, sobald ein Coach dieses Coaching öffnet. Bis dahin kannst du hier nichts Neues eintragen.</p>}
           <section className="mb-10">
             <SectionHead label="Key Takeaways" count={(data.takeaways ?? []).length} />
-            <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} canCreate={canAuthor} onChange={refresh} />
+            <Takeaways coacheeId={coacheeId ?? ''} sessionId={sessionId} notes={data.takeaways ?? []} canCreate={canCreate} onChange={refresh} />
           </section>
           <section>
             <SectionHead label="Ziele" count={(data.goals ?? []).length} />
-            <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} canCreate={canAuthor} onChange={refresh} />
+            <GoalsEditor coacheeId={coacheeId ?? ''} sessionId={sessionId} goals={data.goals ?? []} canCreate={canCreate} onChange={refresh} />
           </section>
           <EarlierProtocols focus={data.player.current_focus} protocols={data.protocols ?? []} />
         </>

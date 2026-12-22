@@ -76,16 +76,15 @@ function QueueCard({ req }: { req: PlatformQueueRequest }) {
   )
 }
 
+const COACHEE_ROW = 'flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0c1017] p-4'
+
 function CoacheeRow({ c }: { c: CoacheeListItem }) {
-  return (
-    <Link
-      to={`/coaching/coachees/${c.id}`}
-      className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0c1017] p-4 transition hover:border-accent-violet/50 hover:bg-[#0f1520]"
-    >
+  const content = (
+    <>
       <div className="min-w-0">
         <p className="truncate font-medium text-white">{c.display_name || c.discord_username || 'Spieler'}</p>
         <p className="truncate text-sm text-slate-400">
-          {c.rank || '—'}
+          {c.profile_missing ? 'Noch kein Profil gespeichert' : c.rank || '—'}
           {c.current_focus ? ` · ${c.current_focus}` : ''}
         </p>
       </div>
@@ -94,6 +93,15 @@ function CoacheeRow({ c }: { c: CoacheeListItem }) {
         <span>·</span>
         <span>{c.sessions} Sessions</span>
       </div>
+    </>
+  )
+  if (!c.id) return <div className={COACHEE_ROW}>{content}</div>
+  return (
+    <Link
+      to={`/coaching/coachees/${c.id}`}
+      className={`${COACHEE_ROW} transition hover:border-accent-violet/50 hover:bg-[#0f1520]`}
+    >
+      {content}
     </Link>
   )
 }
@@ -197,8 +205,8 @@ export default function CoachDashboardPage() {
           </div>
         ) : coachees.length > 0 ? (
           <div className="space-y-3">
-            {coachees.map((c) => (
-              <CoacheeRow key={c.id} c={c} />
+            {coachees.map((c, index) => (
+              <CoacheeRow key={c.id ?? `ohne-profil-${index}`} c={c} />
             ))}
           </div>
         ) : (

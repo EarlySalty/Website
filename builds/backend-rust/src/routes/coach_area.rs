@@ -210,14 +210,18 @@ pub async fn coach_coaching_detail(
         ),
         None => (Vec::new(), Vec::new(), None),
     };
+    let mut player = json!({
+        "coachee_id": coachee_id,
+        "display_name": rows::value_from_row(&row, "player_display"),
+        "rank": rows::value_from_row(&row, "player_rank"),
+        "current_focus": focus,
+    });
+    if coachee_id.is_none() && rows::i64(&row, "session_player").is_some() {
+        player["profile_missing"] = json!(true);
+    }
     Ok(Json(json!({
         "session": coaching_from_row(&row),
-        "player": {
-            "coachee_id": coachee_id,
-            "display_name": rows::value_from_row(&row, "player_display"),
-            "rank": rows::value_from_row(&row, "player_rank"),
-            "current_focus": focus,
-        },
+        "player": player,
         "request": detail_request(&row),
         "takeaways": takeaways,
         "goals": goals,

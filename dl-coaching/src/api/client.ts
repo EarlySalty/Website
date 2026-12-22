@@ -409,7 +409,8 @@ export const scrims = {
 }
 
 export interface CoacheeListItem {
-  id: string
+  id: string | null
+  profile_missing?: true
   discord_username: string | null
   display_name: string | null
   rank: string | null
@@ -598,7 +599,7 @@ export interface CoachProtocol {
 
 export interface CoachCoachingDetail {
   session: CoachCoaching
-  player: { coachee_id: string | null; display_name: string | null; rank: string | null; current_focus: string | null }
+  player: { coachee_id: string | null; display_name: string | null; rank: string | null; current_focus: string | null; profile_missing?: true }
   request: CoachingRequestInfo | null
   takeaways: SessionNote[]
   goals: Goal[]

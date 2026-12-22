@@ -217,7 +217,8 @@ export interface PlatformQueueRequest {
 }
 
 export interface CoacheeListItem {
-  id: string
+  id: string | null
+  profile_missing?: true
   discord_username: string | null
   display_name: string | null
   rank: string | null
