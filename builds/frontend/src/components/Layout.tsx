@@ -27,7 +27,7 @@ export default function Layout() {
     <div className="page-shell min-h-screen">
       <header className="sticky top-0 z-50 border-b border-white/5 bg-[#080a10]/85 backdrop-blur-xl">
         <div className="content-grid">
-          <div className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3 md:py-0">
+          <div className="flex min-h-[78px] flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
             <div className="flex items-center gap-8">
               <Link to="/" className="flex items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#84e4ff] via-[#7c6cff] to-[#ff9d66] text-sm font-black tracking-[0.24em] text-[#081019]">
