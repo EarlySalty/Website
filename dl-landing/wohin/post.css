@@ -38,8 +38,3 @@
 .bl-actions {
   margin-top: 2.2rem; display: flex; gap: 0.9rem; flex-wrap: wrap;
 }
-
-/* Der Fahrstuhl-Knopf der Seitennavigation sitzt links. */
-@media (max-width: 1520px) {
-  .bl-main .container { padding-left: 64px; }
-}

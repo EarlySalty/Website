@@ -263,10 +263,3 @@
   html { scroll-behavior: auto; }
   .bl-mark, .bl-tooltip, .bl-hbar-fill, .bl-heat-cell, .bl-table-toggle { transition: none !important; }
 }
-
-/* Der Fahrstuhl-Knopf der Seitennavigation liegt fest am linken Rand. Bei
-   Fensterbreiten knapp über der Inhaltsbreite läuft er sonst in die erste
-   Textspalte hinein, deshalb hier etwas Luft nach links. */
-@media (max-width: 1520px) {
-  .bl-main .container { padding-left: 20px; }
-}
