@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 
 use axum::{
     extract::{ConnectInfo, MatchedPath, Request, State},
-    http::Method,
+    http::{Method, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -336,6 +336,17 @@ pub(crate) fn access(method: &Method, route: &str) -> Option<Access> {
         .map(|(_, _, access)| *access)
 }
 
+fn listed_path(request: &Request) -> bool {
+    request
+        .extensions()
+        .get::<MatchedPath>()
+        .is_some_and(|matched| {
+            ROUTES
+                .iter()
+                .any(|(_, route, _)| *route == matched.as_str())
+        })
+}
+
 pub(crate) async fn enforce(
     State(state): State<AppState>,
     request: Request,
@@ -356,6 +367,7 @@ pub(crate) async fn enforce(
             }
         }
         Some(_) => {}
+        None if listed_path(&request) => return StatusCode::METHOD_NOT_ALLOWED.into_response(),
         None => {
             return AppError::forbidden("Dieser Zugriff ist nicht freigegeben.").into_response()
         }

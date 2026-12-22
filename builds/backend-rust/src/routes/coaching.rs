@@ -172,7 +172,9 @@ pub async fn get_coach_reviews(
     Path(coach_id): Path<String>,
 ) -> AppResult<Json<Value>> {
     let rows = sqlx::query(
-        "SELECT * FROM coaching.coach_reviews WHERE coach_id=$1 ORDER BY created_at DESC",
+        "SELECT * FROM coaching.coach_reviews WHERE coach_id=$1 \
+         AND EXISTS (SELECT 1 FROM coaching.coaches WHERE id=$1 AND status='active') \
+         ORDER BY created_at DESC",
     )
     .bind(coach_id)
     .fetch_all(&state.pool)
@@ -237,8 +239,12 @@ pub async fn create_or_update_coach_profile(
     ))
     .fetch_one(&state.pool)
     .await?;
-    let coach_id = rows::required_string(&row, "id");
-    get_coach(State(state), Path(coach_id)).await
+    let sql = format!("{COACH_SELECT} WHERE id=$1");
+    let saved = sqlx::query(&sql)
+        .bind(rows::required_string(&row, "id"))
+        .fetch_one(&state.pool)
+        .await?;
+    Ok(Json(coach_from_row(&saved)))
 }
 
 pub async fn apply_to_be_coach(

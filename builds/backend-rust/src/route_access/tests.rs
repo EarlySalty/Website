@@ -325,3 +325,70 @@ async fn non_public_data_stays_behind_the_level() {
     let (status, _) = send(&app, request("HEAD", "/api/admin/users", None, "")).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn inactive_owner_profile_save_returns_the_saved_row() {
+    let db = database().await;
+    let state = state(db.pool().clone(), ScrimBackendMode::Legacy);
+    let admin = session(&state, 940_300, "admin").await;
+    sqlx::query(
+        "INSERT INTO coaching.coaches(id,discord_user_id,discord_username,display_name,status) \
+         VALUES('inactive-coach',940300,'inactive','Alt','inactive')",
+    )
+    .execute(&state.pool)
+    .await
+    .expect("fixture");
+    let app = router(state);
+
+    let body = r#"{"discord_user_id":940300,"display_name":"Neu"}"#;
+    let (status, saved) = send(
+        &app,
+        request("POST", "/api/coaching/coaches/profile", Some(&admin), body),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["display_name"], "Neu");
+    assert_eq!(saved["status"], "inactive");
+
+    let path = "/api/coaching/coaches/inactive-coach";
+    let (status, _) = send(&app, request("GET", path, None, "")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn reviews_of_inactive_coaches_are_not_public() {
+    let db = database().await;
+    let state = state(db.pool().clone(), ScrimBackendMode::Legacy);
+    for sql in [
+        "INSERT INTO coaching.coaches(id,discord_user_id,discord_username,display_name,status) \
+         VALUES('gone-coach',940401,'gone','Gone','inactive'), \
+               ('here-coach',940402,'here','Here','active')",
+        "INSERT INTO coaching.coach_reviews(id,coach_id,rating,feedback_text,created_at) \
+         VALUES('gone-review','gone-coach',1,'weg',now()), \
+               ('here-review','here-coach',5,'da',now())",
+    ] {
+        sqlx::query(sql)
+            .execute(&state.pool)
+            .await
+            .expect("fixture");
+    }
+    let app = router(state);
+    let reviews = |id: &str| {
+        let path = format!("/api/coaching/coaches/{id}/reviews");
+        request("GET", &path, None, "")
+    };
+
+    let unknown = send(&app, reviews("no-such-coach")).await;
+    assert_eq!(send(&app, reviews("gone-coach")).await, unknown);
+    let (status, list) = send(&app, reviews("here-coach")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(list.as_array().map(Vec::len), Some(1), "{list}");
+}
+
+#[tokio::test]
+async fn unlisted_method_on_a_listed_path_is_not_allowed() {
+    let db = database().await;
+    let app = router(state(db.pool().clone(), ScrimBackendMode::Legacy));
+    let (status, _) = send(&app, request("PATCH", "/api/admin/users", None, "")).await;
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
+}
