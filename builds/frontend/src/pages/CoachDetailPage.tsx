@@ -133,9 +133,12 @@ export default function CoachDetailPage() {
 
           {/* Actions */}
           <div className="flex flex-col gap-2">
-            <button className="rounded-lg bg-accent-violet px-6 py-2.5 font-medium text-white transition hover:bg-accent-violet/80">
+            <a
+              href={`/coaching/anfrage?coach=${coach.id}`}
+              className="rounded-lg bg-accent-violet px-6 py-2.5 text-center font-medium text-white transition hover:bg-accent-violet/80"
+            >
               Coaching anfragen
-            </button>
+            </a>
           </div>
         </div>
 

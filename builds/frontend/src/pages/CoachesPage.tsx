@@ -98,18 +98,12 @@ export default function CoachesPage() {
         <span className="eyebrow">Coaching</span>
         <h1 className="section-title mt-4">Unsere Coaches</h1>
         <p className="section-copy mt-2 max-w-2xl">
-          Unsere erfahrenen Coaches helfen dir besser zu werden. Wähle einen Coach und vereinbare eine Session.
+          Unsere erfahrenen Coaches helfen dir besser zu werden.
         </p>
       </div>
 
       {/* CTA */}
       <div className="mb-8 flex gap-4">
-        <Link
-          to="/coaching/apply"
-          className="rounded-lg bg-accent-violet/20 px-4 py-2 text-sm font-medium text-violet-300 transition hover:bg-accent-violet/30"
-        >
-          Coach werden
-        </Link>
         <Link
           to="/coaching/dashboard"
           className="rounded-lg bg-white/5 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/10"
@@ -128,12 +122,6 @@ export default function CoachesPage() {
       ) : (
         <div className="rounded-xl border border-white/10 bg-[#0c1017] p-12 text-center">
           <p className="text-slate-400">Noch keine Coaches vorhanden.</p>
-          <Link
-            to="/coaching/apply"
-            className="mt-4 inline-block rounded-lg bg-accent-violet px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-violet/80"
-          >
-            Bewirb dich als Coach!
-          </Link>
         </div>
       )}
     </div>

@@ -1,15 +1,52 @@
-import { useParams, Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useParams, useSearchParams, useHref, Link } from 'react-router-dom'
 import { tierLists } from '@/api/client'
 import { isNotFound } from '@/api/refusal'
+import { tierListPath } from '@/api/tierListPath'
 import { useAppQuery } from '@/api/useAppQuery'
 import { QueryNotice } from '@/components/QueryNotice'
 
+function ShareBlock({ path }: { path: string }) {
+  const url = new URL(useHref(path), window.location.origin).toString()
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopy('copied')
+    } catch {
+      setCopy('failed')
+    }
+  }
+
+  return (
+    <div className="mt-8 bg-bg-card rounded-lg p-4">
+      <h3 className="font-semibold mb-2">Share this Tier List</h3>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <input
+          type="text"
+          readOnly
+          aria-label="Share link"
+          value={url}
+          className="min-w-0 flex-1 bg-bg-secondary border border-white/10 rounded px-3 py-2 text-sm"
+        />
+        <button type="button" onClick={() => { void copyLink() }} className="min-w-28 bg-bg-secondary hover:bg-bg-primary px-4 py-2 rounded text-sm transition">
+          {copy === 'copied' ? 'Copied' : 'Copy Link'}
+        </button>
+      </div>
+      {copy === 'failed' && <p className="mt-2 text-sm text-slate-300" role="alert">Copying failed. Select the link and copy it manually.</p>}
+    </div>
+  )
+}
+
 export default function TierListEditPage() {
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
+  const secret = searchParams.get('secret') ?? undefined
 
   const query = useAppQuery({
-    queryKey: ['tierlist', id],
-    queryFn: () => tierLists.get(id!),
+    queryKey: ['tierlist', id, secret],
+    queryFn: () => tierLists.get(id!, secret),
   })
 
   const tierList = query.data
@@ -42,12 +79,8 @@ export default function TierListEditPage() {
       <div className="flex items-center gap-4 mb-8">
         <Link to="/tierlists" className="text-gray-400 hover:text-white">← Back</Link>
         <h1 className="text-2xl font-bold flex-1">{tierList.name}</h1>
-        <button className="bg-accent-violet hover:bg-accent-violet/80 text-white px-4 py-2 rounded font-medium transition">
-          Save Changes
-        </button>
       </div>
 
-      {/* Tier Columns */}
       <div className="flex gap-4 overflow-x-auto pb-4">
         {tiers.map(tier => (
           <div
@@ -69,7 +102,7 @@ export default function TierListEditPage() {
               {(tierList.tiers[tier] || []).map((heroId) => (
                 <div
                   key={heroId}
-                  className="bg-bg-secondary p-2 rounded text-sm cursor-move hover:bg-bg-primary transition"
+                  className="bg-bg-secondary p-2 rounded text-sm"
                 >
                   {heroId}
                 </div>
@@ -79,22 +112,7 @@ export default function TierListEditPage() {
         ))}
       </div>
 
-      {/* Share Section */}
-      <div className="mt-8 bg-bg-card rounded-lg p-4">
-        <h3 className="font-semibold mb-2">Share this Tier List</h3>
-        <div className="flex gap-3">
-          <input
-            type="text"
-            readOnly
-            value={tierList.secretCode ? `${window.location.origin}/tierlists/${tierList.id}?code=${tierList.secretCode}` : ''}
-            className="flex-1 bg-bg-secondary border border-white/10 rounded px-3 py-2 text-sm"
-            placeholder="Generate a secret code to share"
-          />
-          <button className="bg-bg-secondary hover:bg-bg-primary px-4 py-2 rounded text-sm transition">
-            Copy Link
-          </button>
-        </div>
-      </div>
+      {tierList.secretCode && <ShareBlock key={tierList.id} path={tierListPath(tierList)} />}
     </div>
   )
 }

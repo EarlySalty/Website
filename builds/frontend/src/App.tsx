@@ -17,6 +17,7 @@ import CoachOverviewPage from './pages/CoachOverviewPage'
 import CoacheeDetailPage from './pages/CoacheeDetailPage'
 import MyCoachingPage from './pages/MyCoachingPage'
 import VideosPage from './pages/VideosPage'
+import NotFoundPage, { DdlNotFoundPage } from './pages/NotFoundPage'
 import DdlShell from './components/DdlShell'
 
 const DDL_SHELL = import.meta.env.MODE === 'ddl'
@@ -36,6 +37,7 @@ export default function App() {
       {DDL_SHELL && (
         <Route path="/" element={<DdlShell />}>
           {videoRoutes}
+          <Route path="*" element={<DdlNotFoundPage />} />
         </Route>
       )}
       <Route path="/" element={<Layout />}>
@@ -44,6 +46,7 @@ export default function App() {
         <Route path="heroes/:name" element={<HeroDetailPage />} />
         <Route path="tierlists" element={<TierListsPage />} />
         <Route path="tierlists/my" element={<TierListsPage />} />
+        <Route path="tierlists/:id" element={<TierListEditPage />} />
         <Route path="tierlists/:id/edit" element={<TierListEditPage />} />
         <Route path="patchnotes" element={<PatchNotesPage />} />
         <Route path="history" element={<HistoryPage />} />
@@ -62,6 +65,7 @@ export default function App() {
         <Route path="coaching/coachees/:id" element={<CoacheeDetailPage />} />
         <Route path="coaching/me" element={<MyCoachingPage />} />
         {!DDL_SHELL && videoRoutes}
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

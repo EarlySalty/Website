@@ -74,7 +74,8 @@
   .ddl-header { flex-wrap: wrap; gap: .5rem .9rem; }
   .ddl-brand img.wordmark { display: none; }
 }
-.ddl-header-nav a {
+.ddl-header-nav a,
+.ddl-header-nav .ddl-nav-action {
   text-decoration: none;
   text-transform: uppercase;
   font-size: .69rem;
@@ -83,7 +84,9 @@
   color: var(--bone-dim);
   transition: color .25s;
 }
-.ddl-header-nav a:hover { color: var(--gold-bright); }
+.ddl-header-nav a:hover,
+.ddl-header-nav .ddl-nav-action:hover { color: var(--gold-bright); }
+.ddl-header-nav .ddl-nav-action { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
 .ddl-header-nav a.active { color: var(--gold); }
 
 /* ── Grundgerüst ────────────────────────────────────────── */

@@ -62,7 +62,7 @@ export const tierLists = {
   list: () => request<TierList[]>('/tierlists'),
   my: () => request<TierList[]>('/tierlists/my'),
   get: (id: string, secretCode?: string) => {
-    const query = secretCode ? `?secret=${secretCode}` : ''
+    const query = secretCode ? `?secret=${encodeURIComponent(secretCode)}` : ''
     return request<TierList>(`/tierlists/${id}${query}`)
   },
   create: (data: Partial<TierList>) => request<TierList>('/tierlists', { method: 'POST', body: JSON.stringify(data) }),

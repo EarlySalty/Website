@@ -6,6 +6,8 @@ import type { Hero } from '@/types'
 
 const tierOrder = ['S+', 'S', 'A', 'B', 'C', 'D', 'F']
 
+const heroPath = (hero: Hero) => `/heroes/${hero.name.toLowerCase().replace(/\s+/g, '-')}`
+
 const tierColors: Record<string, string> = {
   'S+': 'bg-red-600/20 border-red-600',
   'S': 'bg-orange-600/20 border-orange-600',
@@ -164,7 +166,7 @@ export default function HomePage() {
                   {heroesByTier[tier].map(hero => (
                     <Link
                       key={hero.id}
-                      to={`/heroes/${hero.name.toLowerCase().replace(/\s+/g, '-')}`}
+                      to={heroPath(hero)}
                       className="hero-card group"
                     >
                       <div className="relative overflow-hidden rounded-[1rem] border border-white/8 bg-[#0c1017]">
@@ -208,7 +210,9 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {newestBuilds.map(build => (
+            {newestBuilds.map(build => {
+              const buildHero = heroesData?.find((hero) => hero.id === build.heroId)
+              return (
               <div key={build.id} className="glass-panel rounded-[1.5rem] p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -233,15 +237,16 @@ export default function HomePage() {
                     <span className="text-emerald-300">↑ {build.upvotes}</span>
                     <span className="text-rose-300">↓ {build.downvotes}</span>
                   </div>
-                  <Link
-                    to={`/heroes/${build.heroId}`}
+                  {buildHero && <Link
+                    to={heroPath(buildHero)}
                     className="text-sm font-semibold text-sky-300 transition hover:text-sky-200"
                   >
                     Open Hero →
-                  </Link>
+                  </Link>}
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

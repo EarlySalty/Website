@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { tierLists } from '@/api/client'
 import { failedWithoutData } from '@/api/queryView'
+import { tierListPath } from '@/api/tierListPath'
 import { useAppQuery } from '@/api/useAppQuery'
 import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
@@ -39,7 +40,7 @@ export default function TierListsPage() {
 
   return (
     <div className="content-grid py-10 md:py-14">
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="mb-8">
         <div>
           <span className="eyebrow">Community Rankings</span>
           <h1 className="section-title mt-4">Tier Lists</h1>
@@ -47,12 +48,6 @@ export default function TierListsPage() {
             Browse public rankings or switch to your own lists with a cleaner card grid and stronger hierarchy.
           </p>
         </div>
-        <Link
-          to="/tierlists/new"
-          className="self-start rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
-        >
-          Create Tier List
-        </Link>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2 rounded-full border border-white/8 bg-white/5 p-1">
@@ -81,7 +76,7 @@ export default function TierListsPage() {
       {activeLists.length > 0 ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {activeLists.map((list) => (
-            <Link key={list.id} to={`/tierlists/${list.id}`} className="glass-panel rounded-[1.75rem] p-5 transition hover:-translate-y-1">
+            <Link key={list.id} to={tierListPath(list)} className="glass-panel rounded-[1.75rem] p-5 transition hover:-translate-y-1">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold text-white">{list.name}</h2>

@@ -125,17 +125,9 @@ export default function HeroDetailPage() {
 
       {activeTab === 'builds' && !failedWithoutData(buildsQuery) && (
         <section className="mt-8">
-          <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <div>
-              <span className="eyebrow">Build Overview</span>
-              <h2 className="section-title mt-4">Tracked Builds</h2>
-            </div>
-            <Link
-              to={`/builds/new?heroId=${hero.id}`}
-              className="self-start rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/6"
-            >
-              Add Build
-            </Link>
+          <div className="mb-5">
+            <span className="eyebrow">Build Overview</span>
+            <h2 className="section-title mt-4">Tracked Builds</h2>
           </div>
 
           {!heroBuilds ? (
@@ -202,7 +194,7 @@ export default function HeroDetailPage() {
             </div>
           ) : (
             <div className="glass-panel rounded-[1.75rem] px-6 py-12 text-center text-slate-400">
-              No builds yet. Be the first to add one.
+              No builds yet.
             </div>
           )}
         </section>

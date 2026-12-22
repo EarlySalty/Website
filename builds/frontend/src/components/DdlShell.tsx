@@ -55,9 +55,9 @@ export default function DdlShell() {
           <a href="/">Empfang</a>
           <Link to="/videos" className="active">Videos</Link>
           {user ? (
-            <a href="#" onClick={event => { event.preventDefault(); logout() }}>Abmelden</a>
+            <button type="button" className="ddl-nav-action" onClick={() => { void logout() }}>Abmelden</button>
           ) : authError?.agent ? null : (
-            <a href="#" onClick={event => { event.preventDefault(); login() }}>Anmelden</a>
+            <button type="button" className="ddl-nav-action" onClick={login}>Anmelden</button>
           )}
         </nav>
       </header>
