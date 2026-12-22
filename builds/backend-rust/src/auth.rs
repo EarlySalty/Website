@@ -375,17 +375,19 @@ pub fn clear_cookie_variants(
     request_headers: &HeaderMap,
     name: &str,
 ) -> Vec<String> {
-    let mut variants = vec![format!(
-        "{name}=; Path={}; HttpOnly; SameSite={}; Max-Age=0",
+    let secure = if cookie_secure(state.cfg.cookie_secure, request_headers) {
+        "; Secure"
+    } else {
+        ""
+    };
+    let cleared = format!(
+        "{name}=; Path={}; HttpOnly; SameSite={}; Max-Age=0{secure}",
         state.cfg.cookie_path,
         state.cfg.cookie_samesite.label()
-    )];
+    );
+    let mut variants = vec![cleared.clone()];
     if let Some(domain) = cookie_domain(state, request_headers) {
-        variants.push(format!(
-            "{name}=; Path={}; Domain={domain}; HttpOnly; SameSite={}; Max-Age=0",
-            state.cfg.cookie_path,
-            state.cfg.cookie_samesite.label()
-        ));
+        variants.push(format!("{cleared}; Domain={domain}"));
     }
     variants
 }
