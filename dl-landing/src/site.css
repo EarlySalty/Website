@@ -177,6 +177,33 @@ ol {
   margin: 0 auto;
 }
 
+@media (min-width: 641px) {
+  .container {
+    width: min(100% - 9.5rem, var(--max-width));
+  }
+}
+
+@media (max-width: 640px) {
+  .brand-elevator-nav .brand-elevator-call {
+    position: fixed;
+    inset: auto 16px 16px auto;
+    width: 88px;
+    min-height: 48px;
+    padding: 8px;
+    transform: none;
+    flex-direction: row;
+  }
+
+  .brand-elevator-nav .brand-call-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+
+  .brand-elevator-nav .brand-call-arrow {
+    display: none;
+  }
+}
+
 .section {
   padding: 5rem 0;
   position: relative;
@@ -2117,7 +2144,7 @@ html::after {
 /* Auf schmalen Screens nur das D zeigen, Wortmarke ausblenden,
    damit Hamburger + Logo + Beitreten nicht kollidieren. */
 @media (max-width: 640px) {
-  .brand-wordmark-img {
+  .site-header .brand .brand-wordmark-img {
     display: none;
   }
 }

@@ -41,13 +41,14 @@
 .deadlock-world h2 { font-size: clamp(2.8rem, 5vw, 4.8rem); margin: 0 0 24px; }
 .deadlock-world h3 { font-size: 1.25rem; line-height: 1.35; }
 .deadlock-world p { line-height: 1.75; text-wrap: pretty; }
-.deadlock-world .world-wrap { width: min(1240px, calc(100% - 96px)); margin-inline: auto; }
-.deadlock-world .world-header { position: relative; z-index: 60; background: #101415; border-bottom: 1px solid #e5bc7340; padding: 16px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.deadlock-world .world-wrap { width: min(1240px, calc(100% - 152px)); margin-inline: auto; }
+.deadlock-world .world-header { position: relative; z-index: 60; background: #101415; border-bottom: 1px solid #e5bc7340; padding: 16px 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .deadlock-world .world-header .brand { display: flex; align-items: center; gap: 14px; }
 .deadlock-world .world-header .brand-logo { width: 54px; height: 54px; }
 .deadlock-world .world-header .brand-wordmark-img { width: 220px; height: 48px; object-fit: contain; }
 .deadlock-world .world-nav { display: flex; gap: 24px; align-items: center; font-size: .83rem; }
-.deadlock-world .world-nav a { text-decoration: none; padding: 12px 0; }
+.deadlock-world .world-nav a { text-decoration: none; }
+.deadlock-world .world-nav a:not(.world-button) { padding: 12px 0; }
 .deadlock-world .world-nav a:hover { color: var(--world-gold); }
 .deadlock-world .world-button, .deadlock-world .world-button:visited {
   display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 15px 25px; background: var(--world-gold); color: #101415; font-size: .9rem; font-weight: 700; text-decoration: none; border: 1px solid var(--world-gold); border-radius: 2px;
@@ -80,7 +81,7 @@
 .deadlock-world .world-index-links a { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; text-decoration: none; padding: 24px 0; border-bottom: 1px solid #f7e9d540; }
 .deadlock-world .world-index-links strong { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; font-size: 2.2rem; }
 .deadlock-world .world-index-links span { color: var(--world-gold); font-size: .85rem; }
-.deadlock-world .world-footer { padding: 52px 48px 28px; border-top: 1px solid #f7e9d533; background: #0b0f10; }
+.deadlock-world .world-footer { padding: 52px 76px 28px; border-top: 1px solid #f7e9d533; background: #0b0f10; }
 .deadlock-world .world-footer-top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
 .deadlock-world .world-footer p { max-width: 54ch; font-size: .82rem; }
 .deadlock-world .world-footer nav { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; max-width: 520px; font-size: .85rem; }
@@ -149,7 +150,7 @@
 .deadlock-world .world-paper, .deadlock-world .world-chapter, .deadlock-world .world-index { position: relative; isolation: isolate; }
 .deadlock-world .world-paper::before, .deadlock-world .world-chapter::before, .deadlock-world .world-index::before { content: ""; position: absolute; inset: 0; background: url("/brand/world/grain.svg"); opacity: .4; pointer-events: none; z-index: -1; }
 .deadlock-world .world-stamp { display: inline-block; padding: 8px 14px 14px; color: #101415; background: #db683b; transform: rotate(-3deg); }
-.deadlock-world .world-portraits { display: flex; gap: 14px; width: min(1260px, calc(100% - 64px)); margin: -62px auto 48px; position: relative; z-index: 2; }
+.deadlock-world .world-portraits { display: flex; gap: 14px; width: min(1260px, calc(100% - 152px)); margin: -62px auto 48px; position: relative; z-index: 2; }
 .deadlock-world .world-portraits a { flex: 1; min-width: 0; background: #293e49; border: 5px solid #c9bda7; transform: rotate(-3deg); box-shadow: 0 12px 24px #0007; }
 .deadlock-world .world-portraits a:nth-child(even) { transform: rotate(3deg) translateY(12px); background: #482a24; }
 .deadlock-world .world-portraits a:nth-child(3n) { background: #3b4932; }
@@ -190,7 +191,6 @@
   .deadlock-world .world-header { padding: 12px 24px; }
   .deadlock-world .world-nav { gap: 14px; }
   .deadlock-world .world-nav a:not(.world-button) { display: none; }
-  .deadlock-world .world-wrap { width: calc(100% - 48px); }
   .deadlock-world .world-editorial { gap: 36px; }
 }
 @media (max-width: 600px) {

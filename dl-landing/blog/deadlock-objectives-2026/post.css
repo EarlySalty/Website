@@ -83,9 +83,19 @@
   transform: translateX(-50%) translateY(0);
 }
 @media (max-width: 600px) {
-  .bl-info-pop { left: 0; transform: translateX(-20%) translateY(4px); }
-  .bl-info-pop::after { left: 20%; }
+  :has(> .bl-info) { position: relative; }
+  .bl-info { position: static; }
+  .bl-info-pop {
+    align-self: flex-start;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    margin-top: 1.8rem;
+    transform: translateY(4px);
+  }
+  .bl-info-pop::after { display: none; }
   .bl-info:hover .bl-info-pop,
   .bl-info:focus .bl-info-pop,
-  .bl-info:focus-visible .bl-info-pop { transform: translateX(-20%) translateY(0); }
+  .bl-info:focus-visible .bl-info-pop { transform: none; }
 }

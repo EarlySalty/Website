@@ -10,7 +10,7 @@ Website daher noch nicht.
 
 | Öffentlicher Pfad | Live-Ziel |
 |---|---|
-| `/` | `dl-landing/dist` |
+| `/` | `deco-elevator-new/index.html` |
 | `/patch/` | `dl-patch/dist` (bestehende Balance-Timeline) |
 | `/patchnotes/` | `/home/nathanael/Documents/Runtime/patchnotes-web` (vom Patchnotes-Bot erzeugt) |
 | `/aktivitaet/` | `dl-activity/dist` |
