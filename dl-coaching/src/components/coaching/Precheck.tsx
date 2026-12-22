@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { coachingPlatform } from '@/api/client'
-import { QueryNotice } from '@/components/ui'
+import { QueryNotice, TableScroll } from '@/components/ui'
 import { useAppQuery } from '@/lib/useAppQuery'
 import { fmtDate } from '@/lib/format'
 import { MATCH_RESULT, label } from '@/lib/labels'
@@ -35,7 +35,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
         <div><dt className="info-label">Meistgespielt</dt><dd className="info-value">{(summary.top_heroes ?? []).join(', ') || 'Keine Daten'}</dd></div>
       </dl>
       {matches.length > 0 && (
-        <div className="data-table-wrap">
+        <TableScroll label="Letzte Matches">
           <table className="data-table">
             <thead><tr><th>Held</th><th>Ergebnis</th><th>KDA</th><th className="num">Dauer</th><th>Gespielt</th></tr></thead>
             <tbody>
@@ -50,7 +50,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

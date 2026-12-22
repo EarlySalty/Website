@@ -399,6 +399,14 @@ h4 {
   background: var(--sky);
 }
 
+.timeline-hint {
+  margin: 0 0 0.5rem;
+  text-align: right;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
 .timeline-track {
   display: grid;
   grid-auto-flow: column;

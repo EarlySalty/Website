@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { AGENT_END_URL, agentRefusalGuidance, pickRefusal } from '@/api/refusal'
 import { useAuth } from '@/context/AuthContext'
@@ -8,6 +8,8 @@ export default function Layout() {
   const { user, authError, logoutError, clearLogoutError, login, logout, isAdmin, isCoach } = useAuth()
   const location = useLocation()
   const refusal = pickRefusal([authError, logoutError])
+  const [menuPath, setMenuPath] = useState<string | null>(null)
+  const menuOpen = menuPath === location.pathname
 
   useEffect(() => {
     clearLogoutError()
@@ -22,6 +24,23 @@ export default function Layout() {
     { to: '/coaching', label: 'Coaching' },
     { to: '/videos', label: 'Videos' },
   ]
+
+  const navLink = (item: { to: string; label: string; exact?: boolean }, extra: string) => {
+    const active = item.exact ? location.pathname === item.to : isActive(item.to)
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        onClick={() => setMenuPath(null)}
+        aria-current={active ? 'page' : undefined}
+        className={`rounded-full px-4 py-2 text-sm font-medium transition ${extra} ${
+          active ? 'bg-white text-slate-950' : 'text-slate-300 hover:bg-white/8 hover:text-white'
+        }`}
+      >
+        {item.label}
+      </Link>
+    )
+  }
 
   return (
     <div className="page-shell min-h-screen">
@@ -40,22 +59,19 @@ export default function Layout() {
               </Link>
 
               <nav className="hidden items-center gap-2 rounded-full border border-white/8 bg-white/5 p-1 md:flex">
-                {navigation.map((item) => {
-                  const active = item.exact ? location.pathname === item.to : isActive(item.to)
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                        active ? 'bg-white text-slate-950' : 'text-slate-300 hover:bg-white/8 hover:text-white'
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  )
-                })}
+                {navigation.map((item) => navLink(item, ''))}
               </nav>
             </div>
+
+            <button
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setMenuPath(menuOpen ? null : location.pathname)}
+              className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 md:hidden"
+            >
+              {menuOpen ? 'Close' : 'Menu'}
+            </button>
 
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {user ? (
@@ -106,6 +122,12 @@ export default function Layout() {
               )}
             </div>
           </div>
+          {menuOpen && (
+            <nav id="mobile-navigation" aria-label="Main" className="grid grid-cols-2 gap-2 pb-3 text-center md:hidden">
+              {navigation.map((item) => navLink(item, 'border border-white/10'))}
+              {user && navLink({ to: '/coaching/me', label: 'Mein Coaching' }, 'border border-white/10 sm:hidden')}
+            </nav>
+          )}
         </div>
       </header>
 

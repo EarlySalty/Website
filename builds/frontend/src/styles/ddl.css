@@ -1,7 +1,8 @@
 /* DDL Video-Bibliothek — Deco-Look der Deutschen Deadlock Community.
    Fonts + @font-face kommen aus /brand/tokens.css (same-origin, via DdlShell geladen). */
 
-.ddl-shell {
+.ddl-shell,
+.ddl-page {
   --ink: #241c11;
   --ink-deep: #171209;
   --ink-soft: #2c2318;
@@ -24,6 +25,9 @@
   font-family: var(--body);
   color: var(--bone);
   background: var(--ink);
+}
+
+.ddl-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -48,7 +52,8 @@
   z-index: 0;
   background: radial-gradient(120% 95% at 50% 40%, transparent 55%, rgba(0, 0, 0, .38));
 }
-.ddl-shell ::selection { background: rgba(201, 168, 106, .35); }
+.ddl-shell ::selection,
+.ddl-page ::selection { background: rgba(201, 168, 106, .35); }
 
 .ddl-shell > * { position: relative; z-index: 1; }
 
@@ -378,9 +383,9 @@
 .ddl-status { display: grid; gap: 2rem; }
 .ddl-loading { min-height: 100vh; align-content: start; }
 @media (max-width: 1024px) {
-  .ddl-empty { margin-inline: 2.7rem; }
-  .ddl-refusal, .ddl-detail-head { padding-left: 2.7rem; }
-  .ddl-status > .ddl-link { justify-self: center; }
+  .ddl-shell .ddl-empty { margin-inline: 2.7rem; }
+  .ddl-shell .ddl-refusal, .ddl-shell .ddl-detail-head { padding-left: 2.7rem; }
+  .ddl-shell .ddl-status > .ddl-link { justify-self: center; }
 }
 .ddl-row {
   display: flex;

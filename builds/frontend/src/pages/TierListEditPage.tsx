@@ -7,6 +7,7 @@ import { useAppQuery } from '@/api/useAppQuery'
 import { useFirstSettle } from '@/api/useFirstSettle'
 import { failedWithoutData } from '@/api/queryView'
 import { QueryNotice } from '@/components/QueryNotice'
+import { ScrollBox } from '@/components/ScrollBox'
 
 function ShareBlock({ path }: { path: string }) {
   const url = new URL(useHref(path), window.location.origin).toString()
@@ -91,11 +92,11 @@ export default function TierListEditPage() {
         <h1 className="text-2xl font-bold flex-1">{tierList.name}</h1>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto pb-4">
+      <ScrollBox className="flex gap-4 pb-4" hint="Scroll sideways to see all tiers" label="Tier board">
         {tiers.map(tier => (
           <div
             key={tier}
-            className="flex-shrink-0 w-48 bg-bg-card rounded-lg p-3"
+            className="flex-shrink-0 w-48 bg-bg-card rounded-lg p-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:break-words"
           >
             <div className={`text-center font-bold py-2 rounded mb-3 ${
               tier === 'S+' ? 'bg-red-600/20 text-red-400' :
@@ -120,7 +121,7 @@ export default function TierListEditPage() {
             </div>
           </div>
         ))}
-      </div>
+      </ScrollBox>
 
       {tierList.secretCode && <ShareBlock key={tierList.id} path={tierListPath(tierList)} />}
     </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ApiError } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import { useOwnsRefusalNotice } from '@/context/refusalNotice'
@@ -22,6 +22,29 @@ export function SectionHead({ label, count, action }: { label: string; count?: n
       <div className="divider flex-1" />
       {action}
     </div>
+  )
+}
+
+export function TableScroll({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [overflowing, setOverflowing] = useState(false)
+
+  useEffect(() => {
+    const element = box.current
+    if (!element) return
+    const observer = new ResizeObserver(() => setOverflowing(element.scrollWidth - element.clientWidth > 1))
+    observer.observe(element)
+    Array.from(element.children).forEach((child) => observer.observe(child))
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <>
+      {overflowing && <p className="scroll-hint">Für alle Spalten seitlich scrollen →</p>}
+      <div ref={box} className={`data-table-wrap ${className}`} {...(overflowing ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}>
+        {children}
+      </div>
+    </>
   )
 }
 

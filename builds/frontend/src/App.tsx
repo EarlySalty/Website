@@ -18,6 +18,7 @@ import MyCoachingPage from './pages/MyCoachingPage'
 import VideosPage from './pages/VideosPage'
 import NotFoundPage, { DdlNotFoundPage } from './pages/NotFoundPage'
 import DdlShell from './components/DdlShell'
+import DdlPage from './components/DdlPage'
 
 const DDL_SHELL = import.meta.env.MODE === 'ddl'
 
@@ -57,7 +58,7 @@ export default function App() {
         <Route path="coaching/overview" element={<CoachOverviewPage />} />
         <Route path="coaching/coachees/:id" element={<CoacheeDetailPage />} />
         <Route path="coaching/me" element={<MyCoachingPage />} />
-        {!DDL_SHELL && videoRoutes}
+        {!DDL_SHELL && <Route element={<DdlPage />}>{videoRoutes}</Route>}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

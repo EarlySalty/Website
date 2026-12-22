@@ -3,6 +3,7 @@ import { coachingPlatform, type PlatformRecentSession } from '@/api/client'
 import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { QueryNotice } from '@/components/QueryNotice'
+import { ScrollBox } from '@/components/ScrollBox'
 import { useAuth } from '@/context/AuthContext'
 import { CoachTabs } from './CoachDashboardPage'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -87,7 +88,7 @@ export default function CoachOverviewPage() {
           <section>
             <h2 className="mb-4 text-xl font-semibold text-white">Coaches</h2>
             {overview.coaches.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0c1017]">
+              <ScrollBox className="rounded-xl border border-white/10 bg-[#0c1017]" hint="Für alle Spalten seitlich scrollen" label="Coach-Auslastung">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
                     <tr>
@@ -110,7 +111,7 @@ export default function CoachOverviewPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollBox>
             ) : (
               <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
                 Noch keine Coaches mit Sessions.

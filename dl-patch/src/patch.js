@@ -129,6 +129,7 @@ setupNavDrawer()
 setupReveal()
 
 document.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('resize', updateTimelineHint)
   if (!document.getElementById('patch-dashboard')) return
   setupControls()
   loadDashboard()
@@ -610,6 +611,7 @@ function renderLoading() {
   const feed = document.getElementById('event-feed')
   if (kpis) kpis.innerHTML = Array.from({ length: 4 }, () => '<div class="skeleton-box"></div>').join('')
   if (timeline) timeline.innerHTML = '<div class="timeline-loading"></div>'
+  updateTimelineHint()
   if (entities) entities.innerHTML = Array.from({ length: 12 }, () => '<div class="entity-skeleton"></div>').join('')
   if (feed) feed.innerHTML = Array.from({ length: 6 }, () => '<div class="event-skeleton"></div>').join('')
 }
@@ -694,6 +696,12 @@ function renderKpis() {
     .join('')
 }
 
+function updateTimelineHint() {
+  const track = document.getElementById('timeline-track')
+  const hint = document.getElementById('timeline-hint')
+  if (track && hint) hint.hidden = track.scrollWidth <= track.clientWidth
+}
+
 function renderTimeline(patches) {
   const track = document.getElementById('timeline-track')
   const count = document.getElementById('timeline-count')
@@ -704,6 +712,7 @@ function renderTimeline(patches) {
 
   if (!source.length) {
     track.innerHTML = '<div class="panel-empty">Keine Timeline-Daten.</div>'
+    updateTimelineHint()
     return
   }
 
@@ -731,6 +740,8 @@ function renderTimeline(patches) {
       `
     })
     .join('')
+
+  updateTimelineHint()
 
   track.querySelectorAll('[data-patch-id]').forEach((button) => {
     button.addEventListener('click', () => {

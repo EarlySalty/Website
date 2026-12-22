@@ -1,6 +1,6 @@
 import { coachingPlatform, type Leitung, type LeitungCoachRow } from '@/api/client'
 import { RequireOwner } from '@/components/coaching/Guards'
-import { EmptyState, PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice, SectionHead, TableScroll } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 import { hours, percent } from '@/lib/numbers'
 import { useAppQuery } from '@/lib/useAppQuery'
@@ -47,7 +47,7 @@ function vacation(row: LeitungCoachRow): string {
 function CoachTable({ rows }: { rows: LeitungCoachRow[] }) {
   if (rows.length === 0) return <EmptyState title="Keine Coaches" copy="Sobald es aktive Coaches gibt, stehen ihre Zahlen hier." />
   return (
-    <div className="data-table-wrap">
+    <TableScroll label="Zahlen je Coach" className="data-table-fit">
       <table className="data-table">
         <caption className="sr-only">Zahlen je Coach in den letzten 30 Tagen</caption>
         <thead>
@@ -69,7 +69,7 @@ function CoachTable({ rows }: { rows: LeitungCoachRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 
