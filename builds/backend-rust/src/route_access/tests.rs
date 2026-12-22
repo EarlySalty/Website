@@ -34,6 +34,7 @@ const METHODS: [Method; 7] = [
     Method::TRACE,
 ];
 const REGISTERED: u16 = 299;
+const CLOSED_UPSTREAM: &str = "http://127.0.0.1:9";
 
 fn state(pool: PgPool, mode: ScrimBackendMode) -> AppState {
     std::env::set_var("TWITCH_INTERNAL_API_TOKEN", "test-secret-xyz");
@@ -41,6 +42,17 @@ fn state(pool: PgPool, mode: ScrimBackendMode) -> AppState {
     let mut cfg = Config::from_env();
     cfg.scrim_backend_mode = mode;
     cfg.ddc_cookie_domain = HOST.to_string();
+    cfg.ddl_creator_role_id = None;
+    cfg.discord_bot_token = None;
+    for base in [
+        &mut cfg.dashboard_internal_api_base,
+        &mut cfg.twitch_internal_api_base,
+        &mut cfg.master_broker_base,
+        &mut cfg.scrim_turnier_base,
+        &mut cfg.scrim_ai_base,
+    ] {
+        *base = CLOSED_UPSTREAM.to_string();
+    }
     let broker = Arc::new(ReqwestDiscordRoleBroker::from_config(&cfg).expect("broker client"));
     AppState::for_test_pool_with_broker(pool, cfg, broker)
 }
@@ -232,11 +244,12 @@ async fn every_non_public_route_rejects_callers_without_the_level() {
             if !matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
                 open.push(format!("{mode:?} anonymous {method} {route} -> {status}"));
             }
-            if *access == Access::Admin {
-                let (status, _) = send(&app, request(method, &path, Some(&user), body)).await;
-                if status != StatusCode::FORBIDDEN {
-                    open.push(format!("{mode:?} user {method} {route} -> {status}"));
-                }
+            if matches!(access, Access::Session | Access::BotOrSession) {
+                continue;
+            }
+            let (status, _) = send(&app, request(method, &path, Some(&user), body)).await;
+            if !matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
+                open.push(format!("{mode:?} user {method} {route} -> {status}"));
             }
         }
     }
