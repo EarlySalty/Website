@@ -25,6 +25,12 @@ async function getJson<T>(url: string): Promise<T> {
   return response.json()
 }
 
+class AgentRefusal extends Error {}
+
+function failureText(error: unknown, fallback: string) {
+  return error instanceof AgentRefusal ? error.message : fallback
+}
+
 async function sendJson<T = unknown>(url: string, method: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
@@ -32,7 +38,11 @@ async function sendJson<T = unknown>(url: string, method: string, body?: unknown
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) throw new Error(String(response.status))
+  if (!response.ok) {
+    const refusal = await response.json().catch(() => null)
+    if (typeof refusal?.error === 'string' && refusal.error.startsWith('agent_')) throw new AgentRefusal(refusal.message)
+    throw new Error(String(response.status))
+  }
   return response.json()
 }
 
@@ -87,8 +97,8 @@ function VideoTagEditor({ videoId, taxonomy, onNotice }: { videoId: number; taxo
     try {
       await sendJson(`${api}/${videoId}/tags`, 'PUT', { taxonomy_ids: selected, free_tags: freeTags.split(',').map(tag => tag.trim()).filter(Boolean) })
       onNotice('Tags gespeichert.')
-    } catch {
-      onNotice('Tags konnten nicht gespeichert werden.')
+    } catch (error) {
+      onNotice(failureText(error, 'Tags konnten nicht gespeichert werden.'))
     }
   }
   return (
@@ -146,8 +156,8 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
       onNotice(result.sync_failed
         ? 'Playlist gespeichert. Die Videos von YouTube konnten wir gerade nicht laden, wir versuchen es automatisch weiter.'
         : 'Playlist gespeichert.')
-    } catch {
-      onNotice('Playlist konnte nicht gespeichert werden.')
+    } catch (error) {
+      onNotice(failureText(error, 'Playlist konnte nicht gespeichert werden.'))
     }
   }
   const remove = async (id: string) => {
@@ -156,8 +166,8 @@ function PlaylistManager({ playlists, ownVideos, onChanged, onNotice }: { playli
       if (draft.id === id) setDraft(emptyPlaylist)
       await onChanged()
       onNotice('Playlist gelöscht.')
-    } catch {
-      onNotice('Playlist konnte nicht gelöscht werden.')
+    } catch (error) {
+      onNotice(failureText(error, 'Playlist konnte nicht gelöscht werden.'))
     }
   }
   return (
@@ -275,8 +285,8 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       setDraft({ dimension: 'hero', name: '', slug: '' })
       await refresh()
       onNotice('Eintrag gespeichert.')
-    } catch {
-      onNotice('Eintrag konnte nicht gespeichert werden.')
+    } catch (error) {
+      onNotice(failureText(error, 'Eintrag konnte nicht gespeichert werden.'))
     }
   }
   const deactivate = async (id: number) => {
@@ -284,8 +294,8 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       await sendJson(`${apiBase}/admin/videos/taxonomy/${id}`, 'DELETE')
       await refresh()
       onNotice('Eintrag deaktiviert.')
-    } catch {
-      onNotice('Eintrag konnte nicht deaktiviert werden.')
+    } catch (error) {
+      onNotice(failureText(error, 'Eintrag konnte nicht deaktiviert werden.'))
     }
   }
   const toggleFeatured = async (playlist: Playlist) => {
@@ -293,8 +303,8 @@ function AdminPanel({ taxonomy, playlists, refresh, onNotice }: { taxonomy: Taxo
       await sendJson(`${api}/playlists/${playlist.id}`, 'PUT', { title: playlist.title, description: playlist.description, source: playlist.source, yt_playlist_id: playlist.yt_playlist_id || null, featured: !playlist.featured })
       await refresh()
       onNotice('Lernpfad-Status geändert.')
-    } catch {
-      onNotice('Lernpfad-Status konnte nicht geändert werden.')
+    } catch (error) {
+      onNotice(failureText(error, 'Lernpfad-Status konnte nicht geändert werden.'))
     }
   }
   return (
@@ -372,8 +382,8 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       setChannel('')
       await refreshCreator()
       setNotice('Kanal registriert. Deine Videos tauchen in den nächsten Minuten hier auf.')
-    } catch {
-      setNotice('Kanal konnte nicht registriert werden. Prüf den Link, vielleicht ist der Kanal auch schon vergeben.')
+    } catch (error) {
+      setNotice(failureText(error, 'Kanal konnte nicht registriert werden. Prüf den Link, vielleicht ist der Kanal auch schon vergeben.'))
     }
   }
   const disconnect = async (id: number) => {
@@ -381,8 +391,8 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       await sendJson(`${api}/channels/${id}`, 'DELETE')
       await refreshCreator()
       setNotice('Kanal getrennt.')
-    } catch {
-      setNotice('Kanal konnte nicht getrennt werden.')
+    } catch (error) {
+      setNotice(failureText(error, 'Kanal konnte nicht getrennt werden.'))
     }
   }
   const moderate = async (id: number, action: 'approve' | 'hide') => {
@@ -390,8 +400,8 @@ export default function VideosPage({ view = 'feed' }: { view?: 'feed' | 'playlis
       await sendJson(`${api}/${id}/${action}`, 'POST')
       await refreshCreator()
       setNotice(action === 'approve' ? 'Video ist jetzt öffentlich.' : 'Video versteckt.')
-    } catch {
-      setNotice('Status konnte nicht geändert werden.')
+    } catch (error) {
+      setNotice(failureText(error, 'Status konnte nicht geändert werden.'))
     }
   }
   const options = (dimension: Taxonomy['dimension']) => taxonomy.filter(tag => tag.dimension === dimension)

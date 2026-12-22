@@ -5,6 +5,7 @@ import { coachingPlatform, type Appointment, type Goal, type MyRequest, type Pla
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 import { EmptyState, LoadError, LoginRequired, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { agentErrorText } from '@/lib/apiError'
 import { GOAL_STATUS } from '@/lib/goals'
 import { sortAppointments } from '@/lib/appointments'
 import { fmtDate, fmtDateTime } from '@/lib/format'
@@ -60,7 +61,7 @@ function TakeawayRow({ note, onDeleted }: { note: SessionNote; onDeleted: () => 
           <button type="button" className="btn-ghost !px-2.5 !py-1 !text-xs" onClick={() => setConfirming(false)} disabled={remove.isPending}>Abbrechen</button>
         </div>
       )}
-      {remove.isError && <p className="request-error mt-2" role="alert">Die Notiz konnte nicht gelöscht werden. Bitte erneut versuchen.</p>}
+      {remove.isError && <p className="request-error mt-2" role="alert">{agentErrorText(remove.error, 'Die Notiz konnte nicht gelöscht werden. Bitte erneut versuchen.')}</p>}
     </li>
   )
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { REQUEST_FAILED_DETAIL, serverErrorText } from './errorText.ts'
+import { REQUEST_FAILED_DETAIL, isAgentErrorCode, serverErrorText } from './errorText.ts'
 
 const FALLBACK = 'Das hat nicht geklappt.'
 
@@ -18,4 +18,13 @@ test('empty or synthesised client detail falls back', () => {
   assert.equal(serverErrorText(400, '', FALLBACK), FALLBACK)
   assert.equal(serverErrorText(403, '   ', FALLBACK), FALLBACK)
   assert.equal(serverErrorText(400, REQUEST_FAILED_DETAIL, FALLBACK), FALLBACK)
+})
+
+test('only agent session refusals count as agent errors', () => {
+  for (const code of ['agent_action_blocked', 'agent_session_invalid', 'agent_session_unavailable']) {
+    assert.equal(isAgentErrorCode(code), true, code)
+  }
+  for (const code of ['forbidden', '', undefined, null, 403]) {
+    assert.equal(isAgentErrorCode(code), false, String(code))
+  }
 })

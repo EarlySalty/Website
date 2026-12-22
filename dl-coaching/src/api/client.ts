@@ -1,13 +1,13 @@
 import type { User } from '@/types'
 import type { ScrimCommandCenter } from '@/lib/commandCenter'
-import { REQUEST_FAILED_DETAIL } from '@/lib/errorText'
+import { REQUEST_FAILED_DETAIL, isAgentErrorCode } from '@/lib/errorText'
 
 export type { ScrimCommandCenter }
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly agent = false) {
     super(message)
     this.name = 'ApiError'
   }
@@ -25,7 +25,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!res.ok) {
     const err = await res.json().catch(() => null)
     const detail = typeof err?.detail === 'string' && err.detail ? err.detail : REQUEST_FAILED_DETAIL
-    throw new ApiError(detail, res.status)
+    throw new ApiError(detail, res.status, isAgentErrorCode(err?.error))
   }
   return res.json()
 }

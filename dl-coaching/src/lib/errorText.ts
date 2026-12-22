@@ -7,3 +7,7 @@ export function serverErrorText(status: number, detail: string, fallback: string
   const text = detail.trim()
   return text && text !== REQUEST_FAILED_DETAIL ? text : fallback
 }
+
+export function isAgentErrorCode(code: unknown): boolean {
+  return typeof code === 'string' && code.startsWith('agent_')
+}

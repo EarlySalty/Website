@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Appointment, type CoacheeListItem } from '@/api/client'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { apiErrorText } from '@/lib/apiError'
+import { agentErrorText, apiErrorText } from '@/lib/apiError'
 import { fmtDateTime, isUpcoming, localInputToIso, parseUtc, toLocalInputValue } from '@/lib/format'
 
 const DURATIONS = [30, 45, 60, 90, 120]
@@ -69,7 +69,7 @@ export function AppointmentRow({ appt, onChange }: { appt: Appointment; onChange
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Der Spieler bekommt automatisch eine DM in Discord, wenn er DMs vom Bot zulässt.</span>
         </form>
       )}
-      {update.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">Speichern fehlgeschlagen. Bitte erneut versuchen.</p>}
+      {update.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">{agentErrorText(update.error, 'Speichern fehlgeschlagen. Bitte erneut versuchen.')}</p>}
     </div>
   )
 }
