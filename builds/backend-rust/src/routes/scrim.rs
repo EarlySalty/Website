@@ -954,7 +954,7 @@ pub async fn announce_team(
         return Err(AppError::not_found("Team nicht gefunden."));
     };
     let team = team_from_row(&row);
-    let channel_id = state.cfg.scrim_announce_channel_id();
+    let channel_id = state.cfg.scrim_announce_channel_id;
     let request = build_team_announcement(&team, body.note, channel_id);
 
     let response = match state.discord_role_broker.send_rich_message(request).await {
@@ -1429,7 +1429,7 @@ fn substitute_dm_content(team_name: &str, window: ScrimWindow) -> String {
 
 pub fn spawn_substitute_sweep_worker(state: AppState) {
     tokio::spawn(async move {
-        let interval = Duration::from_secs(state.cfg.scrim_substitute_sweep_interval_seconds());
+        let interval = Duration::from_secs(state.cfg.scrim_substitute_sweep_interval_seconds);
         loop {
             let count = match sweep_expired_substitutes(&state).await {
                 Ok(count) => count,
@@ -4410,7 +4410,7 @@ mod tests {
         let Some(state) = test_state_with_broker(broker_for_state).await else {
             return;
         };
-        let expected_channel_id = state.cfg.scrim_announce_channel_id();
+        let expected_channel_id = state.cfg.scrim_announce_channel_id;
         let app = router(state.clone());
         let coach_token = state
             .auth

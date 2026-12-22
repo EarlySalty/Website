@@ -2740,6 +2740,8 @@ mod tests {
             scrim_ai_base: "http://127.0.0.1:8766".into(),
             scrim_ai_token: None,
             scrim_upstream_timeout_ms: 5_000,
+            scrim_substitute_sweep_interval_seconds: 600,
+            scrim_announce_channel_id: 1,
         }
     }
 

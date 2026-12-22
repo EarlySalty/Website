@@ -1,4 +1,4 @@
-use std::{env, net::IpAddr};
+use std::{env, fmt::Debug, net::IpAddr, str::FromStr};
 
 use anyhow::{bail, Context};
 use url::Url;
@@ -132,6 +132,8 @@ pub struct Config {
     pub scrim_ai_base: String,
     pub scrim_ai_token: Option<String>,
     pub scrim_upstream_timeout_ms: u64,
+    pub scrim_substitute_sweep_interval_seconds: u64,
+    pub scrim_announce_channel_id: u64,
     pub coaching_owner_discord_ids: Vec<i64>,
     pub deadlock_api_base: String,
     pub deadlock_api_timeout_ms: u64,
@@ -151,20 +153,11 @@ impl Config {
             owner_discord_ids(env::var("COACHING_OWNER_DISCORD_IDS").ok().as_deref())?;
         Self {
             host: env_or("WEBSITE_BACKEND_HOST", "127.0.0.1"),
-            port: env::var("WEBSITE_BACKEND_PORT")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(8772),
+            port: number_env("WEBSITE_BACKEND_PORT", 8772),
             auth_cookie_name: env_or("AUTH_COOKIE_NAME", "ddc_session"),
             pre_auth_cookie_name: env_or("AUTH_PRE_AUTH_COOKIE_NAME", "ddc_pre_auth"),
-            session_ttl_seconds: env::var("AUTH_SESSION_TTL_SECONDS")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(30 * 24 * 60 * 60),
-            pre_auth_ttl_seconds: env::var("AUTH_PRE_AUTH_TTL_SECONDS")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(600),
+            session_ttl_seconds: number_env("AUTH_SESSION_TTL_SECONDS", 30 * 24 * 60 * 60),
+            pre_auth_ttl_seconds: number_env("AUTH_PRE_AUTH_TTL_SECONDS", 600),
             session_audience: env_or("AUTH_SESSION_AUDIENCE", "ddc-web"),
             session_issuer: env_or("AUTH_SESSION_ISSUER", "ddc-auth"),
             cookie_domain: env::var("AUTH_COOKIE_DOMAIN")
@@ -187,32 +180,35 @@ impl Config {
                 "http://127.0.0.1:8766",
             ),
             twitch_internal_api_base: env_or("TWITCH_INTERNAL_API_BASE", "http://127.0.0.1:8776"),
-            twitch_internal_api_timeout_ms: positive_ms_env(
-                "TWITCH_INTERNAL_API_TIMEOUT_MS",
-                8_000,
-            ),
+            twitch_internal_api_timeout_ms: positive_env("TWITCH_INTERNAL_API_TIMEOUT_MS", 8_000),
             master_broker_base: env_or("MASTER_BROKER_BASE", "http://127.0.0.1:8770"),
             master_broker_token: first_env(&[
                 "MASTER_BROKER_TOKEN",
                 "MAIN_BOT_INTERNAL_TOKEN",
                 "TWITCH_INTERNAL_API_TOKEN",
             ]),
-            scrim_guild_id: env::var("SCRIM_GUILD_ID")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .unwrap_or(1_289_721_245_281_292_288),
-            scrim_signup_role_id: env::var("SCRIM_SIGNUP_ROLE_ID")
-                .map_or(Some(1_520_849_762_851_618_817), |v| {
-                    v.trim().parse().ok().filter(|v| *v > 0)
-                }),
-            scrim_reserve_role_id: env::var("SCRIM_RESERVE_ROLE_ID")
-                .map_or(Some(1_523_803_562_306_703_430), |v| {
-                    v.trim().parse().ok().filter(|v| *v > 0)
-                }),
-            ddl_creator_role_id: env::var("DDL_CREATOR_ROLE_ID")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0),
+            scrim_guild_id: env_value(
+                "SCRIM_GUILD_ID",
+                env::var("SCRIM_GUILD_ID"),
+                1_289_721_245_281_292_288,
+                trimmed_number,
+            ),
+            scrim_signup_role_id: switchable_id(
+                "SCRIM_SIGNUP_ROLE_ID",
+                env::var("SCRIM_SIGNUP_ROLE_ID"),
+                1_520_849_762_851_618_817,
+            ),
+            scrim_reserve_role_id: switchable_id(
+                "SCRIM_RESERVE_ROLE_ID",
+                env::var("SCRIM_RESERVE_ROLE_ID"),
+                1_523_803_562_306_703_430,
+            ),
+            ddl_creator_role_id: env_value(
+                "DDL_CREATOR_ROLE_ID",
+                env::var("DDL_CREATOR_ROLE_ID"),
+                None,
+                |v| positive(v).map(Some),
+            ),
             youtube_api_key: env::var("YOUTUBE_API_KEY")
                 .ok()
                 .map(|v| v.trim().to_string())
@@ -263,48 +259,37 @@ impl Config {
                 "https://deutsche-deadlock-community.de/streamer",
             ),
             twitch_analytics_dsn: first_env(&["TWITCH_ANALYTICS_DSN"]),
-            twitch_analytics_acquire_timeout_ms: positive_ms_env(
+            twitch_analytics_acquire_timeout_ms: positive_env(
                 "TWITCH_ANALYTICS_ACQUIRE_TIMEOUT_MS",
                 5_000,
             ),
-            twitch_analytics_statement_timeout_ms: positive_ms_env(
+            twitch_analytics_statement_timeout_ms: positive_env(
                 "TWITCH_ANALYTICS_STATEMENT_TIMEOUT_MS",
                 5_000,
             ),
             brain_pg_socket_dir: env_or("BRAIN_PG_SOCKET_DIR", "/run/deadlock-brain-postgresql"),
-            brain_pg_port: env::var("BRAIN_PG_PORT")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(5446),
+            brain_pg_port: positive_env("BRAIN_PG_PORT", 5446),
             brain_pg_user: env_or("BRAIN_PG_READONLY_USER", "brain_readonly"),
-            brain_pg_acquire_timeout_ms: positive_ms_env("BRAIN_PG_ACQUIRE_TIMEOUT_MS", 5_000),
-            brain_pg_statement_timeout_ms: positive_ms_env("BRAIN_PG_STATEMENT_TIMEOUT_MS", 5_000),
+            brain_pg_acquire_timeout_ms: positive_env("BRAIN_PG_ACQUIRE_TIMEOUT_MS", 5_000),
+            brain_pg_statement_timeout_ms: positive_env("BRAIN_PG_STATEMENT_TIMEOUT_MS", 5_000),
             discord_role_connection_cookie_name: env_or(
                 "DISCORD_ROLE_CONNECTION_STATE_COOKIE_NAME",
                 "ddc_role_connection_state",
             ),
-            discord_role_connection_sync_worker_enabled: env::var(
+            discord_role_connection_sync_worker_enabled: env_value(
                 "DISCORD_ROLE_CONNECTION_SYNC_WORKER_ENABLED",
-            )
-            .ok()
-            .as_deref()
-            .map(|v| is_truthy(v, true))
-            .unwrap_or(true),
-            discord_role_connection_sync_interval_seconds: env::var(
+                env::var("DISCORD_ROLE_CONNECTION_SYNC_WORKER_ENABLED"),
+                true,
+                flag,
+            ),
+            discord_role_connection_sync_interval_seconds: positive_env(
                 "DISCORD_ROLE_CONNECTION_SYNC_INTERVAL_SECONDS",
-            )
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(30),
-            discord_role_connection_creator_reconcile_seconds: env::var(
+                30,
+            ),
+            discord_role_connection_creator_reconcile_seconds: positive_env(
                 "DISCORD_ROLE_CONNECTION_CREATOR_RECONCILE_SECONDS",
-            )
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(3600),
+                3600,
+            ),
             db_master_key_v1: first_env(&["DB_MASTER_KEY_V1"]),
             scrim_backend_mode,
             scrim_turnier_base: env_or("TURNIER_INTERNAL_API_BASE_URL", "http://127.0.0.1:8900"),
@@ -314,15 +299,19 @@ impl Config {
                 "http://127.0.0.1:8770",
             ),
             scrim_ai_token: first_env(&["TURNIER_INTERNAL_API_TOKEN"]),
-            scrim_upstream_timeout_ms: env::var("SCRIM_UPSTREAM_TIMEOUT_MS")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(3_000),
+            scrim_upstream_timeout_ms: positive_env("SCRIM_UPSTREAM_TIMEOUT_MS", 3_000),
+            scrim_substitute_sweep_interval_seconds: positive_env(
+                "SCRIM_SUBSTITUTE_SWEEP_INTERVAL_SECONDS",
+                600,
+            ),
+            scrim_announce_channel_id: positive_env(
+                "SCRIM_ANNOUNCE_CHANNEL_ID",
+                1_520_842_755_037_855_975,
+            ),
             coaching_owner_discord_ids,
             deadlock_api_base: env_or("DEADLOCK_API_BASE", "https://api.deadlock-api.com/v1"),
-            deadlock_api_timeout_ms: positive_ms_env("DEADLOCK_API_TIMEOUT_MS", 8_000),
-            agent_issuer_timeout_ms: positive_ms_env("AGENT_ISSUER_TIMEOUT_MS", 3_000),
+            deadlock_api_timeout_ms: positive_env("DEADLOCK_API_TIMEOUT_MS", 8_000),
+            agent_issuer_timeout_ms: positive_env("AGENT_ISSUER_TIMEOUT_MS", 3_000),
         }
         .tap_validate()
     }
@@ -348,22 +337,6 @@ impl Config {
         )?;
         require_token("TURNIER_INTERNAL_API_TOKEN", self.scrim_ai_token.as_deref())?;
         Ok(())
-    }
-
-    pub fn scrim_substitute_sweep_interval_seconds(&self) -> u64 {
-        env::var("SCRIM_SUBSTITUTE_SWEEP_INTERVAL_SECONDS")
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(600)
-    }
-
-    pub fn scrim_announce_channel_id(&self) -> u64 {
-        env::var("SCRIM_ANNOUNCE_CHANNEL_ID")
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(1_520_842_755_037_855_975)
     }
 }
 
@@ -507,52 +480,82 @@ fn normalized_domain(value: String) -> String {
     value.trim().trim_start_matches('.').to_ascii_lowercase()
 }
 
-fn is_truthy(value: &str, default: bool) -> bool {
+fn flag(value: &str) -> Option<bool> {
     match value.trim().to_ascii_lowercase().as_str() {
-        "1" | "true" | "yes" | "on" => true,
-        "0" | "false" | "no" | "off" => false,
-        _ => default,
+        "1" | "true" | "yes" | "on" => Some(true),
+        "0" | "false" | "no" | "off" => Some(false),
+        _ => None,
     }
 }
 
-fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
-    positive_ms(name, env::var(name), default_ms)
+fn exact_number<T: FromStr>(value: &str) -> Option<T> {
+    value.parse().ok()
 }
 
-fn positive_ms(name: &str, raw: Result<String, env::VarError>, default_ms: u64) -> u64 {
+fn trimmed_number<T: FromStr>(value: &str) -> Option<T> {
+    exact_number(value.trim())
+}
+
+fn positive<T: FromStr + PartialOrd + Default>(value: &str) -> Option<T> {
+    trimmed_number(value).filter(|number| *number > T::default())
+}
+
+fn number_env<T: FromStr + Debug>(name: &str, default: T) -> T {
+    env_value(name, env::var(name), default, exact_number)
+}
+
+fn positive_env<T: FromStr + PartialOrd + Default + Debug>(name: &str, default: T) -> T {
+    env_value(name, env::var(name), default, positive)
+}
+
+fn env_value<T: Debug>(
+    name: &str,
+    raw: Result<String, env::VarError>,
+    default: T,
+    accept: impl FnOnce(&str) -> Option<T>,
+) -> T {
     match raw {
-        Err(env::VarError::NotPresent) => default_ms,
+        Err(env::VarError::NotPresent) => default,
         Err(env::VarError::NotUnicode(_)) => {
             tracing::warn!(
                 key = name,
-                default_ms,
+                ?default,
                 "Konfigurationswert unlesbar, Standard wird genutzt"
             );
-            default_ms
+            default
         }
+        Ok(raw) if raw.trim().is_empty() => default,
+        Ok(raw) => accept(&raw).unwrap_or_else(|| {
+            tracing::warn!(
+                key = name,
+                ?default,
+                "Konfigurationswert ungültig, Standard wird genutzt"
+            );
+            default
+        }),
+    }
+}
+
+fn switchable_id(name: &str, raw: Result<String, env::VarError>, default: i64) -> Option<i64> {
+    match raw {
+        Ok(raw) if raw.trim().is_empty() => None,
         Ok(raw) => {
-            let trimmed = raw.trim();
-            if trimmed.is_empty() {
-                return default_ms;
+            let id = positive(&raw);
+            if id.is_none() {
+                tracing::warn!(key = name, "Konfigurationswert ungültig, Rolle deaktiviert");
             }
-            match trimmed.parse::<u64>() {
-                Ok(value) if value > 0 => value,
-                _ => {
-                    tracing::warn!(
-                        key = name,
-                        default_ms,
-                        "Konfigurationswert ungültig, Standard wird genutzt"
-                    );
-                    default_ms
-                }
-            }
+            id
         }
+        unset => env_value(name, unset, Some(default), |_| None),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{owner_discord_ids, positive_ms, steam_app_with, Config, ScrimBackendMode};
+    use super::{
+        env_value, exact_number, flag, owner_discord_ids, positive, steam_app_with, switchable_id,
+        trimmed_number, Config, ScrimBackendMode,
+    };
     use serial_test::serial;
 
     /// Nachschlag aus einer festen Tabelle statt aus der Prozess-Umgebung — die
@@ -685,74 +688,156 @@ mod tests {
         assert!(config.scrim_ai_token.as_deref() == Some("shared-test-token"));
     }
 
-    #[test]
-    fn agent_issuer_timeout_ms_uses_real_parser_and_warns_once_on_invalid_value() {
-        use std::io::Write;
-        use std::sync::{Arc, Mutex};
-        use tracing_subscriber::fmt::MakeWriter;
+    #[derive(Clone, Default)]
+    struct LogBuf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
 
-        #[derive(Clone, Default)]
-        struct LogBuf(Arc<Mutex<Vec<u8>>>);
-
-        impl<'a> MakeWriter<'a> for LogBuf {
-            type Writer = LogWriter;
-            fn make_writer(&'a self) -> Self::Writer {
-                LogWriter(self.0.clone())
-            }
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for LogBuf {
+        type Writer = LogBuf;
+        fn make_writer(&'a self) -> Self::Writer {
+            self.clone()
         }
+    }
 
-        struct LogWriter(Arc<Mutex<Vec<u8>>>);
-
-        impl Write for LogWriter {
-            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-                self.0.lock().expect("log lock").extend_from_slice(buf);
-                Ok(buf.len())
-            }
-            fn flush(&mut self) -> std::io::Result<()> {
-                Ok(())
-            }
+    impl std::io::Write for LogBuf {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("log lock").extend_from_slice(buf);
+            Ok(buf.len())
         }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
 
-        let parse = |raw: Result<&str, std::env::VarError>| {
-            positive_ms("AGENT_ISSUER_TIMEOUT_MS", raw.map(str::to_string), 3_000)
-        };
-
+    fn logged<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
         let capture = LogBuf::default();
         let subscriber = tracing_subscriber::fmt()
             .with_writer(capture.clone())
             .with_ansi(false)
             .with_max_level(tracing::Level::WARN)
             .finish();
-        let _guard = tracing::subscriber::set_default(subscriber);
+        let value = tracing::subscriber::with_default(subscriber, run);
+        let bytes = capture.0.lock().expect("log lock");
+        let lines = String::from_utf8_lossy(&bytes)
+            .lines()
+            .map(str::to_string)
+            .collect();
+        (value, lines)
+    }
 
-        let take_logs = || {
-            let mut buf = capture.0.lock().expect("log lock");
-            let text = String::from_utf8_lossy(&buf).to_string();
-            buf.clear();
-            text
-        };
-
-        assert_eq!(parse(Err(std::env::VarError::NotPresent)), 3_000);
-        assert_eq!(parse(Ok(" ")), 3_000);
-        assert_eq!(parse(Ok("1250")), 1_250);
-        assert!(take_logs().is_empty());
-
-        for (bad, secret_check) in [
-            ("0", false),
-            ("-98765", true),
-            ("bad_secret_timeout_val", true),
-        ] {
-            assert_eq!(parse(Ok(bad)), 3_000, "bad={bad}");
-            let logs = take_logs();
-            let lines: Vec<_> = logs.lines().collect();
-            assert_eq!(lines.len(), 1, "bad={bad}: {logs}");
-            assert!(
-                lines[0].contains("AGENT_ISSUER_TIMEOUT_MS"),
-                "bad={bad}: {logs}"
+    fn check_form<T: PartialEq + std::fmt::Debug>(
+        parse: impl Fn(Result<String, std::env::VarError>) -> T,
+        cases: [(Option<&str>, T, bool); 6],
+    ) {
+        for (input, expected, warns) in cases {
+            let raw = input
+                .map(str::to_string)
+                .ok_or(std::env::VarError::NotPresent);
+            let (value, lines) = logged(|| parse(raw));
+            assert_eq!(value, expected, "input={input:?}");
+            assert_eq!(
+                lines.len(),
+                usize::from(warns),
+                "input={input:?}: {lines:?}"
             );
-            if secret_check {
-                assert!(!lines[0].contains(bad), "bad={bad}: {logs}");
+            for line in lines {
+                assert!(line.contains("TEST_SETTING"), "input={input:?}: {line}");
+                if let Some(secret) = input.filter(|value| value.starts_with("bad")) {
+                    assert!(!line.contains(secret), "input={input:?}: {line}");
+                }
+                if let Some(secret) = input.filter(|value| value.starts_with("-98")) {
+                    assert!(!line.contains(secret), "input={input:?}: {line}");
+                }
             }
         }
+    }
+
+    #[test]
+    fn positive_values_warn_once_on_invalid_input() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, 3_000_u64, positive),
+            [
+                (None, 3_000, false),
+                (Some(" "), 3_000, false),
+                (Some("bad_value"), 3_000, true),
+                (Some("0"), 3_000, true),
+                (Some("-98765"), 3_000, true),
+                (Some(" 1250 "), 1_250, false),
+            ],
+        );
+    }
+
+    #[test]
+    fn exact_numbers_keep_zero_and_negative_values_and_reject_padding() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, 600_i64, exact_number),
+            [
+                (None, 600, false),
+                (Some(""), 600, false),
+                (Some("bad_value"), 600, true),
+                (Some("0"), 0, false),
+                (Some("-5"), -5, false),
+                (Some(" 100 "), 600, true),
+            ],
+        );
+    }
+
+    #[test]
+    fn trimmed_numbers_keep_zero() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, 7_u64, trimmed_number),
+            [
+                (None, 7, false),
+                (Some(""), 7, false),
+                (Some("bad_value"), 7, true),
+                (Some("0"), 0, false),
+                (Some("-98765"), 7, true),
+                (Some(" 8 "), 8, false),
+            ],
+        );
+    }
+
+    #[test]
+    fn optional_ids_stay_unset_on_invalid_input() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, None::<u64>, |v| positive(v).map(Some)),
+            [
+                (None, None, false),
+                (Some(""), None, false),
+                (Some("bad_value"), None, true),
+                (Some("0"), None, true),
+                (Some("-98765"), None, true),
+                (Some(" 8 "), Some(8), false),
+            ],
+        );
+    }
+
+    #[test]
+    fn switchable_ids_turn_off_on_empty_or_invalid_input() {
+        check_form(
+            |raw| switchable_id("TEST_SETTING", raw, 7),
+            [
+                (None, Some(7), false),
+                (Some(" "), None, false),
+                (Some("bad_value"), None, true),
+                (Some("0"), None, true),
+                (Some("-98765"), None, true),
+                (Some(" 8 "), Some(8), false),
+            ],
+        );
+    }
+
+    #[test]
+    fn flags_keep_their_words_and_warn_on_others() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, true, flag),
+            [
+                (None, true, false),
+                (Some(""), true, false),
+                (Some("bad_value"), true, true),
+                (Some("0"), false, false),
+                (Some("-98765"), true, true),
+                (Some(" Off "), false, false),
+            ],
+        );
     }
 }
