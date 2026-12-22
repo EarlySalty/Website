@@ -16,6 +16,7 @@ use crate::{auth, config::Config};
 
 const SERVICE: &str = "website";
 const RETRY_DELAY: Duration = Duration::from_secs(5);
+const DELIVERY_ATTEMPTS: u32 = 120;
 const QUEUE_CAPACITY: usize = 1024;
 const BATCH_SIZE: usize = 50;
 
@@ -224,9 +225,10 @@ async fn drain(issuer: Issuer, mut receiver: mpsc::Receiver<Value>) {
 }
 
 async fn send_batch(issuer: &Issuer, batch: &[Value]) {
-    while let Err(error) = issuer.deliver(batch).await {
-        if let PostError::Status(status) = error {
-            if is_permanent(status) {
+    for _ in 0..DELIVERY_ATTEMPTS {
+        match issuer.deliver(batch).await {
+            Ok(()) => return,
+            Err(PostError::Status(status)) if is_permanent(status) => {
                 tracing::warn!(
                     status = status.as_u16(),
                     events = batch.len(),
@@ -234,9 +236,13 @@ async fn send_batch(issuer: &Issuer, batch: &[Value]) {
                 );
                 return;
             }
+            Err(_) => tokio::time::sleep(RETRY_DELAY).await,
         }
-        tokio::time::sleep(RETRY_DELAY).await;
     }
+    tracing::error!(
+        events = batch.len(),
+        "Agenten-Protokoll nicht zustellbar, Stapel verworfen"
+    );
 }
 
 fn is_permanent(status: StatusCode) -> bool {

@@ -29,6 +29,7 @@ use crate::{
     discord_broker::ReqwestDiscordRoleBroker,
 };
 
+const PATIENCE: Duration = Duration::from_secs(30);
 const DEAD_BASE: &str = "http://127.0.0.1:1";
 const DISCORD_ID: &str = "262959000000000000";
 const SESSION_ID: &str = "0b7f3a52-0f0e-4f43-9a53-2f6f0c1f9a11";
@@ -353,7 +354,7 @@ async fn rejection_reaches_the_issuer_log() {
         json!({ "token": "agt_active", "client_ip": "203.0.113.7", "service": "website" })
     );
 
-    tokio::time::timeout(Duration::from_secs(30), harness.stub.arrived.notified())
+    tokio::time::timeout(PATIENCE, harness.stub.arrived.notified())
         .await
         .expect("reject event");
     let events = harness.stub.events.lock().expect("events").clone();
@@ -575,7 +576,6 @@ async fn unavailable_logs_the_cause_and_never_a_token() {
         text
     };
 
-    // status
     let (status, _, _) = Call::new(Method::GET, "/api/auth/me")
         .header("cookie", "agent_dash_session=agt_broken")
         .header("x-ddc-client-ip", "203.0.113.7")
@@ -588,7 +588,6 @@ async fn unavailable_logs_the_cause_and_never_a_token() {
     assert!(!logs.contains("agt_"), "logs: {logs}");
     assert!(!logs.contains("test-internal"), "logs: {logs}");
 
-    // unreadable_body (non-json and missing identity)
     for token in ["agt_garbage", "agt_noidentity"] {
         let (status, _, _) = Call::new(Method::GET, "/api/auth/me")
             .header("cookie", format!("agent_dash_session={token}"))
@@ -605,7 +604,6 @@ async fn unavailable_logs_the_cause_and_never_a_token() {
         assert!(!logs.contains("test-internal"), "{token}: {logs}");
     }
 
-    // timeout
     let mut timeout_cfg = isolated_config(
         &harness.state.cfg.dashboard_internal_api_base,
         ScrimBackendMode::Legacy,
@@ -623,7 +621,6 @@ async fn unavailable_logs_the_cause_and_never_a_token() {
     assert!(!logs.contains("agt_"), "logs: {logs}");
     assert!(!logs.contains("test-internal"), "logs: {logs}");
 
-    // network
     let mut net_cfg = isolated_config(DEAD_BASE, ScrimBackendMode::Legacy);
     net_cfg.master_broker_token = Some("test-internal".to_string());
     let net_app = app::router(state_for(harness.db.pool().clone(), net_cfg));
@@ -636,7 +633,6 @@ async fn unavailable_logs_the_cause_and_never_a_token() {
     assert!(!logs.contains("agt_"), "logs: {logs}");
     assert!(!logs.contains("test-internal"), "logs: {logs}");
 
-    // missing_token
     let mut no_token_cfg = isolated_config(
         &harness.state.cfg.dashboard_internal_api_base,
         ScrimBackendMode::Legacy,
@@ -1029,7 +1025,7 @@ async fn refused_event_batch_does_not_block_later_events() {
         Call::agent(Method::POST, "/api/builds")
             .send(&harness.app)
             .await;
-        tokio::time::timeout(Duration::from_secs(30), harness.stub.arrived.notified())
+        tokio::time::timeout(PATIENCE, harness.stub.arrived.notified())
             .await
             .expect("event batch");
     }
