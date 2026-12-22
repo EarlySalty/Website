@@ -250,7 +250,7 @@ function PlaylistDetail({ id }: { id: string }) {
   const query = useRepeatingLoad(id, loadPlaylist)
   const playlist = query.data
   if (!playlist) return (
-    <section style={{ display: 'grid', gap: '2rem' }}>
+    <section className="ddl-status">
       <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
       {isNotFound(query.error)
         ? <p className="ddl-empty">Diese Playlist gibt es nicht oder nicht mehr.</p>
@@ -278,7 +278,7 @@ function CreatorProfile({ id }: { id: string }) {
   const query = useRepeatingLoad(id, loadProfile)
   const profile = query.data
   if (!profile) return (
-    <section style={{ display: 'grid', gap: '2rem' }}>
+    <section className="ddl-status">
       <Link to="/videos" className="ddl-link">← Zurück zur Bibliothek</Link>
       {isNotFound(query.error)
         ? <p className="ddl-empty">Dieses Creator-Profil gibt es nicht oder nicht mehr.</p>

@@ -372,6 +372,12 @@
   text-align: center;
   padding: 2.4rem 1rem;
 }
+.ddl-status { display: grid; gap: 2rem; }
+@media (max-width: 640px) {
+  .ddl-empty { margin-inline: 2.7rem; }
+  .ddl-refusal { padding-left: 2.7rem; }
+  .ddl-status > .ddl-link { justify-self: center; }
+}
 .ddl-row {
   display: flex;
   flex-wrap: wrap;
