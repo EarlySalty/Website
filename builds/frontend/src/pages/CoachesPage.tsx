@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coaching, type CoachProfile } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 function StarRating({ rating }: { rating: number }) {
   const stars = Math.round(rating)
@@ -72,7 +74,7 @@ function CoachCard({ coach }: { coach: CoachProfile }) {
 }
 
 export default function CoachesPage() {
-  const { data: coaches, isLoading } = useQuery({
+  const { data: coaches, isLoading, isError, error } = useAppQuery({
     queryKey: ['coaches'],
     queryFn: () => coaching.listCoaches(),
   })
@@ -83,6 +85,10 @@ export default function CoachesPage() {
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   return (

@@ -7,6 +7,7 @@ import {
   isAgentErrorCode,
   parseErrorBody,
   refetchIntervalForStatus,
+  resolveStickyRefusal,
   retryDelayForCode,
   serverErrorText,
   shouldRefetchOnFocusStatus,
@@ -99,4 +100,69 @@ test('guidance text has no dashes as sentence breaks', () => {
     assert.ok(text.length > 10)
     assert.ok(!text.includes('—') && !text.includes('–') && !text.includes(' - '), text)
   }
+})
+
+test('sticky refusal holds 503 during in-flight repeats and drops on success, different error, or normal flow', () => {
+  type Err = { status: number; code: string | null }
+  const isUnavailable = (err: unknown) =>
+    Boolean(err && typeof err === 'object' && (err as Err).code === 'agent_session_unavailable')
+  const err503: Err = { status: 503, code: 'agent_session_unavailable' }
+  const err401: Err = { status: 401, code: 'agent_session_invalid' }
+  const err500: Err = { status: 500, code: null }
+
+  const normalInitial = resolveStickyRefusal<Err>(
+    null,
+    { enabled: true, status: 'pending', fetchStatus: 'fetching', error: null },
+    isUnavailable,
+  )
+  assert.deepEqual(normalInitial, { remembered: null, holdRefusal: false, error: null })
+
+  const normalError = resolveStickyRefusal<Err>(
+    null,
+    { enabled: true, status: 'error', fetchStatus: 'idle', error: err500 },
+    isUnavailable,
+  )
+  assert.deepEqual(normalError, { remembered: null, holdRefusal: false, error: err500 })
+
+  const first503 = resolveStickyRefusal<Err>(
+    null,
+    { enabled: true, status: 'error', fetchStatus: 'idle', error: err503 },
+    isUnavailable,
+  )
+  assert.deepEqual(first503, { remembered: err503, holdRefusal: false, error: err503 })
+
+  const repeatInFlight = resolveStickyRefusal<Err>(
+    first503.remembered,
+    { enabled: true, status: 'pending', fetchStatus: 'fetching', error: null },
+    isUnavailable,
+  )
+  assert.deepEqual(repeatInFlight, { remembered: err503, holdRefusal: true, error: err503 })
+
+  const repeatPaused = resolveStickyRefusal<Err>(
+    repeatInFlight.remembered,
+    { enabled: true, status: 'pending', fetchStatus: 'paused', error: null },
+    isUnavailable,
+  )
+  assert.deepEqual(repeatPaused, { remembered: err503, holdRefusal: true, error: err503 })
+
+  const afterSuccess = resolveStickyRefusal<Err>(
+    repeatInFlight.remembered,
+    { enabled: true, status: 'success', fetchStatus: 'idle', error: null },
+    isUnavailable,
+  )
+  assert.deepEqual(afterSuccess, { remembered: null, holdRefusal: false, error: null })
+
+  const after401 = resolveStickyRefusal<Err>(
+    repeatInFlight.remembered,
+    { enabled: true, status: 'error', fetchStatus: 'idle', error: err401 },
+    isUnavailable,
+  )
+  assert.deepEqual(after401, { remembered: null, holdRefusal: false, error: err401 })
+
+  const disabled = resolveStickyRefusal<Err>(
+    first503.remembered,
+    { enabled: false, status: 'pending', fetchStatus: 'idle', error: null },
+    isUnavailable,
+  )
+  assert.deepEqual(disabled, { remembered: err503, holdRefusal: false, error: null })
 })

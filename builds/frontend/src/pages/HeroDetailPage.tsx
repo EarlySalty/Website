@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { heroes, builds } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 const tierStyles: Record<string, string> = {
@@ -26,14 +26,14 @@ export default function HeroDetailPage() {
   const { name } = useParams()
   const [activeTab, setActiveTab] = useState<'builds' | 'abilities' | 'stats'>('builds')
 
-  const { data: allHeroes, isLoading: heroesLoading, isError, error } = useQuery({
+  const { data: allHeroes, isLoading: heroesLoading, isError, error } = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
   const hero = allHeroes?.find((entry) => entry.name.toLowerCase().replace(/\s+/g, '-') === name)
 
-  const { data: heroBuilds, isError: buildsIsError, error: buildsError } = useQuery({
+  const { data: heroBuilds, isError: buildsIsError, error: buildsError } = useAppQuery({
     queryKey: ['builds', hero?.id],
     queryFn: () => (hero ? builds.list({ heroId: hero.id }) : Promise.resolve([])),
     enabled: !!hero,

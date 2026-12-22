@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, coachingPlatform, type CoachSelf } from '@/api/client'
 import { apiErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
 import { dateOnly, validateProfileRanges } from '@/lib/coachProfile'
@@ -158,7 +159,7 @@ function ProfileForm({ me }: { me: CoachSelf }) {
 }
 
 function CoachProfil() {
-  const { data, error, isLoading, isError, refetch } = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const { data, error, isLoading, isError, refetch } = useAppQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
   const noProfile = error instanceof ApiError && error.status === 404
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">

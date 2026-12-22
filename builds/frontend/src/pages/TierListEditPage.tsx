@@ -1,13 +1,13 @@
 import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { tierLists } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function TierListEditPage() {
   const { id } = useParams()
 
-  const { data: tierList, isLoading, isError, error } = useQuery({
+  const { data: tierList, isLoading, isError, error } = useAppQuery({
     queryKey: ['tierlist', id],
     queryFn: () => tierLists.get(id!),
   })

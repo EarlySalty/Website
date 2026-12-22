@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { tierLists } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 
 export default function TierListsPage() {
@@ -8,18 +10,20 @@ export default function TierListsPage() {
   const location = useLocation()
   const isMineView = location.pathname.endsWith('/my')
 
-  const { data: publicLists, isLoading: publicLoading } = useQuery({
+  const publicQuery = useAppQuery({
     queryKey: ['tierlists'],
     queryFn: tierLists.list,
   })
 
-  const { data: myLists } = useQuery({
+  const myQuery = useAppQuery({
     queryKey: ['mytierlists'],
     queryFn: tierLists.my,
     enabled: !!user,
   })
 
-  if (publicLoading) {
+  const activeQuery = isMineView && user ? myQuery : publicQuery
+
+  if (activeQuery.isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
@@ -27,7 +31,11 @@ export default function TierListsPage() {
     )
   }
 
-  const activeLists = isMineView && user ? (myLists || []) : (publicLists || [])
+  if (activeQuery.isError && isAgentRefusal(activeQuery.error)) {
+    return <AgentRefusalCard error={activeQuery.error} />
+  }
+
+  const activeLists = activeQuery.data || []
 
   return (
     <div className="content-grid py-10 md:py-14">

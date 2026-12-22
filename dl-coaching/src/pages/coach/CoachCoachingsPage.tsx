@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coachingPlatform, type CoachCoaching } from '@/api/client'
 import { useCanAuthor } from '@/lib/authoring'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -50,7 +50,7 @@ function CoachCoachings() {
   const canAuthor = useCanAuthor()
   const [params, setParams] = useSearchParams()
   const player = params.get('spieler')
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
+  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['coach-coachings'], queryFn: () => coachingPlatform.coachCoachings() })
   const all = data ?? []
   const shown = player ? all.filter((c) => c.coachee_id === player) : all
   const playerName = player ? all.find((c) => c.coachee_id === player)?.player_display : null

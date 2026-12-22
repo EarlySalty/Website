@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform, type OpenRequest } from '@/api/client'
 import { RequireCoach } from '@/components/coaching/Guards'
 import Precheck from '@/components/coaching/Precheck'
 import { EmptyState, LoadError, PageIntro, PageSpinner } from '@/components/ui'
 import { fmtDateTime } from '@/lib/format'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useScrollToHash } from '@/lib/useScrollToHash'
 import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
 
@@ -39,7 +39,7 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
 }
 
 function CoachAnfragen() {
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
+  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
   const requests = data ?? []
   const anchor = useScrollToHash(!isLoading && requests.length > 0)
   return (

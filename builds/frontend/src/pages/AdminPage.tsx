@@ -1,15 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { admin } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function AdminPage() {
   const { isAdmin, authError, isLoading: authLoading } = useAuth()
   const location = useLocation()
 
-  const { data: reports, isError: reportsIsError, error: reportsError } = useQuery({
+  const { data: reports, isError: reportsIsError, error: reportsError } = useAppQuery({
     queryKey: ['admin-reports'],
     queryFn: admin.reports,
     enabled: !!isAdmin,

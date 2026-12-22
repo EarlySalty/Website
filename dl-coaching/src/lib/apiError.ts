@@ -4,13 +4,14 @@ import {
   agentRefusalGuidance,
   agentUnavailableDelay,
   refetchIntervalForStatus,
+  resolveStickyRefusal,
   retryDelayForCode,
   serverErrorText,
   shouldRefetchOnFocusStatus,
   shouldRetryStatus,
 } from '@/lib/errorText'
 
-export { AGENT_END_URL, agentRefusalGuidance, agentUnavailableDelay }
+export { AGENT_END_URL, agentRefusalGuidance, agentUnavailableDelay, resolveStickyRefusal }
 
 export function isAgentError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.agent

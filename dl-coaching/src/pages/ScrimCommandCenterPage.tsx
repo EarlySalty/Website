@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { ApiError, scrims } from '@/api/client'
 import { apiErrorText, isAgentError, shouldRetryQuery } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import { AgentRefusalNotice, CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import {
@@ -63,7 +63,7 @@ const TEMPLATE_LABEL: Record<string, string> = {
 export default function ScrimCommandCenterPage() {
   const { isScrimCoach: isCoach } = useAuth()
 
-  const query = useQuery({
+  const query = useAppQuery({
     queryKey: ['scrim-command-center'],
     queryFn: () => scrims.commandCenter(),
     enabled: isCoach,

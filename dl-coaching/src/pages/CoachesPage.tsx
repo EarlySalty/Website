@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coaching, type CoachProfile } from '@/api/client'
 import { AgentRefusalNotice, Avatar, EmptyState } from '@/components/ui'
 import { isAgentError } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import CoachFacts from '@/components/coaching/CoachFacts'
 import { CoachingHero } from '@/components/CoachingPublic'
 
@@ -133,7 +133,7 @@ function ProcessStep({ nr, title, copy, icon }: { nr: string; title: string; cop
 }
 
 export default function CoachesPage() {
-  const { data: coaches, isLoading, isError, error, refetch } = useQuery({
+  const { data: coaches, isLoading, isError, error, refetch } = useAppQuery({
     queryKey: ['coaches'],
     queryFn: () => coaching.listCoaches(),
   })
@@ -157,7 +157,7 @@ export default function CoachesPage() {
 
       <div id="coaches" className="salon-section-title mb-5">
         <span>Deutschsprachige Coaches</span>
-        {!isLoading && (
+        {!isLoading && !isError && (
           <b>
             {String(coaches?.length ?? 0).padStart(2, '0')}
           </b>

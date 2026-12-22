@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type CoachOnboarding, type CoachSummary } from '@/api/client'
 import { NoProfileNote } from '@/components/coaching/Authoring'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { useCanAuthor } from '@/lib/authoring'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
 
 const TITLE = 'Coach-Übersicht'
@@ -62,8 +62,8 @@ function Onboarding({ onboarding }: { onboarding: CoachOnboarding | undefined })
 }
 
 function CoachHome() {
-  const summary = useQuery({ queryKey: ['coach-summary'], queryFn: () => coachingPlatform.coachSummary() })
-  const me = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const summary = useAppQuery({ queryKey: ['coach-summary'], queryFn: () => coachingPlatform.coachSummary() })
+  const me = useAppQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
   const canAuthor = useCanAuthor()
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">

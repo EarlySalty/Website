@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform } from '@/api/client'
 import { AppointmentPlanner, AppointmentRow } from '@/components/coaching/Appointments'
 import { sortAppointments } from '@/lib/appointments'
 import { NoProfileNote } from '@/components/coaching/Authoring'
 import { useCanAuthor } from '@/lib/authoring'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
 import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
 
@@ -12,8 +12,8 @@ const PURPOSE = 'Hier planst du Termine mit deinen Spielern und hältst fest, ob
 const READ_PURPOSE = 'Hier stehen die Termine, die du als Coach geplant hast. Ohne eigenes Coach-Profil bleibt die Liste leer.'
 
 function CoachTermine() {
-  const appointments = useQuery({ queryKey: ['appointments'], queryFn: () => coachingPlatform.listAppointments('mine') })
-  const coachees = useQuery({ queryKey: ['coaching-coachees'], queryFn: () => coachingPlatform.listCoachees() })
+  const appointments = useAppQuery({ queryKey: ['appointments'], queryFn: () => coachingPlatform.listAppointments('mine') })
+  const coachees = useAppQuery({ queryKey: ['coaching-coachees'], queryFn: () => coachingPlatform.listCoachees() })
   const canAuthor = useCanAuthor()
   const { upcoming, past } = sortAppointments(appointments.data?.appointments ?? [])
   return (

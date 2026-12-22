@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { history } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function HistoryPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useAppQuery({
     queryKey: ['history'],
     queryFn: history.list,
   })
@@ -13,6 +15,10 @@ export default function HistoryPage() {
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   return (

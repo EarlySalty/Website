@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
 import { useCanAuthor } from '@/lib/authoring'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { RequireCoach } from '@/components/coaching/Guards'
 import GoalsEditor from '@/components/coaching/GoalsEditor'
 import Precheck from '@/components/coaching/Precheck'
@@ -68,7 +69,7 @@ function CoachCoachingDetailView() {
   const qc = useQueryClient()
   const canAuthor = useCanAuthor()
   const key = ['coach-coaching', sessionId]
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
+  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key })
     qc.invalidateQueries({ queryKey: ['coach-coachings'] })

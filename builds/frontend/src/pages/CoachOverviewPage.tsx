@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformRecentSession } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 import { CoachTabs } from './CoachDashboardPage'
@@ -35,7 +35,7 @@ function SessionRow({ s }: { s: PlatformRecentSession }) {
 
 export default function CoachOverviewPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useAppQuery({
     queryKey: ['coaching-overview'],
     queryFn: () => coachingPlatform.overview(),
     enabled: isCoach,

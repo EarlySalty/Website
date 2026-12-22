@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformQueueRequest, type CoacheeListItem } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 
@@ -102,12 +102,12 @@ export default function CoachDashboardPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
   const [search, setSearch] = useState('')
 
-  const { data: queueData, isLoading: queueLoading, error: queueError } = useQuery({
+  const { data: queueData, isLoading: queueLoading, error: queueError } = useAppQuery({
     queryKey: ['coaching-queue'],
     queryFn: () => coachingPlatform.queue(),
     enabled: isCoach,
   })
-  const { data: coacheeData, isLoading: coacheesLoading, error: coacheeError } = useQuery({
+  const { data: coacheeData, isLoading: coacheesLoading, error: coacheeError } = useAppQuery({
     queryKey: ['coaching-coachees'],
     queryFn: () => coachingPlatform.listCoachees(),
     enabled: isCoach,

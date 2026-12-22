@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { coaching, type CreateCoachingRequest } from '@/api/client'
 import { apiErrorText, isAgentError } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import { AgentRefusalBanner, AgentRefusalNotice, Avatar, PageSpinner } from '@/components/ui'
 import { HEROES, heroImage } from '@/lib/heroes'
@@ -50,7 +51,7 @@ export default function CoachingRequestPage() {
   const [coachId, setCoachId] = useState(searchParams.get('coach') ?? '')
   const [attempted, setAttempted] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const { data: coaches, isError: coachesIsError, error: coachesError } = useQuery({ queryKey: ['coaches'], queryFn: () => coaching.listCoaches(), enabled: !!user })
+  const { data: coaches, isError: coachesIsError, error: coachesError } = useAppQuery({ queryKey: ['coaches'], queryFn: () => coaching.listCoaches(), enabled: !!user })
   const activeCoaches = (coaches ?? []).filter((coach) => coach.status === 'active' || !coach.status)
   const problems = [...focus, notes.trim()].filter(Boolean).join('; ')
   const errors = validate(rank, tier, hero, experience, times, problems)

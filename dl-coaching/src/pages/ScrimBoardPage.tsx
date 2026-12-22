@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import type {
   DayOverlap,
@@ -14,6 +14,7 @@ import type {
 } from '@/api/client'
 import { scrims } from '@/api/client'
 import { apiErrorText, isAgentError } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
 import { AgentRefusalNotice, CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
@@ -86,7 +87,7 @@ export default function ScrimBoardPage() {
   const [windowDraft, setWindowDraft] = useState(() => draftFromWindow(initialWindow))
   const [size, setSize] = useState('6')
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error } = useAppQuery({
     queryKey: ['scrim-board', teamId],
     queryFn: () => scrims.teamBoard(teamId),
     enabled: isCoach && Number.isFinite(teamId),

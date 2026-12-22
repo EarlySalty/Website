@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { WeeklyAvailability } from '@/api/client'
 import { scrims } from '@/api/client'
 import { apiErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
 import { AgentRefusalNotice, EmptyState, LoadError, PageSpinner, SectionHead } from '@/components/ui'
@@ -13,7 +14,7 @@ export default function MyScrimPage() {
   const { user, authError, login } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useAppQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
     enabled: !!user,

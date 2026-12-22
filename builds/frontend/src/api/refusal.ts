@@ -101,3 +101,39 @@ export function shouldRefetchOnFocus(error: unknown): boolean {
   }
   return true
 }
+
+export interface StickyRefusalSnapshot<TError> {
+  enabled: boolean
+  status: 'pending' | 'error' | 'success'
+  fetchStatus: 'fetching' | 'paused' | 'idle'
+  error: TError | null
+}
+
+export interface StickyRefusalResolution<TError> {
+  remembered: TError | null
+  holdRefusal: boolean
+  error: TError | null
+}
+
+export function resolveStickyRefusal<TError>(
+  previous: TError | null,
+  snapshot: StickyRefusalSnapshot<TError>,
+  isUnavailable: (error: unknown) => boolean,
+): StickyRefusalResolution<TError> {
+  if (!snapshot.enabled) {
+    return { remembered: previous, holdRefusal: false, error: snapshot.error }
+  }
+  if (snapshot.status === 'success') {
+    return { remembered: null, holdRefusal: false, error: null }
+  }
+  if (snapshot.status === 'error') {
+    if (isUnavailable(snapshot.error)) {
+      return { remembered: snapshot.error, holdRefusal: false, error: snapshot.error }
+    }
+    return { remembered: null, holdRefusal: false, error: snapshot.error }
+  }
+  if (previous !== null && (snapshot.fetchStatus === 'fetching' || snapshot.fetchStatus === 'paused')) {
+    return { remembered: previous, holdRefusal: true, error: previous }
+  }
+  return { remembered: null, holdRefusal: false, error: snapshot.error }
+}

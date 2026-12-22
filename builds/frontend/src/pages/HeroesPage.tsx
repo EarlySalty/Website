@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { heroes } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function HeroesPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
@@ -14,6 +16,10 @@ export default function HeroesPage() {
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   return (

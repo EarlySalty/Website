@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coachingPlatform, type Goal, type Milestone, type SessionNote } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -225,7 +226,7 @@ export default function CoacheeDetailPage() {
   const { isCoach, authError, isLoading: authLoading } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error } = useAppQuery({
     queryKey: ['coachee', id],
     queryFn: () => coachingPlatform.getCoachee(id!),
     enabled: !!id && isCoach,

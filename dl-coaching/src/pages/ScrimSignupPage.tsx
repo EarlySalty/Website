@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { scrims, type ScrimParticipant, type ScrimSignupRequest, type WeeklyAvailability } from '@/api/client'
 import { apiErrorText, isAgentError } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
 import { AgentRefusalNotice, Avatar, EmptyState, PageSpinner } from '@/components/ui'
@@ -216,7 +217,7 @@ function ScrimSignupForm({ user, initialForm }: { user: User; initialForm: Signu
 
 export default function ScrimSignupPage() {
   const { user, authError, login, isLoading: authLoading } = useAuth()
-  const meQuery = useQuery({
+  const meQuery = useAppQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
     enabled: !!user,

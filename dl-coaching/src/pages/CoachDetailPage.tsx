@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
 import { AgentRefusalNotice, Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
 import { isAgentError } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { fmtDate } from '@/lib/format'
 import { webUrl } from '@/lib/webUrl'
 import CoachFacts from '@/components/coaching/CoachFacts'
@@ -51,13 +51,13 @@ function ReviewCard({ review, index }: { review: CoachReview; index: number }) {
 export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: coach, isLoading, isError, error } = useQuery({
+  const { data: coach, isLoading, isError, error } = useAppQuery({
     queryKey: ['coach', id],
     queryFn: () => coaching.getCoach(id!),
     enabled: !!id,
   })
 
-  const { data: reviews, isError: reviewsIsError, error: reviewsError } = useQuery({
+  const { data: reviews, isError: reviewsIsError, error: reviewsError } = useAppQuery({
     queryKey: ['coach-reviews', id],
     queryFn: () => coaching.getCoachReviews(id!),
     enabled: !!id,

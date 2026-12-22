@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform } from '@/api/client'
 import { AGENT_END_URL, isAgentError } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { fmtDate } from '@/lib/format'
 import { MATCH_RESULT, label } from '@/lib/labels'
 import { minutes, percent } from '@/lib/numbers'
 
 function PrecheckBody({ botRequestId }: { botRequestId: number }) {
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useAppQuery({
     queryKey: ['precheck', botRequestId],
     queryFn: () => coachingPlatform.precheck(botRequestId),
     retry: false,

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   scrims,
@@ -15,6 +15,7 @@ import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
 import { CoachOnly, EmptyState, LoadError, PageSpinner, SectionHead } from '@/components/ui'
 import { apiErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const STATUS_OPTIONS = [
@@ -174,9 +175,9 @@ export default function ScrimPoolPage() {
   const [editTeam, setEditTeam] = useState<ScrimTeam | null>(null)
   const [teamForm, setTeamForm] = useState<TeamForm>(DEFAULT_TEAM_FORM)
 
-  const teamsQuery = useQuery({ queryKey: ['scrim-teams'], queryFn: () => scrims.teams(), enabled: isCoach })
-  const coachesQuery = useQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches(), enabled: isCoach })
-  const poolQuery = useQuery({
+  const teamsQuery = useAppQuery({ queryKey: ['scrim-teams'], queryFn: () => scrims.teams(), enabled: isCoach })
+  const coachesQuery = useAppQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches(), enabled: isCoach })
+  const poolQuery = useAppQuery({
     queryKey: ['scrim-pool'],
     queryFn: () => scrims.pool(),
     enabled: isCoach,
@@ -457,7 +458,7 @@ function EditTeamModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
   const [from, setFrom] = useState(String(team.default_from ?? 1200))
   const [to, setTo] = useState(String(team.default_to ?? 1320))
 
-  const coachesQuery = useQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches() })
+  const coachesQuery = useAppQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches() })
 
   const save = useMutation({
     mutationFn: () =>

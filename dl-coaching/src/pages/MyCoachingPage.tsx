@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Appointment, type Goal, type MyRequest, type PlatformSession, type SessionNote } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 import { EmptyState, LoadError, LoginRequired, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
 import { agentErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { GOAL_STATUS } from '@/lib/goals'
 import { sortAppointments } from '@/lib/appointments'
 import { fmtDate, fmtDateTime } from '@/lib/format'
@@ -151,7 +152,7 @@ function Section({ label, count, empty, children }: { label: string; count: numb
 
 export default function MyCoachingPage() {
   const { user, login, isLoading: authLoading } = useAuth()
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['my-coaching'], queryFn: () => coachingPlatform.me(), enabled: !!user })
+  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['my-coaching'], queryFn: () => coachingPlatform.me(), enabled: !!user })
 
   if (authLoading) return <PageSpinner />
   if (!user) return <LoginRequired title={TITLE} purpose={PURPOSE} onLogin={login} />

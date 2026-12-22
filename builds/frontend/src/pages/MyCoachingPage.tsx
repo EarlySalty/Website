@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Goal } from '@/api/client'
 import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
 import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
@@ -62,7 +62,7 @@ function GoalCard({ goal }: { goal: Goal }) {
 export default function MyCoachingPage() {
   const { user, authError, login, isLoading: authLoading } = useAuth()
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error } = useAppQuery({
     queryKey: ['my-coaching'],
     queryFn: () => coachingPlatform.me(),
     enabled: !!user,

@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform, type Leitung, type LeitungCoachRow } from '@/api/client'
 import { RequireOwner } from '@/components/coaching/Guards'
 import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 import { hours, percent } from '@/lib/numbers'
+import { useAppQuery } from '@/lib/useAppQuery'
 
 const TITLE = 'Gesamtübersicht'
 const PURPOSE = 'Hier siehst du als Leitung, wie das Coaching in den letzten 30 Tagen lief und wie jeder Coach dazu beiträgt.'
@@ -74,7 +74,7 @@ function CoachTable({ rows }: { rows: LeitungCoachRow[] }) {
 }
 
 function LeitungView() {
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['leitung'], queryFn: () => coachingPlatform.leitung() })
+  const { data, isLoading, isError, error, refetch } = useAppQuery({ queryKey: ['leitung'], queryFn: () => coachingPlatform.leitung() })
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />

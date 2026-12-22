@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { patchNotes } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 
 export default function PatchNotesPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useAppQuery({
     queryKey: ['patchnotes'],
     queryFn: patchNotes.list,
   })
@@ -13,6 +15,10 @@ export default function PatchNotesPage() {
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
+  }
+
+  if (isError && isAgentRefusal(error)) {
+    return <AgentRefusalCard error={error} />
   }
 
   return (

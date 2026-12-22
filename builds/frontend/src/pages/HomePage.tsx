@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { heroes, builds } from '@/api/client'
+import { isAgentRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
 import type { Hero } from '@/types'
 
 const tierOrder = ['S+', 'S', 'A', 'B', 'C', 'D', 'F']
@@ -26,12 +28,12 @@ const tierBgColors: Record<string, string> = {
 }
 
 export default function HomePage() {
-  const { data: heroesData, isLoading: heroesLoading } = useQuery({
+  const { data: heroesData, isLoading: heroesLoading, isError: heroesIsError, error: heroesError } = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
-  const { data: buildsData } = useQuery({
+  const { data: buildsData, isError: buildsIsError, error: buildsError } = useAppQuery({
     queryKey: ['builds'],
     queryFn: () => builds.list(),
   })
@@ -43,6 +45,12 @@ export default function HomePage() {
       </div>
     )
   }
+
+  if (heroesIsError && isAgentRefusal(heroesError)) {
+    return <AgentRefusalCard error={heroesError} />
+  }
+
+  const buildsRefusal = buildsIsError && isAgentRefusal(buildsError) ? buildsError : null
 
   const heroesByTier = tierOrder.reduce((acc, tier) => {
     acc[tier] = heroesData?.filter(h => h.tier === tier) || []
@@ -91,7 +99,7 @@ export default function HomePage() {
                 </div>
                 <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
                   <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Verified Builds</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{verifiedBuilds}</p>
+                  <p className="mt-2 text-3xl font-semibold text-white">{buildsRefusal ? '-' : verifiedBuilds}</p>
                 </div>
               </div>
             </div>
@@ -189,7 +197,13 @@ export default function HomePage() {
         </section>
       </div>
 
-      {newestBuilds.length > 0 && (
+      {buildsRefusal && (
+        <div className="content-grid mt-16">
+          <AgentRefusalCard error={buildsRefusal} />
+        </div>
+      )}
+
+      {!buildsRefusal && newestBuilds.length > 0 && (
         <div className="content-grid mt-16">
           <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
