@@ -24,11 +24,14 @@ use config::Config;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            std::env::var("RUST_LOG").unwrap_or_else(|_| "info,sqlx=warn,reqwest=warn".to_string()),
-        )
-        .init();
+    let (filter, rejected) = config::log_filter(std::env::var("RUST_LOG"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+    if rejected {
+        tracing::warn!(
+            key = "RUST_LOG",
+            "Konfigurationswert ungültig, Standard wird genutzt"
+        );
+    }
 
     let cfg = Config::try_from_env().context("Konfiguration lesen")?;
     let state = app::AppState::new(cfg.clone())

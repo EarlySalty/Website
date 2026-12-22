@@ -10,8 +10,7 @@ pub const BRAIN_DATABASE: &str = "brain";
 const BRAIN_PASSWORD_ENV: &str = "BRAIN_PG_READONLY_PASSWORD";
 
 pub fn connect(cfg: &Config) -> anyhow::Result<PgPool> {
-    let password = std::env::var(BRAIN_PASSWORD_ENV)
-        .ok()
+    let password = crate::config::env_text(BRAIN_PASSWORD_ENV)
         .filter(|value| !value.trim().is_empty())
         .with_context(|| {
             format!("{BRAIN_PASSWORD_ENV} fehlt; Patchdaten der Brain-Datenbank nicht lesbar")

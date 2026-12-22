@@ -1439,6 +1439,15 @@ fn token_aad(provider: LinkedRoleProvider, discord_id: i64, field: &str) -> Stri
     }
 }
 
+pub(crate) fn report_unusable_field_key(cfg: &Config) {
+    if cfg.db_master_key_v1.is_some() && FieldCrypto::from_config(cfg).is_err() {
+        tracing::warn!(
+            key = "DB_MASTER_KEY_V1",
+            "Konfigurationswert ungültig, Feldverschlüsselung ist nicht verfügbar"
+        );
+    }
+}
+
 struct FieldCrypto {
     key_v1: [u8; FIELD_CRYPTO_KEY_SIZE],
 }
@@ -2685,7 +2694,7 @@ mod tests {
             cookie_domain: None,
             ddc_cookie_domain: "example.test".into(),
             cookie_path: "/".into(),
-            cookie_samesite: "lax".into(),
+            cookie_samesite: crate::config::SameSite::Lax,
             auth_public_callback_url: None,
             dashboard_internal_api_base: "http://127.0.0.1:8766".into(),
             twitch_internal_api_base: "http://127.0.0.1:8776".into(),

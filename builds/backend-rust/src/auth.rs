@@ -358,7 +358,7 @@ pub fn set_cookie(
         format!("{name}={value}"),
         "Path=".to_string() + &state.cfg.cookie_path,
         "HttpOnly".to_string(),
-        format!("SameSite={}", same_site_label(&state.cfg.cookie_samesite)),
+        format!("SameSite={}", state.cfg.cookie_samesite.label()),
         format!("Max-Age={max_age}"),
     ];
     if cookie_secure(state.cfg.cookie_secure, request_headers) {
@@ -378,13 +378,13 @@ pub fn clear_cookie_variants(
     let mut variants = vec![format!(
         "{name}=; Path={}; HttpOnly; SameSite={}; Max-Age=0",
         state.cfg.cookie_path,
-        same_site_label(&state.cfg.cookie_samesite)
+        state.cfg.cookie_samesite.label()
     )];
     if let Some(domain) = cookie_domain(state, request_headers) {
         variants.push(format!(
             "{name}=; Path={}; Domain={domain}; HttpOnly; SameSite={}; Max-Age=0",
             state.cfg.cookie_path,
-            same_site_label(&state.cfg.cookie_samesite)
+            state.cfg.cookie_samesite.label()
         ));
     }
     variants
@@ -536,14 +536,6 @@ fn bare_host(value: &str) -> String {
             .to_string()
     } else {
         value.to_string()
-    }
-}
-
-fn same_site_label(value: &str) -> &'static str {
-    match value.to_ascii_lowercase().as_str() {
-        "strict" => "Strict",
-        "none" => "None",
-        _ => "Lax",
     }
 }
 

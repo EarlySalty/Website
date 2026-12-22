@@ -57,6 +57,7 @@ impl AppState {
             Arc::new(ReqwestDiscordRoleConnectionClient::from_config(&cfg)?);
         ensure_role_connection_schema(&pool).await?;
         let twitch_pool = connect_twitch_pool(&cfg);
+        crate::discord_role_connection::report_unusable_field_key(&cfg);
         let brain_pool = crate::brain_db::connect(&cfg)?;
         let auth = Auth::new(cfg.clone());
         let state = Self {
@@ -565,9 +566,9 @@ fn connect_twitch_pool(cfg: &Config) -> Option<PgPool> {
         .connect_lazy(dsn)
     {
         Ok(pool) => Some(pool),
-        Err(err) => {
+        Err(_) => {
             tracing::warn!(
-                ?err,
+                key = "TWITCH_ANALYTICS_DSN",
                 "Twitch-DSN fuer den Creator-Provider nicht verwendbar"
             );
             None
