@@ -619,9 +619,12 @@ pub async fn delete_announcement(
 }
 
 pub async fn list_users(State(state): State<AppState>) -> AppResult<Json<Value>> {
-    let rows = sqlx::query("SELECT * FROM core.meta_users ORDER BY created_at DESC")
-        .fetch_all(&state.pool)
-        .await?;
+    let rows = sqlx::query(
+        "SELECT id, username, display_name, avatar_url, role \
+         FROM core.meta_users ORDER BY created_at DESC",
+    )
+    .fetch_all(&state.pool)
+    .await?;
     Ok(Json(Value::Array(
         rows.iter().map(rows::row_json).collect(),
     )))
@@ -710,10 +713,11 @@ fn tierlist_from_row(row: &rows::DbRow) -> Value {
         rows::json_or(row, &["tiers_json", "tiers"], json!({})),
     );
     obj.insert("owner_name".to_string(), json!("Admin"));
-    obj.insert(
-        "is_public".to_string(),
-        json!(rows::bool(row, "is_public").unwrap_or(false)),
-    );
+    let is_public = rows::bool(row, "is_public").unwrap_or(false);
+    obj.insert("is_public".to_string(), json!(is_public));
+    if is_public {
+        obj.remove("secret_code");
+    }
     Value::Object(obj)
 }
 
