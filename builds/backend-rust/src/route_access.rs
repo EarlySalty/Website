@@ -341,10 +341,11 @@ pub(crate) async fn enforce(
     request: Request,
     next: Next,
 ) -> Response {
-    let Some(matched) = request.extensions().get::<MatchedPath>() else {
-        return next.run(request).await;
-    };
-    match access(request.method(), matched.as_str()) {
+    let level = request
+        .extensions()
+        .get::<MatchedPath>()
+        .and_then(|matched| access(request.method(), matched.as_str()));
+    match level {
         Some(Access::Admin) => {
             let peer = request
                 .extensions()
