@@ -174,3 +174,29 @@ Reihenfolge: zuerst Backend-Deploy mit der neuen Migration und Prüfung von `/ap
 `node scripts/build-sitemap.mjs [ausgabedatei]` erzeugt die öffentliche Sitemap aus den Website-Einstiegen und den bestehenden Einträgen. `/docs/` und `/faq/` gibt es seit dem 2026-12-09 nicht mehr öffentlich; der Generator entfernt sie. Rechtstexte, private Pfade und die alte weitergeleitete Blogadresse gehören nicht hinein. Änderungsdaten stammen aus Git statt vom Anlegen des Build-Worktrees.
 
 Das Supportwissen liegt in Deadlock-Brain unter `knowledge/` und wird nur über das Brain beantwortet, nicht als Webseite ausgeliefert. Caddy liefert `/docs/` und `/faq/` als 404 aus.
+
+## Externer Routenvertrag: Community-Clips
+
+`/community-clips*` gehört nicht zu diesem Repository. Caddy leitet den Pfad
+auf der Hauptseite vor dem statischen Dateiserver an den Clip-Studio-Listener
+des dl-bot (`127.0.0.1:8809`, Repository Deadlock-Bots,
+`rust/bin/dl-bot/src/clip_studio`). `/clips` und `/clips/*` antworten in Caddy
+mit 308 auf `/community-clips/`.
+
+| Alter Pfad | Ziel (dl-bot, permanente Weiterleitung) |
+|---|---|
+| `/community-clips/submit/`, `/vote/`, `/privacy/`, `/self/`, `/review/`, `/team/`, `/owner/` | die neuen Clip-Studio-Seiten laut `LEGACY_REDIRECTS` in `clip_studio/pages/mod.rs` |
+
+Regeln:
+
+- Dieses Repository darf unter `/community-clips*` nichts ausliefern oder
+  spiegeln, weder in `dl-landing/dist` noch als Vite-Eingang.
+- Die Navigation verlinkt `/community-clips/`; der Link funktioniert nur mit
+  der Caddy-Route und dem dl-bot zusammen.
+- Reihenfolge beim Ausrollen: erst Caddy und dl-bot, danach die Website.
+- Lokale Vorschau: `npm run dev` und `npm run preview` in `dl-landing`
+  leiten `/community-clips*` an `CLIP_STUDIO_ORIGIN` weiter
+  (Standard `http://127.0.0.1:8809`, etwa
+  `dl-bot ccs-preview --port 8809 --brand <dl-brand>`). Läuft dort nichts,
+  antwortet der Proxy mit einem Fehler statt mit der Startseite.
+- `web.config` (IIS) hat keine SPA-Rückfallregel; der Pfad endet dort mit 404.
