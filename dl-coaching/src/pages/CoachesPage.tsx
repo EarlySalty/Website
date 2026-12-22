@@ -113,32 +113,34 @@ export default function CoachesPage() {
         <p className="mt-4"><Link to="/so-laeufts" className="world-button world-button--outline">So läuft’s im Detail</Link></p>
       </div>
 
-      <div className="world-status">
-        <QueryNotice queries={[coachesQuery]} message="Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen." />
+      <div id="coaches" className="coach-directory">
+        <div className="world-status">
+          <QueryNotice queries={[coachesQuery]} message="Die Coachliste ist gerade nicht erreichbar. Deine Anfrage kannst du trotzdem stellen." />
+        </div>
+
+        {(isPending || coaches) && (
+          <div className="salon-section-title mb-5">
+            <span>Deutschsprachige Coaches</span>
+            {coaches && <b>{String(coaches.length).padStart(2, '0')}</b>}
+            <i />
+          </div>
+        )}
+
+        {isPending ? (
+          <p className="empty-state empty-state-copy" role="status">Coaches werden geladen.</p>
+        ) : !coaches ? null : coaches.length > 0 ? (
+          <div className="coach-list">
+            {coaches.map((coach, i) => (
+              <CoachCard key={coach.id} coach={coach} index={i} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="Noch keine Coaches sichtbar"
+            copy="Du kannst dein Lernziel trotzdem in einer Coaching-Anfrage nennen oder auf Discord nachfragen."
+          />
+        )}
       </div>
-
-      {(isPending || coaches) && (
-        <div id="coaches" className="salon-section-title mb-5">
-          <span>Deutschsprachige Coaches</span>
-          {coaches && <b>{String(coaches.length).padStart(2, '0')}</b>}
-          <i />
-        </div>
-      )}
-
-      {isPending ? (
-        <p className="empty-state empty-state-copy" role="status">Coaches werden geladen.</p>
-      ) : !coaches ? null : coaches.length > 0 ? (
-        <div className="coach-list">
-          {coaches.map((coach, i) => (
-            <CoachCard key={coach.id} coach={coach} index={i} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title="Noch keine Coaches sichtbar"
-          copy="Du kannst dein Lernziel trotzdem in einer Coaching-Anfrage nennen oder auf Discord nachfragen."
-        />
-      )}
     </div>
   )
 }
