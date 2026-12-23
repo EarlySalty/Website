@@ -100,10 +100,12 @@ The removed Python backend is no longer available as a runtime fallback.
 
 ## Agent sessions
 
-A request with the cookie `agent_dash_session` or a token that starts with `agt_`
-is read-only. `src/agent/table.rs` lists every route with its access class; a
-route that is not listed is refused. The session is checked with the issuer on
-every request.
+A request with the cookie `agent_dash_session` is read-only. The backend accepts
+an `agt_` token only in this cookie. It answers 401 when such a token arrives in
+another cookie or in a credential header, or when the URL contains a token of the
+issued shape (`agt_` plus at least 43 letters, digits, `-` or `_`).
+`src/agent/table.rs` lists every route with its access class; a route that is not
+listed is refused. The session is checked with the issuer on every request.
 
 The refusal pages and the frontends link to
 `https://deutsche-deadlock-community.de/agent-login`. This route does not belong
@@ -125,6 +127,11 @@ Prerequisites, without them every agent session is refused; other visitors are
 not affected:
 
 - The issuer runs and lists `website` in its `enabled_services`.
+- The backend has a token for the issuer (`MASTER_BROKER_TOKEN`,
+  `MAIN_BOT_INTERNAL_TOKEN` or `TWITCH_INTERNAL_API_TOKEN`). Without one the
+  session check answers 503.
+- The proxy connects to this backend from a loopback address. A session cookie
+  from another peer address is answered with 401.
 - The proxy in front of this backend sets the header `X-DDC-Client-IP` exactly
   once to the address of the visitor and drops any value the visitor sent. If
   the header is missing, doubled or unreadable, the backend logs a warning with
