@@ -954,7 +954,7 @@ pub async fn announce_team(
         return Err(AppError::not_found("Team nicht gefunden."));
     };
     let team = team_from_row(&row);
-    let channel_id = state.cfg.scrim_announce_channel_id();
+    let channel_id = state.cfg.scrim_announce_channel_id;
     let request = build_team_announcement(&team, body.note, channel_id);
 
     let response = match state.discord_role_broker.send_rich_message(request).await {
@@ -965,7 +965,7 @@ pub async fn announce_team(
                 emoji: "✅".to_string(),
             };
             let detail = match state.discord_role_broker.add_reaction(reaction).await {
-                Ok(()) => "Der Aufruf steht im Scrim-Kanal. Der ✅-Haken ist gesetzt — die Leute können direkt draufklicken.".to_string(),
+                Ok(()) => "Der Aufruf steht im Scrim-Kanal. Der ✅-Haken ist gesetzt, die Leute können direkt draufklicken.".to_string(),
                 Err(err) => {
                     tracing::warn!(
                         ?err,
@@ -987,8 +987,8 @@ pub async fn announce_team(
             ScrimAnnounceResponse {
                 message_id: None,
                 ok: false,
-                detail: "Discord hat den Aufruf nicht angenommen. Versuch es gleich noch mal — \
-                         wenn es dabei bleibt, sag Nani Bescheid."
+                detail: "Discord hat den Aufruf nicht angenommen. Versuch es gleich noch mal. \
+                         Wenn es dabei bleibt, sag Nani Bescheid."
                     .to_string(),
             }
         }
@@ -1356,7 +1356,7 @@ pub async fn resync_participant_discord(
 }
 
 const DISCORD_SYNC_NOOP: &str = "Keine Discord-Änderung nötig.";
-const DISCORD_SYNC_NO_ACCOUNT: &str = "Kein Discord-Account verknüpft — Rolle nicht gesetzt.";
+const DISCORD_SYNC_NO_ACCOUNT: &str = "Kein Discord-Account verknüpft, Rolle nicht gesetzt.";
 const DISCORD_SYNC_NOT_CONFIGURED: &str = "Discord-Sync ist nicht konfiguriert.";
 const DISCORD_SYNC_SUCCESS: &str = "Discord-Rollen aktualisiert.";
 const DISCORD_SYNC_FAILED: &str = "Discord-Sync fehlgeschlagen.";
@@ -1423,13 +1423,13 @@ fn substitute_dm_content(team_name: &str, window: ScrimWindow) -> String {
         format_minutes(window.to)
     );
     format!(
-        "Hey! 👋 Du springst für **{team_name}** ein — **{time}**.\n\nDie Team-Rolle hast du gerade bekommen, damit siehst du den Team-Kanal und wirst bei Pings mitgenommen. Du bleibst weiterhin Auswechselspieler.\n\nWenn's doch nicht klappt, sag bitte kurz im Team-Kanal Bescheid, damit wir Ersatz finden. Viel Spaß! 🎮"
+        "Hey! 👋 Du springst für **{team_name}** ein: **{time}**.\n\nDie Team-Rolle hast du gerade bekommen, damit siehst du den Team-Kanal und wirst bei Pings mitgenommen. Du bleibst weiterhin Auswechselspieler.\n\nWenn's doch nicht klappt, sag bitte kurz im Team-Kanal Bescheid, damit wir Ersatz finden. Viel Spaß! 🎮"
     )
 }
 
 pub fn spawn_substitute_sweep_worker(state: AppState) {
     tokio::spawn(async move {
-        let interval = Duration::from_secs(state.cfg.scrim_substitute_sweep_interval_seconds());
+        let interval = Duration::from_secs(state.cfg.scrim_substitute_sweep_interval_seconds);
         loop {
             let count = match sweep_expired_substitutes(&state).await {
                 Ok(count) => count,
@@ -1828,10 +1828,10 @@ fn build_team_announcement(
 
     let description = match (team.default_from, team.default_to) {
         (Some(from), Some(to)) => format!(
-            "Das Team spielt üblicherweise **{}**. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅ — wir melden uns bei dir.",
+            "Das Team spielt üblicherweise **{}**. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅. Wir melden uns dann bei dir.",
             format_team_window(from, to)
         ),
-        _ => "Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅ — wir melden uns bei dir."
+        _ => "Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅. Wir melden uns dann bei dir."
             .to_string(),
     };
     let mut embed = serde_json::json!({
@@ -2819,13 +2819,13 @@ mod tests {
             build_team_announcement(&announcement_team(Some(960), Some(1440)), None, 123);
         assert_eq!(
             open_end.embed["description"],
-            "Das Team spielt üblicherweise **ab 16:00 Uhr**. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅ — wir melden uns bei dir."
+            "Das Team spielt üblicherweise **ab 16:00 Uhr**. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅. Wir melden uns dann bei dir."
         );
 
         let range = build_team_announcement(&announcement_team(Some(1200), Some(1260)), None, 123);
         assert_eq!(
             range.embed["description"],
-            "Das Team spielt üblicherweise **20:00–21:00 Uhr**. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅ — wir melden uns bei dir."
+            "Das Team spielt üblicherweise **20:00–21:00 Uhr**. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅. Wir melden uns dann bei dir."
         );
     }
 
@@ -2835,7 +2835,7 @@ mod tests {
 
         assert_eq!(
             request.embed["description"],
-            "Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅ — wir melden uns bei dir."
+            "Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅. Wir melden uns dann bei dir."
         );
     }
 
@@ -4410,7 +4410,7 @@ mod tests {
         let Some(state) = test_state_with_broker(broker_for_state).await else {
             return;
         };
-        let expected_channel_id = state.cfg.scrim_announce_channel_id();
+        let expected_channel_id = state.cfg.scrim_announce_channel_id;
         let app = router(state.clone());
         let coach_token = state
             .auth
@@ -4433,7 +4433,7 @@ mod tests {
         assert_eq!(body["message_id"], "1521000000000000000");
         assert_eq!(
             body["detail"],
-            "Der Aufruf steht im Scrim-Kanal. Der ✅-Haken ist gesetzt — die Leute können direkt draufklicken."
+            "Der Aufruf steht im Scrim-Kanal. Der ✅-Haken ist gesetzt, die Leute können direkt draufklicken."
         );
         assert!(!body["detail"]
             .as_str()
@@ -5009,7 +5009,7 @@ mod tests {
         assert_eq!(dm_calls[0].user_id, 4444);
         assert_eq!(
             dm_calls[0].content,
-            "Hey! 👋 Du springst für **Alpha** ein — **Donnerstag, 20:00–21:00 Uhr**.\n\nDie Team-Rolle hast du gerade bekommen, damit siehst du den Team-Kanal und wirst bei Pings mitgenommen. Du bleibst weiterhin Auswechselspieler.\n\nWenn's doch nicht klappt, sag bitte kurz im Team-Kanal Bescheid, damit wir Ersatz finden. Viel Spaß! 🎮"
+            "Hey! 👋 Du springst für **Alpha** ein: **Donnerstag, 20:00–21:00 Uhr**.\n\nDie Team-Rolle hast du gerade bekommen, damit siehst du den Team-Kanal und wirst bei Pings mitgenommen. Du bleibst weiterhin Auswechselspieler.\n\nWenn's doch nicht klappt, sag bitte kurz im Team-Kanal Bescheid, damit wir Ersatz finden. Viel Spaß! 🎮"
         );
     }
 

@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { pickRefusal } from '@/api/refusal'
+import { DdlRefusalPanel } from '@/components/DdlRefusalPanel'
 import { useAuth } from '@/context/AuthContext'
+import { ShellRefusalContext } from '@/context/ShellRefusalContext'
 import '@/styles/ddl.css'
 
 // Lädt das zentrale Marken-Paket (Fonts, Tokens, Fahrstuhl-Nav) der DDL-Domain.
@@ -33,7 +36,14 @@ function useBrandAssets() {
 
 export default function DdlShell() {
   useBrandAssets()
-  const { user, login, logout } = useAuth()
+  const { user, authError, logoutError, clearLogoutError, login, logout } = useAuth()
+  const location = useLocation()
+  const refusal = pickRefusal([authError, logoutError])
+
+  useEffect(() => {
+    clearLogoutError()
+  }, [location.pathname, clearLogoutError])
+
   return (
     <div className="ddl-shell">
       <header className="ddl-header">
@@ -45,19 +55,34 @@ export default function DdlShell() {
           <a href="/">Empfang</a>
           <Link to="/videos" className="active">Videos</Link>
           {user ? (
-            <a href="#" onClick={event => { event.preventDefault(); logout() }}>Abmelden</a>
-          ) : (
-            <a href="#" onClick={event => { event.preventDefault(); login() }}>Anmelden</a>
+            <button type="button" className="ddl-nav-action" onClick={() => { void logout() }}>Abmelden</button>
+          ) : authError?.agent ? null : (
+            <button type="button" className="ddl-nav-action" onClick={login}>Anmelden</button>
           )}
         </nav>
       </header>
       <main className="ddl-main">
-        <Outlet />
+        {!refusal && logoutError && <div className="ddl-notice" role="alert">{logoutError.message}</div>}
+        {refusal && <DdlRefusalPanel error={refusal} />}
+        <ShellRefusalContext.Provider value={refusal !== null}>
+          <Outlet />
+        </ShellRefusalContext.Provider>
       </main>
       <footer className="ddl-footer">
         <img src="/brand/logo/wordmark.svg" alt="Deutsche Deadlock Community" />
         <p>Von der Community, für die Community</p>
       </footer>
+    </div>
+  )
+}
+
+export function DdlPage() {
+  return (
+    <div className="ddl-page">
+      <link rel="stylesheet" href="/brand/tokens.css" />
+      <div className="ddl-main">
+        <Outlet />
+      </div>
     </div>
   )
 }

@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Goal } from '@/api/client'
+import { failedWithoutData } from '@/api/queryView'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
 const fmtDate = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ohne Datum'
 
 const GOAL_STATUS: Record<string, { label: string; cls: string }> = {
   open: { label: 'Offen', cls: 'bg-slate-500/15 text-slate-300' },
@@ -24,13 +27,13 @@ function GoalCard({ goal }: { goal: Goal }) {
         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.cls}`}>{status.label}</span>
       </div>
       {goal.description && <p className="mt-1 text-sm text-slate-400">{goal.description}</p>}
-      {goal.target_date && <p className="mt-1 text-xs text-slate-500">Ziel bis {fmtDate(goal.target_date)}</p>}
+      {goal.target_date && <p className="mt-1 text-xs text-slate-400">Ziel bis {fmtDate(goal.target_date)}</p>}
 
       {goal.milestones.length > 0 && (
         <div className="mt-4 border-t border-white/5 pt-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">Meilensteine</span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Meilensteine</span>
+            <span className="text-xs text-slate-400">
               {reached}/{goal.milestones.length}
             </span>
           </div>
@@ -46,7 +49,7 @@ function GoalCard({ goal }: { goal: Goal }) {
                   >
                     ✓
                   </span>
-                  <span className={done ? 'text-slate-500 line-through' : 'text-slate-200'}>{m.title}</span>
+                  <span className={done ? 'text-slate-400 line-through' : 'text-slate-200'}>{m.title}</span>
                 </li>
               )
             })}
@@ -58,9 +61,9 @@ function GoalCard({ goal }: { goal: Goal }) {
 }
 
 export default function MyCoachingPage() {
-  const { user, login, isLoading: authLoading } = useAuth()
+  const { user, authError, login, isLoading: authLoading } = useAuth()
 
-  const { data, isLoading } = useQuery({
+  const query = useAppQuery({
     queryKey: ['my-coaching'],
     queryFn: () => coachingPlatform.me(),
     enabled: !!user,
@@ -68,13 +71,16 @@ export default function MyCoachingPage() {
 
   if (authLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
   }
 
   if (!user) {
+    if (authError?.agent) {
+      return <AgentRefusalCard error={authError} />
+    }
     return (
       <div className="content-grid py-10 md:py-14">
         <span className="eyebrow">Coaching</span>
@@ -92,17 +98,23 @@ export default function MyCoachingPage() {
     )
   }
 
-  if (isLoading) {
+  if (query.isPending) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
   }
 
+  const data = query.data
+  const notice = <QueryNotice queries={[query]} message="Dein Coaching konnte nicht geladen werden." />
+
+  if (failedWithoutData(query)) return notice
+
   if (!data?.profile) {
     return (
       <div className="content-grid py-10 md:py-14">
+        {notice}
         <span className="eyebrow">Coaching</span>
         <h1 className="section-title mt-4">Mein Coaching</h1>
         <div className="mt-8 rounded-xl border border-white/10 bg-[#0c1017] p-10 text-center">
@@ -122,6 +134,7 @@ export default function MyCoachingPage() {
 
   return (
     <div className="content-grid py-10 md:py-14">
+      {notice}
       <span className="eyebrow">Coaching</span>
       <h1 className="section-title mt-4">Mein Coaching</h1>
 
@@ -130,12 +143,12 @@ export default function MyCoachingPage() {
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <p className="text-lg font-semibold text-white">{profile.display_name || profile.discord_username || 'Spieler'}</p>
-            <p className="text-sm text-slate-400">Rang: {profile.rank || '—'}</p>
+            <p className="text-sm text-slate-400">Rang: {profile.rank || 'Keine Angabe'}</p>
           </div>
         </div>
         {profile.current_focus && (
           <div className="mt-4 border-t border-white/10 pt-4">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">Aktueller Fokus</span>
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Aktueller Fokus</span>
             <p className="mt-1 text-sm text-slate-200">{profile.current_focus}</p>
           </div>
         )}
@@ -149,7 +162,7 @@ export default function MyCoachingPage() {
             {goals.length > 0 ? (
               goals.map((g) => <GoalCard key={g.id} goal={g} />)
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-400">
                 Noch keine Ziele festgelegt.
               </p>
             )}
@@ -163,12 +176,12 @@ export default function MyCoachingPage() {
             {notes.length > 0 ? (
               notes.map((n) => (
                 <div key={n.id} className="rounded-lg border border-white/10 bg-[#0c1017] p-4">
-                  <span className="text-xs text-slate-500">{fmtDate(n.created_at)}</span>
+                  <span className="text-xs text-slate-400">{fmtDate(n.created_at)}</span>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-slate-200">{n.content}</p>
                 </div>
               ))
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-400">
                 Noch keine geteilten Notizen.
               </p>
             )}
@@ -183,12 +196,12 @@ export default function MyCoachingPage() {
                   className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0c1017] px-4 py-3 text-sm"
                 >
                   <span className="text-slate-300">{s.coach_display || 'Coach'}</span>
-                  <span className="text-slate-500">{fmtDate(s.started_at)}</span>
+                  <span className="text-slate-400">{fmtDate(s.started_at)}</span>
                   <SessionStatusBadge status={s.status} />
                 </div>
               ))
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-400">
                 Noch keine Sessions.
               </p>
             )}

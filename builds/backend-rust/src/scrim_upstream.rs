@@ -10,7 +10,7 @@ use rand::RngCore;
 use reqwest::Client;
 use serde_json::{json, Value};
 
-use crate::{auth::User, config::Config};
+use crate::{agent, auth::User, config::Config};
 
 pub const SCRIM_UPSTREAM_MAX_RESPONSE_BYTES: usize = 256 * 1024;
 
@@ -61,6 +61,7 @@ pub enum ScrimUpstreamError {
     Transport,
     InternalAuth,
     ResponseTooLarge,
+    AgentWrite,
 }
 
 pub struct ScrimUpstreamClient<'a> {
@@ -77,6 +78,9 @@ impl<'a> ScrimUpstreamClient<'a> {
         &self,
         request: ScrimUpstreamRequest,
     ) -> Result<ScrimUpstreamResponse, ScrimUpstreamError> {
+        if agent::is_agent() && request.method != Method::GET {
+            return Err(ScrimUpstreamError::AgentWrite);
+        }
         let (base, token) = self.upstream_config(request.kind)?;
         let method = reqwest::Method::from_bytes(request.method.as_str().as_bytes())
             .map_err(|_| ScrimUpstreamError::Transport)?;
@@ -257,6 +261,7 @@ impl ScrimUpstreamError {
             Self::Transport => "transport",
             Self::InternalAuth => "internal_auth",
             Self::ResponseTooLarge => "response_too_large",
+            Self::AgentWrite => "agent_write",
         }
     }
 }
@@ -271,9 +276,9 @@ pub fn upstream_error_response(error: ScrimUpstreamError, request_id: &str) -> R
         ScrimUpstreamError::Transport | ScrimUpstreamError::ResponseTooLarge => {
             error_response(StatusCode::BAD_GATEWAY, "Scrim upstream failed", request_id)
         }
-        ScrimUpstreamError::Misconfigured | ScrimUpstreamError::InternalAuth => {
-            service_unavailable_response(request_id)
-        }
+        ScrimUpstreamError::Misconfigured
+        | ScrimUpstreamError::InternalAuth
+        | ScrimUpstreamError::AgentWrite => service_unavailable_response(request_id),
     }
 }
 

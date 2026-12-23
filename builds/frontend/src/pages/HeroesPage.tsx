@@ -1,20 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { heroes } from '@/api/client'
+import { failedWithoutData } from '@/api/queryView'
+import { useAppQuery } from '@/api/useAppQuery'
+import { QueryNotice } from '@/components/QueryNotice'
 
 export default function HeroesPage() {
-  const { data, isLoading } = useQuery({
+  const query = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
-  if (isLoading) {
+  const { data } = query
+  const notice = <QueryNotice queries={[query]} message="Die Helden konnten nicht geladen werden." />
+
+  if (query.isPending) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
   }
+
+  if (failedWithoutData(query)) return notice
 
   return (
     <div className="content-grid py-10 md:py-14">
@@ -25,6 +32,12 @@ export default function HeroesPage() {
           Browse every tracked hero with a cleaner card layout and faster access to tier data.
         </p>
       </div>
+
+      {notice}
+
+      {data?.length === 0 && (
+        <div className="glass-panel rounded-[1.75rem] px-6 py-12 text-center text-slate-400">No heroes yet.</div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {data?.map(hero => (
@@ -57,7 +70,7 @@ export default function HeroesPage() {
               <h3 className="text-base font-semibold text-white transition group-hover:text-sky-300">
                 {hero.name}
               </h3>
-              <span className="mt-1 block text-xs uppercase tracking-[0.18em] text-slate-500">{hero.role}</span>
+              <span className="mt-1 block text-xs uppercase tracking-[0.18em] text-slate-400">{hero.role}</span>
             </div>
           </Link>
         ))}

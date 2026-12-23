@@ -19,6 +19,7 @@ import ScrimPoolPage from './pages/ScrimPoolPage'
 import ScrimBoardPage from './pages/ScrimBoardPage'
 import ScrimSignupPage from './pages/ScrimSignupPage'
 import ScrimCommandCenterPage from './pages/ScrimCommandCenterPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   return (
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="scrims/teams/:id" element={<ScrimBoardPage />} />
         <Route path="scrims/signup" element={<ScrimSignupPage />} />
         <Route path="scrims/lage" element={<ScrimCommandCenterPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

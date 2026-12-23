@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type CoachOnboarding, type CoachSummary } from '@/api/client'
 import { NoProfileNote } from '@/components/coaching/Authoring'
 import { RequireCoach } from '@/components/coaching/Guards'
-import { useCanAuthor } from '@/lib/authoring'
-import { LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { isNotFound } from '@/lib/apiError'
+import { useAuthoring } from '@/lib/authoring'
+import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
+import { PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 
 const TITLE = 'Coach-Übersicht'
 const PURPOSE = 'Hier siehst du deine eigenen Zahlen und was in deinem Coach-Profil noch fehlt.'
@@ -62,18 +64,25 @@ function Onboarding({ onboarding }: { onboarding: CoachOnboarding | undefined })
 }
 
 function CoachHome() {
-  const summary = useQuery({ queryKey: ['coach-summary'], queryFn: () => coachingPlatform.coachSummary() })
-  const me = useQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
-  const canAuthor = useCanAuthor()
+  const { summary, canAuthor } = useAuthoring()
+  const me = useAppQuery({ queryKey: ['coach-me'], queryFn: () => coachingPlatform.coachMe(), retry: false })
+  const ready = useFirstSettle(!summary.isPending && !me.isPending)
+  if (!ready || summary.isPending) return <PageSpinner />
+  if (!summary.data) return (
+    <div className="content-grid py-16">
+      <QueryNotice queries={[summary]} silent={[me]} message="Deine Übersicht konnte nicht geladen werden." />
+    </div>
+  )
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
+      <QueryNotice queries={isNotFound(me.error) ? [] : [me]} silent={[summary]} message="Der Stand deines Coach-Profils konnte nicht geladen werden." />
       {canAuthor === false ? <NoProfileNote /> : (
         <>
-          {summary.data?.on_vacation && <p className="route-notice mb-6" role="status">Du bist gerade im Urlaub und bekommst keine Vorschläge.</p>}
+          {summary.data.on_vacation && <p className="route-notice mb-6" role="status">Du bist gerade im Urlaub und bekommst keine Vorschläge.</p>}
           <Onboarding onboarding={me.data?.onboarding} />
           <SectionHead label="Deine Zahlen der letzten 30 Tage" />
-          {summary.isLoading ? <PageSpinner /> : summary.isError || !summary.data ? <LoadError what="Deine Übersicht" onRetry={() => summary.refetch()} /> : <SummaryTiles summary={summary.data} />}
+          <SummaryTiles summary={summary.data} />
         </>
       )}
       <p className="mt-6 flex flex-wrap gap-3">

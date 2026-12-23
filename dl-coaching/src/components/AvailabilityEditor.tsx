@@ -125,7 +125,7 @@ function TimeSelect({
       value={value == null ? '' : String(value)}
       onChange={e => onChange(e.target.value)}
     >
-      <option value="">—</option>
+      <option value="">offen</option>
       {TIME_OPTIONS.map(opt => (
         <option key={opt.value} value={String(opt.value)}>
           {opt.label}

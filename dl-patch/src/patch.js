@@ -4,6 +4,42 @@ import { sourceFromUrl } from './source-from-url.mjs'
 
 const TIMELINE_API_URL = '/api/public/patch-timeline'
 const PATCH_NOTES_API_URL = '/api/public/patch-notes'
+const AGENT_END_URL = 'https://deutsche-deadlock-community.de/agent-login'
+const AGENT_UNAVAILABLE_RETRY_DELAYS_MS = [2000, 5000, 10000, 15000, 30000]
+
+function agentUnavailableDelay(attempt) {
+  return AGENT_UNAVAILABLE_RETRY_DELAYS_MS[
+    Math.min(attempt, AGENT_UNAVAILABLE_RETRY_DELAYS_MS.length - 1)
+  ]
+}
+
+function isTemporaryFailure(error) {
+  if (error instanceof AgentRefusalError) return error.code === 'agent_session_unavailable'
+  const status = error?.status
+  return !status || status === 408 || status === 429 || status >= 500
+}
+
+class AgentRefusalError extends Error {
+  constructor(status, code, message) {
+    super(message)
+    this.name = 'AgentRefusalError'
+    this.status = status
+    this.code = code
+  }
+}
+
+function agentRefusalGuidance(status) {
+  if (status === 401) {
+    return 'Beende die Agenten-Sitzung zuerst, bevor du dich normal anmeldest oder weiterarbeitest.'
+  }
+  if (status === 403) {
+    return 'Du kannst auf der Website weiterlesen oder die Agenten-Sitzung beenden, um dich normal anzumelden.'
+  }
+  if (status === 503) {
+    return 'Warte einen Moment und lade die Seite neu, oder beende die Agenten-Sitzung.'
+  }
+  return 'Beende die Agenten-Sitzung oder versuche es später erneut.'
+}
 const ASSET_ITEMS_URL = 'https://api.deadlock-api.com/v1/assets/items'
 const ASSET_HEROES_URL = 'https://api.deadlock-api.com/v1/assets/heroes'
 
@@ -55,6 +91,7 @@ function heroDocLink(entity) {
 const state = {
   loading: true,
   error: '',
+  agentRefusal: null,
   summary: {},
   patches: [],
   entities: [],
@@ -62,9 +99,16 @@ const state = {
   timelineAvailable: false,
   eventsLoading: false,
   eventsError: '',
+  eventsAgentRefusal: null,
   nextOffset: null,
   eventsRequest: 0,
   eventsController: null,
+  dashboardRequest: null,
+  dashboardRetryTimer: 0,
+  dashboardRetryAttempt: 0,
+  fallbackShown: false,
+  eventsRetryTimer: 0,
+  eventsRetryAttempt: 0,
   assets: {
     hero: new Map(),
     item: new Map(),
@@ -85,34 +129,120 @@ setupNavDrawer()
 setupReveal()
 
 document.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('resize', updateTimelineHint)
   if (!document.getElementById('patch-dashboard')) return
   setupControls()
   loadDashboard()
 })
 
-async function loadDashboard() {
-  setStatus('Patchdaten werden geladen')
+function clearDashboardRetry() {
+  if (state.dashboardRetryTimer) {
+    window.clearTimeout(state.dashboardRetryTimer)
+    state.dashboardRetryTimer = 0
+  }
+}
+
+function clearEventsRetry() {
+  if (state.eventsRetryTimer) {
+    window.clearTimeout(state.eventsRetryTimer)
+    state.eventsRetryTimer = 0
+  }
+}
+
+function handleDashboardAgentRefusal(error) {
+  state.error = error.message
+  state.agentRefusal = error
+  state.fallbackShown = false
+  state.loading = false
+  setStatus('Agenten-Sitzung')
+  render()
+  if (isTemporaryFailure(error)) repeatDashboard()
+  else state.dashboardRetryAttempt = 0
+}
+
+function repeatDashboard() {
+  const delay = agentUnavailableDelay(state.dashboardRetryAttempt)
+  state.dashboardRetryAttempt += 1
+  state.dashboardRetryTimer = window.setTimeout(() => loadDashboard(true), delay)
+}
+
+function repeatEvents(append) {
+  const delay = agentUnavailableDelay(state.eventsRetryAttempt)
+  state.eventsRetryAttempt += 1
+  state.eventsRetryTimer = window.setTimeout(() => loadEvents(append, true), delay)
+}
+
+function loadDashboard(isRetry = false) {
+  state.dashboardRequest ||= readDashboard(isRetry).finally(() => {
+    state.dashboardRequest = null
+  })
+  return state.dashboardRequest
+}
+
+function connectDashboardRetry(root) {
+  root.querySelector?.('[data-load-dashboard]')?.addEventListener('click', (event) => {
+    const button = event.currentTarget
+    button.disabled = true
+    button.textContent = 'Wird geladen…'
+    loadDashboard().finally(() => {
+      button.disabled = false
+      button.textContent = 'Erneut laden'
+    })
+  })
+}
+
+async function readDashboard(isRetry) {
+  clearDashboardRetry()
+  if (!isRetry) {
+    state.dashboardRetryAttempt = 0
+    setStatus('Patchdaten werden geladen')
+  }
+  const firstView = state.patches.length === 0
 
   try {
     const timeline = await fetchJson(TIMELINE_API_URL)
+    state.error = ''
+    state.agentRefusal = null
+    state.dashboardRetryAttempt = 0
+    state.fallbackShown = false
     applyTimelinePayload(timeline)
     setStatus('Patchdaten geladen')
   } catch (error) {
+    if (error instanceof AgentRefusalError) {
+      handleDashboardAgentRefusal(error)
+      return
+    }
+    const repeating = isRetry && isTemporaryFailure(error)
+    if (repeating && state.fallbackShown) {
+      repeatDashboard()
+      return
+    }
     console.warn('[patch] Timeline-Endpunkt nicht erreichbar, nutze Fallback:', error)
     try {
       const fallback = await fetchJson(PATCH_NOTES_API_URL)
+      state.error = ''
+      state.agentRefusal = null
+      state.fallbackShown = true
       applyPatchNotesFallback(fallback)
+      if (repeating) repeatDashboard()
       setStatus('Patchnotes geladen')
     } catch (fallbackError) {
       console.error('[patch] Fehler beim Laden:', fallbackError)
+      if (fallbackError instanceof AgentRefusalError) {
+        handleDashboardAgentRefusal(fallbackError)
+        return
+      }
       state.error = 'Patchdaten konnten nicht geladen werden.'
+      state.agentRefusal = null
       state.loading = false
+      setStatus('Laden fehlgeschlagen')
       render()
+      if (repeating || (isRetry && isTemporaryFailure(fallbackError))) repeatDashboard()
       return
     }
   }
 
-  state.loading = false
+  state.loading = firstView && state.timelineAvailable
   primeSelection()
   render()
   loadEvents()
@@ -164,7 +294,16 @@ async function fetchJson(url, timeoutMs = 12000, controller = new AbortControlle
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(url, { signal: controller.signal })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      if (body && typeof body.error === 'string' && body.error.startsWith('agent_')) {
+        const text =
+          (typeof body.message === 'string' && body.message.trim()) ||
+          (typeof body.detail === 'string' && body.detail.trim())
+        if (text) throw new AgentRefusalError(response.status, body.error, text)
+      }
+      throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status })
+    }
     return await response.json()
   } finally {
     window.clearTimeout(timeoutId)
@@ -286,25 +425,30 @@ function normalizeEvents(events) {
     .filter((event) => event.patch_id)
 }
 
-async function loadEvents(append = false) {
+async function loadEvents(append = false, isRetry = false) {
+  clearEventsRetry()
   if (!state.timelineAvailable) {
     render()
     return
   }
   if (append && (state.eventsLoading || state.nextOffset == null)) return
-  const restoreFocus = Boolean(document.activeElement?.hasAttribute('data-load-events'))
+  const restoreFocus = !isRetry && Boolean(document.activeElement?.hasAttribute('data-load-events'))
   state.eventsController?.abort()
   const controller = new AbortController()
   state.eventsController = controller
   const request = ++state.eventsRequest
   const offset = append ? state.nextOffset : 0
-  if (!append) {
-    state.events = []
-    state.nextOffset = null
+  if (!isRetry) {
+    state.eventsRetryAttempt = 0
+    if (!append) {
+      state.events = []
+      state.nextOffset = null
+    }
+    state.eventsError = ''
+    state.eventsAgentRefusal = null
   }
-  state.eventsLoading = true
-  state.eventsError = ''
-  render()
+  state.eventsLoading = !isRetry
+  if (!isRetry) render()
   const params = new URLSearchParams({ limit: String(append ? 50 : 20), offset: String(offset) })
   const { entityType, changeType, source, search } = state.filters
   if (entityType !== 'all') params.set('entity_type', entityType)
@@ -325,13 +469,27 @@ async function loadEvents(append = false) {
     state.events = append ? [...state.events, ...events] : events
     state.nextOffset = Number.isSafeInteger(payload.next_offset) && payload.next_offset > offset
       ? payload.next_offset : null
+    state.eventsError = ''
+    state.eventsAgentRefusal = null
+    state.eventsRetryAttempt = 0
   } catch (error) {
     if (request !== state.eventsRequest) return
     console.warn('[patch] Events konnten nicht geladen werden:', error)
-    state.eventsError = 'Änderungen konnten nicht geladen werden. Bitte erneut versuchen.'
+    if (error instanceof AgentRefusalError) {
+      state.eventsError = error.message
+      state.eventsAgentRefusal = error
+      if (isTemporaryFailure(error)) repeatEvents(append)
+      else state.eventsRetryAttempt = 0
+    } else {
+      state.eventsError = 'Änderungen konnten nicht geladen werden. Bitte erneut versuchen.'
+      state.eventsAgentRefusal = null
+      if (isRetry && isTemporaryFailure(error)) repeatEvents(append)
+      else state.eventsRetryAttempt = 0
+    }
   } finally {
     if (request === state.eventsRequest) {
       state.eventsLoading = false
+      state.loading = false
       render()
       if (restoreFocus) {
         const target = document.querySelector('[data-load-events]') || document.getElementById('event-count')
@@ -400,17 +558,44 @@ function primeSelection() {
   }
 }
 
+function clearDashboardErrorView() {
+  const dashboard = document.getElementById('patch-dashboard')
+  if (!dashboard) return
+  const overlay = dashboard.querySelector?.('[data-dashboard-error]')
+  if (overlay) overlay.remove()
+  const content = dashboard.querySelector?.('.container:not([data-dashboard-error])')
+  if (content) content.hidden = false
+  setLatestPatchCardHidden(false)
+}
+
+function setLatestPatchCardHidden(hidden) {
+  const card = document.querySelector('.latest-patch-card')
+  if (card) card.hidden = hidden
+}
+
+function renderFilterBar() {
+  const bar = document.querySelector('.patch-filter-bar')
+  if (bar) bar.hidden = !state.timelineAvailable || Boolean(state.eventsAgentRefusal)
+}
+
 function render() {
   if (state.error) {
     renderError()
     return
   }
 
+  clearDashboardErrorView()
+
   if (state.loading) {
     renderLoading()
     return
   }
 
+  renderDashboard()
+}
+
+function renderDashboard() {
+  renderFilterBar()
   renderKpis()
   renderTimeline(state.patches)
   renderEntityGrid(state.entities)
@@ -426,6 +611,7 @@ function renderLoading() {
   const feed = document.getElementById('event-feed')
   if (kpis) kpis.innerHTML = Array.from({ length: 4 }, () => '<div class="skeleton-box"></div>').join('')
   if (timeline) timeline.innerHTML = '<div class="timeline-loading"></div>'
+  updateTimelineHint()
   if (entities) entities.innerHTML = Array.from({ length: 12 }, () => '<div class="entity-skeleton"></div>').join('')
   if (feed) feed.innerHTML = Array.from({ length: 6 }, () => '<div class="event-skeleton"></div>').join('')
 }
@@ -433,11 +619,52 @@ function renderLoading() {
 function renderError() {
   const dashboard = document.getElementById('patch-dashboard')
   if (!dashboard) return
-  dashboard.innerHTML = `
-    <div class="container">
-      <div class="patch-error">${escapeHtml(state.error)}</div>
+  const markup = state.agentRefusal
+    ? refusalMarkup(state.agentRefusal, 'Agenten-Sitzung')
+    : `<div class="patch-error" role="alert"><p>${escapeHtml(state.error)}</p><button class="button button-primary" type="button" data-load-dashboard>Erneut laden</button></div>`
+
+  const loaded = state.patches.length > 0
+  const content = dashboard.querySelector?.('.container:not([data-dashboard-error])')
+  setLatestPatchCardHidden(!loaded)
+  if (content) {
+    content.hidden = !loaded
+    let overlay = dashboard.querySelector('[data-dashboard-error]')
+    if (!overlay) {
+      overlay = document.createElement('div')
+      overlay.className = 'container'
+      overlay.setAttribute('data-dashboard-error', '')
+      dashboard.prepend(overlay)
+    }
+    overlay.innerHTML = markup
+    connectDashboardRetry(overlay)
+    if (loaded) renderDashboard()
+    return
+  }
+  dashboard.innerHTML = `<div class="container">${markup}</div>`
+  connectDashboardRetry(dashboard)
+}
+
+function refusalMarkup(refusal, heading = '') {
+  const homeLink = refusal.status === 401
+    ? ''
+    : '<a class="refusal-link" href="/">Zur Startseite</a>'
+  return `
+    <div class="patch-error patch-refusal" role="alert">
+      ${heading ? `<h2>${escapeHtml(heading)}</h2>` : ''}
+      <p><strong>${escapeHtml(refusal.message)}</strong></p>
+      <p>${escapeHtml(agentRefusalGuidance(refusal.status))}</p>
+      <div class="refusal-actions">
+        <a class="refusal-link is-primary" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>
+        ${homeLink}
+      </div>
     </div>
   `
+}
+
+function detailCard(label, value, sub) {
+  return state.timelineAvailable
+    ? { label, value: NUMBER.format(toNumber(value)), sub }
+    : { label, value: '-', sub: 'Derzeit nicht verfügbar' }
 }
 
 function renderKpis() {
@@ -446,14 +673,13 @@ function renderKpis() {
 
   const totalEvents = toNumber(state.summary.total_events)
   const totalPatches = toNumber(state.summary.total_patches)
-  const valueEvents = toNumber(state.summary.value_events)
   const patch = latestPatch(state.patches)
   const latestDate = patch?.posted_at || state.summary.latest_posted_at
 
   const cards = [
     { label: 'Events', value: NUMBER.format(totalEvents), sub: `${NUMBER.format(totalPatches)} Patches` },
-    { label: 'Entities', value: NUMBER.format(toNumber(state.summary.named_entities)), sub: 'Gesamte Übersicht' },
-    { label: 'Werte', value: NUMBER.format(valueEvents), sub: 'Old/New Deltas' },
+    detailCard('Entities', state.summary.named_entities, 'Gesamte Übersicht'),
+    detailCard('Werte', state.summary.value_events, 'Old/New Deltas'),
     { label: 'Aktuell', value: latestDate ? formatDate(latestDate) : '-', sub: patch?.title || 'Patch Timeline' },
   ]
 
@@ -470,6 +696,12 @@ function renderKpis() {
     .join('')
 }
 
+function updateTimelineHint() {
+  const track = document.getElementById('timeline-track')
+  const hint = document.getElementById('timeline-hint')
+  if (track && hint) hint.hidden = track.scrollWidth <= track.clientWidth
+}
+
 function renderTimeline(patches) {
   const track = document.getElementById('timeline-track')
   const count = document.getElementById('timeline-count')
@@ -480,6 +712,7 @@ function renderTimeline(patches) {
 
   if (!source.length) {
     track.innerHTML = '<div class="panel-empty">Keine Timeline-Daten.</div>'
+    updateTimelineHint()
     return
   }
 
@@ -508,6 +741,8 @@ function renderTimeline(patches) {
     })
     .join('')
 
+  updateTimelineHint()
+
   track.querySelectorAll('[data-patch-id]').forEach((button) => {
     button.addEventListener('click', () => {
       const patchId = button.dataset.patchId || ''
@@ -522,6 +757,12 @@ function renderEntityGrid(entities) {
   const grid = document.getElementById('entity-grid')
   const count = document.getElementById('entity-count')
   if (!grid) return
+
+  if (!state.timelineAvailable) {
+    if (count) count.textContent = '-'
+    grid.innerHTML = '<div class="panel-empty">Hotspots sind derzeit nicht verfügbar.</div>'
+    return
+  }
 
   const visible = entities
     .filter((entity) => state.filters.entityType === 'all' || entity.entity_type === state.filters.entityType)
@@ -570,6 +811,10 @@ function renderDetailPanel(entities, filteredEvents) {
   if (!panel) return
 
   const selected = entities.find((entity) => entityKey(entity.entity_type, entity.entity_name) === state.selectedEntityKey)
+  if (!state.timelineAvailable) {
+    panel.innerHTML = '<div class="panel-empty">Details sind derzeit nicht verfügbar.</div>'
+    return
+  }
   if (!selected) {
     panel.innerHTML = '<div class="panel-empty">Wähle eine Entity für ihre Quellen und Änderungen. Patchauswahl und Suche erscheinen im Änderungsfeed.</div>'
     return
@@ -604,7 +849,7 @@ function renderDetailPanel(entities, filteredEvents) {
       <div><span>Mechanik</span><strong>${NUMBER.format(selected.mechanic_events)}</strong><i style="--w:${mechanicShare}%"></i></div>
     </div>
     <div class="detail-latest">
-      ${events.length ? events.map(renderCompactEvent).join('') : `<div class="panel-empty">${state.eventsLoading ? 'Änderungen werden geladen.' : state.eventsError ? escapeHtml(state.eventsError) : 'Keine Events im aktuellen Filter.'}</div>`}
+      ${events.length ? events.map(renderCompactEvent).join('') : `<div class="panel-empty">${state.eventsLoading ? 'Änderungen werden geladen.' : state.eventsError ? 'Einzelne Änderungen sind derzeit nicht verfügbar.' : 'Keine Events im aktuellen Filter.'}</div>`}
     </div>
   `
 }
@@ -629,13 +874,25 @@ function renderEventFeed(events) {
   feed.setAttribute('aria-busy', String(state.eventsLoading))
   if (count) {
     count.setAttribute('aria-live', 'polite')
-    count.textContent = `${NUMBER.format(events.length)} Events geladen`
+    count.textContent = (state.eventsError || !state.timelineAvailable) && !events.length ? '-' : `${NUMBER.format(events.length)} Events geladen`
   }
-  const empty = state.eventsLoading ? 'Änderungen werden geladen.'
-    : state.timelineAvailable ? 'Keine Events im Filter.' : 'Einzelne Änderungen sind derzeit nicht verfügbar.'
+  const rows = events.map(renderEventRow).join('')
+  if (state.eventsAgentRefusal) {
+    feed.innerHTML = rows + refusalMarkup(state.eventsAgentRefusal)
+    return
+  }
+  if (!state.timelineAvailable) {
+    feed.innerHTML = `
+      <div class="panel-empty">Einzelne Änderungen sind derzeit nicht verfügbar.</div>
+      ${state.error ? '' : '<button class="button button-primary" type="button" data-load-dashboard>Erneut laden</button>'}
+    `
+    connectDashboardRetry(feed)
+    return
+  }
+  const empty = state.eventsLoading ? 'Änderungen werden geladen.' : 'Keine Events im Filter.'
   const button = state.eventsError ? 'Erneut versuchen' : state.eventsLoading ? 'Wird geladen…' : '50 weitere laden'
   feed.innerHTML = `
-    ${events.length ? events.map(renderEventRow).join('') : `<div class="panel-empty">${empty}</div>`}
+    ${rows || (state.eventsError ? '' : `<div class="panel-empty">${empty}</div>`)}
     ${state.eventsError ? `<p class="panel-empty" role="alert">${escapeHtml(state.eventsError)}</p>` : ''}
     ${state.nextOffset != null || state.eventsError ? `<button class="button button-primary" type="button" data-load-events ${state.eventsLoading ? 'disabled' : ''}>${button}</button>` : ''}
   `
@@ -672,7 +929,12 @@ function renderLatestPatch() {
   const meta = document.getElementById('latest-patch-meta')
   const link = document.getElementById('latest-patch-link')
   const patch = latestPatch(state.patches)
-  if (!patch) return
+  if (!patch) {
+    if (title) title.textContent = 'Keine Patchdaten'
+    if (meta) meta.textContent = '-'
+    if (link) link.hidden = true
+    return
+  }
 
   if (title) title.textContent = patch.title
   if (meta) meta.textContent = `${formatDate(patch.posted_at)} · ${NUMBER.format(patch.event_count)} Events`

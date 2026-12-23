@@ -35,9 +35,9 @@ export function slotText(slot: DaySlot): string {
   return 'Ganztägig'
 }
 
-/** Gemeinsames Zeitfenster eines Overlap-Tages als Text, sonst "—". */
+/** Gemeinsames Zeitfenster eines Overlap-Tages als Text, sonst "keine Zeit". */
 export function overlapWindowText(day: DayOverlap): string {
-  if (day.window_from == null || day.window_to == null) return '—'
+  if (day.window_from == null || day.window_to == null) return 'keine Zeit'
   return `${formatMinutes(day.window_from)}–${formatMinutes(day.window_to)}`
 }
 

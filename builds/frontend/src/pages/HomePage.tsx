@@ -1,9 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { heroes, builds } from '@/api/client'
+import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
+import { QueryNotice } from '@/components/QueryNotice'
 import type { Hero } from '@/types'
 
 const tierOrder = ['S+', 'S', 'A', 'B', 'C', 'D', 'F']
+
+const heroPath = (hero: Hero) => `/heroes/${hero.name.toLowerCase().replace(/\s+/g, '-')}`
 
 const tierColors: Record<string, string> = {
   'S+': 'bg-red-600/20 border-red-600',
@@ -26,19 +30,23 @@ const tierBgColors: Record<string, string> = {
 }
 
 export default function HomePage() {
-  const { data: heroesData, isLoading: heroesLoading } = useQuery({
+  const heroesQuery = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
-  const { data: buildsData } = useQuery({
+  const buildsQuery = useAppQuery({
     queryKey: ['builds'],
     queryFn: () => builds.list(),
   })
 
-  if (heroesLoading) {
+  const heroesData = heroesQuery.data
+  const buildsData = buildsQuery.data
+  const ready = useFirstSettle(!heroesQuery.isPending && !buildsQuery.isPending)
+
+  if (!ready) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
@@ -49,9 +57,13 @@ export default function HomePage() {
     return acc
   }, {} as Record<string, Hero[]>)
 
-  const totalHeroes = heroesData?.length || 0
-  const verifiedBuilds = buildsData?.filter((build) => build.status === 'verified').length || 0
-  const topTier = heroesByTier['S+'].length + heroesByTier['S'].length
+  const stats = [
+    ...(heroesData ? [
+      { label: 'Heroes Tracked', value: heroesData.length },
+      { label: 'Top Tier Picks', value: heroesByTier['S+'].length + heroesByTier['S'].length },
+    ] : []),
+    ...(buildsData ? [{ label: 'Verified Builds', value: buildsData.filter((build) => build.status === 'verified').length }] : []),
+  ]
   const newestBuilds = [...(buildsData || [])]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, 6)
@@ -80,23 +92,19 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="mt-10 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Heroes Tracked</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{totalHeroes}</p>
+              {stats.length > 0 && (
+                <div className="mt-10 grid gap-3 sm:grid-cols-3">
+                  {stats.map((stat) => (
+                    <div key={stat.label} className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
+                      <p className="text-xs uppercase tracking-[0.2em] text-slate-400">{stat.label}</p>
+                      <p className="mt-2 text-3xl font-semibold text-white">{stat.value}</p>
+                    </div>
+                  ))}
                 </div>
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Top Tier Picks</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{topTier}</p>
-                </div>
-                <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Verified Builds</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{verifiedBuilds}</p>
-                </div>
-              </div>
+              )}
             </div>
 
-            <div className="grid gap-4">
+            {heroesData && <div className="grid gap-4">
               {tierOrder.slice(0, 4).map((tier) => (
                 <div key={tier} className="rounded-[1.4rem] border border-white/10 bg-[#0c1017]/88 p-4">
                   <div className="flex items-center justify-between">
@@ -106,7 +114,7 @@ export default function HomePage() {
                       </span>
                       <div>
                         <p className="text-sm font-semibold text-white">{heroesByTier[tier].length} heroes</p>
-                        <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Current bracket</p>
+                        <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Current bracket</p>
                       </div>
                     </div>
                     <p className="text-xs text-slate-400">
@@ -115,11 +123,13 @@ export default function HomePage() {
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </section>
 
-        <section className="mt-16">
+        <QueryNotice queries={[heroesQuery, buildsQuery]} message="Ein Teil der Daten konnte nicht geladen werden." />
+
+        {heroesData && <section className="mt-16">
           <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <span className="eyebrow">Live Meta Snapshot</span>
@@ -143,7 +153,7 @@ export default function HomePage() {
               </span>
                     <div>
                       <p className="text-base font-semibold text-white">{heroesByTier[tier].length} heroes</p>
-                      <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Priority tier</p>
+                      <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Priority tier</p>
                     </div>
                   </div>
                   <p className="text-sm text-slate-400">
@@ -158,7 +168,7 @@ export default function HomePage() {
                   {heroesByTier[tier].map(hero => (
                     <Link
                       key={hero.id}
-                      to={`/heroes/${hero.name.toLowerCase().replace(/\s+/g, '-')}`}
+                      to={heroPath(hero)}
                       className="hero-card group"
                     >
                       <div className="relative overflow-hidden rounded-[1rem] border border-white/8 bg-[#0c1017]">
@@ -178,7 +188,7 @@ export default function HomePage() {
                       </div>
                       <div className="mt-3">
                         <p className="text-base font-semibold text-white transition group-hover:text-sky-300">{hero.name}</p>
-                        <p className="mt-1 text-xs uppercase tracking-[0.18em] text-slate-500">{hero.role}</p>
+                        <p className="mt-1 text-xs uppercase tracking-[0.18em] text-slate-400">{hero.role}</p>
                       </div>
                     </Link>
                   ))}
@@ -186,7 +196,7 @@ export default function HomePage() {
               </div>
         ))}
           </div>
-        </section>
+        </section>}
       </div>
 
       {newestBuilds.length > 0 && (
@@ -202,7 +212,9 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {newestBuilds.map(build => (
+            {newestBuilds.map(build => {
+              const buildHero = heroesData?.find((hero) => hero.id === build.heroId)
+              return (
               <div key={build.id} className="glass-panel rounded-[1.5rem] p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -227,15 +239,16 @@ export default function HomePage() {
                     <span className="text-emerald-300">↑ {build.upvotes}</span>
                     <span className="text-rose-300">↓ {build.downvotes}</span>
                   </div>
-                  <Link
-                    to={`/heroes/${build.heroId}`}
+                  {buildHero && <Link
+                    to={heroPath(buildHero)}
                     className="text-sm font-semibold text-sky-300 transition hover:text-sky-200"
                   >
                     Open Hero →
-                  </Link>
+                  </Link>}
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

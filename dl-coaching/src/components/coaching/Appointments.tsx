@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Appointment, type CoacheeListItem } from '@/api/client'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { apiErrorText } from '@/lib/apiError'
+import { agentErrorText, apiErrorText } from '@/lib/apiError'
 import { fmtDateTime, isUpcoming, localInputToIso, parseUtc, toLocalInputValue } from '@/lib/format'
 
 const DURATIONS = [30, 45, 60, 90, 120]
@@ -69,7 +69,7 @@ export function AppointmentRow({ appt, onChange }: { appt: Appointment; onChange
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Der Spieler bekommt automatisch eine DM in Discord, wenn er DMs vom Bot zulässt.</span>
         </form>
       )}
-      {update.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">Speichern fehlgeschlagen. Bitte erneut versuchen.</p>}
+      {update.isError && <p className="mt-2 text-xs" style={{ color: 'var(--red)' }} role="alert">{agentErrorText(update.error, 'Speichern fehlgeschlagen. Bitte erneut versuchen.')}</p>}
     </div>
   )
 }
@@ -109,7 +109,11 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
             <span className="!text-sm">Spieler</span>
             <select value={coacheeId} onChange={(e) => setCoacheeId(e.target.value)} className="input-field" required>
               <option value="" disabled>Spieler wählen</option>
-              {sorted.map((c) => <option key={c.id} value={c.id}>{c.display_name || c.discord_username || c.id}</option>)}
+              {sorted.map((c, index) => {
+                const value = c.id ?? `ohne-profil-${index}`
+                const name = c.display_name || c.discord_username || c.id || 'Spieler'
+                return <option key={value} value={value} disabled={c.profile_missing}>{c.profile_missing ? `${name} (noch ohne Profil)` : name}</option>
+              })}
             </select>
           </label>
         )}
@@ -123,7 +127,7 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
             {DURATIONS.map((d) => <option key={d} value={d}>{d} Min.</option>)}
           </select>
         </label>
-        <label className="request-field flex min-w-[180px] flex-[2] flex-col gap-1">
+        <label className="request-field flex min-w-full flex-[2] flex-col gap-1 sm:min-w-[180px]">
           <span className="!text-sm">Thema <small>Optional</small></span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Zum Beispiel Laning-Review mit Haze" className="input-field" />
         </label>

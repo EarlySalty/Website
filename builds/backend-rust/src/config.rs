@@ -1,7 +1,37 @@
-use std::{env, net::IpAddr};
+use std::{collections::BTreeSet, env, fmt::Debug, net::IpAddr, str::FromStr, sync::Mutex};
 
 use anyhow::{bail, Context};
+use tracing_subscriber::{filter::LevelFilter, EnvFilter};
 use url::Url;
+
+const DEFAULT_LOG_FILTER: &str = "info,sqlx=warn,reqwest=warn";
+const MAX_TTL_SECONDS: i64 = 10 * 365 * 24 * 60 * 60;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SameSite {
+    Lax,
+    Strict,
+    None,
+}
+
+impl SameSite {
+    fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "lax" => Some(Self::Lax),
+            "strict" => Some(Self::Strict),
+            "none" => Some(Self::None),
+            _ => None,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Lax => "Lax",
+            Self::Strict => "Strict",
+            Self::None => "None",
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScrimBackendMode {
@@ -85,10 +115,11 @@ pub struct Config {
     pub pre_auth_ttl_seconds: i64,
     pub session_audience: String,
     pub session_issuer: String,
+    pub cookie_secure: Option<bool>,
     pub cookie_domain: Option<String>,
     pub ddc_cookie_domain: String,
     pub cookie_path: String,
-    pub cookie_samesite: String,
+    pub cookie_samesite: SameSite,
     pub auth_public_callback_url: Option<String>,
     pub dashboard_internal_api_base: String,
     pub twitch_internal_api_base: String,
@@ -132,9 +163,12 @@ pub struct Config {
     pub scrim_ai_base: String,
     pub scrim_ai_token: Option<String>,
     pub scrim_upstream_timeout_ms: u64,
+    pub scrim_substitute_sweep_interval_seconds: u64,
+    pub scrim_announce_channel_id: u64,
     pub coaching_owner_discord_ids: Vec<i64>,
     pub deadlock_api_base: String,
     pub deadlock_api_timeout_ms: u64,
+    pub agent_issuer_timeout_ms: u64,
 }
 
 impl Config {
@@ -145,87 +179,93 @@ impl Config {
 
     pub fn try_from_env() -> anyhow::Result<Self> {
         let scrim_backend_mode =
-            ScrimBackendMode::from_env_value(env::var("SCRIM_BACKEND_MODE").ok())?;
+            ScrimBackendMode::from_env_value(required_env("SCRIM_BACKEND_MODE")?)?;
         let coaching_owner_discord_ids =
-            owner_discord_ids(env::var("COACHING_OWNER_DISCORD_IDS").ok().as_deref())?;
+            owner_discord_ids(required_env("COACHING_OWNER_DISCORD_IDS")?.as_deref())?;
+        required_env("DEADLOCK_CENTRAL_DSN")?;
+        let scrim_turnier_base = scrim_base(
+            scrim_backend_mode,
+            "TURNIER_INTERNAL_API_BASE_URL",
+            env::var("TURNIER_INTERNAL_API_BASE_URL"),
+            "http://127.0.0.1:8900",
+        )?;
+        let scrim_ai_base = scrim_base(
+            scrim_backend_mode,
+            "DL_SCRIM_LAGEBILD_INTERNAL_BASE_URL",
+            env::var("DL_SCRIM_LAGEBILD_INTERNAL_BASE_URL"),
+            "http://127.0.0.1:8770",
+        )?;
+        let cookie_secure = cookie_secure_setting(
+            env::var("AUTH_COOKIE_SECURE"),
+            env::var("AUTH_INSECURE_COOKIE"),
+        );
         Self {
             host: env_or("WEBSITE_BACKEND_HOST", "127.0.0.1"),
-            port: env::var("WEBSITE_BACKEND_PORT")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(8772),
-            auth_cookie_name: env_or("AUTH_COOKIE_NAME", "ddc_session"),
-            pre_auth_cookie_name: env_or("AUTH_PRE_AUTH_COOKIE_NAME", "ddc_pre_auth"),
-            session_ttl_seconds: env::var("AUTH_SESSION_TTL_SECONDS")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(30 * 24 * 60 * 60),
-            pre_auth_ttl_seconds: env::var("AUTH_PRE_AUTH_TTL_SECONDS")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(600),
+            port: positive_env("WEBSITE_BACKEND_PORT", 8772),
+            auth_cookie_name: cookie_name_env("AUTH_COOKIE_NAME", "ddc_session"),
+            pre_auth_cookie_name: cookie_name_env("AUTH_PRE_AUTH_COOKIE_NAME", "ddc_pre_auth"),
+            session_ttl_seconds: ttl_env("AUTH_SESSION_TTL_SECONDS", 30 * 24 * 60 * 60),
+            pre_auth_ttl_seconds: ttl_env("AUTH_PRE_AUTH_TTL_SECONDS", 600),
             session_audience: env_or("AUTH_SESSION_AUDIENCE", "ddc-web"),
             session_issuer: env_or("AUTH_SESSION_ISSUER", "ddc-auth"),
-            cookie_domain: env::var("AUTH_COOKIE_DOMAIN")
-                .ok()
-                .map(normalized_domain)
-                .filter(|v| !v.is_empty()),
-            ddc_cookie_domain: env::var("AUTH_DDC_COOKIE_DOMAIN")
-                .ok()
-                .map(normalized_domain)
-                .filter(|v| !v.is_empty())
-                .unwrap_or_else(|| "deutsche-deadlock-community.de".to_string()),
-            cookie_path: env_or("AUTH_COOKIE_PATH", "/"),
-            cookie_samesite: env_or("AUTH_COOKIE_SAMESITE", "lax").to_ascii_lowercase(),
-            auth_public_callback_url: env::var("AUTH_PUBLIC_CALLBACK_URL")
-                .ok()
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty()),
-            dashboard_internal_api_base: env_or(
+            cookie_secure,
+            cookie_domain: cookie_domain_setting(
+                "AUTH_COOKIE_DOMAIN",
+                env_text("AUTH_COOKIE_DOMAIN"),
+            ),
+            ddc_cookie_domain: cookie_domain_setting(
+                "AUTH_DDC_COOKIE_DOMAIN",
+                env_text("AUTH_DDC_COOKIE_DOMAIN"),
+            )
+            .unwrap_or_else(|| "deutsche-deadlock-community.de".to_string()),
+            cookie_path: accepted(
+                "AUTH_COOKIE_PATH",
+                first_env(&["AUTH_COOKIE_PATH"]),
+                is_cookie_path,
+            )
+            .unwrap_or_else(|| "/".to_string()),
+            cookie_samesite: same_site_setting(env::var("AUTH_COOKIE_SAMESITE"), cookie_secure),
+            auth_public_callback_url: url_from(&first_env, &["AUTH_PUBLIC_CALLBACK_URL"]),
+            dashboard_internal_api_base: url_env(
                 "DASHBOARD_INTERNAL_API_BASE",
                 "http://127.0.0.1:8766",
             ),
-            twitch_internal_api_base: env_or("TWITCH_INTERNAL_API_BASE", "http://127.0.0.1:8776"),
-            twitch_internal_api_timeout_ms: positive_ms_env(
-                "TWITCH_INTERNAL_API_TIMEOUT_MS",
-                8_000,
-            ),
-            master_broker_base: env_or("MASTER_BROKER_BASE", "http://127.0.0.1:8770"),
+            twitch_internal_api_base: url_env("TWITCH_INTERNAL_API_BASE", "http://127.0.0.1:8776"),
+            twitch_internal_api_timeout_ms: positive_env("TWITCH_INTERNAL_API_TIMEOUT_MS", 8_000),
+            master_broker_base: url_env("MASTER_BROKER_BASE", "http://127.0.0.1:8770"),
             master_broker_token: first_env(&[
                 "MASTER_BROKER_TOKEN",
                 "MAIN_BOT_INTERNAL_TOKEN",
                 "TWITCH_INTERNAL_API_TOKEN",
             ]),
-            scrim_guild_id: env::var("SCRIM_GUILD_ID")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .unwrap_or(1_289_721_245_281_292_288),
-            scrim_signup_role_id: env::var("SCRIM_SIGNUP_ROLE_ID")
-                .map_or(Some(1_520_849_762_851_618_817), |v| {
-                    v.trim().parse().ok().filter(|v| *v > 0)
-                }),
-            scrim_reserve_role_id: env::var("SCRIM_RESERVE_ROLE_ID")
-                .map_or(Some(1_523_803_562_306_703_430), |v| {
-                    v.trim().parse().ok().filter(|v| *v > 0)
-                }),
-            ddl_creator_role_id: env::var("DDL_CREATOR_ROLE_ID")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0),
-            youtube_api_key: env::var("YOUTUBE_API_KEY")
-                .ok()
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty()),
+            scrim_guild_id: positive_env("SCRIM_GUILD_ID", 1_289_721_245_281_292_288),
+            scrim_signup_role_id: switchable_id(
+                "SCRIM_SIGNUP_ROLE_ID",
+                env::var("SCRIM_SIGNUP_ROLE_ID"),
+                1_520_849_762_851_618_817,
+            ),
+            scrim_reserve_role_id: switchable_id(
+                "SCRIM_RESERVE_ROLE_ID",
+                env::var("SCRIM_RESERVE_ROLE_ID"),
+                1_523_803_562_306_703_430,
+            ),
+            ddl_creator_role_id: env_value(
+                "DDL_CREATOR_ROLE_ID",
+                env::var("DDL_CREATOR_ROLE_ID"),
+                None,
+                |v| positive(v).map(Some),
+            ),
+            youtube_api_key: first_env(&["YOUTUBE_API_KEY"]),
             auth_session_secret: first_env(&[
                 "AUTH_SESSION_SECRET",
                 "JWT_SECRET",
                 "SESSIONS_ENCRYPTION_KEY",
             ]),
-            discord_api_base: env_or("DISCORD_API_BASE", "https://discord.com/api/v10"),
-            discord_oauth_authorize_base: first_env(&[
-                "DISCORD_OAUTH_AUTHORIZE_BASE",
-                "DISCORD_AUTHORIZE_BASE",
-            ])
+            discord_api_base: url_env("DISCORD_API_BASE", "https://discord.com/api/v10"),
+            discord_oauth_authorize_base: url_from(
+                &first_env,
+                &["DISCORD_OAUTH_AUTHORIZE_BASE", "DISCORD_AUTHORIZE_BASE"],
+            )
             .unwrap_or_else(|| "https://discord.com/oauth2/authorize".to_string()),
             discord_bot_token: first_env(&[
                 "DISCORD_ROLE_CONNECTION_BOT_TOKEN",
@@ -242,13 +282,13 @@ impl Config {
                 client_secret: first_env(&["DISCORD_CREATOR_CLIENT_SECRET"]),
                 application_id: first_env(&["DISCORD_CREATOR_APP_ID", "DISCORD_CREATOR_CLIENT_ID"]),
                 bot_token: first_env(&["DISCORD_CREATOR_BOT_TOKEN"]),
-                callback_url: first_env(&["DISCORD_CREATOR_CALLBACK_URL"]),
+                callback_url: url_from(&first_env, &["DISCORD_CREATOR_CALLBACK_URL"]),
             },
-            linked_role_steam_link_url: env_or(
+            linked_role_steam_link_url: url_env(
                 "LINKED_ROLE_STEAM_LINK_URL",
                 "https://discord.com/channels/1289721245281292288/1398021105339334666",
             ),
-            linked_role_twitch_auth_url: env_or(
+            linked_role_twitch_auth_url: url_env(
                 "LINKED_ROLE_TWITCH_AUTH_URL",
                 "https://deutsche-deadlock-community.de/twitch/raid/auth",
             ),
@@ -257,70 +297,61 @@ impl Config {
             // laesst nur eingetragene Partner durch und schickt alle anderen
             // im Kreis. Deshalb geht dieser Fall auf die Streamer-Seite, die
             // den Weg ins Programm erklaert.
-            linked_role_creator_info_url: env_or(
+            linked_role_creator_info_url: url_env(
                 "LINKED_ROLE_CREATOR_INFO_URL",
                 "https://deutsche-deadlock-community.de/streamer",
             ),
             twitch_analytics_dsn: first_env(&["TWITCH_ANALYTICS_DSN"]),
-            twitch_analytics_acquire_timeout_ms: positive_ms_env(
+            twitch_analytics_acquire_timeout_ms: positive_env(
                 "TWITCH_ANALYTICS_ACQUIRE_TIMEOUT_MS",
                 5_000,
             ),
-            twitch_analytics_statement_timeout_ms: positive_ms_env(
+            twitch_analytics_statement_timeout_ms: positive_env(
                 "TWITCH_ANALYTICS_STATEMENT_TIMEOUT_MS",
                 5_000,
             ),
             brain_pg_socket_dir: env_or("BRAIN_PG_SOCKET_DIR", "/run/deadlock-brain-postgresql"),
-            brain_pg_port: env::var("BRAIN_PG_PORT")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(5446),
+            brain_pg_port: positive_env("BRAIN_PG_PORT", 5446),
             brain_pg_user: env_or("BRAIN_PG_READONLY_USER", "brain_readonly"),
-            brain_pg_acquire_timeout_ms: positive_ms_env("BRAIN_PG_ACQUIRE_TIMEOUT_MS", 5_000),
-            brain_pg_statement_timeout_ms: positive_ms_env("BRAIN_PG_STATEMENT_TIMEOUT_MS", 5_000),
-            discord_role_connection_cookie_name: env_or(
+            brain_pg_acquire_timeout_ms: positive_env("BRAIN_PG_ACQUIRE_TIMEOUT_MS", 5_000),
+            brain_pg_statement_timeout_ms: positive_env("BRAIN_PG_STATEMENT_TIMEOUT_MS", 5_000),
+            discord_role_connection_cookie_name: cookie_name_env(
                 "DISCORD_ROLE_CONNECTION_STATE_COOKIE_NAME",
                 "ddc_role_connection_state",
             ),
-            discord_role_connection_sync_worker_enabled: env::var(
+            discord_role_connection_sync_worker_enabled: env_value(
                 "DISCORD_ROLE_CONNECTION_SYNC_WORKER_ENABLED",
-            )
-            .ok()
-            .as_deref()
-            .map(|v| is_truthy(v, true))
-            .unwrap_or(true),
-            discord_role_connection_sync_interval_seconds: env::var(
+                env::var("DISCORD_ROLE_CONNECTION_SYNC_WORKER_ENABLED"),
+                true,
+                flag,
+            ),
+            discord_role_connection_sync_interval_seconds: positive_env(
                 "DISCORD_ROLE_CONNECTION_SYNC_INTERVAL_SECONDS",
-            )
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(30),
-            discord_role_connection_creator_reconcile_seconds: env::var(
+                30,
+            ),
+            discord_role_connection_creator_reconcile_seconds: positive_env(
                 "DISCORD_ROLE_CONNECTION_CREATOR_RECONCILE_SECONDS",
-            )
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(3600),
+                3600,
+            ),
             db_master_key_v1: first_env(&["DB_MASTER_KEY_V1"]),
             scrim_backend_mode,
-            scrim_turnier_base: env_or("TURNIER_INTERNAL_API_BASE_URL", "http://127.0.0.1:8900"),
+            scrim_turnier_base,
             scrim_turnier_token: first_env(&["TURNIER_INTERNAL_API_TOKEN"]),
-            scrim_ai_base: env_or(
-                "DL_SCRIM_LAGEBILD_INTERNAL_BASE_URL",
-                "http://127.0.0.1:8770",
-            ),
+            scrim_ai_base,
             scrim_ai_token: first_env(&["TURNIER_INTERNAL_API_TOKEN"]),
-            scrim_upstream_timeout_ms: env::var("SCRIM_UPSTREAM_TIMEOUT_MS")
-                .ok()
-                .and_then(|v| v.trim().parse().ok())
-                .filter(|v| *v > 0)
-                .unwrap_or(3_000),
+            scrim_upstream_timeout_ms: positive_env("SCRIM_UPSTREAM_TIMEOUT_MS", 3_000),
+            scrim_substitute_sweep_interval_seconds: positive_env(
+                "SCRIM_SUBSTITUTE_SWEEP_INTERVAL_SECONDS",
+                600,
+            ),
+            scrim_announce_channel_id: positive_env(
+                "SCRIM_ANNOUNCE_CHANNEL_ID",
+                1_520_842_755_037_855_975,
+            ),
             coaching_owner_discord_ids,
-            deadlock_api_base: env_or("DEADLOCK_API_BASE", "https://api.deadlock-api.com/v1"),
-            deadlock_api_timeout_ms: positive_ms_env("DEADLOCK_API_TIMEOUT_MS", 8_000),
+            deadlock_api_base: url_env("DEADLOCK_API_BASE", "https://api.deadlock-api.com/v1"),
+            deadlock_api_timeout_ms: positive_env("DEADLOCK_API_TIMEOUT_MS", 8_000),
+            agent_issuer_timeout_ms: positive_env("AGENT_ISSUER_TIMEOUT_MS", 3_000),
         }
         .tap_validate()
     }
@@ -346,22 +377,6 @@ impl Config {
         )?;
         require_token("TURNIER_INTERNAL_API_TOKEN", self.scrim_ai_token.as_deref())?;
         Ok(())
-    }
-
-    pub fn scrim_substitute_sweep_interval_seconds(&self) -> u64 {
-        env::var("SCRIM_SUBSTITUTE_SWEEP_INTERVAL_SECONDS")
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(600)
-    }
-
-    pub fn scrim_announce_channel_id(&self) -> u64 {
-        env::var("SCRIM_ANNOUNCE_CHANNEL_ID")
-            .ok()
-            .and_then(|v| v.trim().parse().ok())
-            .filter(|v| *v > 0)
-            .unwrap_or(1_520_842_755_037_855_975)
     }
 }
 
@@ -427,10 +442,13 @@ fn steam_app_with(lookup: impl Fn(&[&str]) -> Option<String>) -> DiscordLinkedRo
     ];
     // Die Callback-URL steht ausserhalb der Fallunterscheidung: sie haengt an der
     // oeffentlichen Route, nicht an den Zugangsdaten.
-    let callback_url = lookup(&[
-        "DISCORD_STEAM_CALLBACK_URL",
-        "DISCORD_ROLE_CONNECTION_CALLBACK_URL",
-    ]);
+    let callback_url = url_from(
+        &lookup,
+        &[
+            "DISCORD_STEAM_CALLBACK_URL",
+            "DISCORD_ROLE_CONNECTION_CALLBACK_URL",
+        ],
+    );
     if IDENTITY.iter().any(|name| lookup(&[name]).is_some()) {
         return DiscordLinkedRoleApp {
             client_id: lookup(&["DISCORD_STEAM_CLIENT_ID", "DISCORD_STEAM_APP_ID"]),
@@ -461,15 +479,153 @@ fn steam_app_with(lookup: impl Fn(&[&str]) -> Option<String>) -> DiscordLinkedRo
 }
 
 pub fn first_env(names: &[&str]) -> Option<String> {
-    for name in names {
-        if let Ok(value) = env::var(name) {
-            let value = value.trim().to_string();
-            if !value.is_empty() {
-                return Some(value);
+    names.iter().find_map(|name| {
+        env_text(name)
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+    })
+}
+
+pub fn env_text(name: &str) -> Option<String> {
+    readable(name, env::var(name))
+}
+
+fn readable(name: &str, raw: Result<String, env::VarError>) -> Option<String> {
+    static REPORTED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    match raw {
+        Ok(value) => Some(value),
+        Err(env::VarError::NotPresent) => None,
+        Err(env::VarError::NotUnicode(_)) => {
+            let first = REPORTED
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(name.to_string());
+            if first {
+                tracing::warn!(key = name, "Konfigurationswert unlesbar und wird ignoriert");
             }
+            None
         }
     }
+}
+
+fn required_env(name: &str) -> anyhow::Result<Option<String>> {
+    required(name, env::var(name))
+}
+
+fn required(name: &str, raw: Result<String, env::VarError>) -> anyhow::Result<Option<String>> {
+    match raw {
+        Ok(value) => Ok(Some(value)),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(env::VarError::NotUnicode(_)) => bail!("{name} is not valid UTF-8"),
+    }
+}
+
+fn accepted(name: &str, value: Option<String>, valid: fn(&str) -> bool) -> Option<String> {
+    let value = value?;
+    if valid(&value) {
+        return Some(value);
+    }
+    tracing::warn!(key = name, "Konfigurationswert ungültig und wird ignoriert");
     None
+}
+
+fn url_from(lookup: &impl Fn(&[&str]) -> Option<String>, names: &[&str]) -> Option<String> {
+    let (name, value) = names
+        .iter()
+        .find_map(|name| lookup(&[name]).map(|value| (*name, value)))?;
+    accepted(name, Some(value), is_http_url)
+}
+
+fn url_env(name: &str, default: &str) -> String {
+    url_from(&first_env, &[name]).unwrap_or_else(|| default.to_string())
+}
+
+fn scrim_base(
+    mode: ScrimBackendMode,
+    name: &str,
+    raw: Result<String, env::VarError>,
+    default: &str,
+) -> anyhow::Result<String> {
+    let proxy = mode == ScrimBackendMode::Proxy;
+    let raw = if proxy {
+        required(name, raw)?
+    } else {
+        readable(name, raw)
+    };
+    let value = raw
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    let value = if proxy {
+        value
+    } else {
+        accepted(name, value, is_http_url)
+    };
+    Ok(value.unwrap_or_else(|| default.to_string()))
+}
+
+fn is_http_url(value: &str) -> bool {
+    Url::parse(value)
+        .is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some())
+}
+
+fn is_cookie_name(value: &str) -> bool {
+    value
+        .bytes()
+        .all(|byte| byte.is_ascii_graphic() && !b"()<>@,;:\\\"/[]?={}".contains(&byte))
+}
+
+fn is_cookie_path(value: &str) -> bool {
+    value.starts_with('/')
+        && value
+            .bytes()
+            .all(|byte| byte != b';' && (byte == b' ' || byte.is_ascii_graphic()))
+}
+
+fn is_cookie_domain(value: &str) -> bool {
+    value.split('.').all(|label| {
+        !label.is_empty()
+            && label
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+    })
+}
+
+fn cookie_name_env(name: &str, default: &str) -> String {
+    accepted(name, first_env(&[name]), is_cookie_name).unwrap_or_else(|| default.to_string())
+}
+
+fn cookie_domain_setting(name: &str, raw: Option<String>) -> Option<String> {
+    let raw = raw.filter(|value| !value.trim().is_empty())?;
+    accepted(name, Some(normalized_domain(&raw)), is_cookie_domain)
+}
+
+fn same_site_setting(raw: Result<String, env::VarError>, cookie_secure: Option<bool>) -> SameSite {
+    let same_site = env_value("AUTH_COOKIE_SAMESITE", raw, SameSite::Lax, SameSite::parse);
+    if same_site == SameSite::None && cookie_secure == Some(false) {
+        tracing::warn!(
+            key = "AUTH_COOKIE_SAMESITE",
+            "SameSite=None ohne Secure: Browser verwerfen das Cookie"
+        );
+    }
+    same_site
+}
+
+pub fn log_filter(raw: Result<String, env::VarError>) -> (EnvFilter, bool) {
+    let parse = |directives: &str| {
+        EnvFilter::builder()
+            .with_default_directive(LevelFilter::ERROR.into())
+            .parse(directives)
+    };
+    let fallback = || EnvFilter::new(DEFAULT_LOG_FILTER);
+    match raw {
+        Ok(raw) if raw.trim().is_empty() => (fallback(), false),
+        Ok(raw) => match parse(&raw) {
+            Ok(filter) => (filter, false),
+            Err(_) => (fallback(), true),
+        },
+        Err(env::VarError::NotPresent) => (fallback(), false),
+        Err(env::VarError::NotUnicode(_)) => (fallback(), true),
+    }
 }
 
 const DEFAULT_COACHING_OWNER_DISCORD_IDS: &str = "662995601738170389";
@@ -494,36 +650,100 @@ fn discord_id_list(raw: &str) -> anyhow::Result<Vec<i64>> {
 }
 
 fn env_or(name: &str, fallback: &str) -> String {
-    env::var(name)
-        .ok()
-        .map(|v| v.trim().to_string())
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| fallback.to_string())
+    first_env(&[name]).unwrap_or_else(|| fallback.to_string())
 }
 
-fn normalized_domain(value: String) -> String {
+fn normalized_domain(value: &str) -> String {
     value.trim().trim_start_matches('.').to_ascii_lowercase()
 }
 
-fn is_truthy(value: &str, default: bool) -> bool {
+fn flag(value: &str) -> Option<bool> {
     match value.trim().to_ascii_lowercase().as_str() {
-        "1" | "true" | "yes" | "on" => true,
-        "0" | "false" | "no" | "off" => false,
-        _ => default,
+        "1" | "true" | "yes" | "on" => Some(true),
+        "0" | "false" | "no" | "off" => Some(false),
+        _ => None,
     }
 }
 
-fn positive_ms_env(name: &str, default_ms: u64) -> u64 {
-    env::var(name)
+fn cookie_secure_setting(
+    explicit: Result<String, env::VarError>,
+    insecure: Result<String, env::VarError>,
+) -> Option<bool> {
+    let explicit = env_value("AUTH_COOKIE_SECURE", explicit, None, |v| flag(v).map(Some));
+    let insecure = env_value("AUTH_INSECURE_COOKIE", insecure, false, flag);
+    explicit.or(insecure.then_some(false))
+}
+
+fn positive<T: FromStr + PartialOrd + Default>(value: &str) -> Option<T> {
+    value
+        .trim()
+        .parse()
         .ok()
-        .and_then(|v| v.trim().parse().ok())
-        .filter(|v| *v > 0)
-        .unwrap_or(default_ms)
+        .filter(|number| *number > T::default())
+}
+
+fn ttl(value: &str) -> Option<i64> {
+    positive(value).filter(|seconds| *seconds <= MAX_TTL_SECONDS)
+}
+
+fn ttl_env(name: &str, default: i64) -> i64 {
+    env_value(name, env::var(name), default, ttl)
+}
+
+fn positive_env<T: FromStr + PartialOrd + Default + Debug>(name: &str, default: T) -> T {
+    env_value(name, env::var(name), default, positive)
+}
+
+fn env_value<T: Debug>(
+    name: &str,
+    raw: Result<String, env::VarError>,
+    default: T,
+    accept: impl FnOnce(&str) -> Option<T>,
+) -> T {
+    match raw {
+        Err(env::VarError::NotPresent) => default,
+        Err(env::VarError::NotUnicode(_)) => {
+            tracing::warn!(
+                key = name,
+                ?default,
+                "Konfigurationswert unlesbar, Standard wird genutzt"
+            );
+            default
+        }
+        Ok(raw) if raw.trim().is_empty() => default,
+        Ok(raw) => accept(&raw).unwrap_or_else(|| {
+            tracing::warn!(
+                key = name,
+                ?default,
+                "Konfigurationswert ungültig, Standard wird genutzt"
+            );
+            default
+        }),
+    }
+}
+
+fn switchable_id(name: &str, raw: Result<String, env::VarError>, default: i64) -> Option<i64> {
+    match raw {
+        Ok(raw) if raw.trim().is_empty() => None,
+        Ok(raw) => {
+            let id = positive(&raw);
+            if id.is_none() {
+                tracing::warn!(key = name, "Konfigurationswert ungültig, Rolle deaktiviert");
+            }
+            id
+        }
+        unset => env_value(name, unset, Some(default), |_| None),
+    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{owner_discord_ids, steam_app_with, Config, ScrimBackendMode};
+pub(crate) mod tests {
+    use super::{
+        cookie_domain_setting, cookie_secure_setting, env_value, flag, is_cookie_name,
+        is_cookie_path, log_filter, owner_discord_ids, positive, readable, required,
+        same_site_setting, scrim_base, steam_app_with, switchable_id, ttl, url_from, Config,
+        EnvFilter, SameSite, ScrimBackendMode, DEFAULT_LOG_FILTER,
+    };
     use serial_test::serial;
 
     /// Nachschlag aus einer festen Tabelle statt aus der Prozess-Umgebung — die
@@ -654,5 +874,312 @@ mod tests {
 
         let config = config.expect("valid legacy configuration");
         assert!(config.scrim_ai_token.as_deref() == Some("shared-test-token"));
+    }
+
+    #[derive(Clone, Default)]
+    struct LogBuf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for LogBuf {
+        type Writer = LogBuf;
+        fn make_writer(&'a self) -> Self::Writer {
+            self.clone()
+        }
+    }
+
+    impl std::io::Write for LogBuf {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("log lock").extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    pub(crate) fn logged<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
+        let capture = LogBuf::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::WARN)
+            .finish();
+        let value = tracing::subscriber::with_default(subscriber, run);
+        let bytes = capture.0.lock().expect("log lock");
+        let lines = String::from_utf8_lossy(&bytes)
+            .lines()
+            .map(str::to_string)
+            .collect();
+        (value, lines)
+    }
+
+    fn check_form<T: PartialEq + std::fmt::Debug>(
+        parse: impl Fn(Result<String, std::env::VarError>) -> T,
+        cases: [(Option<&str>, T, bool); 6],
+    ) {
+        for (input, expected, warns) in cases {
+            let raw = input
+                .map(str::to_string)
+                .ok_or(std::env::VarError::NotPresent);
+            let (value, lines) = logged(|| parse(raw));
+            assert_eq!(value, expected, "input={input:?}");
+            assert_eq!(
+                lines.len(),
+                usize::from(warns),
+                "input={input:?}: {lines:?}"
+            );
+            for line in lines {
+                assert!(line.contains("TEST_SETTING"), "input={input:?}: {line}");
+                if let Some(secret) = input.filter(|value| value.starts_with("bad")) {
+                    assert!(!line.contains(secret), "input={input:?}: {line}");
+                }
+                if let Some(secret) = input.filter(|value| value.starts_with("-98")) {
+                    assert!(!line.contains(secret), "input={input:?}: {line}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn positive_values_warn_once_on_invalid_input() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, 3_000_u64, positive),
+            [
+                (None, 3_000, false),
+                (Some(" "), 3_000, false),
+                (Some("bad_value"), 3_000, true),
+                (Some("0"), 3_000, true),
+                (Some("-98765"), 3_000, true),
+                (Some(" 1250 "), 1_250, false),
+            ],
+        );
+    }
+
+    #[test]
+    fn lifetimes_accept_only_positive_values_up_to_the_limit() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, 600_i64, ttl),
+            [
+                (None, 600, false),
+                (Some(""), 600, false),
+                (Some("bad_value"), 600, true),
+                (Some("0"), 600, true),
+                (Some("315360001"), 600, true),
+                (Some(" 315360000 "), 315_360_000, false),
+            ],
+        );
+    }
+
+    #[test]
+    fn optional_ids_stay_unset_on_invalid_input() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, None::<u64>, |v| positive(v).map(Some)),
+            [
+                (None, None, false),
+                (Some(""), None, false),
+                (Some("bad_value"), None, true),
+                (Some("0"), None, true),
+                (Some("-98765"), None, true),
+                (Some(" 8 "), Some(8), false),
+            ],
+        );
+    }
+
+    #[test]
+    fn switchable_ids_turn_off_on_empty_or_invalid_input() {
+        check_form(
+            |raw| switchable_id("TEST_SETTING", raw, 7),
+            [
+                (None, Some(7), false),
+                (Some(" "), None, false),
+                (Some("bad_value"), None, true),
+                (Some("0"), None, true),
+                (Some("-98765"), None, true),
+                (Some(" 8 "), Some(8), false),
+            ],
+        );
+    }
+
+    #[test]
+    fn flags_keep_their_words_and_warn_on_others() {
+        check_form(
+            |raw| env_value("TEST_SETTING", raw, true, flag),
+            [
+                (None, true, false),
+                (Some(""), true, false),
+                (Some("bad_value"), true, true),
+                (Some("0"), false, false),
+                (Some("-98765"), true, true),
+                (Some(" Off "), false, false),
+            ],
+        );
+    }
+
+    #[test]
+    fn invalid_cookie_settings_warn_and_leave_the_secure_flag_to_the_request() {
+        let read = |explicit: Option<&str>, insecure: Option<&str>| {
+            let raw = |value: Option<&str>| {
+                value
+                    .map(str::to_string)
+                    .ok_or(std::env::VarError::NotPresent)
+            };
+            logged(|| cookie_secure_setting(raw(explicit), raw(insecure)))
+        };
+        for (explicit, insecure, expected, warnings) in [
+            (None, None, None, 0),
+            (Some("bad_value"), None, None, 1),
+            (Some("bad_value"), Some("bad_value"), None, 2),
+            (Some(""), None, None, 0),
+            (Some("off"), None, Some(false), 0),
+            (Some("1"), Some("1"), Some(true), 0),
+            (None, Some("yes"), Some(false), 0),
+            (None, Some("0"), None, 0),
+        ] {
+            let (value, lines) = read(explicit, insecure);
+            assert_eq!(value, expected, "{explicit:?} {insecure:?}");
+            assert_eq!(
+                lines.len(),
+                warnings,
+                "{explicit:?} {insecure:?}: {lines:?}"
+            );
+        }
+    }
+
+    fn set(value: &str) -> Result<String, std::env::VarError> {
+        Ok(value.to_string())
+    }
+
+    fn not_utf8() -> Result<String, std::env::VarError> {
+        use std::os::unix::ffi::OsStringExt;
+        Err(std::env::VarError::NotUnicode(
+            std::ffi::OsString::from_vec(b"hidden\xff".to_vec()),
+        ))
+    }
+
+    #[test]
+    fn same_site_keeps_valid_values_and_warns_on_others() {
+        for (input, expected) in [
+            ("lax", SameSite::Lax),
+            (" Strict ", SameSite::Strict),
+            ("NONE", SameSite::None),
+        ] {
+            let (value, lines) = logged(|| same_site_setting(set(input), None));
+            assert_eq!(value, expected, "{input}");
+            assert!(lines.is_empty(), "{input}: {lines:?}");
+        }
+        let (value, lines) = logged(|| same_site_setting(set("strikt"), None));
+        assert_eq!(value, SameSite::Lax);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].contains("AUTH_COOKIE_SAMESITE"), "{lines:?}");
+        assert!(!lines[0].contains("strikt"), "{lines:?}");
+
+        let (value, lines) = logged(|| same_site_setting(set("none"), Some(false)));
+        assert_eq!(value, SameSite::None);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+    }
+
+    #[test]
+    fn urls_are_kept_as_written_and_others_are_dropped_without_the_value() {
+        let read = |value: &str| {
+            let pairs = [("TEST_URL", value)];
+            logged(|| url_from(&lookup_from(&pairs), &["TEST_URL", "TEST_URL_ALIAS"]))
+        };
+        for valid in [
+            "http://127.0.0.1:8766",
+            "https://user:hidden@example.test/api?x=1",
+        ] {
+            let (value, lines) = read(valid);
+            assert_eq!(value.as_deref(), Some(valid));
+            assert!(lines.is_empty(), "{valid}: {lines:?}");
+        }
+        for invalid in [
+            "localhost:8766",
+            "ftp://user:hidden@example.test",
+            "https://user:hidden@[broken",
+        ] {
+            let (value, lines) = read(invalid);
+            assert_eq!(value, None, "{invalid}");
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(lines[0].contains("TEST_URL"), "{lines:?}");
+            assert!(!lines[0].contains("hidden"), "{lines:?}");
+        }
+    }
+
+    #[test]
+    fn values_that_would_break_a_cookie_header_are_refused() {
+        assert!(is_cookie_name("ddc_session.v2-__Host"));
+        for name in ["a;b", "a=b", "a b", "a\n", "sitzung-ä"] {
+            assert!(!is_cookie_name(name), "{name:?}");
+        }
+        assert!(is_cookie_path("/coaching/api"));
+        for path in ["coaching", "/a;b", "/a\r", "/ä"] {
+            assert!(!is_cookie_path(path), "{path:?}");
+        }
+        assert_eq!(
+            cookie_domain_setting("TEST_DOMAIN", Some(" .Example.Test ".into())).as_deref(),
+            Some("example.test")
+        );
+        for domain in [".", "a..b", "https://example.test", "a.test; Secure"] {
+            let (value, lines) =
+                logged(|| cookie_domain_setting("TEST_DOMAIN", Some(domain.into())));
+            assert_eq!(value, None, "{domain}");
+            assert_eq!(lines.len(), 1, "{domain}: {lines:?}");
+        }
+    }
+
+    #[test]
+    fn unreadable_values_warn_once_or_stop_the_start() {
+        let (values, lines) = logged(|| {
+            (
+                readable("TEST_UNREADABLE", not_utf8()),
+                readable("TEST_UNREADABLE", not_utf8()),
+            )
+        });
+        assert_eq!(values, (None, None));
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(!lines[0].contains("hidden"), "{lines:?}");
+
+        let error = required("TEST_REQUIRED", not_utf8()).expect_err("unreadable");
+        assert_eq!(format!("{error:#}"), "TEST_REQUIRED is not valid UTF-8");
+    }
+
+    #[test]
+    #[serial]
+    fn scrim_bases_fail_closed_in_proxy_mode_and_fall_back_elsewhere() {
+        let read = |mode, raw| {
+            logged(|| scrim_base(mode, "TEST_SCRIM_BASE", raw, "http://127.0.0.1:8900"))
+        };
+
+        let (value, lines) = read(ScrimBackendMode::Proxy, set("ftp://x"));
+        let value = value.expect("kept for the startup check");
+        assert_eq!(value, "ftp://x");
+        assert!(lines.is_empty(), "{lines:?}");
+        let mut cfg = Config::from_env();
+        cfg.scrim_turnier_base = value;
+        cfg.scrim_ai_base = "http://127.0.0.1:8770".into();
+        cfg.scrim_turnier_token = Some("test".into());
+        cfg.scrim_ai_token = Some("test".into());
+        assert!(cfg.validate_scrim_proxy().is_err());
+
+        assert!(read(ScrimBackendMode::Proxy, not_utf8()).0.is_err());
+
+        let (value, lines) = read(ScrimBackendMode::Legacy, set("ftp://x"));
+        assert_eq!(value.expect("default"), "http://127.0.0.1:8900");
+        assert_eq!(lines.len(), 1, "{lines:?}");
+    }
+
+    #[test]
+    fn log_filter_reports_a_rejected_value() {
+        let default = EnvFilter::new(DEFAULT_LOG_FILTER).to_string();
+        for (raw, rejected, filter) in [
+            (set("debug"), false, "debug"),
+            (set(" "), false, default.as_str()),
+            (set("info,sqlx=loud"), true, default.as_str()),
+            (not_utf8(), true, default.as_str()),
+        ] {
+            let shown = format!("{raw:?}");
+            let (value, was_rejected) = log_filter(raw);
+            assert_eq!(was_rejected, rejected, "{shown}");
+            assert_eq!(value.to_string(), filter, "{shown}");
+        }
     }
 }

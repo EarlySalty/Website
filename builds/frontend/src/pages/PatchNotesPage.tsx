@@ -1,19 +1,26 @@
-import { useQuery } from '@tanstack/react-query'
 import { patchNotes } from '@/api/client'
+import { failedWithoutData } from '@/api/queryView'
+import { useAppQuery } from '@/api/useAppQuery'
+import { QueryNotice } from '@/components/QueryNotice'
 
 export default function PatchNotesPage() {
-  const { data, isLoading } = useQuery({
+  const query = useAppQuery({
     queryKey: ['patchnotes'],
     queryFn: patchNotes.list,
   })
 
-  if (isLoading) {
+  const { data } = query
+  const notice = <QueryNotice queries={[query]} message="Die Patchnotes konnten nicht geladen werden." />
+
+  if (query.isPending) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
   }
+
+  if (failedWithoutData(query)) return notice
 
   return (
     <div className="content-grid py-10 md:py-14">
@@ -24,6 +31,8 @@ export default function PatchNotesPage() {
           Current updates and archived notes in a denser, more readable changelog layout.
         </p>
       </div>
+
+      {notice}
 
       {data && data.length > 0 ? (
         <div className="space-y-5">
@@ -36,8 +45,8 @@ export default function PatchNotesPage() {
                   </span>
                   <h2 className="mt-4 text-2xl font-semibold text-white">{note.title}</h2>
                 </div>
-                <span className="text-sm text-slate-500">
-                  {new Date(note.createdAt).toLocaleDateString('de-DE')}
+                <span className="text-sm text-slate-400">
+                  {note.createdAt && new Date(note.createdAt).toLocaleDateString('de-DE')}
                 </span>
               </div>
               <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-slate-300">

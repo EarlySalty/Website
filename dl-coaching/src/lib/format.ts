@@ -11,14 +11,14 @@ export function parseUtc(s: string | null | undefined): Date | null {
 
 export const fmtDate = (s: string | null | undefined): string => {
   const d = parseUtc(s)
-  return d ? d.toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  return d ? d.toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ohne Datum'
 }
 
 export const fmtDateTime = (s: string | null | undefined): string => {
   const d = parseUtc(s)
   return d
     ? `${d.toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} Uhr`
-    : '—'
+    : 'Ohne Datum'
 }
 
 export const fmtUnix = (ts: number): string =>

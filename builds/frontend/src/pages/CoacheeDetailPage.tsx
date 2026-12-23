@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coachingPlatform, type Goal, type Milestone, type SessionNote } from '@/api/client'
+import { isAgentRefusal, isNotFound, pickRefusal } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
 
 const fmtDate = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  s ? new Date(s).toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ohne Datum'
 
 const GOAL_STATUS: Record<string, { label: string; cls: string }> = {
   open: { label: 'Offen', cls: 'bg-slate-500/15 text-slate-300' },
@@ -17,7 +21,7 @@ const GOAL_STATUS: Record<string, { label: string; cls: string }> = {
 
 function Spinner() {
   return (
-    <div className="flex items-center justify-center min-h-[50vh]">
+    <div className="flex items-center justify-center min-h-screen">
       <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
     </div>
   )
@@ -35,6 +39,7 @@ function MilestoneRow({ milestone, coacheeId }: { milestone: Milestone; coacheeI
     onSuccess: invalidate,
   })
   const done = !!milestone.achieved
+  const refusal = pickRefusal([toggle.error, remove.error])
   return (
     <li className="flex items-center gap-3 py-1.5">
       <button
@@ -46,17 +51,20 @@ function MilestoneRow({ milestone, coacheeId }: { milestone: Milestone; coacheeI
       >
         ✓
       </button>
-      <span className={`flex-1 text-sm ${done ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
+      <span className={`flex-1 text-sm ${done ? 'text-slate-400 line-through' : 'text-slate-200'}`}>
         {milestone.title}
       </span>
-      {milestone.achieved_at && <span className="text-xs text-slate-500">{fmtDate(milestone.achieved_at)}</span>}
+      {milestone.achieved_at && <span className="text-xs text-slate-400">{fmtDate(milestone.achieved_at)}</span>}
       <button
         onClick={() => remove.mutate()}
-        className="text-xs text-slate-500 transition hover:text-rose-300"
+        className="text-xs text-slate-400 transition hover:text-rose-300"
         aria-label="Meilenstein löschen"
       >
         ✕
       </button>
+      {refusal && (
+        <span className="text-xs text-rose-300" role="alert">{refusal.message}</span>
+      )}
     </li>
   )
 }
@@ -84,6 +92,7 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
 
   const status = GOAL_STATUS[goal.status] ?? GOAL_STATUS.open
   const reached = goal.milestones.filter((m) => m.achieved).length
+  const refusal = pickRefusal([setStatus.error, remove.error, addMilestone.error])
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#0c1017] p-5">
@@ -95,12 +104,12 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
           </div>
           {goal.description && <p className="mt-1 text-sm text-slate-400">{goal.description}</p>}
           {goal.target_date && (
-            <p className="mt-1 text-xs text-slate-500">Ziel bis {fmtDate(goal.target_date)}</p>
+            <p className="mt-1 text-xs text-slate-400">Ziel bis {fmtDate(goal.target_date)}</p>
           )}
         </div>
         <button
           onClick={() => remove.mutate()}
-          className="flex-shrink-0 text-xs text-slate-500 transition hover:text-rose-300"
+          className="flex-shrink-0 text-xs text-slate-400 transition hover:text-rose-300"
         >
           Löschen
         </button>
@@ -125,9 +134,9 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
 
       <div className="mt-4 border-t border-white/5 pt-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-slate-500">Meilensteine</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Meilensteine</span>
           {goal.milestones.length > 0 && (
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-400">
               {reached}/{goal.milestones.length}
             </span>
           )}
@@ -150,7 +159,7 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
             value={newMilestone}
             onChange={(e) => setNewMilestone(e.target.value)}
             placeholder="Neuer Meilenstein…"
-            className="flex-1 rounded-lg border border-white/10 bg-[#080a10] px-3 py-1.5 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+            className="flex-1 rounded-lg border border-white/10 bg-[#080a10] px-3 py-1.5 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
           />
           <button
             type="submit"
@@ -160,6 +169,9 @@ function GoalCard({ goal, coacheeId }: { goal: Goal; coacheeId: string }) {
             +
           </button>
         </form>
+        {refusal && (
+          <p className="mt-2 text-xs text-rose-300" role="alert">{refusal.message}</p>
+        )}
       </div>
     </div>
   )
@@ -178,10 +190,11 @@ function NoteItem({ note, coacheeId }: { note: SessionNote; coacheeId: string })
     mutationFn: () => coachingPlatform.deleteNote(note.id),
     onSuccess: invalidate,
   })
+  const refusal = pickRefusal([toggle.error, remove.error])
   return (
     <div className="rounded-lg border border-white/10 bg-[#0c1017] p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-slate-500">{fmtDate(note.created_at)}</span>
+        <span className="text-xs text-slate-400">{fmtDate(note.created_at)}</span>
         <div className="flex items-center gap-2">
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -193,22 +206,25 @@ function NoteItem({ note, coacheeId }: { note: SessionNote; coacheeId: string })
           <button onClick={() => toggle.mutate()} className="text-xs text-slate-400 transition hover:text-white">
             {shared ? 'Verbergen' : 'Teilen'}
           </button>
-          <button onClick={() => remove.mutate()} className="text-xs text-slate-500 transition hover:text-rose-300">
+          <button onClick={() => remove.mutate()} className="text-xs text-slate-400 transition hover:text-rose-300">
             ✕
           </button>
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-200">{note.content}</p>
+      {refusal && (
+        <p className="mt-2 text-xs text-rose-300" role="alert">{refusal.message}</p>
+      )}
     </div>
   )
 }
 
 export default function CoacheeDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { isCoach, isLoading: authLoading } = useAuth()
+  const { isCoach, authError, isLoading: authLoading } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading } = useQuery({
+  const query = useAppQuery({
     queryKey: ['coachee', id],
     queryFn: () => coachingPlatform.getCoachee(id!),
     enabled: !!id && isCoach,
@@ -253,23 +269,29 @@ export default function CoacheeDetailPage() {
   if (authLoading) return <Spinner />
 
   if (!isCoach) {
+    if (authError?.agent) return <AgentRefusalCard error={authError} />
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
-        <Link to="/coaching" className="mt-4 inline-block text-accent-violet hover:underline">
+        <Link to="/coaching" className="mt-4 inline-block text-violet-300 hover:underline">
           ← Zu den Coaches
         </Link>
       </div>
     )
   }
 
-  if (isLoading) return <Spinner />
+  if (query.isPending) return <Spinner />
+
+  const data = query.data
+  const notice = <QueryNotice queries={[query]} message="Der Spieler konnte nicht geladen werden." />
+
+  if (!data && !isNotFound(query.error)) return notice
 
   if (!data?.profile) {
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Spieler nicht gefunden.</p>
-        <Link to="/coaching/dashboard" className="mt-4 inline-block text-accent-violet hover:underline">
+        <Link to="/coaching/dashboard" className="mt-4 inline-block text-violet-300 hover:underline">
           ← Zum Dashboard
         </Link>
       </div>
@@ -285,6 +307,8 @@ export default function CoacheeDetailPage() {
         ← Zum Dashboard
       </Link>
 
+      {notice}
+
       {/* Profil-Kopf */}
       <div className="rounded-xl border border-white/10 bg-[#0c1017] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -292,7 +316,7 @@ export default function CoacheeDetailPage() {
             <h1 className="text-2xl font-bold text-white">{name}</h1>
             {profile.discord_username && <p className="text-slate-400">@{profile.discord_username}</p>}
             <div className="mt-2 flex flex-wrap gap-4 text-sm text-slate-400">
-              <span>Rang: {profile.rank || '—'}</span>
+              <span>Rang: {profile.rank || 'Keine Angabe'}</span>
               <span>·</span>
               <span>{sessions.length} Sessions</span>
             </div>
@@ -301,7 +325,7 @@ export default function CoacheeDetailPage() {
 
         <div className="mt-5 border-t border-white/10 pt-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">Aktueller Fokus</span>
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Aktueller Fokus</span>
             {editFocus === null && (
               <button
                 onClick={() => setEditFocus(profile.current_focus || '')}
@@ -326,7 +350,7 @@ export default function CoacheeDetailPage() {
                 onChange={(e) => setEditFocus(e.target.value)}
                 autoFocus
                 placeholder="z. B. Lane-Phase, Map-Awareness…"
-                className="flex-1 rounded-lg border border-white/10 bg-[#080a10] px-3 py-1.5 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+                className="flex-1 rounded-lg border border-white/10 bg-[#080a10] px-3 py-1.5 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
               />
               <button
                 type="submit"
@@ -342,6 +366,9 @@ export default function CoacheeDetailPage() {
                 Abbrechen
               </button>
             </form>
+          )}
+          {isAgentRefusal(saveFocus.error) && (
+            <p className="mt-2 text-xs text-rose-300" role="alert">{saveFocus.error.message}</p>
           )}
         </div>
       </div>
@@ -362,13 +389,13 @@ export default function CoacheeDetailPage() {
               value={goalTitle}
               onChange={(e) => setGoalTitle(e.target.value)}
               placeholder="Neues Ziel…"
-              className="w-full rounded-lg border border-white/10 bg-[#080a10] px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+              className="w-full rounded-lg border border-white/10 bg-[#080a10] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
             />
             <input
               value={goalDesc}
               onChange={(e) => setGoalDesc(e.target.value)}
               placeholder="Beschreibung (optional)"
-              className="w-full rounded-lg border border-white/10 bg-[#080a10] px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+              className="w-full rounded-lg border border-white/10 bg-[#080a10] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
             />
             <button
               type="submit"
@@ -377,13 +404,16 @@ export default function CoacheeDetailPage() {
             >
               Ziel hinzufügen
             </button>
+            {isAgentRefusal(addGoal.error) && (
+              <p className="text-xs text-rose-300" role="alert">{addGoal.error.message}</p>
+            )}
           </form>
 
           <div className="space-y-4">
             {goals.length > 0 ? (
               goals.map((g) => <GoalCard key={g.id} goal={g} coacheeId={id!} />)
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-400">
                 Noch keine Ziele.
               </p>
             )}
@@ -406,7 +436,7 @@ export default function CoacheeDetailPage() {
               onChange={(e) => setNoteText(e.target.value)}
               rows={3}
               placeholder="Was lief in der Session, was üben…"
-              className="w-full resize-y rounded-lg border border-white/10 bg-[#080a10] px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+              className="w-full resize-y rounded-lg border border-white/10 bg-[#080a10] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
             />
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-sm text-slate-400">
@@ -426,13 +456,16 @@ export default function CoacheeDetailPage() {
                 Notiz speichern
               </button>
             </div>
+            {isAgentRefusal(addNote.error) && (
+              <p className="text-xs text-rose-300" role="alert">{addNote.error.message}</p>
+            )}
           </form>
 
           <div className="space-y-3">
             {notes.length > 0 ? (
               notes.map((n) => <NoteItem key={n.id} note={n} coacheeId={id!} />)
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-400">
                 Noch keine Notizen.
               </p>
             )}
@@ -448,12 +481,12 @@ export default function CoacheeDetailPage() {
                   className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0c1017] px-4 py-3 text-sm"
                 >
                   <span className="text-slate-300">{s.coach_display || 'Coach'}</span>
-                  <span className="text-slate-500">{fmtDate(s.started_at)}</span>
+                  <span className="text-slate-400">{fmtDate(s.started_at)}</span>
                   <SessionStatusBadge status={s.status} />
                 </div>
               ))
             ) : (
-              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[#0c1017] p-6 text-center text-sm text-slate-400">
                 Noch keine Sessions.
               </p>
             )}

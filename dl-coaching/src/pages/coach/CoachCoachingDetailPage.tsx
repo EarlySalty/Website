@@ -1,13 +1,16 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
-import { useCanAuthor } from '@/lib/authoring'
+import { coachingPlatform, type CoachCoachingDetail, type CoachProtocol } from '@/api/client'
+import { isNotFound } from '@/lib/apiError'
+import { useAuthoring } from '@/lib/authoring'
+import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { RequireCoach } from '@/components/coaching/Guards'
 import GoalsEditor from '@/components/coaching/GoalsEditor'
 import Precheck from '@/components/coaching/Precheck'
 import Takeaways from '@/components/coaching/Takeaways'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { EmptyState, LoadError, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { EmptyState, PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { fmtDate } from '@/lib/format'
 import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
 
@@ -66,39 +69,46 @@ function EarlierProtocols({ focus, protocols }: { focus: string | null; protocol
 function CoachCoachingDetailView() {
   const { sessionId = '' } = useParams()
   const qc = useQueryClient()
-  const canAuthor = useCanAuthor()
+  const { summary, canAuthor } = useAuthoring()
   const key = ['coach-coaching', sessionId]
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
+  const detailQuery = useAppQuery({ queryKey: key, queryFn: () => coachingPlatform.coachCoaching(sessionId), retry: false })
+  const ready = useFirstSettle(!detailQuery.isPending && !summary.isPending, sessionId)
   const refresh = () => {
     qc.invalidateQueries({ queryKey: key })
     qc.invalidateQueries({ queryKey: ['coach-coachings'] })
   }
 
-  if (isLoading) return <PageSpinner />
-  if (isError && error instanceof ApiError && error.status === 404) return (
+  const data = detailQuery.data
+  const notice = <QueryNotice queries={[detailQuery]} silent={[summary]} message="Das Coaching konnte nicht geladen werden." />
+  if (!ready || detailQuery.isPending) return <PageSpinner />
+  if (!data && isNotFound(detailQuery.error)) return (
     <div className="content-grid py-16">
       <EmptyState title="Coaching nicht gefunden" copy="Dieses Coaching gibt es nicht oder es gehört zu einem anderen Coach.">
         <Link to="/coach/coachings" className="btn-ghost">Zu meinen Coachings</Link>
       </EmptyState>
     </div>
   )
-  if (isError || !data) return <div className="content-grid py-16"><LoadError what="Das Coaching" onRetry={() => refetch()} /></div>
+  if (!data) return <div className="content-grid py-16">{notice}</div>
 
   const coacheeId = data.player.coachee_id
+  const profileMissing = data.player.profile_missing === true
+  const canCreate = profileMissing ? undefined : canAuthor
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
-      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false ? READ_PURPOSE : PURPOSE} />
+      <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false || profileMissing ? READ_PURPOSE : PURPOSE} />
+      {notice}
       <RequestFacts detail={data} />
-      {coacheeId ? (
+      {coacheeId || profileMissing ? (
         <>
+          {profileMissing && <p className="card mb-10 p-4 text-sm" style={{ color: 'var(--text-secondary)' }}>Für diesen Spieler ist noch kein Profil gespeichert. Es entsteht, sobald ein Coach dieses Coaching öffnet. Bis dahin kannst du hier nichts Neues eintragen.</p>}
           <section className="mb-10">
             <SectionHead label="Key Takeaways" count={(data.takeaways ?? []).length} />
-            <Takeaways coacheeId={coacheeId} sessionId={sessionId} notes={data.takeaways ?? []} canCreate={canAuthor} onChange={refresh} />
+            <Takeaways coacheeId={coacheeId ?? ''} sessionId={sessionId} notes={data.takeaways ?? []} canCreate={canCreate} onChange={refresh} />
           </section>
           <section>
             <SectionHead label="Ziele" count={(data.goals ?? []).length} />
-            <GoalsEditor coacheeId={coacheeId} sessionId={sessionId} goals={data.goals ?? []} canCreate={canAuthor} onChange={refresh} />
+            <GoalsEditor coacheeId={coacheeId ?? ''} sessionId={sessionId} goals={data.goals ?? []} canCreate={canCreate} onChange={refresh} />
           </section>
           <EarlierProtocols focus={data.player.current_focus} protocols={data.protocols ?? []} />
         </>

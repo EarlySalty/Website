@@ -1,27 +1,33 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { coachingPlatform } from '@/api/client'
+import { QueryNotice, TableScroll } from '@/components/ui'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { fmtDate } from '@/lib/format'
 import { MATCH_RESULT, label } from '@/lib/labels'
 import { minutes, percent } from '@/lib/numbers'
 
 function PrecheckBody({ botRequestId }: { botRequestId: number }) {
-  const { data, isLoading, isError, refetch } = useQuery({
+  const precheck = useAppQuery({
     queryKey: ['precheck', botRequestId],
     queryFn: () => coachingPlatform.precheck(botRequestId),
     retry: false,
   })
-  if (isLoading) return <div className="flex justify-center py-4"><div className="spinner h-6 w-6" /></div>
-  if (isError) return (
-    <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-      Der Pre-Check konnte nicht geladen werden. <button className="underline" onClick={() => refetch()}>Erneut versuchen</button>
-    </p>
+  const data = precheck.data
+  if (precheck.isPending) return <div className="flex justify-center py-4"><div className="spinner h-6 w-6" /></div>
+  if (!data) return (
+    <>
+      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+        Der Pre-Check konnte nicht geladen werden. <button type="button" className="underline" onClick={() => precheck.refetch()}>Erneut laden</button>
+      </p>
+      <QueryNotice queries={[]} silent={[precheck]} message="" />
+    </>
   )
-  if (!data?.available || !data.summary) return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Gerade sind keine Matchdaten verfügbar.</p>
+  if (!data.available || !data.summary) return <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Gerade sind keine Matchdaten verfügbar.</p>
   const summary = data.summary
   const matches = data.matches ?? []
   return (
     <div className="space-y-3">
+      <QueryNotice queries={[]} silent={[precheck]} message="" />
       <dl className="info-grid">
         <div><dt className="info-label">Matches</dt><dd className="info-value">{summary.matches}</dd></div>
         <div><dt className="info-label">Siegquote</dt><dd className="info-value">{percent(summary.win_rate)}</dd></div>
@@ -29,7 +35,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
         <div><dt className="info-label">Meistgespielt</dt><dd className="info-value">{(summary.top_heroes ?? []).join(', ') || 'Keine Daten'}</dd></div>
       </dl>
       {matches.length > 0 && (
-        <div className="data-table-wrap">
+        <TableScroll label="Letzte Matches" className="data-table-matches">
           <table className="data-table">
             <thead><tr><th>Held</th><th>Ergebnis</th><th>KDA</th><th className="num">Dauer</th><th>Gespielt</th></tr></thead>
             <tbody>
@@ -44,7 +50,7 @@ function PrecheckBody({ botRequestId }: { botRequestId: number }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

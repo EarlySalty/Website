@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type Appointment, type Goal, type MyRequest, type PlatformSession, type SessionNote } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import SessionStatusBadge from '@/components/SessionStatusBadge'
-import { EmptyState, LoadError, LoginRequired, PageIntro, PageSpinner, SectionHead } from '@/components/ui'
+import { EmptyState, LoginRequired, PageIntro, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
+import { agentErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { GOAL_STATUS } from '@/lib/goals'
 import { sortAppointments } from '@/lib/appointments'
 import { fmtDate, fmtDateTime } from '@/lib/format'
@@ -60,7 +62,7 @@ function TakeawayRow({ note, onDeleted }: { note: SessionNote; onDeleted: () => 
           <button type="button" className="btn-ghost !px-2.5 !py-1 !text-xs" onClick={() => setConfirming(false)} disabled={remove.isPending}>Abbrechen</button>
         </div>
       )}
-      {remove.isError && <p className="request-error mt-2" role="alert">Die Notiz konnte nicht gelöscht werden. Bitte erneut versuchen.</p>}
+      {remove.isError && <p className="request-error mt-2" role="alert">{agentErrorText(remove.error, 'Die Notiz konnte nicht gelöscht werden. Bitte erneut versuchen.')}</p>}
     </li>
   )
 }
@@ -150,23 +152,28 @@ function Section({ label, count, empty, children }: { label: string; count: numb
 
 export default function MyCoachingPage() {
   const { user, login, isLoading: authLoading } = useAuth()
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['my-coaching'], queryFn: () => coachingPlatform.me(), enabled: !!user })
+  const myCoaching = useAppQuery({ queryKey: ['my-coaching'], queryFn: () => coachingPlatform.me(), enabled: !!user })
 
   if (authLoading) return <PageSpinner />
   if (!user) return <LoginRequired title={TITLE} purpose={PURPOSE} onLogin={login} />
-  if (isLoading) return <PageSpinner />
+  if (myCoaching.isPending) return <PageSpinner />
 
-  const requests = data?.requests ?? []
-  const sessions = data?.sessions ?? []
-  const takeaways = (data?.notes ?? []).filter((note) => note.visibility !== 'coach_only')
-  const goals = data?.goals ?? []
-  const { upcoming, past } = sortAppointments(data?.appointments ?? [])
-  const empty = !isError && requests.length + sessions.length + takeaways.length + goals.length + upcoming.length + past.length === 0
+  const data = myCoaching.data
+  const notice = <QueryNotice queries={[myCoaching]} message="Dein Coaching konnte nicht geladen werden." />
+  if (!data) return <div className="content-grid py-16">{notice}</div>
+
+  const requests = data.requests ?? []
+  const sessions = data.sessions ?? []
+  const takeaways = (data.notes ?? []).filter((note) => note.visibility !== 'coach_only')
+  const goals = data.goals ?? []
+  const { upcoming, past } = sortAppointments(data.appointments ?? [])
+  const empty = requests.length + sessions.length + takeaways.length + goals.length + upcoming.length + past.length === 0
 
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <PageIntro title={TITLE} purpose={PURPOSE} />
-      {isError ? <LoadError what="Dein Coaching" onRetry={() => refetch()} /> : empty ? (
+      {notice}
+      {empty ? (
         <EmptyState title="Noch nichts da" copy="Sobald du eine Anfrage stellst, siehst du hier ihren Stand und später dein Coaching.">
           <Link to="/anfrage" className="btn-amber">Coaching anfragen</Link>
         </EmptyState>
@@ -179,7 +186,7 @@ export default function MyCoachingPage() {
             {sessions.map((s, i) => <SessionRow key={s.id ?? i} session={s} />)}
           </Section>
           <Section label="Key Takeaways" count={takeaways.length} empty="Nach dem Coaching trägt dein Coach hier ein, was du mitnehmen sollst. Die Notizen bleiben, bis du sie löschst.">
-            {groupTakeaways(takeaways, sessions).map((g) => <TakeawayGroupView key={g.key} group={g} onDeleted={() => refetch()} />)}
+            {groupTakeaways(takeaways, sessions).map((g) => <TakeawayGroupView key={g.key} group={g} onDeleted={() => myCoaching.refetch()} />)}
           </Section>
           <Section label="Meine Ziele" count={goals.length} empty="Ziele legt dein Coach gemeinsam mit dir an.">
             {goals.map((g) => <GoalView key={g.id} goal={g} />)}

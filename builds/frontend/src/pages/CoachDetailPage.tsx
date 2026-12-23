@@ -1,6 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
+import { isNotFound } from '@/api/refusal'
+import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
+import { QueryNotice } from '@/components/QueryNotice'
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -33,12 +36,12 @@ function ReviewCard({ review }: { review: CoachReview }) {
 
       {review.improved_areas && (
         <div className="mt-3">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Verbessert:</span>
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Verbessert:</span>
           <p className="mt-1 text-sm text-slate-400">{review.improved_areas}</p>
         </div>
       )}
 
-      <span className="mt-3 block text-xs text-slate-500">{date}</span>
+      <span className="mt-3 block text-xs text-slate-400">{date}</span>
     </div>
   )
 }
@@ -46,31 +49,40 @@ function ReviewCard({ review }: { review: CoachReview }) {
 export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: coach, isLoading } = useQuery({
+  const coachQuery = useAppQuery({
     queryKey: ['coach', id],
     queryFn: () => coaching.getCoach(id!),
     enabled: !!id,
   })
 
-  const { data: reviews } = useQuery({
+  const reviewsQuery = useAppQuery({
     queryKey: ['coach-reviews', id],
     queryFn: () => coaching.getCoachReviews(id!),
     enabled: !!id,
   })
 
-  if (isLoading) {
+  const coach = coachQuery.data
+  const reviews = reviewsQuery.data
+
+  const ready = useFirstSettle(!coachQuery.isPending && !reviewsQuery.isPending, id)
+
+  if (!ready || coachQuery.isPending) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin w-8 h-8 border-2 border-accent-violet border-t-transparent rounded-full" />
       </div>
     )
+  }
+
+  if (!coach && !isNotFound(coachQuery.error)) {
+    return <QueryNotice queries={[coachQuery]} message="Der Coach konnte nicht geladen werden." />
   }
 
   if (!coach) {
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Coach nicht gefunden.</p>
-        <Link to="/coaching/coaches" className="mt-4 text-accent-violet hover:underline">
+        <Link to="/coaching/coaches" className="mt-4 text-violet-300 hover:underline">
           ← Zurück zu Coaches
         </Link>
       </div>
@@ -83,6 +95,8 @@ export default function CoachDetailPage() {
       <Link to="/coaching/coaches" className="inline-block mb-6 text-sm text-slate-400 hover:text-white">
         ← Zurück zu Coaches
       </Link>
+
+      <QueryNotice queries={[coachQuery, reviewsQuery]} message="Die Bewertungen konnten nicht geladen werden." />
 
       {/* Header */}
       <div className="rounded-xl border border-white/10 bg-[#0c1017] p-6">
@@ -104,12 +118,12 @@ export default function CoachDetailPage() {
             <p className="text-slate-400">@{coach.discord_username}</p>
 
             {/* Rating */}
-            <div className="mt-4 flex items-center gap-4">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
               <div className="flex items-center gap-2">
                 <StarRating rating={coach.avg_rating} />
                 <span className="text-xl font-bold text-white">{coach.avg_rating.toFixed(1)}</span>
               </div>
-              <span className="text-slate-400">({coach.total_reviews} Bewertungen)</span>
+              <span className="whitespace-nowrap text-slate-400">({coach.total_reviews} Bewertungen)</span>
             </div>
 
             {/* Stats */}
@@ -122,9 +136,12 @@ export default function CoachDetailPage() {
 
           {/* Actions */}
           <div className="flex flex-col gap-2">
-            <button className="rounded-lg bg-accent-violet px-6 py-2.5 font-medium text-white transition hover:bg-accent-violet/80">
+            <a
+              href={`/coaching/anfrage?coach=${coach.id}`}
+              className="rounded-lg bg-accent-violet px-6 py-2.5 text-center font-medium text-white transition hover:bg-accent-violet/80"
+            >
               Coaching anfragen
-            </button>
+            </a>
           </div>
         </div>
 
@@ -142,7 +159,7 @@ export default function CoachDetailPage() {
             <h2 className="text-sm font-medium text-slate-400 uppercase tracking-wider mb-2">Specialties</h2>
             <div className="flex flex-wrap gap-2">
               {coach.specialties.map((s: string) => (
-                <span key={s} className="rounded-full bg-accent-violet/20 px-3 py-1.5 text-sm text-accent-violet">
+                <span key={s} className="rounded-full bg-accent-violet/20 px-3 py-1.5 text-sm text-violet-300">
                   {s}
                 </span>
               ))}
@@ -151,22 +168,23 @@ export default function CoachDetailPage() {
         )}
       </div>
 
-      {/* Reviews */}
-      <div className="mt-8">
-        <h2 className="text-xl font-semibold text-white mb-4">Bewertungen</h2>
+      {reviews && (
+        <div className="mt-8">
+          <h2 className="text-xl font-semibold text-white mb-4">Bewertungen</h2>
 
-        {reviews && reviews.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {reviews.map(review => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center">
-            <p className="text-slate-400">Noch keine Bewertungen.</p>
-          </div>
-        )}
-      </div>
+          {reviews.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {reviews.map(review => (
+                <ReviewCard key={review.id} review={review} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center">
+              <p className="text-slate-400">Noch keine Bewertungen.</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

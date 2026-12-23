@@ -12,6 +12,7 @@ use sqlx::Row;
 use url::Url;
 
 use crate::{
+    agent,
     app::AppState,
     config::Config,
     error::{AppError, AppResult},
@@ -146,6 +147,14 @@ pub async fn current_user(
     headers: &HeaderMap,
     peer: Option<SocketAddr>,
 ) -> AppResult<Option<User>> {
+    if let Some(user) = agent::current_user() {
+        return Ok(Some(user));
+    }
+    if agent::has_agent_cookie(headers) {
+        return Err(AppError::unauthorized(
+            "Die Agenten-Sitzung ist abgelaufen oder ungültig.",
+        ));
+    }
     if headers
         .get("X-Admin-Validated")
         .and_then(|v| v.to_str().ok())
@@ -349,10 +358,10 @@ pub fn set_cookie(
         format!("{name}={value}"),
         "Path=".to_string() + &state.cfg.cookie_path,
         "HttpOnly".to_string(),
-        format!("SameSite={}", same_site_label(&state.cfg.cookie_samesite)),
+        format!("SameSite={}", state.cfg.cookie_samesite.label()),
         format!("Max-Age={max_age}"),
     ];
-    if cookie_secure(request_headers) {
+    if cookie_secure(state.cfg.cookie_secure, request_headers) {
         parts.push("Secure".to_string());
     }
     if let Some(domain) = cookie_domain(state, request_headers) {
@@ -366,17 +375,19 @@ pub fn clear_cookie_variants(
     request_headers: &HeaderMap,
     name: &str,
 ) -> Vec<String> {
-    let mut variants = vec![format!(
-        "{name}=; Path={}; HttpOnly; SameSite={}; Max-Age=0",
+    let secure = if cookie_secure(state.cfg.cookie_secure, request_headers) {
+        "; Secure"
+    } else {
+        ""
+    };
+    let cleared = format!(
+        "{name}=; Path={}; HttpOnly; SameSite={}; Max-Age=0{secure}",
         state.cfg.cookie_path,
-        same_site_label(&state.cfg.cookie_samesite)
-    )];
+        state.cfg.cookie_samesite.label()
+    );
+    let mut variants = vec![cleared.clone()];
     if let Some(domain) = cookie_domain(state, request_headers) {
-        variants.push(format!(
-            "{name}=; Path={}; Domain={domain}; HttpOnly; SameSite={}; Max-Age=0",
-            state.cfg.cookie_path,
-            same_site_label(&state.cfg.cookie_samesite)
-        ));
+        variants.push(format!("{cleared}; Domain={domain}"));
     }
     variants
 }
@@ -496,12 +507,9 @@ fn cookie_domain(state: &AppState, headers: &HeaderMap) -> Option<String> {
     }
 }
 
-fn cookie_secure(headers: &HeaderMap) -> bool {
-    if let Ok(explicit) = std::env::var("AUTH_COOKIE_SECURE") {
-        return is_truthy(Some(&explicit), false);
-    }
-    if is_truthy(std::env::var("AUTH_INSECURE_COOKIE").ok().as_deref(), false) {
-        return false;
+fn cookie_secure(setting: Option<bool>, headers: &HeaderMap) -> bool {
+    if let Some(secure) = setting {
+        return secure;
     }
     let host = request_host(headers);
     if matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1") {
@@ -518,17 +526,6 @@ fn cookie_secure(headers: &HeaderMap) -> bool {
         == "https"
 }
 
-fn is_truthy(value: Option<&str>, default: bool) -> bool {
-    value
-        .map(|v| {
-            matches!(
-                v.trim().to_ascii_lowercase().as_str(),
-                "1" | "true" | "yes" | "on"
-            )
-        })
-        .unwrap_or(default)
-}
-
 fn bare_host(value: &str) -> String {
     if let Some(stripped) = value.strip_prefix('[') {
         return stripped.split(']').next().unwrap_or(stripped).to_string();
@@ -541,14 +538,6 @@ fn bare_host(value: &str) -> String {
             .to_string()
     } else {
         value.to_string()
-    }
-}
-
-fn same_site_label(value: &str) -> &'static str {
-    match value.to_ascii_lowercase().as_str() {
-        "strict" => "Strict",
-        "none" => "None",
-        _ => "Lax",
     }
 }
 

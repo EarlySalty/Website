@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { coachingPlatform, type PlatformQueueRequest, type CoacheeListItem } from '@/api/client'
+import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
+import { AgentRefusalCard } from '@/components/AgentRefusalCard'
+import { QueryNotice } from '@/components/QueryNotice'
 import { useAuth } from '@/context/AuthContext'
 
 const fmtDateTime = (ts: number) =>
@@ -37,7 +40,7 @@ function QueueCard({ req }: { req: PlatformQueueRequest }) {
         <div className="min-w-0">
           <h3 className="font-semibold text-white">{req.discord_username || 'Spieler'}</h3>
           <p className="text-sm text-slate-400">
-            {req.rank || '—'}
+            {req.rank || 'Ohne Rang'}
             {req.subrank ? ` ${req.subrank}` : ''}
             {req.hero ? ` · ${req.hero}` : ''}
           </p>
@@ -60,7 +63,7 @@ function QueueCard({ req }: { req: PlatformQueueRequest }) {
         <p className="mt-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-slate-400">{req.ai_summary}</p>
       )}
 
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+      <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
         {reservedForMe ? (
           <span>
             {req.reserved_until ? `reserviert bis ${fmtDateTime(req.reserved_until)}` : 'für dich reserviert'}
@@ -74,16 +77,15 @@ function QueueCard({ req }: { req: PlatformQueueRequest }) {
   )
 }
 
+const COACHEE_ROW = 'flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0c1017] p-4'
+
 function CoacheeRow({ c }: { c: CoacheeListItem }) {
-  return (
-    <Link
-      to={`/coaching/coachees/${c.id}`}
-      className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0c1017] p-4 transition hover:border-accent-violet/50 hover:bg-[#0f1520]"
-    >
+  const content = (
+    <>
       <div className="min-w-0">
         <p className="truncate font-medium text-white">{c.display_name || c.discord_username || 'Spieler'}</p>
         <p className="truncate text-sm text-slate-400">
-          {c.rank || '—'}
+          {c.profile_missing ? 'Ohne Profil' : c.rank || 'Ohne Rang'}
           {c.current_focus ? ` · ${c.current_focus}` : ''}
         </p>
       </div>
@@ -92,46 +94,62 @@ function CoacheeRow({ c }: { c: CoacheeListItem }) {
         <span>·</span>
         <span>{c.sessions} Sessions</span>
       </div>
+    </>
+  )
+  if (!c.id) return <div className={COACHEE_ROW}>{content}</div>
+  return (
+    <Link
+      to={`/coaching/coachees/${c.id}`}
+      className={`${COACHEE_ROW} transition hover:border-accent-violet/50 hover:bg-[#0f1520]`}
+    >
+      {content}
     </Link>
   )
 }
 
+function PageSpinner() {
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
+    </div>
+  )
+}
+
 export default function CoachDashboardPage() {
-  const { isCoach, isLoading: authLoading } = useAuth()
+  const { isCoach, authError, isLoading: authLoading } = useAuth()
   const [search, setSearch] = useState('')
 
-  const { data: queueData, isLoading: queueLoading } = useQuery({
+  const queueQuery = useAppQuery({
     queryKey: ['coaching-queue'],
     queryFn: () => coachingPlatform.queue(),
     enabled: isCoach,
   })
-  const { data: coacheeData, isLoading: coacheesLoading } = useQuery({
+  const coacheesQuery = useAppQuery({
     queryKey: ['coaching-coachees'],
     queryFn: () => coachingPlatform.listCoachees(),
     enabled: isCoach,
   })
 
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin h-8 w-8 rounded-full border-2 border-accent-violet border-t-transparent" />
-      </div>
-    )
-  }
+  const ready = useFirstSettle(isCoach && !queueQuery.isPending && !coacheesQuery.isPending)
+
+  if (authLoading) return <PageSpinner />
 
   if (!isCoach) {
+    if (authError?.agent) return <AgentRefusalCard error={authError} />
     return (
       <div className="content-grid py-10">
         <p className="text-slate-400">Dieser Bereich ist Coaches vorbehalten.</p>
-        <Link to="/coaching" className="mt-4 inline-block text-accent-violet hover:underline">
+        <Link to="/coaching" className="mt-4 inline-block text-violet-300 hover:underline">
           ← Zu den Coaches
         </Link>
       </div>
     )
   }
 
-  const requests = queueData?.requests ?? []
-  const coachees = (coacheeData?.coachees ?? []).filter((c) => {
+  if (!ready) return <PageSpinner />
+
+  const requests = queueQuery.data?.requests
+  const coachees = coacheesQuery.data?.coachees.filter((c) => {
     const q = search.trim().toLowerCase()
     if (!q) return true
     return (
@@ -152,10 +170,15 @@ export default function CoachDashboardPage() {
         <CoachTabs active="dashboard" />
       </div>
 
+      <QueryNotice
+        queries={[queueQuery, coacheesQuery]}
+        message="Das Dashboard konnte nicht vollständig geladen werden."
+      />
+
       {/* Queue */}
-      <section>
+      {(requests || queueQuery.isPending) && <section>
         <h2 className="mb-4 text-xl font-semibold text-white">Anfragen-Queue</h2>
-        {queueLoading ? (
+        {!requests ? (
           <div className="flex justify-center py-10">
             <div className="animate-spin h-7 w-7 rounded-full border-2 border-accent-violet border-t-transparent" />
           </div>
@@ -166,39 +189,39 @@ export default function CoachDashboardPage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-500">
+          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
             Aktuell keine offenen Anfragen.
           </p>
         )}
-      </section>
+      </section>}
 
       {/* Spieler */}
-      <section className="mt-12">
+      {(coachees || coacheesQuery.isPending) && <section className="mt-12">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold text-white">Spieler</h2>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Spieler suchen…"
-            className="rounded-full border border-white/10 bg-[#080a10] px-4 py-2 text-sm text-white placeholder:text-slate-600 focus:border-accent-violet/50 focus:outline-none"
+            className="rounded-full border border-white/10 bg-[#080a10] px-4 py-2 text-sm text-white placeholder:text-slate-400 focus:border-accent-violet/50 focus:outline-none"
           />
         </div>
-        {coacheesLoading ? (
+        {!coachees ? (
           <div className="flex justify-center py-10">
             <div className="animate-spin h-7 w-7 rounded-full border-2 border-accent-violet border-t-transparent" />
           </div>
         ) : coachees.length > 0 ? (
           <div className="space-y-3">
-            {coachees.map((c) => (
-              <CoacheeRow key={c.id} c={c} />
+            {coachees.map((c, index) => (
+              <CoacheeRow key={c.id ?? `ohne-profil-${index}`} c={c} />
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-500">
+          <p className="rounded-xl border border-white/10 bg-[#0c1017] p-8 text-center text-sm text-slate-400">
             {search ? 'Keine Treffer.' : 'Noch keine Spieler erfasst.'}
           </p>
         )}
-      </section>
+      </section>}
     </div>
   )
 }

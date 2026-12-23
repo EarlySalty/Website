@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { scrims, type ScrimParticipant, type ScrimSignupRequest, type WeeklyAvailability } from '@/api/client'
 import { apiErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
-import { Avatar, EmptyState, PageSpinner } from '@/components/ui'
+import { Avatar, EmptyState, PageSpinner, QueryNotice } from '@/components/ui'
 import { emptyWeekly, WEEKDAYS } from '@/lib/availability'
 import type { User } from '@/types'
 import { RANKS, TIERS } from '@/lib/coachingRequest'
@@ -183,7 +184,7 @@ function ScrimSignupForm({ user, initialForm }: { user: User; initialForm: Signu
             <span className="stat-label">{COPY.weeklyLabel}</span>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
               Das Wichtigste: Daran rechnen wir aus, wann dein Team gemeinsam kann. Trag mindestens
-              einen Tag ein — lieber grob und ehrlich als zu genau.
+              einen Tag ein. Lieber grob und ehrlich als zu genau.
             </p>
             <AvailabilityEditor
               value={form.availability_slots}
@@ -215,14 +216,16 @@ function ScrimSignupForm({ user, initialForm }: { user: User; initialForm: Signu
 }
 
 export default function ScrimSignupPage() {
-  const { user, login, isLoading: authLoading } = useAuth()
-  const meQuery = useQuery({
+  const { user, authError, login, isLoading: authLoading } = useAuth()
+  const meQuery = useAppQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
     enabled: !!user,
   })
 
   if (authLoading) return <PageSpinner />
+
+  if (!user && authError?.agent) return null
 
   if (!user) {
     return (
@@ -239,16 +242,15 @@ export default function ScrimSignupPage() {
     )
   }
 
-  if (meQuery.isLoading) return <PageSpinner />
+  if (meQuery.isPending) return <PageSpinner />
 
-  if (meQuery.isError) {
-    const message = apiErrorText(meQuery.error, 'Anmeldung konnte nicht geladen werden.')
-    return (
-      <div className="content-grid pb-16 pt-10 md:pt-14">
-        <EmptyState title="Fehler beim Laden" copy={message} />
-      </div>
-    )
-  }
+  const notice = <QueryNotice queries={[meQuery]} message="Deine Scrim-Anmeldung konnte nicht geladen werden." />
+  if (!meQuery.data) return <div className="content-grid py-16">{notice}</div>
 
-  return <ScrimSignupForm user={user} initialForm={formFromParticipant(meQuery.data?.participant)} />
+  return (
+    <>
+      <div className="content-grid">{notice}</div>
+      <ScrimSignupForm user={user} initialForm={formFromParticipant(meQuery.data.participant)} />
+    </>
+  )
 }

@@ -8,6 +8,7 @@ use axum::{
 use serde_json::{json, Value};
 
 use crate::{
+    agent,
     app::AppState,
     auth,
     coaching_domain::{coach_on_vacation, coach_profile_complete, request_steam_linked},
@@ -209,14 +210,18 @@ pub async fn coach_coaching_detail(
         ),
         None => (Vec::new(), Vec::new(), None),
     };
+    let mut player = json!({
+        "coachee_id": coachee_id,
+        "display_name": rows::value_from_row(&row, "player_display"),
+        "rank": rows::value_from_row(&row, "player_rank"),
+        "current_focus": focus,
+    });
+    if coachee_id.is_none() && rows::i64(&row, "session_player").is_some() {
+        player["profile_missing"] = json!(true);
+    }
     Ok(Json(json!({
         "session": coaching_from_row(&row),
-        "player": {
-            "coachee_id": coachee_id,
-            "display_name": rows::value_from_row(&row, "player_display"),
-            "rank": rows::value_from_row(&row, "player_rank"),
-            "current_focus": focus,
-        },
+        "player": player,
         "request": detail_request(&row),
         "takeaways": takeaways,
         "goals": goals,
@@ -232,6 +237,9 @@ async fn session_coachee_id(state: &AppState, row: &rows::DbRow) -> AppResult<Op
     let Some(discord_user_id) = rows::i64(row, "session_player") else {
         return Ok(None);
     };
+    if agent::is_agent() {
+        return Ok(None);
+    }
     let username = rows::string(row, "session_username");
     Ok(Some(
         upsert_coachee(state, discord_user_id, username.as_deref(), false).await?,

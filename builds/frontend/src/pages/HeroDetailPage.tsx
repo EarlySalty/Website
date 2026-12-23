@@ -1,7 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { heroes, builds } from '@/api/client'
+import { failedWithoutData } from '@/api/queryView'
+import { useAppQuery } from '@/api/useAppQuery'
+import { useFirstSettle } from '@/api/useFirstSettle'
+import { QueryNotice } from '@/components/QueryNotice'
 
 const tierStyles: Record<string, string> = {
   'S+': 'bg-red-600 text-white',
@@ -24,30 +27,38 @@ export default function HeroDetailPage() {
   const { name } = useParams()
   const [activeTab, setActiveTab] = useState<'builds' | 'abilities' | 'stats'>('builds')
 
-  const { data: allHeroes, isLoading: heroesLoading } = useQuery({
+  const heroesQuery = useAppQuery({
     queryKey: ['heroes'],
     queryFn: heroes.list,
   })
 
+  const allHeroes = heroesQuery.data
   const hero = allHeroes?.find((entry) => entry.name.toLowerCase().replace(/\s+/g, '-') === name)
 
-  const { data: heroBuilds } = useQuery({
+  const buildsQuery = useAppQuery({
     queryKey: ['builds', hero?.id],
     queryFn: () => (hero ? builds.list({ heroId: hero.id }) : Promise.resolve([])),
     enabled: !!hero,
   })
+  const heroBuilds = buildsQuery.data
+  const notice = <QueryNotice queries={[heroesQuery, buildsQuery]} message={hero ? 'Die Builds konnten nicht geladen werden.' : 'Die Helden konnten nicht geladen werden.'} />
 
-  if (heroesLoading) {
+  const ready = useFirstSettle(!heroesQuery.isPending && (!hero || !buildsQuery.isPending), name)
+
+  if (!ready || heroesQuery.isPending) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-violet border-t-transparent" />
       </div>
     )
   }
 
+  if (failedWithoutData(heroesQuery)) return notice
+
   if (!hero) {
     return (
       <div className="content-grid py-20 text-center">
+        {notice}
         <h1 className="text-3xl font-semibold text-white">Hero not found</h1>
         <Link to="/heroes" className="mt-4 inline-block text-sm font-semibold text-sky-300 transition hover:text-sky-200">
           ← Back to Heroes
@@ -78,7 +89,7 @@ export default function HeroDetailPage() {
             </div>
 
             <h1 className="mt-5 text-4xl font-semibold tracking-tight text-white md:text-5xl">{hero.name}</h1>
-            <p className="mt-3 text-sm uppercase tracking-[0.2em] text-slate-500">{hero.role}</p>
+            <p className="mt-3 text-sm uppercase tracking-[0.2em] text-slate-400">{hero.role}</p>
             <p className="mt-5 max-w-3xl text-base text-slate-300">
               Snapshot of current performance, core stat profile and the latest tracked builds for this hero.
             </p>
@@ -86,7 +97,7 @@ export default function HeroDetailPage() {
             <div className="mt-8 grid gap-4 sm:grid-cols-4">
               {statItems.map((item) => (
                 <div key={item.key} className="rounded-[1.25rem] border border-white/8 bg-white/4 px-4 py-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
+                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{item.label}</p>
                   <p className="mt-2 text-2xl font-semibold text-white">{hero.stats[item.key]}</p>
                 </div>
               ))}
@@ -94,10 +105,10 @@ export default function HeroDetailPage() {
 
             <div className="mt-8 flex flex-wrap gap-2 rounded-full border border-white/8 bg-white/5 p-1">
               {[
-                { id: 'builds', label: `Builds (${heroBuilds?.length || 0})` },
+                { id: 'builds', label: heroBuilds ? `Builds (${heroBuilds.length})` : 'Builds' },
                 { id: 'abilities', label: 'Abilities' },
                 { id: 'stats', label: 'Stats' },
-              ].map((tab) => (
+              ].filter((tab) => tab.id !== 'abilities' || hero.abilities.length > 0).map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as 'builds' | 'abilities' | 'stats')}
@@ -113,22 +124,18 @@ export default function HeroDetailPage() {
         </div>
       </div>
 
-      {activeTab === 'builds' && (
+      {notice}
+
+      {activeTab === 'builds' && !failedWithoutData(buildsQuery) && (
         <section className="mt-8">
-          <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <div>
-              <span className="eyebrow">Build Overview</span>
-              <h2 className="section-title mt-4">Tracked Builds</h2>
-            </div>
-            <Link
-              to={`/builds/new?heroId=${hero.id}`}
-              className="rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/6"
-            >
-              Add Build
-            </Link>
+          <div className="mb-5">
+            <span className="eyebrow">Build Overview</span>
+            <h2 className="section-title mt-4">Tracked Builds</h2>
           </div>
 
-          {heroBuilds && heroBuilds.length > 0 ? (
+          {!heroBuilds ? (
+            <p className="text-sm text-slate-400">Loading builds…</p>
+          ) : heroBuilds.length > 0 ? (
             <div className="grid gap-5 lg:grid-cols-2">
               {heroBuilds.map((build) => (
                 <article key={build.id} className="glass-panel rounded-[1.75rem] p-5">
@@ -151,7 +158,7 @@ export default function HeroDetailPage() {
                   </p>
 
                   <div className="mt-5">
-                    <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Ability Order</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Ability Order</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {build.abilityOrder.map((level, index) => (
                         <span
@@ -165,7 +172,7 @@ export default function HeroDetailPage() {
                   </div>
 
                   <div className="mt-5">
-                    <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Core Items</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Core Items</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {build.items.map((item, index) => (
                         <span
@@ -179,7 +186,7 @@ export default function HeroDetailPage() {
                   </div>
 
                   <div className="mt-6 flex items-center justify-between border-t border-white/8 pt-4 text-sm">
-                    <span className="text-slate-400">{new Date(build.createdAt).toLocaleDateString('de-DE')}</span>
+                    <span className="text-slate-400">{build.createdAt && new Date(build.createdAt).toLocaleDateString('de-DE')}</span>
                     <div className="flex gap-4">
                       <span className="text-emerald-300">↑ {build.upvotes}</span>
                       <span className="text-rose-300">↓ {build.downvotes}</span>
@@ -190,7 +197,7 @@ export default function HeroDetailPage() {
             </div>
           ) : (
             <div className="glass-panel rounded-[1.75rem] px-6 py-12 text-center text-slate-400">
-              No builds yet. Be the first to add one.
+              No builds yet.
             </div>
           )}
         </section>
@@ -227,7 +234,7 @@ export default function HeroDetailPage() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {statItems.map((item) => (
               <div key={item.key} className="glass-panel rounded-[1.5rem] p-5">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{item.label}</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{item.label}</p>
                 <p className="mt-3 text-4xl font-semibold text-white">{hero.stats[item.key]}</p>
               </div>
             ))}

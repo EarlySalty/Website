@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   scrims,
@@ -13,8 +13,11 @@ import {
 } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
-import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
-import { apiErrorText } from '@/lib/apiError'
+import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
+import { apiErrorText, leadingError } from '@/lib/apiError'
+import { failedWithoutData, type QueryView } from '@/lib/queryView'
+import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { formatMinutes, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const STATUS_OPTIONS = [
@@ -40,7 +43,7 @@ const POOL_GROUPS = [
   {
     key: 'reserve' as const,
     title: 'Auswechselspieler',
-    hint: 'Springen ein, wenn einem Team jemand fehlt — über die Discord-Rolle „Auswechselspieler" anpingbar.',
+    hint: 'Springen ein, wenn einem Team jemand fehlt. Über die Discord-Rolle „Auswechselspieler" anpingbar.',
   },
   {
     key: 'assigned' as const,
@@ -54,19 +57,20 @@ const COPY = {
   announce: 'Aufruf posten',
   editTeam: 'Bearbeiten',
   noWindow: 'Keine Stammzeit',
-  noCoach: '— kein Coach —',
+  currentCoach: 'Aktueller Coach',
+  noCoach: 'Kein Coach',
   coachHint: 'Bekommt automatisch die Team-Rolle und sieht damit den Team-Kanal.',
   windowLabel: 'Übliche Spielzeit',
   defaultWindowHint: 'Wann spielt das Team normalerweise? Steht im Aufruf und füllt die Einspringer-Suche vor. Der Wochentag bleibt offen.',
   openEnd: 'offenes Ende',
   announceTitle: 'Aufruf posten',
-  announceHint: 'Der Bot postet das im Scrim-Kanal und pingt die Teilnehmer. Du entscheidest, wann — geschrieben wird es fertig.',
+  announceHint: 'Der Bot postet das im Scrim-Kanal und pingt die Teilnehmer. Der Text steht schon, du entscheidest nur, wann er rausgeht.',
   announceNote: 'Noch was dazusagen? (optional)',
   announceSend: 'Im Scrim-Kanal posten',
   announceSending: 'Poste …',
   preview: 'Vorschau',
   findSub: 'Auswechselspieler finden',
-  findSubHint: 'Sag uns, für welches Team und wann — wir schauen, wer von der Auswechselbank zu der Zeit kann.',
+  findSubHint: 'Sag uns, für welches Team und wann. Wir schauen, wer von der Auswechselbank zu der Zeit kann.',
   forTeam: 'Für welches Team',
   search: 'Passende suchen',
   searching: 'Suche …',
@@ -164,6 +168,20 @@ function groupPool(pool: ScrimPoolParticipant[]) {
   return groups
 }
 
+function failureText(teamsFailed: boolean, poolFailed: boolean): string {
+  if (!poolFailed) return 'Die Scrim-Teams konnten nicht geladen werden.'
+  return teamsFailed ? 'Die Scrim-Teams und der Scrim-Pool konnten nicht geladen werden.' : 'Der Scrim-Pool konnte nicht geladen werden.'
+}
+
+function CoachesFailure({ query }: { query: QueryView }) {
+  if (!failedWithoutData(query)) return null
+  return (
+    <span className="text-xs" role="alert" style={{ color: 'var(--red)' }}>
+      Die Coachliste konnte nicht geladen werden. <button type="button" className="underline" onClick={() => { void query.refetch() }}>Erneut laden</button>
+    </span>
+  )
+}
+
 export default function ScrimPoolPage() {
   const { isScrimCoach: isCoach } = useAuth()
   const qc = useQueryClient()
@@ -174,13 +192,14 @@ export default function ScrimPoolPage() {
   const [editTeam, setEditTeam] = useState<ScrimTeam | null>(null)
   const [teamForm, setTeamForm] = useState<TeamForm>(DEFAULT_TEAM_FORM)
 
-  const teamsQuery = useQuery({ queryKey: ['scrim-teams'], queryFn: () => scrims.teams(), enabled: isCoach })
-  const coachesQuery = useQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches(), enabled: isCoach })
-  const poolQuery = useQuery({
+  const teamsQuery = useAppQuery({ queryKey: ['scrim-teams'], queryFn: () => scrims.teams(), enabled: isCoach })
+  const coachesQuery = useAppQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches(), enabled: isCoach })
+  const poolQuery = useAppQuery({
     queryKey: ['scrim-pool'],
     queryFn: () => scrims.pool(),
     enabled: isCoach,
   })
+  const ready = useFirstSettle(isCoach && !teamsQuery.isPending && !poolQuery.isPending)
   const createTeamMutation = useMutation({
     // Das Zeitfenster ist zugleich die Stammzeit des Teams — der Tag daraus fuellt nur den
     // ersten Roster-Vorschlag vor, die Uhrzeit bleibt dauerhaft am Team haengen.
@@ -201,10 +220,15 @@ export default function ScrimPoolPage() {
   })
 
   if (!isCoach) return <CoachOnly />
+  if (!ready) return <PageSpinner />
 
   const teams = teamsQuery.data ?? []
   const pool = poolQuery.data ?? []
   const grouped = groupPool(pool)
+  const teamsFailed = failedWithoutData(teamsQuery)
+  const poolFailed = failedWithoutData(poolQuery)
+  const notice = <QueryNotice queries={[teamsQuery, poolQuery]} silent={[coachesQuery]} message={failureText(teamsFailed, poolFailed)} />
+  if (teamsFailed && poolFailed) return <div className="content-grid py-16">{notice}</div>
 
   return (
     <div className="content-grid space-y-8 py-8">
@@ -215,10 +239,12 @@ export default function ScrimPoolPage() {
         </p>
       </div>
 
-      <div>
+      {notice}
+
+      {!teamsFailed && <div>
         <SectionHead
           label="Teams"
-          count={teams.length}
+          count={teamsQuery.data ? teams.length : undefined}
           action={
             <div className="flex flex-wrap gap-2">
               <button
@@ -242,7 +268,7 @@ export default function ScrimPoolPage() {
             </div>
           }
         />
-        {teamsQuery.isLoading ? (
+        {teamsQuery.isPending ? (
           <PageSpinner />
         ) : teams.length === 0 ? (
           <EmptyState title="Noch keine Teams" copy="Sobald Teams angelegt sind, erscheinen hier die Boards." />
@@ -276,11 +302,11 @@ export default function ScrimPoolPage() {
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
-      {poolQuery.isLoading ? (
+      {poolQuery.isPending ? (
         <PageSpinner />
-      ) : (
+      ) : !poolFailed && (
         POOL_GROUPS.map(group => (
           <PoolGroup
             key={group.key}
@@ -312,6 +338,7 @@ export default function ScrimPoolPage() {
           form={teamForm}
           setForm={setTeamForm}
           mutation={createTeamMutation}
+          coachesQuery={coachesQuery}
           coaches={coachesQuery.data ?? []}
           onClose={() => setShowCreate(false)}
         />
@@ -341,13 +368,13 @@ function PoolGroup({
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="card card-hover flex w-full items-center justify-between gap-3 p-4 text-left"
+        className="card card-hover flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 text-left"
       >
         <span className="flex items-center gap-2">
           <span className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
           <span className="badge badge-amber">{participants.length}</span>
         </span>
-        <span className="eyebrow">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
+        <span className="eyebrow ml-auto whitespace-nowrap">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
       </button>
 
       {open && (
@@ -382,8 +409,8 @@ function AnnounceModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
   const windowText = teamWindowText(team)
   const hasWindow = team.default_from != null && team.default_to != null
   const previewText = hasWindow
-    ? `Das Team spielt üblicherweise ${windowText}. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅ — wir melden uns bei dir.`
-    : 'Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅ — wir melden uns bei dir.'
+    ? `Das Team spielt üblicherweise ${windowText}. Wenn du zu der Zeit kannst und Lust hast, reagier hier mit ✅. Wir melden uns dann bei dir.`
+    : 'Wenn du Lust hast, in diesem Team zu spielen, reagier hier mit ✅. Wir melden uns dann bei dir.'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6">
@@ -453,7 +480,7 @@ function EditTeamModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
   const [from, setFrom] = useState(String(team.default_from ?? 1200))
   const [to, setTo] = useState(String(team.default_to ?? 1320))
 
-  const coachesQuery = useQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches() })
+  const coachesQuery = useAppQuery({ queryKey: ['scrim-coaches'], queryFn: () => scrims.coaches() })
 
   const save = useMutation({
     mutationFn: () =>
@@ -490,12 +517,16 @@ function EditTeamModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
           <span className="stat-label">{COPY.coach}</span>
           <select className="input-field" value={coachId} onChange={e => setCoachId(e.target.value)}>
             <option value="">{COPY.noCoach}</option>
+            {coachId && !(coachesQuery.data ?? []).some(c => c.discord_user_id === coachId) && (
+              <option value={coachId}>{team.coach ?? COPY.currentCoach}</option>
+            )}
             {(coachesQuery.data ?? []).map(c => (
               <option key={c.discord_user_id} value={c.discord_user_id}>{c.display_name}</option>
             ))}
           </select>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{COPY.coachHint}</span>
         </label>
+        <CoachesFailure query={coachesQuery} />
 
         <div className="space-y-2">
           <label className="flex items-center gap-2">
@@ -640,7 +671,7 @@ function FindSubstituteModal({ teams, onClose }: { teams: ScrimTeam[]; onClose: 
                       {candidate.display_name}
                     </span>
                     <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {[candidate.rank, candidate.roles].filter(Boolean).join(' · ') || '—'}
+                      {[candidate.rank, candidate.roles].filter(Boolean).join(' · ') || 'Keine Angabe'}
                       {candidate.fit_minutes > 0
                         ? ` · ${COPY.canPlay} (${candidate.fit_minutes} ${COPY.minutes})`
                         : ` · ${COPY.cannotPlay}`}
@@ -682,12 +713,14 @@ function CreateTeamModal({
   form,
   setForm,
   mutation,
+  coachesQuery,
   coaches,
   onClose,
 }: {
   form: TeamForm
   setForm: React.Dispatch<React.SetStateAction<TeamForm>>
   mutation: UseMutationResult<ScrimTeam, Error, void, unknown>
+  coachesQuery: QueryView
   coaches: ScrimCoach[]
   onClose: () => void
 }) {
@@ -733,6 +766,7 @@ function CreateTeamModal({
           </select>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{COPY.coachHint}</span>
         </label>
+        <CoachesFailure query={coachesQuery} />
 
         <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-primary)' }}>
           <input
@@ -832,7 +866,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             {!participant.discord_linked && <span className="badge" title="Kein Discord verknüpft">kein Discord</span>}
           </div>
           <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-muted)' }}>
-            {[participant.rank || '—', participant.roles || '—'].join(' · ')}
+            {[participant.rank || 'Ohne Rang', participant.roles || 'Ohne Rolle'].join(' · ')}
           </p>
         </div>
 
@@ -852,7 +886,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             }}
           >
             <option value="">{COPY.assign}</option>
-            {participant.team && <option value="none">— aus Team nehmen —</option>}
+            {participant.team && <option value="none">Aus Team nehmen</option>}
             {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
@@ -932,7 +966,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
             )}
             {(mutation.isError || resyncMutation.isError) && (
               <span style={{ color: 'var(--red)' }}>
-                {apiErrorText(mutation.error ?? resyncMutation.error, 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.')}
+                {apiErrorText(leadingError([mutation.error, resyncMutation.error]), 'Die Änderung konnte nicht gespeichert werden. Bitte erneut versuchen.')}
               </span>
             )}
           </div>

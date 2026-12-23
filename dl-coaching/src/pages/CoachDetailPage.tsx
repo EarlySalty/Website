@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { useParams, Link } from 'react-router-dom'
 import { coaching, type CoachReview } from '@/api/client'
-import { Avatar, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { Avatar, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
+import { isNotFound } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
+import { useFirstSettle } from '@/lib/useFirstSettle'
 import { fmtDate } from '@/lib/format'
 import { webUrl } from '@/lib/webUrl'
 import CoachFacts from '@/components/coaching/CoachFacts'
@@ -50,26 +52,38 @@ function ReviewCard({ review, index }: { review: CoachReview; index: number }) {
 export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: coach, isLoading } = useQuery({
+  const coachQuery = useAppQuery({
     queryKey: ['coach', id],
     queryFn: () => coaching.getCoach(id!),
     enabled: !!id,
   })
 
-  const { data: reviews } = useQuery({
+  const reviewsQuery = useAppQuery({
     queryKey: ['coach-reviews', id],
     queryFn: () => coaching.getCoachReviews(id!),
     enabled: !!id,
   })
 
-  if (isLoading) return <PageSpinner />
+  const ready = useFirstSettle(!coachQuery.isPending && !reviewsQuery.isPending, id)
+  const coach = coachQuery.data
+  const reviews = reviewsQuery.data
 
-  if (!coach) {
+  if (!ready || coachQuery.isPending) return <PageSpinner />
+
+  if (!coach && isNotFound(coachQuery.error)) {
     return (
       <div className="content-grid py-16">
         <EmptyState title="Coach nicht gefunden" copy="Vielleicht wurde das Profil deaktiviert oder der Link ist veraltet.">
           <Link to="/" className="btn-ghost">Zurück zu den Coaches</Link>
         </EmptyState>
+      </div>
+    )
+  }
+
+  if (!coach) {
+    return (
+      <div className="content-grid py-16">
+        <QueryNotice queries={[coachQuery]} message="Das Coach-Profil konnte nicht geladen werden." />
       </div>
     )
   }
@@ -166,9 +180,10 @@ export default function CoachDetailPage() {
         )}
       </div>
 
-      <div className="mt-12">
-        <SectionHead label="Bewertungen" count={reviews?.length ?? 0} />
-        {reviews && reviews.length > 0 ? (
+      <div className="mt-12 space-y-6">
+        <QueryNotice queries={[coachQuery, reviewsQuery]} message="Die Bewertungen konnten nicht geladen werden." />
+        {reviews && <SectionHead label="Bewertungen" count={reviews.length} />}
+        {!reviews ? null : reviews.length > 0 ? (
           <div className="grid gap-3 md:grid-cols-2">
             {reviews.map((review, i) => (
               <ReviewCard key={review.id} review={review} index={i} />

@@ -42,10 +42,10 @@ pub const METADATA_CREATOR_APPROVED_DESCRIPTION: &str =
 // Gilt fuer beide Provider — deshalb ohne "Steam" im Text.
 pub const MSG_NOT_CONFIGURED: &str = "Diese Verknüpfung ist serverseitig nicht konfiguriert.";
 pub const MSG_CREATOR_SOURCE_UNAVAILABLE: &str =
-    "Creator-Daten sind gerade nicht abrufbar — versuch es später nochmal.";
-pub const MSG_RELINK_REQUIRED: &str = "Discord-Verknüpfung abgelaufen — bitte neu verknüpfen.";
+    "Creator-Daten sind gerade nicht abrufbar. Versuch es später nochmal.";
+pub const MSG_RELINK_REQUIRED: &str = "Discord-Verknüpfung abgelaufen. Bitte neu verknüpfen.";
 pub const MSG_DISCORD_UNAVAILABLE: &str =
-    "Discord ist gerade nicht erreichbar — versuch es später nochmal.";
+    "Discord ist gerade nicht erreichbar. Versuch es später nochmal.";
 pub const MSG_CRYPTO_UNAVAILABLE: &str = "Interner Fehler bei der sicheren Speicherung.";
 pub const MSG_CALLBACK_URL_UNAVAILABLE: &str = "Callback-URL konnte nicht bestimmt werden.";
 pub const MSG_DISCORD_ID_REQUIRED: &str = "discord_id fehlt oder ist ungültig.";
@@ -1439,6 +1439,15 @@ fn token_aad(provider: LinkedRoleProvider, discord_id: i64, field: &str) -> Stri
     }
 }
 
+pub(crate) fn report_unusable_field_key(cfg: &Config) {
+    if cfg.db_master_key_v1.is_some() && FieldCrypto::from_config(cfg).is_err() {
+        tracing::warn!(
+            key = "DB_MASTER_KEY_V1",
+            "Konfigurationswert ungültig, Feldverschlüsselung ist nicht verfügbar"
+        );
+    }
+}
+
 struct FieldCrypto {
     key_v1: [u8; FIELD_CRYPTO_KEY_SIZE],
 }
@@ -2671,6 +2680,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn unusable_field_key_warns_once_without_the_value() {
+        for (key, warnings) in [
+            (None, 0),
+            (Some("0f".repeat(32)), 0),
+            (Some("feedface".to_string()), 1),
+        ] {
+            let mut cfg = test_cfg();
+            cfg.db_master_key_v1 = key;
+            let (_, lines) =
+                crate::config::tests::logged(|| super::report_unusable_field_key(&cfg));
+            assert_eq!(lines.len(), warnings, "{lines:?}");
+            for line in lines {
+                assert!(line.contains("DB_MASTER_KEY_V1"), "{line}");
+                assert!(!line.contains("feedface"), "{line}");
+            }
+        }
+    }
+
     fn test_cfg() -> Config {
         Config {
             host: "127.0.0.1".into(),
@@ -2681,10 +2709,11 @@ mod tests {
             pre_auth_ttl_seconds: 600,
             session_audience: "ddc-web-test".into(),
             session_issuer: "ddc-auth-test".into(),
+            cookie_secure: None,
             cookie_domain: None,
             ddc_cookie_domain: "example.test".into(),
             cookie_path: "/".into(),
-            cookie_samesite: "lax".into(),
+            cookie_samesite: crate::config::SameSite::Lax,
             auth_public_callback_url: None,
             dashboard_internal_api_base: "http://127.0.0.1:8766".into(),
             twitch_internal_api_base: "http://127.0.0.1:8776".into(),
@@ -2699,6 +2728,7 @@ mod tests {
             coaching_owner_discord_ids: Vec::new(),
             deadlock_api_base: "http://127.0.0.1:1".into(),
             deadlock_api_timeout_ms: 1_000,
+            agent_issuer_timeout_ms: 1_000,
             auth_session_secret: Some("test-session-secret".into()),
             discord_api_base: "https://discord.com/api/v10".into(),
             discord_bot_token: Some("bot-token".into()),
@@ -2739,6 +2769,8 @@ mod tests {
             scrim_ai_base: "http://127.0.0.1:8766".into(),
             scrim_ai_token: None,
             scrim_upstream_timeout_ms: 5_000,
+            scrim_substitute_sweep_interval_seconds: 600,
+            scrim_announce_channel_id: 1,
         }
     }
 

@@ -753,11 +753,83 @@ function gate(html) {
 }
 
 const FIRST_YEAR = 2026
+const AGENT_END_URL = 'https://deutsche-deadlock-community.de/agent-login'
+const AGENT_UNAVAILABLE_RETRY_DELAYS_MS = [2000, 5000, 10000, 15000, 30000]
+let wrappedRetryTimer = 0
+let wrappedRetryAttempt = 0
 
 function defaultYear() {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric' }).formatToParts(new Date())
   const part = (type) => Number(parts.find((p) => p.type === type)?.value)
   return part('month') >= 11 ? part('year') : part('year') - 1
+}
+
+async function readAgentRefusal(res) {
+  const body = await res.json().catch(() => null)
+  if (!body || typeof body.error !== 'string' || !body.error.startsWith('agent_')) return null
+  const text = (typeof body.message === 'string' && body.message.trim()) || (typeof body.detail === 'string' && body.detail.trim())
+  if (!text) return null
+  return { status: res.status, code: body.error, message: text }
+}
+
+function agentRefusalGuidance(status) {
+  if (status === 401) return 'Beende die Agenten-Sitzung zuerst, bevor du dich normal mit Discord anmeldest.'
+  if (status === 403) return 'Du kannst auf der Website weiterlesen oder die Agenten-Sitzung beenden, um dich normal anzumelden.'
+  if (status === 503) return 'Warte einen Moment und lade die Seite neu, oder beende die Agenten-Sitzung.'
+  return 'Beende die Agenten-Sitzung oder versuche es später erneut.'
+}
+
+function repeatWrapped(url, year, apiBase) {
+  const delay = AGENT_UNAVAILABLE_RETRY_DELAYS_MS[Math.min(wrappedRetryAttempt, AGENT_UNAVAILABLE_RETRY_DELAYS_MS.length - 1)]
+  wrappedRetryAttempt += 1
+  wrappedRetryTimer = setTimeout(() => loadWrapped(url, year, apiBase), delay)
+}
+
+async function loadWrapped(url, year, apiBase) {
+  if (wrappedRetryTimer) {
+    clearTimeout(wrappedRetryTimer)
+    wrappedRetryTimer = 0
+  }
+  let temporary = true
+  try {
+    const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) })
+    temporary = res.ok || res.status === 408 || res.status === 429 || res.status >= 500
+    if (!res.ok) {
+      const refusal = await readAgentRefusal(res)
+      if (refusal) {
+        const home = refusal.status === 401 ? '' : '<a class="btn btn--ghost" href="/">Zur Startseite</a>'
+        gate(`<p class="title">Agenten-Sitzung</p><p class="lead" role="alert">${esc(refusal.message)}</p><p class="sub">${esc(agentRefusalGuidance(refusal.status))}</p><div class="actions" style="flex-wrap:wrap"><a class="btn" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>${home}</div>`)
+        if (refusal.code === 'agent_session_unavailable') repeatWrapped(url, year, apiBase)
+        return
+      }
+    }
+    if (res.status === 401) {
+      const login = `${apiBase}/api/auth/discord/login?next=${encodeURIComponent(location.pathname + location.search)}`
+      gate(`<p class="poster" style="font-size:12cqw">Wrapped ${year}</p><p class="lead">Melde dich mit Discord an, um dein persönliches Jahr zu sehen. Twitch-Daten erscheinen, wenn du dein Twitch-Konto verknüpft hast.</p><a class="btn" href="${esc(login)}">Mit Discord anmelden</a>`)
+      return
+    }
+    if (res.status === 404) {
+      if (year < FIRST_YEAR) gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Wrapped gibt es erst ab ${FIRST_YEAR}.</p>`)
+      else if (year > defaultYear()) gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Für dieses Jahr gibt es kein Wrapped. Jedes Jahr öffnet am 1. November.</p>`)
+      else gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`)
+      return
+    }
+    if (!res.ok) throw new Error(String(res.status))
+    const data = await res.json()
+    temporary = false
+    if (data.schema !== 2) throw new Error('schema')
+    if (data.state === 'opted_out') { gate(`<p class="title">Kein Wrapped für dich</p><p class="lead">Du hast der Auswertung deiner Aktivität widersprochen. Deshalb zeigen wir dir hier keine Daten. Wenn du das ändern möchtest, melde dich beim Team.</p>`); return }
+    $('stage').innerHTML = ''
+    createPlayer(data, Number(data.year) || year)
+  } catch {
+    gate('<p class="title">Da ist was schiefgelaufen</p><p class="lead">Dein Wrapped konnte gerade nicht geladen werden. Versuch es gleich nochmal.</p><button class="btn" type="button" id="wrapped-reload">Erneut laden</button>')
+    $('wrapped-reload').addEventListener('click', (event) => {
+      event.currentTarget.disabled = true
+      event.currentTarget.textContent = 'Wird geladen…'
+      loadWrapped(url, year, apiBase)
+    })
+    if (temporary && wrappedRetryAttempt > 0) repeatWrapped(url, year, apiBase)
+  }
 }
 
 async function boot() {
@@ -780,28 +852,8 @@ async function boot() {
     } catch {}
   }
   gate('<div class="loader"></div><p class="lead">Dein Jahr wird zusammengeschnitten …</p>')
-  try {
-    const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })
-    if (res.status === 401) {
-      const login = `${apiBase}/api/auth/discord/login?next=${encodeURIComponent(location.pathname + location.search)}`
-      gate(`<p class="poster" style="font-size:12cqw">Wrapped ${year}</p><p class="lead">Melde dich mit Discord an, um dein persönliches Jahr zu sehen. Twitch-Daten erscheinen, wenn du dein Twitch-Konto verknüpft hast.</p><a class="btn" href="${esc(login)}">Mit Discord anmelden</a>`)
-      return
-    }
-    if (res.status === 404) {
-      if (year < FIRST_YEAR) gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Wrapped gibt es erst ab ${FIRST_YEAR}.</p>`)
-      else if (year > defaultYear()) gate(`<p class="title">Kein Wrapped für ${year}</p><p class="lead">Für dieses Jahr gibt es kein Wrapped. Jedes Jahr öffnet am 1. November.</p>`)
-      else gate(`<p class="title">Noch kein Wrapped für dich</p><p class="lead">Für ${year} liegen zu wenig Aktivitätsdaten vor. Das sagt nichts über deinen Beitrag aus. Schön, dass du da bist.</p>`)
-      return
-    }
-    if (!res.ok) throw new Error(String(res.status))
-    const data = await res.json()
-    if (data.schema !== 2) throw new Error('schema')
-    if (data.state === 'opted_out') { gate(`<p class="title">Kein Wrapped für dich</p><p class="lead">Du hast der Auswertung deiner Aktivität widersprochen. Deshalb zeigen wir dir hier keine Daten. Wenn du das ändern möchtest, melde dich beim Team.</p>`); return }
-    $('stage').innerHTML = ''
-    createPlayer(data, Number(data.year) || year)
-  } catch {
-    gate('<p class="title">Da ist was schiefgelaufen</p><p class="lead">Dein Wrapped konnte gerade nicht geladen werden. Versuch es gleich nochmal.</p>')
-  }
+  wrappedRetryAttempt = 0
+  await loadWrapped(url, year, apiBase)
 }
 
 const fitFilm = () => document.documentElement.style.setProperty('--fw', String($('film').clientWidth / 100))

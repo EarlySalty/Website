@@ -25,7 +25,7 @@ export default function AvailabilityGrid({ weekly, compact = false }: { weekly: 
 }
 
 function cellLabel(slot: DaySlot, compact: boolean): string {
-  if (slot.status === 'unavailable') return '—'
+  if (slot.status === 'unavailable') return 'nein'
   if (slot.status === 'unknown') return '?'
   if (slot.from == null && slot.to == null) return 'ganz'
   if (slot.from != null && slot.to != null) return `${timeLabel(slot.from, compact)}\n${timeLabel(slot.to, compact)}`

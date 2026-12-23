@@ -1,14 +1,19 @@
 import type {
-  Hero, Build, Item, TierList, PatchNote,
-  User, TierHistoryEntry, Report, Announcement
+  Hero, Build, TierList, PatchNote, User
 } from '@/types'
-import { apiBase } from './base'
+import { apiBase, readSignal } from './base'
+import { parseErrorResponse } from './refusal'
+import {
+  toAnnouncement, toBuild, toHero, toHistoryEntry, toItem, toListedUser, toPatchNote, toReport, toTierList,
+  type Raw,
+} from './mappers'
 
 const BASE = apiBase
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     credentials: 'include',
+    signal: options?.method ? undefined : readSignal(),
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -16,11 +21,21 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: 'Request failed' }))
-    throw new Error(err.detail || 'Request failed')
+    throw await parseErrorResponse(res)
   }
   return res.json()
 }
+
+async function one<T>(map: (raw: Raw) => T, path: string, options?: RequestInit): Promise<T> {
+  return map(await request<Raw>(path, options))
+}
+
+async function many<T>(map: (raw: Raw) => T, path: string): Promise<T[]> {
+  return (await request<Raw[]>(path)).map(map)
+}
+
+const hero = (raw: Raw) => toHero(raw, import.meta.env.BASE_URL)
+const item = (raw: Raw) => toItem(raw, import.meta.env.BASE_URL)
 
 // Auth
 export const auth = {
@@ -30,10 +45,10 @@ export const auth = {
 
 // Heroes
 export const heroes = {
-  list: () => request<Hero[]>('/heroes'),
-  get: (id: string) => request<Hero>(`/heroes/${id}`),
-  create: (data: Partial<Hero>) => request<Hero>('/heroes', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Hero>) => request<Hero>(`/heroes/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  list: () => many(hero, '/heroes'),
+  get: (id: string) => one(hero, `/heroes/${id}`),
+  create: (data: Partial<Hero>) => one(hero, '/heroes', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: Partial<Hero>) => one(hero, `/heroes/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request(`/heroes/${id}`, { method: 'DELETE' }),
 }
 
@@ -41,57 +56,57 @@ export const heroes = {
 export const builds = {
   list: (params?: { heroId?: string; status?: string }) => {
     const query = new URLSearchParams(params as Record<string, string>).toString()
-    return request<Build[]>(`/builds${query ? `?${query}` : ''}`)
+    return many(toBuild, `/builds${query ? `?${query}` : ''}`)
   },
-  get: (id: string) => request<Build>(`/builds/${id}`),
-  create: (data: Partial<Build>) => request<Build>('/builds', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Build>) => request<Build>(`/builds/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  get: (id: string) => one(toBuild, `/builds/${id}`),
+  create: (data: Partial<Build>) => one(toBuild, '/builds', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: Partial<Build>) => one(toBuild, `/builds/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request(`/builds/${id}`, { method: 'DELETE' }),
-  vote: (id: string, vote: 'up' | 'down') => request<Build>(`/builds/${id}/vote`, { method: 'POST', body: JSON.stringify({ vote }) }),
+  vote: (id: string, vote: 'up' | 'down') => one(toBuild, `/builds/${id}/vote`, { method: 'POST', body: JSON.stringify({ vote }) }),
   report: (id: string, reason: string) => request(`/builds/${id}/report`, { method: 'POST', body: JSON.stringify({ reason }) }),
 }
 
 // Items
 export const items = {
-  list: () => request<Item[]>('/items'),
-  get: (id: string) => request<Item>(`/items/${id}`),
+  list: () => many(item, '/items'),
+  get: (id: string) => one(item, `/items/${id}`),
 }
 
 // TierLists
 export const tierLists = {
-  list: () => request<TierList[]>('/tierlists'),
-  my: () => request<TierList[]>('/tierlists/my'),
+  list: () => many(toTierList, '/tierlists'),
+  my: () => many(toTierList, '/tierlists/my'),
   get: (id: string, secretCode?: string) => {
-    const query = secretCode ? `?secret=${secretCode}` : ''
-    return request<TierList>(`/tierlists/${id}${query}`)
+    const query = secretCode ? `?secret=${encodeURIComponent(secretCode)}` : ''
+    return one(toTierList, `/tierlists/${id}${query}`)
   },
-  create: (data: Partial<TierList>) => request<TierList>('/tierlists', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<TierList>) => request<TierList>(`/tierlists/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  create: (data: Partial<TierList>) => one(toTierList, '/tierlists', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: Partial<TierList>) => one(toTierList, `/tierlists/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request(`/tierlists/${id}`, { method: 'DELETE' }),
-  fork: (id: string) => request<TierList>(`/tierlists/${id}/fork`, { method: 'POST' }),
+  fork: (id: string) => one(toTierList, `/tierlists/${id}/fork`, { method: 'POST' }),
 }
 
 // PatchNotes
 export const patchNotes = {
-  list: () => request<PatchNote[]>('/patchnotes'),
-  create: (data: Partial<PatchNote>) => request<PatchNote>('/patchnotes', { method: 'POST', body: JSON.stringify(data) }),
+  list: () => many(toPatchNote, '/patchnotes'),
+  create: (data: Partial<PatchNote>) => one(toPatchNote, '/patchnotes', { method: 'POST', body: JSON.stringify(data) }),
   delete: (id: string) => request(`/patchnotes/${id}`, { method: 'DELETE' }),
 }
 
 // History
 export const history = {
-  list: () => request<TierHistoryEntry[]>('/history'),
+  list: () => many(toHistoryEntry, '/history'),
 }
 
 // Admin
 export const admin = {
-  reports: () => request<Report[]>('/admin/reports'),
+  reports: () => many(toReport, '/admin/reports'),
   updateReport: (id: string, status: string) => request(`/admin/reports/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }),
   votes: () => request<{ buildId: string; upvotes: number; downvotes: number }[]>('/admin/votes'),
   deleteVote: (id: string) => request(`/admin/votes/${id}`, { method: 'DELETE' }),
-  setAnnouncement: (message: string) => request<Announcement>('/admin/announcement', { method: 'POST', body: JSON.stringify({ message }) }),
+  setAnnouncement: (message: string) => one(toAnnouncement, '/admin/announcement', { method: 'POST', body: JSON.stringify({ message }) }),
   deleteAnnouncement: (id: string) => request(`/admin/announcement/${id}`, { method: 'DELETE' }),
-  users: () => request<User[]>('/admin/users'),
+  users: () => many(toListedUser, '/admin/users'),
   updateUserRole: (id: string, role: string) => request(`/admin/users/${id}/role`, { method: 'PUT', body: JSON.stringify({ role }) }),
 }
 
@@ -217,7 +232,8 @@ export interface PlatformQueueRequest {
 }
 
 export interface CoacheeListItem {
-  id: string
+  id: string | null
+  profile_missing?: true
   discord_username: string | null
   display_name: string | null
   rank: string | null

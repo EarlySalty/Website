@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use sqlx::{Postgres, QueryBuilder};
 
 use crate::{
+    agent,
     app::AppState,
     auth,
     coaching_domain::request_steam_linked,
@@ -355,7 +356,7 @@ pub async fn list_coachees(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> AppResult<Json<Value>> {
     let actor = coach_actor(&state, &headers, peer).await?;
-    ensure_session_coachees(&state, actor.visible_ids()).await?;
+    let unsaved = session_players_without_profile(&state, actor.visible_ids()).await?;
     let rows = sqlx::query(concat!(
         "SELECT co.id, co.discord_username, co.display_name, co.rank, co.current_focus, \
                 (SELECT COUNT(*) FROM coaching.goals g \
@@ -375,9 +376,27 @@ pub async fn list_coachees(
     .bind(actor.visible_ids())
     .fetch_all(&state.pool)
     .await?;
-    Ok(Json(
-        json!({ "coachees": rows.iter().map(rows::row_json).collect::<Vec<_>>() }),
-    ))
+    let coachees: Vec<Value> = unsaved
+        .iter()
+        .rev()
+        .map(coachee_without_profile)
+        .chain(rows.iter().map(rows::row_json))
+        .take(200)
+        .collect();
+    Ok(Json(json!({ "coachees": coachees })))
+}
+
+fn coachee_without_profile(row: &rows::DbRow) -> Value {
+    json!({
+        "id": null,
+        "discord_username": rows::value_from_row(row, "discord_username"),
+        "display_name": rows::value_from_row(row, "discord_username"),
+        "rank": null,
+        "current_focus": null,
+        "open_goals": 0,
+        "sessions": rows::value_from_row(row, "sessions"),
+        "profile_missing": true,
+    })
 }
 
 pub async fn get_coachee(
@@ -1470,12 +1489,15 @@ pub(crate) async fn upsert_coachee(
     Ok(id)
 }
 
-pub(crate) async fn ensure_session_coachees(
+async fn session_players_without_profile(
     state: &AppState,
     visible_ids: Option<&[String]>,
-) -> AppResult<()> {
+) -> AppResult<Vec<rows::DbRow>> {
     let missing = sqlx::query(concat!(
-        "SELECT DISTINCT ON (s.discord_user_id) s.discord_user_id, s.discord_username \
+        "SELECT DISTINCT ON (s.discord_user_id) s.discord_user_id, s.discord_username, \
+                (SELECT COUNT(*) FROM coaching.sessions own \
+                 WHERE own.discord_user_id = s.discord_user_id \
+                   AND ($1::text[] IS NULL OR own.coach_id = ANY($1))) AS sessions \
          FROM coaching.sessions s \
          WHERE s.discord_user_id IS NOT NULL \
            AND ($1::text[] IS NULL OR s.coach_id = ANY($1)) \
@@ -1486,13 +1508,16 @@ pub(crate) async fn ensure_session_coachees(
     .bind(visible_ids)
     .fetch_all(&state.pool)
     .await?;
+    if agent::is_agent() {
+        return Ok(missing);
+    }
     for row in &missing {
         if let Some(discord_user_id) = rows::i64(row, "discord_user_id") {
             let username = rows::string(row, "discord_username");
             upsert_coachee(state, discord_user_id, username.as_deref(), false).await?;
         }
     }
-    Ok(())
+    Ok(Vec::new())
 }
 
 pub(crate) struct CoachActor {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import type {
   DayOverlap,
@@ -13,10 +13,11 @@ import type {
   WeeklyOverlap,
 } from '@/api/client'
 import { scrims } from '@/api/client'
-import { apiErrorText } from '@/lib/apiError'
+import { apiErrorText, isNotFound } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityGrid from '@/components/AvailabilityGrid'
-import { CoachOnly, EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { CoachOnly, EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { overlapWindowText, scrimWindowText, TIME_OPTIONS, WEEKDAYS } from '@/lib/availability'
 
 const COPY = {
@@ -30,7 +31,7 @@ const COPY = {
   invalidWindow: 'Startzeit muss vor Endzeit liegen.',
   findSub: 'Einspringer finden',
   suggestion: 'Bestes Fenster',
-  noSuggestion: 'Noch kein Vorschlag — auf „Roster vorschlagen" klicken.',
+  noSuggestion: 'Noch kein Vorschlag. Klick auf „Roster vorschlagen".',
   noCandidates: 'Keine passenden Spieler im freien Pool gefunden.',
   noSubs: 'Kein Auswechselspieler hat zu dieser Zeit Zeit.',
   fits: 'passt',
@@ -86,7 +87,7 @@ export default function ScrimBoardPage() {
   const [windowDraft, setWindowDraft] = useState(() => draftFromWindow(initialWindow))
   const [size, setSize] = useState('6')
 
-  const { data, isLoading, isError, error } = useQuery({
+  const boardQuery = useAppQuery({
     queryKey: ['scrim-board', teamId],
     queryFn: () => scrims.teamBoard(teamId),
     enabled: isCoach && Number.isFinite(teamId),
@@ -132,13 +133,19 @@ export default function ScrimBoardPage() {
   })
 
   if (!isCoach) return <CoachOnly />
-  if (isLoading) return <PageSpinner />
-  if (isError || !data) {
+  const data = boardQuery.data
+  const unknownTeam = !Number.isFinite(teamId) || (!data && isNotFound(boardQuery.error))
+  if (!unknownTeam && boardQuery.isPending) return <PageSpinner />
+
+  const notice = <QueryNotice queries={[boardQuery]} message="Das Team-Board konnte nicht geladen werden." />
+  if (!data) {
     return (
       <div className="content-grid py-12">
-        <EmptyState title="Team-Board nicht verfügbar" copy={apiErrorText(error, 'Bitte später erneut versuchen.')}>
-          <Link to="/scrims" className="btn-ghost rounded-sm px-4 py-2 text-sm">Zurück zum Pool</Link>
-        </EmptyState>
+        {unknownTeam ? (
+          <EmptyState title="Team nicht gefunden" copy="Vielleicht wurde das Team aufgelöst oder der Link ist veraltet.">
+            <Link to="/scrims" className="btn-ghost rounded-sm px-4 py-2 text-sm">Zurück zum Pool</Link>
+          </EmptyState>
+        ) : notice}
       </div>
     )
   }
@@ -151,6 +158,7 @@ export default function ScrimBoardPage() {
 
   return (
     <div className="content-grid space-y-8 py-8">
+      {notice}
       <div>
         <Link to="/scrims" className="eyebrow mb-2 inline-block hover:underline">← Scrim-Pool</Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -337,7 +345,7 @@ function SuggestionResult({
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap gap-2">
         <span className="badge badge-amber">
-          {COPY.suggestion}: {result.best_window ? scrimWindowText(result.best_window) : '—'}
+          {COPY.suggestion}: {result.best_window ? scrimWindowText(result.best_window) : 'Kein gemeinsames Zeitfenster'}
         </span>
         <span className="badge">
           {result.fit_count}/{result.requested_size} {COPY.fitSuffix}
@@ -391,7 +399,7 @@ function CandidateRow({
           {!candidate.availability_confirmed && <span className="badge" title="Verfügbarkeit stammt aus der alten Liste, nicht selbst bestätigt">unbestätigt</span>}
         </div>
         <p className="mt-1 truncate text-sm" style={{ color: 'var(--text-muted)' }}>
-          {[candidate.rank || '—', candidate.roles || '—'].join(' · ')}
+          {[candidate.rank || 'Ohne Rang', candidate.roles || 'Ohne Rolle'].join(' · ')}
         </p>
         <span className="badge mt-2 inline-flex">{fitText}</span>
       </div>

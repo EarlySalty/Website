@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { WeeklyAvailability } from '@/api/client'
 import { scrims } from '@/api/client'
 import { apiErrorText } from '@/lib/apiError'
+import { useAppQuery } from '@/lib/useAppQuery'
 import { useAuth } from '@/context/AuthContext'
 import AvailabilityEditor from '@/components/AvailabilityEditor'
-import { EmptyState, PageSpinner, SectionHead } from '@/components/ui'
+import { EmptyState, PageSpinner, QueryNotice, SectionHead } from '@/components/ui'
 import { emptyWeekly } from '@/lib/availability'
 
 export default function MyScrimPage() {
-  const { user, login } = useAuth()
+  const { user, authError, login, isLoading: authLoading } = useAuth()
   const qc = useQueryClient()
 
-  const { data, isLoading } = useQuery({
+  const scrimQuery = useAppQuery({
     queryKey: ['scrim-me'],
     queryFn: () => scrims.me(),
     enabled: !!user,
   })
+  const data = scrimQuery.data
 
   const [draft, setDraft] = useState<WeeklyAvailability>(emptyWeekly())
   const [saved, setSaved] = useState(false)
@@ -35,6 +37,9 @@ export default function MyScrimPage() {
     },
   })
 
+  if (authLoading) return <PageSpinner />
+  if (!user && authError?.agent) return null
+
   if (!user) {
     return (
       <div className="content-grid py-16">
@@ -45,16 +50,20 @@ export default function MyScrimPage() {
     )
   }
 
-  if (isLoading) return <PageSpinner />
+  if (scrimQuery.isPending) return <PageSpinner />
 
-  const participant = data?.participant ?? null
-  const team = data?.team ?? null
-  const members = data?.members ?? []
-  const nextMatch = data?.next_match ?? null
+  const notice = <QueryNotice queries={[scrimQuery]} message="Dein Scrim-Team konnte nicht geladen werden." />
+  if (!data) return <div className="content-grid py-16">{notice}</div>
+
+  const participant = data.participant ?? null
+  const team = data.team ?? null
+  const members = data.members ?? []
+  const nextMatch = data.next_match ?? null
 
   if (!participant) {
     return (
       <div className="content-grid py-16">
+        {notice}
         <EmptyState
           title="Noch nicht im Scrim-Pool"
           copy="Melde dich einmal für den Scrim-Pool an, dann kannst du hier deine Verfügbarkeit pflegen."
@@ -67,9 +76,10 @@ export default function MyScrimPage() {
 
   return (
     <div className="content-grid space-y-8 py-8">
+      {notice}
       <div>
         <h1 className="section-title">Mein Scrim-Team</h1>
-        <p className="section-copy">Halte deine Verfügbarkeit aktuell — daraus finden die Coaches den besten Scrim-Termin.</p>
+        <p className="section-copy">Halte deine Verfügbarkeit aktuell, daraus finden die Coaches den besten Scrim-Termin.</p>
       </div>
 
       {team ? (
@@ -97,7 +107,7 @@ export default function MyScrimPage() {
       ) : (
         <div className="panel p-5">
           <p className="section-copy">
-            Du bist im Pool, aber noch keinem Team zugeordnet. Halte deine Verfügbarkeit trotzdem aktuell — so kann dich ein Coach passend einplanen.
+            Du bist im Pool, aber noch keinem Team zugeordnet. Halte deine Verfügbarkeit trotzdem aktuell, so kann dich ein Coach passend einplanen.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {participant.rank && <span className="badge">{participant.rank}</span>}
@@ -122,7 +132,7 @@ export default function MyScrimPage() {
         />
         {!participant.availability_confirmed && (
           <p className="mb-3 text-xs" style={{ color: 'var(--amber)' }}>
-            Deine Verfügbarkeit wurde aus der alten Scrim-Liste übernommen — bitte einmal prüfen und speichern.
+            Deine Verfügbarkeit wurde aus der alten Scrim-Liste übernommen. Bitte einmal prüfen und speichern.
           </p>
         )}
         <AvailabilityEditor value={draft} onChange={next => { setDraft(next); setSaved(false) }} disabled={mutation.isPending} />

@@ -7,7 +7,6 @@ import TierListsPage from './pages/TierListsPage'
 import TierListEditPage from './pages/TierListEditPage'
 import PatchNotesPage from './pages/PatchNotesPage'
 import HistoryPage from './pages/HistoryPage'
-import FeedbackPage from './pages/FeedbackPage'
 import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/LoginPage'
 import CoachesPage from './pages/CoachesPage'
@@ -17,7 +16,8 @@ import CoachOverviewPage from './pages/CoachOverviewPage'
 import CoacheeDetailPage from './pages/CoacheeDetailPage'
 import MyCoachingPage from './pages/MyCoachingPage'
 import VideosPage from './pages/VideosPage'
-import DdlShell from './components/DdlShell'
+import NotFoundPage, { DdlNotFoundPage } from './pages/NotFoundPage'
+import DdlShell, { DdlPage } from './components/DdlShell'
 
 const DDL_SHELL = import.meta.env.MODE === 'ddl'
 
@@ -36,6 +36,7 @@ export default function App() {
       {DDL_SHELL && (
         <Route path="/" element={<DdlShell />}>
           {videoRoutes}
+          <Route path="*" element={<DdlNotFoundPage />} />
         </Route>
       )}
       <Route path="/" element={<Layout />}>
@@ -44,16 +45,11 @@ export default function App() {
         <Route path="heroes/:name" element={<HeroDetailPage />} />
         <Route path="tierlists" element={<TierListsPage />} />
         <Route path="tierlists/my" element={<TierListsPage />} />
+        <Route path="tierlists/:id" element={<TierListEditPage />} />
         <Route path="tierlists/:id/edit" element={<TierListEditPage />} />
         <Route path="patchnotes" element={<PatchNotesPage />} />
         <Route path="history" element={<HistoryPage />} />
-        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="admin" element={<AdminPage />} />
-        <Route path="admin/heroes" element={<AdminPage />} />
-        <Route path="admin/patches" element={<AdminPage />} />
-        <Route path="admin/reports" element={<AdminPage />} />
-        <Route path="admin/votes" element={<AdminPage />} />
-        <Route path="admin/users" element={<AdminPage />} />
         <Route path="coaching" element={<CoachesPage />} />
         <Route path="coaching/coaches" element={<CoachesPage />} />
         <Route path="coaching/coaches/:id" element={<CoachDetailPage />} />
@@ -61,7 +57,8 @@ export default function App() {
         <Route path="coaching/overview" element={<CoachOverviewPage />} />
         <Route path="coaching/coachees/:id" element={<CoacheeDetailPage />} />
         <Route path="coaching/me" element={<MyCoachingPage />} />
-        {!DDL_SHELL && videoRoutes}
+        {!DDL_SHELL && <Route element={<DdlPage />}>{videoRoutes}</Route>}
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

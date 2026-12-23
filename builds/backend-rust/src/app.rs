@@ -12,6 +12,7 @@ use sqlx::PgPool;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::{
+    agent::AgentGuard,
     auth::Auth,
     config::{Config, ScrimBackendMode},
     db,
@@ -56,6 +57,7 @@ impl AppState {
             Arc::new(ReqwestDiscordRoleConnectionClient::from_config(&cfg)?);
         ensure_role_connection_schema(&pool).await?;
         let twitch_pool = connect_twitch_pool(&cfg);
+        crate::discord_role_connection::report_unusable_field_key(&cfg);
         let brain_pool = crate::brain_db::connect(&cfg)?;
         let auth = Auth::new(cfg.clone());
         let state = Self {
@@ -175,6 +177,7 @@ impl std::ops::Deref for AppState {
 }
 
 pub fn router(state: AppState) -> Router {
+    let agent_guard = AgentGuard::new(&state);
     routes(state.cfg.scrim_backend_mode)
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -183,6 +186,10 @@ pub fn router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             routes::scrim_proxy::scrim_browser_security_middleware,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            agent_guard,
+            crate::agent::guard,
         ))
         .layer(cors_layer(&state.cfg))
         .with_state(state)
@@ -559,9 +566,9 @@ fn connect_twitch_pool(cfg: &Config) -> Option<PgPool> {
         .connect_lazy(dsn)
     {
         Ok(pool) => Some(pool),
-        Err(err) => {
+        Err(_) => {
             tracing::warn!(
-                ?err,
+                key = "TWITCH_ANALYTICS_DSN",
                 "Twitch-DSN fuer den Creator-Provider nicht verwendbar"
             );
             None
