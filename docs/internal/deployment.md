@@ -17,6 +17,7 @@ Website daher noch nicht.
 | `/coaching/` | `dl-coaching/dist` |
 | `/builds/` | `dl-tierlist/dist` |
 | `/videos/` | `/home/naniadm/Documents/Runtime/website-videos/current` |
+| `/community-clips/` | Clip-Studio des dl-bot (Repository Deadlock-Bots), siehe „Externer Routenvertrag: Community-Clips“ |
 | `/brand/` | direkt aus `dl-brand` |
 
 Das Rust-Backend unter `builds/backend-rust` läuft auf `127.0.0.1:8772` und
