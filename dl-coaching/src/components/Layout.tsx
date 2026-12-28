@@ -226,7 +226,7 @@ export default function Layout() {
       </div>
       <footer className="relative z-10 mt-auto py-8" style={{ borderTop: '1px solid var(--border-dim)' }}>
         <div className="content-grid flex flex-wrap justify-between gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          <p>Deutsche Deadlock Community · Coaching</p><p>© {new Date().getFullYear()} DDC</p>
+          <p>Deutsche Deadlock Community · Coaching</p><p>© {new Date().getFullYear()} Deutsche Deadlock Community</p>
           <nav className="flex flex-wrap gap-4" aria-label="Community und Rechtliches"><a href="/">Start</a><a href="/mitspieler/">Mitspieler</a><a href="/patch/">Patch-Verlauf</a><a href="/beitreten/">Discord</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
           <p>Inoffizielles Community-Projekt. Nicht mit Valve verbunden.</p>
         </div>
