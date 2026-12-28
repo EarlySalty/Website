@@ -257,11 +257,17 @@ const setupHeroes = (charts, params) => {
   render()
 }
 
+const clearHitAreas = () => queryAll('.bl-chart rect.bl-hit').forEach((rect) => {
+  rect.setAttribute('fill', 'none')
+  rect.setAttribute('pointer-events', 'all')
+})
+
 const start = () => {
   const charts = createCharts({ prefix: 'bl', maxBarWidth: 46 })
   const params = new URLSearchParams(window.location.search)
   queryAll('[data-fill]').forEach((node) => { node.textContent = FILL[node.dataset.fill] })
   ;[drawCompare, drawPatched, drawDecay, drawTransfer, drawRanks, drawPopular].forEach((draw) => draw(charts))
+  clearHitAreas()
   queryAll('[data-toggle]').forEach(setupToggle)
   setupBoard(params)
   setupHeroes(charts, params)
