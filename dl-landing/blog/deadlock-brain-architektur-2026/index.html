@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-brain-architektur-2026/" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Wie das Deadlock-Brain aufgebaut ist, was kaputtging und wie wir es umgebaut haben" />
-  <meta property="og:description" content="2.734 Commits, 24 Rust-Crates und 125 Postgres-Migrationen: Aufbau, Messwerte und Umbau unseres Wissenssystems für Discord, Twitch und Web." />
+  <meta property="og:description" content="2.734 Commits, 24 Rust-Crates und Postgres-Migrationen bis Version 125: Aufbau, Messwerte und Umbau unseres Wissenssystems für Discord, Twitch und Web." />
   <meta property="og:url" content="https://deutsche-deadlock-community.de/blog/deadlock-brain-architektur-2026/" />
   <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
   <meta property="og:image:width" content="1200" />
@@ -19,8 +19,8 @@
   <meta property="og:image:alt" content="Logo der Deutschen Deadlock Community" />
   <meta property="og:locale" content="de_DE" />
   <meta property="og:site_name" content="Deutsche Deadlock Community" />
-  <meta property="article:published_time" content="2026-12-12" />
-  <meta property="article:modified_time" content="2026-12-12" />
+  <meta property="article:published_time" content="2026-12-28" />
+  <meta property="article:modified_time" content="2026-12-28T14:00:21+01:00" />
   <meta property="article:section" content="Technik" />
   <meta name="theme-color" content="#0b0b0b" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -42,8 +42,8 @@
           "@id": "https://deutsche-deadlock-community.de/blog/deadlock-brain-architektur-2026/#post",
           "headline": "Wie das Deadlock-Brain aufgebaut ist, was kaputtging und wie wir es umgebaut haben",
           "description": "Wie das Deadlock-Brain über 2.734 Commits entstanden ist: Vorher-Nachher-Vergleich, acht RAG-Muster, Fehler aus dem Live-Betrieb und der Umbau auf Read-Heads und Core v2.",
-          "datePublished": "2026-12-12",
-          "dateModified": "2026-12-12",
+          "datePublished": "2026-12-28",
+          "dateModified": "2026-12-28T14:00:21+01:00",
           "inLanguage": "de-DE",
           "url": "https://deutsche-deadlock-community.de/blog/deadlock-brain-architektur-2026/",
           "mainEntityOfPage": { "@type": "WebPage", "@id": "https://deutsche-deadlock-community.de/blog/deadlock-brain-architektur-2026/" },
@@ -112,19 +112,23 @@
             <p class="bl-hero-lede">
               Hinter unseren Bots auf Discord, Twitch und im Web läuft das Deadlock-Brain: ein eigener
               Rust-Dienst mit PostgreSQL-Datenbank, der Heldenwerte, Patches, Item-Statistiken und
-              Community-Texte nachschlägt. Seit Mai 2026 sind dafür 2.734 Commits zusammengekommen.
+              Community-Texte nachschlägt. Von Mai bis zum 12. Dezember 2026
+              sind dafür 2.734 Commits zusammengekommen.
               Auf dieser Seite dokumentieren wir den Aufbau, den Unterschied zwischen altem Kernel und
               Core v2, die acht gängigen RAG-Muster im Abgleich mit unseren Daten und die sechs Fehler,
               die im Betrieb am meisten Zeit gekostet haben.
             </p>
             <p class="bl-stamp">
-              <b>Stand: 12. Dezember 2026</b> · Basis: 2.734 Commits (Mai bis Dez. 2026), Migrationen v1 bis v125 und Live-Messwerte
+              <b>Stand der Zahlen: 12. Dezember 2026</b> · Basis: 2.734 Commits (Mai bis Dez. 2026), Postgres-Migrationen bis v125 und Live-Messwerte
+            </p>
+            <p class="bl-stamp">
+              <b>Nachtrag vom 28. Dezember 2026:</b> Core v2 ist inzwischen live, der alte Kernel ist gelöscht. Dazugekommen ist ein siebtes Werkzeug für Beiträge aus dem offiziellen Deadlock-Forum.
             </p>
 
             <div class="bl-tiles">
               <div class="bl-tile">
                 <span class="bl-tile-num">2.734</span>
-                <span class="bl-tile-label">Commits seit Mai 2026</span>
+                <span class="bl-tile-label">Commits von Mai bis 12. Dezember 2026</span>
                 <span class="bl-tile-sub">vom ersten Python- und SQLite-Skript bis zum Rust-Workspace</span>
               </div>
               <div class="bl-tile">
@@ -134,13 +138,13 @@
               </div>
               <div class="bl-tile">
                 <span class="bl-tile-num">v125</span>
-                <span class="bl-tile-label">Postgres-Migrationen</span>
-                <span class="bl-tile-sub">zuletzt umgebaut auf vorberechnete Read-Heads mit Generation-Swap</span>
+                <span class="bl-tile-label">Letzte Postgres-Migration</span>
+                <span class="bl-tile-sub">zuletzt umgebaut auf Read-Heads, also vorberechnete Tabellen mit dem jeweils aktuellen Stand</span>
               </div>
               <div class="bl-tile">
-                <span class="bl-tile-num">17,5<small>ms</small></span>
+                <span class="bl-tile-num">39<small>ms</small></span>
                 <span class="bl-tile-label">meta_stat p95 nach Umbau</span>
-                <span class="bl-tile-sub">vorher 1.667 ms p95 auf der Live-Datenbank</span>
+                <span class="bl-tile-sub">Helden-Abfrage live, schlechtester Lauf am 10. Dezember; vorher 357 ms in derselben Messreihe</span>
               </div>
             </div>
 
@@ -195,7 +199,7 @@
                     <rect width="98" height="44" rx="8" fill="#161616" stroke="#c8a86b" stroke-width="1.4"/>
                     <path d="M38 14 h-5 v16 h5 M60 14 h5 v16 h-5 M43 18 h12 M43 23 h12 M43 28 h8" fill="none" stroke="#efd49d" stroke-width="1.4"/>
                     <text x="49" y="61" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f2eee6">Belege</text>
-                    <text x="49" y="74" text-anchor="middle" font-size="10" fill="#b5aea2">SHA-256 · 0,14 ms</text>
+                    <text x="49" y="74" text-anchor="middle" font-size="10" fill="#b5aea2">SHA-256 · unter 0,5 ms</text>
                   </g>
                   <line x1="758" y1="60" x2="800" y2="60" stroke="#c8a86b" stroke-width="1.5" marker-end="url(#hArr)"/>
 
@@ -212,12 +216,12 @@
             <nav class="bl-toc" aria-label="Inhalt des Artikels">
               <h2>Inhalt</h2>
               <ol>
-                <li><a href="#vorher-nachher">Alt-Kernel vs. Read-Heads und Core v2</a></li>
+                <li><a href="#vorher-nachher">Alter Kernel, Read-Heads und Core v2 im Vergleich</a></li>
                 <li><a href="#architektur">Vier Datenwege statt einer Vektor-Datenbank</a></li>
                 <li><a href="#rag-vergleich">Acht RAG-Muster im Vergleich zu unseren Daten</a></li>
                 <li><a href="#evolution">Git-Verlauf: 2.734 Commits in sechs Phasen</a></li>
                 <li><a href="#vorfaelle">Sechs Fehler aus dem Live-Betrieb</a></li>
-                <li><a href="#ausblick">Offene Schritte bis zur Umstellung</a></li>
+                <li><a href="#ausblick">Was noch offen ist</a></li>
               </ol>
             </nav>
           </div>
@@ -227,29 +231,29 @@
         <section id="vorher-nachher" class="bl-section bl-section--tint">
           <div class="container">
             <p class="bl-eyebrow">Kapitel 1</p>
-            <h2 class="bl-h2">Alt-Kernel vs. Read-Heads und Core v2</h2>
+            <h2 class="bl-h2">Alter Kernel, Read-Heads und Core v2 im Vergleich</h2>
             <p class="bl-lede">
-              Der bisherige Kernel lief monatelang produktiv, sammelte dabei aber zu viele Schichten an:
+              Der alte Kernel lief monatelang produktiv, sammelte dabei aber zu viele Schichten an:
               37 kleine Tools, 11 Wrapper-Ebenen, neun Nachprüf-Schleifen und schwere SQL-Views über
               Millionen historischer Zeilen. Im Dezember haben wir zuerst die Datenbank-Lesewege
-              umgebaut (Migrationen v112 bis v125) und parallel <code>brain-core-v2</code> neu aufgesetzt.
+              umgebaut (Migrationen v116 bis v125) und parallel <code>brain-core-v2</code> neu aufgesetzt.
             </p>
 
             <div class="br-kpi-row">
               <div class="br-kpi">
-                <div class="br-kpi-lbl br-mono">27-Fail-Eval-Rerun</div>
+                <div class="br-kpi-lbl br-mono">27 Problemfragen erneut gestellt</div>
                 <div class="br-kpi-vals"><span class="br-kpi-old">2 / 27</span><span class="br-kpi-new">26 / 27</span></div>
-                <div class="br-kpi-sub">0 Timeouts (57014), vorher 12</div>
+                <div class="br-kpi-sub">beantwortet, vorher und nachher. Abbrüche wegen Zeitlimit in der Datenbank (Postgres-Fehler 57014): 0, vorher 12</div>
               </div>
               <div class="br-kpi">
-                <div class="br-kpi-lbl br-mono">meta_stat p95</div>
-                <div class="br-kpi-vals"><span class="br-kpi-old">1.667 ms</span><span class="br-kpi-new">17,5 ms</span></div>
-                <div class="br-kpi-sub">54.400 auf 5.660 Shared Buffers</div>
+                <div class="br-kpi-lbl br-mono">meta_stat p95 (Helden, live)</div>
+                <div class="br-kpi-vals"><span class="br-kpi-old">357 ms</span><span class="br-kpi-new">39 ms</span></div>
+                <div class="br-kpi-sub">59.738 auf 9.232 Shared Buffers</div>
               </div>
               <div class="br-kpi">
                 <div class="br-kpi-lbl br-mono">Tool-Anzahl</div>
                 <div class="br-kpi-vals"><span class="br-kpi-old">37 Tools</span><span class="br-kpi-new">6 + 1</span></div>
-                <div class="br-kpi-sub">flache Registry statt 11 Wrapper</div>
+                <div class="br-kpi-sub">flache Registry statt 11 Wrapper; seit dem 24. Dezember 7 + 1 mit der Forensuche</div>
               </div>
               <div class="br-kpi">
                 <div class="br-kpi-lbl br-mono">Prompt-Prefix</div>
@@ -263,33 +267,140 @@
               <div class="br-card-top">
                 <div>
                   <h3 class="br-card-title">Ablauf einer Anfrage: vorher und nachher</h3>
-                  <p class="br-card-sub">Umschaltbar zwischen dem bisherigen <code>brain-kernel</code> und dem neuen Aufbau aus Read-Heads und <code>brain-core-v2</code>.</p>
+                  <p class="br-card-sub">Die Grafik lässt sich zwischen dem alten <code>brain-kernel</code> und dem neuen Aufbau aus Read-Heads und <code>brain-core-v2</code> umschalten.</p>
                 </div>
-                <div class="br-seg" id="arch-toggle">
-                  <button type="button" class="is-active" data-mode="after">Nachher (Core v2 + Heads)</button>
-                  <button type="button" data-mode="before">Vorher (Legacy v1)</button>
+                <div class="br-seg" id="arch-toggle" role="group" aria-label="Ansicht wählen">
+                  <button type="button" class="is-active" aria-pressed="true" data-mode="after">Nachher (Core v2 + Heads)</button>
+                  <button type="button" aria-pressed="false" data-mode="before">Vorher (alter Kernel)</button>
                 </div>
               </div>
 
-              <div class="br-stage br-stage--wide" id="arch-svg-wrap"></div>
+              <div class="br-stage br-stage--wide" data-arch="after">
+                <svg viewBox="0 0 880 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Nachher: Core v2 und Read-Head Ablauf">
+                  <defs>
+                    <marker id="aGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#c8a86b"/></marker>
+                    <marker id="aTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#55978f"/></marker>
+                  </defs>
+                  <text x="12" y="18" font-size="11" font-weight="700" fill="#8fd2ca" class="br-mono">Nachher: Core v2 + Read-Heads (async, 6 Domain-Tools, kein Verifier-LLM)</text>
+
+                  <rect x="12" y="36" width="114" height="66" rx="8" fill="#161616" stroke="rgba(200,168,107,0.34)" stroke-width="1.3"/>
+                  <text x="69" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">Caller + Cache</text>
+                  <text x="69" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">Frist des Aufrufers</text>
+                  <text x="69" y="91" text-anchor="middle" font-size="9.5" fill="#8fd2ca">Scoped Cache</text>
+
+                  <line x1="126" y1="69" x2="152" y2="69" stroke="#c8a86b" stroke-width="1.5" marker-end="url(#aGold)"/>
+
+                  <rect x="156" y="36" width="144" height="66" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+                  <text x="228" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">Pre-Resolver</text>
+                  <text x="228" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">Alias-Map im RAM</text>
+                  <text x="228" y="91" text-anchor="middle" font-size="9.5" fill="#8fd2ca">&lt; 5 ms · spart Hop 1</text>
+
+                  <line x1="300" y1="69" x2="326" y2="69" stroke="#c8a86b" stroke-width="1.5" marker-end="url(#aGold)"/>
+
+                  <rect x="330" y="36" width="158" height="66" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+                  <text x="409" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">Async Engine v2</text>
+                  <text x="409" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">6 Domain-Tools · ≤10k Tok</text>
+                  <text x="409" y="91" text-anchor="middle" font-size="9.5" fill="#efd49d">Stabiler Prefix-Cache</text>
+
+                  <line x1="488" y1="69" x2="514" y2="69" stroke="#55978f" stroke-width="1.5" marker-end="url(#aTeal)"/>
+
+                  <rect x="518" y="36" width="174" height="66" rx="8" fill="#121b19" stroke="#55978f" stroke-width="1.3"/>
+                  <text x="605" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">Read-Heads + Graph</text>
+                  <text x="605" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">PG v116 bis v125 + Graph</text>
+                  <text x="605" y="91" text-anchor="middle" font-size="9.5" fill="#8fd2ca">p95 meist unter 80 ms</text>
+
+                  <line x1="692" y1="69" x2="718" y2="69" stroke="#55978f" stroke-width="1.5" marker-end="url(#aTeal)"/>
+
+                  <rect x="722" y="36" width="146" height="66" rx="8" fill="#121b19" stroke="#55978f" stroke-width="1.3"/>
+                  <text x="795" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">submit_answer</text>
+                  <text x="795" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">Festes Ausgabe-Schema</text>
+                  <text x="795" y="91" text-anchor="middle" font-size="9.5" fill="#8fd2ca">Version-Check unter 0,5 ms</text>
+
+                  <rect x="12" y="120" width="276" height="46" rx="8" fill="#161616" stroke="rgba(200,168,107,0.22)" stroke-width="1.1"/>
+                  <text x="26" y="139" font-size="11" font-weight="700" fill="#f2eee6">Zugriffsrechte im Server-Code</text>
+                  <text x="26" y="155" font-size="10" fill="#b5aea2">Channel-Leserechte und Scopes vor dem LLM-Aufruf</text>
+
+                  <rect x="302" y="120" width="276" height="46" rx="8" fill="#161616" stroke="rgba(200,168,107,0.22)" stroke-width="1.1"/>
+                  <text x="316" y="139" font-size="11" font-weight="700" fill="#f2eee6">Zwei Pools (Read + Async Trace)</text>
+                  <text x="316" y="155" font-size="10" fill="#b5aea2">Kein synchroner COMMIT/fsync auf dem Antwortpfad</text>
+
+                  <rect x="592" y="120" width="276" height="46" rx="8" fill="#161616" stroke="rgba(200,168,107,0.22)" stroke-width="1.1"/>
+                  <text x="606" y="139" font-size="11" font-weight="700" fill="#f2eee6">Atomarer Generation-Swap</text>
+                  <text x="606" y="155" font-size="10" fill="#b5aea2">Rechenarbeit beim Publish, Reader lesen ohne Locks</text>
+
+                  <rect x="12" y="184" width="856" height="40" rx="8" fill="#121b19" stroke="rgba(85,151,143,0.45)" stroke-width="1.2"/>
+                  <text x="28" y="209" font-size="11.5" font-weight="700" fill="#8fd2ca">Stand 12. Dezember:</text>
+                  <text x="190" y="209" font-size="11.5" fill="#f2eee6">Read-Heads live · Nachtest: 26 von 27 beantwortet · Ziele für Core v2: ≥ 70 % korrekt, Median 5 bis 7 s</text>
+                </svg>
+              </div>
+              <div class="br-stage br-stage--wide" data-arch="before" hidden>
+                <svg viewBox="0 0 880 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vorher: Ablauf im alten Kernel">
+                  <defs>
+                    <marker id="aDim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#8d867a"/></marker>
+                    <marker id="aRust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#c9664c"/></marker>
+                  </defs>
+                  <text x="12" y="18" font-size="11" font-weight="700" fill="#e3917b" class="br-mono">Vorher: alter Kernel, brain-kernel (sync in async, 37 Tools, 9 Repair-Loops)</text>
+
+                  <rect x="12" y="36" width="114" height="66" rx="8" fill="#161616" stroke="rgba(200,168,107,0.32)" stroke-width="1.3"/>
+                  <text x="69" y="60" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">Bot / Caller</text>
+                  <text x="69" y="76" text-anchor="middle" font-size="10" fill="#b5aea2">65 s Timeout</text>
+                  <text x="69" y="91" text-anchor="middle" font-size="9.5" fill="#e3917b">Frist ignoriert</text>
+
+                  <line x1="126" y1="69" x2="156" y2="69" stroke="#8d867a" stroke-width="1.5" marker-end="url(#aDim)"/>
+
+                  <rect x="160" y="36" width="154" height="66" rx="8" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+                  <text x="237" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">brain-kernel</text>
+                  <text x="237" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">spawn_blocking (600 s)</text>
+                  <text x="237" y="91" text-anchor="middle" font-size="9.5" fill="#e3917b">~34k Tok · 140 KB Text</text>
+
+                  <line x1="314" y1="69" x2="344" y2="69" stroke="#8d867a" stroke-width="1.5" marker-end="url(#aDim)"/>
+
+                  <rect x="348" y="36" width="154" height="66" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+                  <text x="425" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">11 Wrapper-Layer</text>
+                  <text x="425" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">37 Mikro-Tools</text>
+                  <text x="425" y="91" text-anchor="middle" font-size="9.5" fill="#efd49d">keep_warm + 3 Pools</text>
+
+                  <line x1="502" y1="69" x2="532" y2="69" stroke="#8d867a" stroke-width="1.5" marker-end="url(#aDim)"/>
+
+                  <rect x="536" y="36" width="156" height="66" rx="8" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+                  <text x="614" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">Live-History-Views</text>
+                  <text x="614" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">15k bis 164k Buffers</text>
+                  <text x="614" y="91" text-anchor="middle" font-size="9.5" fill="#e3917b">57014 ab 500 ms</text>
+
+                  <line x1="692" y1="69" x2="722" y2="69" stroke="#8d867a" stroke-width="1.5" marker-end="url(#aDim)"/>
+
+                  <rect x="726" y="36" width="142" height="66" rx="8" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+                  <text x="797" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">9 Gates + Verifier</text>
+                  <text x="797" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">final_validation Re-Run</text>
+                  <text x="797" y="91" text-anchor="middle" font-size="9.5" fill="#e3917b">21/25 Abbrüche im Nachtest</text>
+
+                  <path d="M 797 102 V 154 H 237 V 106" fill="none" stroke="#c9664c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aRust)"/>
+                  <rect x="372" y="139" width="290" height="28" rx="6" fill="#161616" stroke="#c9664c" stroke-width="1.2"/>
+                  <text x="517" y="157" text-anchor="middle" font-size="10.5" fill="#e3917b">Korrekturschleifen: 24× auf 44 Fragen (+35k Tok / +4 s)</text>
+
+                  <rect x="12" y="184" width="856" height="40" rx="8" fill="#161616" stroke="rgba(201,102,76,0.4)" stroke-width="1.2"/>
+                  <text x="28" y="209" font-size="11.5" font-weight="700" fill="#e3917b">190 echte Fragen:</text>
+                  <text x="165" y="209" font-size="11.5" fill="#f2eee6">51/190 korrekt (26,8 %) · 27 falsch abgelehnt · 25 Fehler · Median 13,8 s · p90 24,5 s</text>
+                </svg>
+              </div>
 
               <div class="br-two">
                 <div class="br-split br-split--bad">
-                  <h4>Vorher: Legacy brain-kernel</h4>
+                  <h4>Vorher: alter Kernel (<code>brain-kernel</code>)</h4>
                   <ul class="br-bullets">
                     <li><strong>Sync in Async:</strong> <code>spawn_blocking</code> lief mit bis zu 600 s Server-Frist weiter, obwohl der Bot nach 65 s abbrechen musste.</li>
-                    <li><strong>Live-History-Scans:</strong> Einzelne Views lasen 15.000 bis 68.000 Shared Buffers pro Anfrage und liefen regelmäßig ins 500-ms-Limit.</li>
-                    <li><strong>Doppelte DB-Last:</strong> <code>final_validation</code> führte die Tools am Ende erneut aus. 22 von 25 Abbrüchen passierten an dieser Stelle.</li>
+                    <li><strong>Live-History-Scans:</strong> Einzelne Abfragen lasen 15.000 bis rund 164.000 Shared Buffers und liefen regelmäßig ins 500-ms-Limit.</li>
+                    <li><strong>Doppelte DB-Last:</strong> <code>final_validation</code> führte die Tools am Ende erneut aus. Als wir die Fehlerfälle auf einer Datenbankkopie nachstellten, passierten 21 von 25 Abbrüchen an dieser Stelle.</li>
                     <li><strong>Neun Text-Gates:</strong> Nachprüf-Schleifen und Verifier-LLM erzeugten 24 Korrekturrunden auf 44 echten Fragen.</li>
                   </ul>
                 </div>
                 <div class="br-split br-split--good">
                   <h4>Nachher: Core v2 + Read-Heads</h4>
                   <ul class="br-bullets">
-                    <li><strong>Durchgehend async:</strong> Die Frist des Aufrufers (maximal 60 s) wird über einen <code>CancellationToken</code> direkt weitergereicht.</li>
-                    <li><strong>Vorberechnete Read-Heads:</strong> Beim Publish wird eine neue Generation atomar getauscht. Leseabfragen dauern 1 bis 28 ms.</li>
-                    <li><strong>Versionscheck in 0,14 ms:</strong> Ein 1-Zeilen-Zähler ersetzt das erneute Ausführen ganzer Tool-Abfragen.</li>
-                    <li><strong>Pre-Resolver und 6 Tools:</strong> Alias-Treffer im Speicher (&lt; 5 ms) sparen den ersten Suchschritt; <code>submit_answer</code> liefert ein festes Schema.</li>
+                    <li><strong>Durchgehend async:</strong> Die Frist des Aufrufers wird über einen <code>CancellationToken</code> direkt weitergereicht. Sie kann das Limit des Servers nur verkürzen.</li>
+                    <li><strong>Vorberechnete Read-Heads:</strong> Beim Publish wird eine neue Generation atomar getauscht. Die meisten Leseabfragen lagen am 10. Dezember live unter 80 ms p95, bei hoher Serverlast brauchten einzelne bis zu 336 ms.</li>
+                    <li><strong>Versionscheck in unter 0,5 ms:</strong> Ein 1-Zeilen-Zähler ersetzt das erneute Ausführen ganzer Tool-Abfragen.</li>
+                    <li><strong>Pre-Resolver und 6 Tools (heute 7):</strong> Alias-Treffer im Speicher (&lt; 5 ms) sparen den ersten Suchschritt; <code>submit_answer</code> liefert ein festes Schema.</li>
                   </ul>
                 </div>
               </div>
@@ -299,8 +410,8 @@
             <div class="br-card">
               <div class="br-card-top">
                 <div>
-                  <h3 class="br-card-title">97 % grüne Release-Tests gegen 26,8 % auf echten Fragen</h3>
-                  <p class="bl-card-sub br-card-sub">Beide Läufe stammen vom selben Abend (10. Dezember 2026) auf demselben Stand des Alt-Kernels.</p>
+                  <h3 class="br-card-title">97 % im Release-Test, 26,8 % auf echten Fragen</h3>
+                  <p class="br-card-sub">Beide Läufe stammen aus der Nacht zum 10. Dezember 2026 und liefen mit dem alten Kernel. Die festen Testläufe machten damals rund 95 % aller Modellaufrufe für Antworten aus.</p>
                 </div>
               </div>
 
@@ -308,8 +419,8 @@
                 <div style="display:flex;flex-direction:column;gap:1.1rem;">
                   <div>
                     <div class="br-bar-head">
-                      <span>60 feste Release-Probes (rund 95 % des damaligen Traffics)</span>
-                      <span class="br-mono" style="color:#8fd2ca;">63 / 65 (97 %)</span>
+                      <span>Fester Release-Test mit 60 Fragen</span>
+                      <span class="br-mono" style="color:#8fd2ca;">63 von 65 Prüfungen (97 %)</span>
                     </div>
                     <div class="br-bar-stack">
                       <div class="br-seg-ok" style="width:97%"></div>
@@ -319,14 +430,15 @@
                   <div>
                     <div class="br-bar-head">
                       <span>190 echte Fragen aus dem Twitch-Chat</span>
-                      <span class="br-mono" style="color:#e3917b;">51 / 190 (26,8 %)</span>
+                      <span class="br-mono" style="color:#e3917b;">51 von 190 (26,8 %)</span>
                     </div>
                     <div class="br-bar-stack">
                       <div class="br-seg-ok" style="width:26.8%" title="51 korrekt"></div>
                       <div class="br-seg-part" style="width:37.9%" title="72 teilweise"></div>
                       <div class="br-seg-refuse" style="width:14.2%" title="27 falsch abgelehnt"></div>
                       <div class="br-seg-err" style="width:13.2%" title="25 Fehler"></div>
-                      <div class="br-seg-wrong" style="width:7.9%" title="9 falsch und Rest"></div>
+                      <div class="br-seg-wrong" style="width:4.7%" title="9 falsch"></div>
+                      <div class="br-seg-ask" style="width:3.2%" title="6 zu Recht abgelehnt oder nachgefragt"></div>
                     </div>
                     <div class="br-legend br-mono">
                       <span><i class="br-dot br-seg-ok"></i>51 korrekt</span>
@@ -334,18 +446,20 @@
                       <span><i class="br-dot br-seg-refuse"></i>27 falsch abgelehnt</span>
                       <span><i class="br-dot br-seg-err"></i>25 Fehler</span>
                       <span><i class="br-dot br-seg-wrong"></i>9 falsch</span>
+                      <span><i class="br-dot br-seg-ask"></i>6 zu Recht abgelehnt oder nachgefragt</span>
                     </div>
                   </div>
                 </div>
 
                 <div class="br-callout">
-                  <h4>Warum wir den Alt-Kernel nicht weiter flicken</h4>
+                  <h4>Warum wir den alten Kernel nicht weiter geflickt haben</h4>
                   <p>
-                    Über Wochen waren Prompts und Ausnahmen immer weiter auf die 60 bekannten Probe-Fragen
-                    abgestimmt worden. Im echten Chat liefen dieselben Fragen dagegen in Datenbank-Timeouts
-                    und Ablehnungen. Für <code>brain-core-v2</code> gilt deshalb eine feste Bedingung vor
-                    dem Umschalten: mindestens 70 % voll korrekte Antworten auf dem 190-Fragen-Satz bei
-                    einem Median unter 6 Sekunden.
+                    Über Wochen waren Prompts und Ausnahmen immer weiter auf die 60 bekannten Testfragen
+                    abgestimmt worden. Bei den 190 echten Fragen aus dem Chat gab es dagegen viele
+                    Datenbank-Timeouts und Ablehnungen. Für <code>brain-core-v2</code> hatten wir uns
+                    deshalb vor dem Umschalten ein Ziel gesetzt: mindestens 70 % voll korrekte Antworten
+                    auf dem 190-Fragen-Satz bei einem Median von 5 bis 7 Sekunden. Umgestellt haben wir
+                    inzwischen, ein Ergebnis dieses Vergleichs liegt aber noch nicht vor.
                   </p>
                 </div>
               </div>
@@ -355,20 +469,144 @@
             <div class="br-card">
               <div class="br-card-top">
                 <div>
-                  <h3 class="br-card-title">Gemessene Postgres-Werte: vor und nach v112 bis v125</h3>
-                  <p class="br-card-sub">Zielwert ist unter 80 ms p95 bei einem harten Timeout von 500 ms. Oben rechts umschaltbar auf gelesene Shared Buffers pro Abfrage.</p>
+                  <h3 class="br-card-title">Gemessene Postgres-Werte: vor und nach v116 bis v125</h3>
+                  <p class="br-card-sub">Zielwert ist unter 80 ms p95 bei einem harten Timeout von 500 ms. <code>patch_history</code> und <code>patch_search</code> lagen im schlechtesten Lauf noch darüber. Umschaltbar auf gelesene Shared Buffers pro Abfrage.</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap;">
                   <span class="br-mono" style="font-size:0.74rem;color:var(--bone-faint);">
                     <span style="color:#c8a86b;">■</span> Vorher &nbsp; <span style="color:#55978f;">■</span> Nachher
                   </span>
-                  <div class="br-seg" id="bench-toggle">
-                    <button type="button" class="is-active" data-metric="latency">Latenz p95 (ms)</button>
-                    <button type="button" data-metric="buffers">Shared Buffers</button>
+                  <div class="br-seg" id="bench-toggle" role="group" aria-label="Messwert wählen">
+                    <button type="button" class="is-active" aria-pressed="true" data-metric="latency">Latenz p95 (ms)</button>
+                    <button type="button" aria-pressed="false" data-metric="buffers">Shared Buffers</button>
                   </div>
                 </div>
               </div>
-              <div class="br-bench-list" id="bench-container"></div>
+              <div class="br-bench-list" data-bench="latency">
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">meta_stat (Helden)</span> <span class="br-bench-note">(Live p95 vor und nach v118, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">356,9</span> → <strong>39,2 ms</strong> <span class="br-bench-factor">(9,1×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:51.0%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:5.6%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">build_snapshot (30 h)</span> <span class="br-bench-note">(Live p95 vor und nach v118, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">217</span> → <strong>12,5 ms</strong> <span class="br-bench-factor">(17×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:31.0%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.8%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">hero_profile (4 Sektionen)</span> <span class="br-bench-note">(Live p95 vor und nach v118, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">221,6</span> → <strong>8,3 ms</strong> <span class="br-bench-factor">(27×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:31.7%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.2%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">patch_history (CHANGES)</span> <span class="br-bench-note">(Live p95 vor v118 und nach v122, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">671,1</span> → <strong>168 ms</strong> <span class="br-bench-factor">(4,0×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:95.9%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:24.0%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">patch_search (Textsuche)</span> <span class="br-bench-note">(Live p95 vor v119 und nach v122, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">196,5</span> → <strong>149 ms</strong> <span class="br-bench-factor">(1,3×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:28.1%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:21.3%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">silent_updates (60er-Fenster)</span> <span class="br-bench-note">(Live p95 vor und nach v124)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">271,8</span> → <strong>30 ms</strong> <span class="br-bench-factor">(9,1×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:38.8%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:4.3%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">search_docs (Deadlock Seelen)</span> <span class="br-bench-note">(Live p95 vor und nach v123)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">133,5</span> → <strong>61,9 ms</strong> <span class="br-bench-factor">(2,2×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:19.1%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:8.8%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">site_generation / version</span> <span class="br-bench-note">(Live p95, Voll-Hash gegen 1-Zeilen-Zähler, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">83,7</span> → <strong>0,4 ms</strong> <span class="br-bench-factor">(209×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:12.0%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.2%"></div></div>
+                </div>
+              </div>
+              <div class="br-bench-list" data-bench="buffers" hidden>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">meta_stat (Helden)</span> <span class="br-bench-note">(Live p95 vor und nach v118, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">59.738</span> → <strong>9.232 Buffers</strong> <span class="br-bench-factor">(6,5×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:36.2%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:5.6%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">build_snapshot (30 h)</span> <span class="br-bench-note">(Live p95 vor und nach v118, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">68.862</span> → <strong>123 Buffers</strong> <span class="br-bench-factor">(560×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:41.7%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.2%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">hero_profile (4 Sektionen)</span> <span class="br-bench-note">(Live p95 vor und nach v118, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">14.763</span> → <strong>45 Buffers</strong> <span class="br-bench-factor">(328×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:8.9%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.2%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">patch_history (CHANGES)</span> <span class="br-bench-note">(Live p95 vor v118 und nach v122, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">163.814</span> → <strong>15.751 Buffers</strong> <span class="br-bench-factor">(10×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:99.3%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:9.5%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">patch_search (Textsuche)</span> <span class="br-bench-note">(Live p95 vor v119 und nach v122, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">23.641</span> → <strong>1.284 Buffers</strong> <span class="br-bench-factor">(18×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:14.3%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.2%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">search_docs (Deadlock Seelen)</span> <span class="br-bench-note">(Live p95 vor und nach v123)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">41.716</span> → <strong>8.851 Buffers</strong> <span class="br-bench-factor">(4,7×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:25.3%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:5.4%"></div></div>
+                </div>
+                <div class="br-bench-row">
+                  <div class="br-bench-top">
+                    <div><span class="br-bench-name">site_generation / version</span> <span class="br-bench-note">(Live p95, Voll-Hash gegen 1-Zeilen-Zähler, schlechtester Lauf)</span></div>
+                    <div class="br-mono br-bench-val"><span class="br-bench-old">3.074</span> → <strong>2 Buffers</strong> <span class="br-bench-factor">(1.537×)</span></div>
+                  </div>
+                  <div class="br-track"><div class="br-fill br-fill--before" style="width:2.0%"></div></div>
+                  <div class="br-track"><div class="br-fill br-fill--after" style="width:1.2%"></div></div>
+                </div>
+                <p class="br-note">Für silent_updates liegt uns kein belegter Buffer-Wert vor.</p>
+              </div>
             </div>
           </div>
         </section>
@@ -412,19 +650,19 @@
                   <text x="110" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#efd49d" class="br-mono">1. SQL READ-HEADS</text>
                   <text x="110" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="#f2eee6">game_entity · patches</text>
                   <text x="110" y="155" text-anchor="middle" font-size="10" fill="#b5aea2">Helden, Items, Patch-Diffs</text>
-                  <text x="110" y="173" text-anchor="middle" font-size="10" fill="#8fd2ca">Index-Lookup: 1 bis 28 ms</text>
+                  <text x="110" y="173" text-anchor="middle" font-size="10" fill="#8fd2ca">Index-Lookup: meist unter 80 ms</text>
 
                   <rect x="234" y="98" width="192" height="86" rx="8" fill="#161616" stroke="rgba(200,168,107,0.45)" stroke-width="1.3"/>
                   <text x="330" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#efd49d" class="br-mono">2. CAUSAL GRAPH</text>
-                  <text x="330" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="#f2eee6">dbrain-causal-graph</text>
+                  <text x="330" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="#f2eee6">game_meta · item_synergy</text>
                   <text x="330" y="155" text-anchor="middle" font-size="10" fill="#b5aea2">Hero→Item Lift &amp; Counter</text>
                   <text x="330" y="173" text-anchor="middle" font-size="10" fill="#8fd2ca">Rust In-Memory + SHA-256</text>
 
                   <rect x="454" y="98" width="192" height="86" rx="8" fill="#161616" stroke="rgba(85,151,143,0.55)" stroke-width="1.3"/>
-                  <text x="550" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8fd2ca" class="br-mono">3. VOLLTEXT + TRGM</text>
+                  <text x="550" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8fd2ca" class="br-mono">3. VOLLTEXTSUCHE</text>
                   <text x="550" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="#f2eee6">community_knowledge</text>
-                  <text x="550" y="155" text-anchor="middle" font-size="10" fill="#b5aea2">Docs, Guides &amp; Discord</text>
-                  <text x="550" y="173" text-anchor="middle" font-size="10" fill="#c8a86b">geplant: + Dense RRF</text>
+                  <text x="550" y="155" text-anchor="middle" font-size="10" fill="#b5aea2">Docs, Guides · Discord live</text>
+                  <text x="550" y="173" text-anchor="middle" font-size="10" fill="#8fd2ca">Postgres tsvector</text>
 
                   <rect x="674" y="98" width="192" height="86" rx="8" fill="#161616" stroke="rgba(200,168,107,0.45)" stroke-width="1.3"/>
                   <text x="770" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#efd49d" class="br-mono">4. RECHNER &amp; META</text>
@@ -481,11 +719,11 @@
 
                     <rect x="6" y="168" width="96" height="44" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.2"/>
                     <text x="54" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#efd49d">SQL Heads</text>
-                    <text x="54" y="202" text-anchor="middle" font-size="9" fill="#b5aea2">1 bis 28 ms</text>
+                    <text x="54" y="202" text-anchor="middle" font-size="9" fill="#b5aea2">meist unter 80 ms</text>
 
                     <rect x="112" y="168" width="98" height="44" rx="8" fill="#121b19" stroke="#55978f" stroke-width="1.2"/>
-                    <text x="161" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8fd2ca">Hybrid-Suche</text>
-                    <text x="161" y="202" text-anchor="middle" font-size="9" fill="#b5aea2">FTS + RRF</text>
+                    <text x="161" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#8fd2ca">Volltextsuche</text>
+                    <text x="161" y="202" text-anchor="middle" font-size="9" fill="#b5aea2">Postgres tsvector</text>
 
                     <rect x="220" y="168" width="98" height="44" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.2"/>
                     <text x="269" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#efd49d">GraphRAG</text>
@@ -503,7 +741,7 @@
                 <div class="br-card-top">
                   <div>
                     <h3 class="br-card-title">Von 37 Mikro-Tools auf 6 Domain-Tools</h3>
-                    <p class="br-card-sub">Kürzere Tool-Definitionen drücken den Prompt-Prefix um rund 70 % und halten den Cache stabil.</p>
+                    <p class="br-card-sub">Kürzere Tool-Definitionen drücken den Prompt-Prefix um rund 70 % und halten den Cache stabil. Stand 12. Dezember: Am 24. Dezember kam mit <code>player_forum</code> ein siebtes Domain-Tool dazu.</p>
                   </div>
                 </div>
                 <div class="br-stage" style="padding:0.85rem;">
@@ -579,7 +817,72 @@
               kurz, welche davon bei Deadlock-Daten funktionieren, welche wir weglassen und wo noch
               eine Lücke ist.
             </p>
-            <div class="br-rag-grid" id="rag-grid"></div>
+            <div class="br-rag-grid">
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Naive / Standard RAG</h3>
+                  <span class="br-status br-status--rust br-mono">Verworfen</span>
+                </div>
+                <p class="br-rag-what">Texte in Stücke teilen, in einer Vektor-DB speichern und die obersten Treffer in den Prompt kopieren.</p>
+                <div class="br-rag-fit">Mischt alte und neue Patch-Stände und liegt bei konkreten Spielwerten oft daneben. Für Zahlen aus Deadlock ungeeignet.</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Multi-Query RAG</h3>
+                  <span class="br-status br-status--gold br-mono">Option für Docs</span>
+                </div>
+                <p class="br-rag-what">Das Modell formuliert mehrere Suchvarianten einer Frage und fasst die Treffer zusammen.</p>
+                <div class="br-rag-fit">Derzeit nicht aktiv. Sinnvoll für ungenau gestellte Guide- oder Community-Fragen, nicht nötig für exakte Helden- und Item-Lookups.</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Hybrid Search RAG</h3>
+                  <span class="br-status br-status--teal br-mono">Teilweise aktiv</span>
+                </div>
+                <p class="br-rag-what">Kombiniert Vektorsuche mit Volltextsuche (BM25/tsvector) über Reciprocal Rank Fusion (RRF).</p>
+                <div class="br-rag-fit">Bisher läuft nur die lexikalische Hälfte (Postgres tsvector). Dense-Vektoren + RRF für Docs waren am 12. Dezember geplant und sind noch nicht im Einsatz.</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Self-RAG</h3>
+                  <span class="br-status br-status--rust br-mono">Abgeschafft</span>
+                </div>
+                <p class="br-rag-what">Ein Prüf-Schritt bewertet jede Antwort-Passage erneut auf Relevanz und Belegbarkeit.</p>
+                <div class="br-rag-fit">Im alten Kernel als neun Text-Gates plus Verifier-LLM nachgebaut. Ergebnis waren 24 Korrekturrunden auf 44 Fragen. Core v2 streicht diese Schleifen.</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Corrective RAG (CRAG)</h3>
+                  <span class="br-status br-status--gold br-mono">Ohne Zusatz-LLM</span>
+                </div>
+                <p class="br-rag-what">Stuft abgerufene Treffer vor der Antwort als brauchbar, mehrdeutig oder unbrauchbar ein.</p>
+                <div class="br-rag-fit">Core v2 bildet das ohne zweiten Modellaufruf über feste Tool-Zustände ab (ok, empty, not_found, timeout, unavailable).</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">GraphRAG</h3>
+                  <span class="br-status br-status--teal br-mono">Im Einsatz</span>
+                </div>
+                <p class="br-rag-what">Folgt Kanten zwischen Entitäten in einem Knowledge-Graph statt nur Textblöcke zu suchen.</p>
+                <div class="br-rag-fit">Core v2 lädt einen Graphen mit Einflüssen von Items auf die Siegquote und mit Counter-Beziehungen. Abgefragt wird er über das Werkzeug game_meta (Aktion item_synergy). Dazu kommen gespeicherte Beziehungen zwischen Helden und ihren Fähigkeiten.</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Agentic RAG</h3>
+                  <span class="br-status br-status--teal br-mono">Hauptmuster</span>
+                </div>
+                <p class="br-rag-what">Ein Agent wählt je nach Frage passende Werkzeuge aus und holt Daten aus mehreren Quellen.</p>
+                <div class="br-rag-fit">Passt zu gemischten Quellen (SQL, Graph, API, Discord, Docs). Core v2 bündelt das auf wenige Domain-Tools (sechs am 12. Dezember, heute sieben).</div>
+              </article>
+              <article class="br-rag-card">
+                <div class="br-rag-head">
+                  <h3 class="br-rag-name">Multi-Hop RAG</h3>
+                  <span class="br-status br-status--teal br-mono">Aktiv</span>
+                </div>
+                <p class="br-rag-what">Ein erster Abruf liefert Zwischenergebnisse, mit denen ein zweiter Abruf gezielt weiterfragt.</p>
+                <div class="br-rag-fit">Im alten Kernel brauchten auch einfache Fragen zwei Schritte (find_entity, dann get_hero). Der Pre-Resolver erledigt Schritt 1 im Speicher in unter 5 ms.</div>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -598,13 +901,128 @@
               <div class="br-card-top">
                 <div>
                   <h3 class="br-card-title">Commits pro Monat (Mai bis Dezember 2026)</h3>
-                  <p class="br-card-sub">Spitze im Oktober mit 1.179 Commits für Production-Kern und P8-Abriss. Im November waren 52 % aller Commits <code>fix:</code>-Korrekturen.</p>
+                  <p class="br-card-sub">Spitze im Oktober mit 1.179 Commits für den neuen Produktionskern und den Abbau der alten Python-Teile. Im November war rund die Hälfte aller Commits eine <code>fix:</code>-Korrektur (312 von 626).</p>
                 </div>
               </div>
-              <div class="br-vel" id="vel-chart"></div>
+              <div class="br-vel">
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">2</div>
+                  <div class="br-vel-bar" style="height:7px"></div>
+                  <div class="br-vel-lbl br-mono">Mai</div>
+                </div>
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">44</div>
+                  <div class="br-vel-bar" style="height:7px"></div>
+                  <div class="br-vel-lbl br-mono">Jun</div>
+                </div>
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">94</div>
+                  <div class="br-vel-bar" style="height:11px"></div>
+                  <div class="br-vel-lbl br-mono">Jul</div>
+                </div>
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">2</div>
+                  <div class="br-vel-bar" style="height:7px"></div>
+                  <div class="br-vel-lbl br-mono">Aug</div>
+                </div>
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">469</div>
+                  <div class="br-vel-bar" style="height:53px"></div>
+                  <div class="br-vel-lbl br-mono">Sep</div>
+                </div>
+                <div class="br-vel-col is-peak">
+                  <div class="br-vel-val br-mono">1.179</div>
+                  <div class="br-vel-bar" style="height:134px"></div>
+                  <div class="br-vel-lbl br-mono">Okt</div>
+                </div>
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">626</div>
+                  <div class="br-vel-bar" style="height:71px"></div>
+                  <div class="br-vel-lbl br-mono">Nov</div>
+                </div>
+                <div class="br-vel-col">
+                  <div class="br-vel-val br-mono">318</div>
+                  <div class="br-vel-bar" style="height:36px"></div>
+                  <div class="br-vel-lbl br-mono">Dez*</div>
+                </div>
+              </div>
+              <p class="br-note">* Dezember nur bis zum 12.</p>
             </div>
 
-            <div class="br-timeline" id="timeline"></div>
+            <div class="br-timeline">
+              <article class="br-tl-item">
+                <div>
+                  <span class="br-tl-phase br-mono">Phase 1</span>
+                  <h3 class="br-tl-title">Prototyp und Rust-Port</h3>
+                  <div class="br-tl-date br-mono">Mai bis Jun. 2026 · 46 Commits</div>
+                </div>
+                <div class="br-tl-cols">
+                  <div class="br-tl-box"><strong>Gebaut</strong>Start mit Python, SQLite und YouTube-Transkripten. Am 24. Juni Port der Kernfunktionen und der Kommandozeile in einen Cargo-Workspace, einen Tag später Wechsel auf strukturierte Spieldaten.</div>
+                  <div class="br-tl-box br-tl-box--prob"><strong>Problem</strong>Das Wiki liegt hinter Cloudflare und ist nicht für massenhaftes Auslesen gedacht. Build-Vorschläge kamen nur auf 0,35 Alignment mit echten Top-Builds.</div>
+                  <div class="br-tl-box br-tl-box--sol"><strong>Änderung</strong>deadlock-data als Primärquelle angebunden, Build-Scorer auf 0,78 Alignment verbessert und Zero-Yield-Ledger gegen Endlos-Retries eingebaut.</div>
+                </div>
+              </article>
+              <article class="br-tl-item">
+                <div>
+                  <span class="br-tl-phase br-mono">Phase 2</span>
+                  <h3 class="br-tl-title">Umzug von SQLite auf Postgres</h3>
+                  <div class="br-tl-date br-mono">Jul. bis Aug. 2026 · 96 Commits</div>
+                </div>
+                <div class="br-tl-cols">
+                  <div class="br-tl-box"><strong>Gebaut</strong>Alle 36 Basistabellen nach PostgreSQL (sqlx) migriert, Steam- und Forum-Patchnotes direkt importiert und den ersten MCP-Server gebaut.</div>
+                  <div class="br-tl-box br-tl-box--prob"><strong>Problem</strong>SQLite lief als Übergangslösung noch mit. Eine Formatänderung bei den Forum-Patchnotes machte eine Korrektur am Import nötig.</div>
+                  <div class="br-tl-box br-tl-box--sol"><strong>Änderung</strong>Rust-Laufzeit nur noch mit Postgres und ohne SQLite, kanonische Patch-Timeline und Quarantäne für unsichere Forum-Einträge.</div>
+                </div>
+              </article>
+              <article class="br-tl-item">
+                <div>
+                  <span class="br-tl-phase br-mono">Phase 3</span>
+                  <h3 class="br-tl-title">Produktionskern und Abbau der alten Python-Teile</h3>
+                  <div class="br-tl-date br-mono">Sep. bis Okt. 2026 · 1.648 Commits</div>
+                </div>
+                <div class="br-tl-cols">
+                  <div class="br-tl-box"><strong>Gebaut</strong>Eigene Brain-Postgres (raw, canon, serve, ops), brain-serve HTTP-API, SHA-256-Receipts, Build-Reasoner und Abbau des alten Python-Pakets am 28. Oktober.</div>
+                  <div class="br-tl-box br-tl-box--prob"><strong>Problem</strong>Durch das schnelle Wachstum entstanden 11 verschachtelte Tool-Wrapper, 37 Mikro-Tools und schwere Read-Time-Views über Millionen Zeilen.</div>
+                  <div class="br-tl-box br-tl-box--sol"><strong>Änderung</strong>Fester Publish-Vertrag mit Receipt-Prüfung, getrennte Secrets ohne Token-Dateien und ein sauberer Release- und Rollback-Ablauf.</div>
+                </div>
+              </article>
+              <article class="br-tl-item">
+                <div>
+                  <span class="br-tl-phase br-mono">Phase 4</span>
+                  <h3 class="br-tl-title">Fix-Welle und Text-Gates</h3>
+                  <div class="br-tl-date br-mono">Nov. bis 4. Dez. 2026 · 802 Commits</div>
+                </div>
+                <div class="br-tl-cols">
+                  <div class="br-tl-box"><strong>Gebaut</strong>Multi-Turn-Dialoge, Discord-Channel-Leserechte, Objective-Regeln und ein nächtlicher Release-Test mit 60 Fragen.</div>
+                  <div class="br-tl-box br-tl-box--prob"><strong>Problem</strong>52 % aller Commits waren fix:-Korrekturen. Neun Text-Gates und 140 KB Prompt-Text im Rust-Code sorgten für Wiederholungen. Der Release-Test stand auf 97 %, echte Fragen bei 26,8 %.</div>
+                  <div class="br-tl-box br-tl-box--sol"><strong>Änderung</strong>Nach dem Test mit 190 echten Fragen am 10. Dezember haben wir die Symptom-Fixes im alten Kernel gestoppt und die Architektur komplett geprüft.</div>
+                </div>
+              </article>
+              <article class="br-tl-item">
+                <div>
+                  <span class="br-tl-phase br-mono">Phase 5</span>
+                  <h3 class="br-tl-title">Audit, Causal Graph und Read-Heads</h3>
+                  <div class="br-tl-date br-mono">7. bis 10. Dez. 2026 · 100 Commits</div>
+                </div>
+                <div class="br-tl-cols">
+                  <div class="br-tl-box"><strong>Gebaut</strong>Wissens-Merge in knowledge/, Causal Item Graph in Rust (dbrain-causal-graph), Architektur-Audit und feste SQL-Regeln.</div>
+                  <div class="br-tl-box br-tl-box--prob"><strong>Problem</strong>Live-History-Scans (bis rund 164.000 Buffers) und doppelte Tool-Läufe in final_validation führten zu Abbrüchen wegen Zeitlimit (Postgres-Fehler 57014).</div>
+                  <div class="br-tl-box br-tl-box--sol"><strong>Änderung</strong>Vorabprüfung vor dem Ingest, Read-Heads (v116 bis v122) mit Generation-Swap und 1-Zeilen-Versionszähler. Im Nachtest mit 27 Fragen fielen die Abbrüche von 12 auf 0.</div>
+                </div>
+              </article>
+              <article class="br-tl-item">
+                <div>
+                  <span class="br-tl-phase br-mono">Phase 6</span>
+                  <h3 class="br-tl-title">Core v2</h3>
+                  <div class="br-tl-date br-mono">10. bis 11. Dez. 2026 · 42 Commits</div>
+                </div>
+                <div class="br-tl-cols">
+                  <div class="br-tl-box"><strong>Gebaut</strong>Neues Crate brain-core-v2 auf main (Migrationen v123 bis v125 live): durchgehend async, 6 Domain-Tools plus submit_answer, Pre-Resolver (&lt; 5 ms) und Shadow-Tabelle.</div>
+                  <div class="br-tl-box br-tl-box--prob"><strong>Problem</strong>Am 12. Dezember lag brain-core-v2 zwar auf main, war aber noch nicht an brain-serve angeschlossen. Vor dem Umschalten waren noch fünf Punkte offen.</div>
+                  <div class="br-tl-box br-tl-box--sol"><strong>Änderung</strong>In den Tagen danach haben wir brain-core-v2 an brain-serve angeschlossen, alle Kanäle umgestellt und den alten Kernel aus dem Code entfernt.</div>
+                </div>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -618,14 +1036,81 @@
               festen Regeln für Migrationen, Abfragen und die neue Engine entstanden.
             </p>
 
-            <div class="br-filters" id="inc-filters">
-              <button type="button" class="br-chip is-active" data-cat="all">Alle (6)</button>
-              <button type="button" class="br-chip" data-cat="db">Postgres &amp; I/O</button>
-              <button type="button" class="br-chip" data-cat="llm">LLM &amp; Gates</button>
-              <button type="button" class="br-chip" data-cat="ops">Runtime &amp; Ops</button>
+            <div class="br-filters" id="inc-filters" role="group" aria-label="Fehler filtern">
+              <button type="button" class="br-chip is-active" aria-pressed="true" data-cat="all">Alle (6)</button>
+              <button type="button" class="br-chip" aria-pressed="false" data-cat="db">Postgres &amp; I/O</button>
+              <button type="button" class="br-chip" aria-pressed="false" data-cat="llm">LLM &amp; Gates</button>
+              <button type="button" class="br-chip" aria-pressed="false" data-cat="ops">Runtime &amp; Ops</button>
             </div>
 
-            <div class="br-inc-grid" id="inc-grid"></div>
+            <div class="br-inc-grid" id="inc-grid">
+              <article class="br-inc-card" data-cat="db">
+                <div class="br-inc-top">
+                  <h3 class="br-inc-title">Live-History-Scans sprengten das 500-ms-Limit (57014)</h3>
+                  <span class="br-status br-status--teal br-mono">Gelöst (v116 bis v125)</span>
+                </div>
+                <div class="br-inc-rows">
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>meta_stat p95 lag bei 1.667 ms, build_snapshot bei 1.514 ms mit bis zu 68.862 Shared Buffers pro Abfrage.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Views lasen zur Anfragezeit über Millionen append-only Zeilen. Opake SECURITY-DEFINER-Funktionen verhinderten Index-Pushdown.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Beim Publish vorberechnete Read-Heads mit atomarem Generation-Swap (live 45 bis 123 Buffers bei hero_profile und build_snapshot, rund 9.200 bis 9.400 bei meta_stat) und feste EXPLAIN-Pflicht für jede SQL-Änderung.</span></div>
+                </div>
+              </article>
+              <article class="br-inc-card" data-cat="db">
+                <div class="br-inc-top">
+                  <h3 class="br-inc-title">final_validation führte alle DB-Tools erneut aus (21 von 25 Abbrüchen im Nachtest)</h3>
+                  <span class="br-status br-status--teal br-mono">Gelöst (v117)</span>
+                </div>
+                <div class="br-inc-rows">
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>Fertige Antworten brachen im letzten Schritt mit Zeitüberschreitung ab.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Der Abschluss-Check rief alle Postgres-Tools komplett noch einmal auf und verdoppelte damit das Timeout-Risiko.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>1-Zeilen-Versionszähler (live unter 0,5 ms p95) statt erneuter Tool-Ausführung. Ein fehlgeschlagener Re-Read bricht fertige Antworten nicht mehr ab.</span></div>
+                </div>
+              </article>
+              <article class="br-inc-card" data-cat="llm">
+                <div class="br-inc-top">
+                  <h3 class="br-inc-title">Neun Text-Gates und Verifier-LLM erzeugten Korrekturschleifen</h3>
+                  <span class="br-status br-status--teal br-mono">Mit Core v2 gelöst</span>
+                </div>
+                <div class="br-inc-rows">
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>24 Nachbesserungsrunden auf 44 echte Fragen (jeweils +35k Tokens und +4 s) sowie 140 KB Prompt-Text im Rust-Code.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Regex-Zahlenprüfung (value_gate) und Post-Hoc-Verifier lehnten richtige Antworten wegen Format- oder Datumsdetails ab.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Core v2 entfernt die neun Repair-Loops und den Hot-Path-Verifier und nutzt stattdessen ein typisiertes submit_answer-Schema.</span></div>
+                </div>
+              </article>
+              <article class="br-inc-card" data-cat="llm">
+                <div class="br-inc-top">
+                  <h3 class="br-inc-title">60 feste Testfragen zeigten ein verzerrtes Bild</h3>
+                  <span class="br-status br-status--gold br-mono">Noch offen</span>
+                </div>
+                <div class="br-inc-rows">
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>Rund 200 LLM-Aufrufe pro Release (7 bis 8 Mio. Tokens) meldeten 97 % bestanden, während echte Fragen bei 26,8 % lagen.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Monatelange Nachjustierung auf immer dieselben 60 Testformulierungen statt auf echte Chat-Fragen.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Geplant: 190 echte Twitch-Fragen als wichtigster Test, getrennt vom normalen Betrieb, und ein Abgleich mit aufgezeichneten Antworten.</span></div>
+                </div>
+              </article>
+              <article class="br-inc-card" data-cat="ops">
+                <div class="br-inc-top">
+                  <h3 class="br-inc-title">10-Minuten-Serverfrist gegen 65-Sekunden-Bot-Timeout</h3>
+                  <span class="br-status br-status--teal br-mono">Mit Core v2 gelöst</span>
+                </div>
+                <div class="br-inc-rows">
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>Der Bot brach nach 65 s ab, während LLM-Runden und DB-Threads im Hintergrund noch minutenlang weiterliefen.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Die Frist des Aufrufers wurde ignoriert, und blockierende Aufrufe in spawn_blocking ließen sich nicht sauber abbrechen.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Durchgehend natives Async in Core v2 mit durchgereichter Aufrufer-Frist und sofortigem Abbruch über einen CancellationToken.</span></div>
+                </div>
+              </article>
+              <article class="br-inc-card" data-cat="ops">
+                <div class="br-inc-top">
+                  <h3 class="br-inc-title">Unnötige Ingest-Läufe und Pool-Warmups (keep_warm)</h3>
+                  <span class="br-status br-status--teal br-mono">Gelöst im Dezember</span>
+                </div>
+                <div class="br-inc-rows">
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>Unveränderte Quellen starteten rund 150 MB große Ingest-Läufe samt Folgejobs. Pool-Warmups erzeugten zusätzliche Last auf Postgres.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Fehlende Änderungsprüfung vor dem Ingest und pauschale OnSuccess-Trigger ohne Diff-Check.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Vorabprüfung über eine gespeicherte Änderungsmarke: Bei unveränderten Daten endet der Lauf nach rund 50 bis 160 ms CPU-Zeit. Folgejobs starten nur bei echten Änderungen, keep_warm ist entfernt.</span></div>
+                </div>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -633,27 +1118,28 @@
         <section id="ausblick" class="bl-section">
           <div class="container">
             <p class="bl-eyebrow">Kapitel 6</p>
-            <h2 class="bl-h2">Offene Schritte bis zur Umstellung</h2>
+            <h2 class="bl-h2">Was noch offen ist</h2>
             <p class="bl-lede">
-              Die neuen Read-Head-Tabellen laufen bereits live. Bevor der alte Kernel abgeschaltet
-              werden kann, stehen noch drei Punkte aus.
+              Die Umstellung ist abgeschlossen: <code>brain-core-v2</code> beantwortet inzwischen alle
+              Fragen in <code>brain-serve</code>, der alte Kernel ist aus dem Code entfernt. Drei Punkte
+              sind noch offen.
             </p>
 
             <div class="br-road-grid">
               <div class="br-road-card">
-                <div class="br-road-step br-mono">1. Cutover</div>
-                <h3>Paket 5: Core v2 live schalten</h3>
-                <p><code>brain-core-v2</code> liegt auf <code>main</code>, ist aber noch nicht an <code>brain-serve</code> angeschlossen. Nach Schattenbetrieb und bestandenem 190-Fragen-Eval übernimmt v2 die Kanäle und der alte Kernel fliegt raus.</p>
+                <div class="br-road-step br-mono">1. Qualität</div>
+                <h3>Vergleich auf echten Fragen</h3>
+                <p>Für den geplanten Vergleich mit den 190 echten Fragen aus dem Twitch-Chat liegt noch kein Ergebnis vor. Ob Core v2 die angepeilten 70 % erreicht, ist deshalb offen.</p>
               </div>
               <div class="br-road-card">
                 <div class="br-road-step br-mono">2. Dokument-Suche</div>
-                <h3>Hybrid-Suche für Guides und Docs</h3>
-                <p>Spielwerte bleiben in deterministischen SQL-Heads. Für <code>community_knowledge.docs</code> ergänzen wir Dense-Embeddings mit Reciprocal Rank Fusion (RRF), damit auch Synonyme und Umschreibungen gefunden werden.</p>
+                <h3>Suche in Guides und Docs</h3>
+                <p>Spielwerte bleiben in deterministischen SQL-Heads. Die Suche in <code>community_knowledge.docs</code> läuft weiterhin rein über Volltext. Dense-Embeddings mit Reciprocal Rank Fusion (RRF), die auch Synonyme und Umschreibungen finden sollen, waren am 12. Dezember geplant und sind bisher nicht im Einsatz.</p>
               </div>
               <div class="br-road-card">
-                <div class="br-road-step br-mono">3. Langzeit-Wissen</div>
+                <div class="br-road-step br-mono">3. Entwicklung</div>
                 <h3>Brain Memory und Dream</h3>
-                <p>Auf den Feature-Branches <code>brain-memory</code> und <code>brain-dream</code> entsteht strukturiertes Langzeit-Wissen mit Konsolidierung außerhalb des Antwortpfads, angebunden über dieselben sechs Domain-Tools.</p>
+                <p>In eigenen Entwicklungszweigen entsteht ein Langzeit-Gedächtnis für die KI-Helfer, mit denen wir programmieren. Es speichert Arbeitswissen strukturiert und soll es getrennt vom Beantworten der Fragen aufräumen und zusammenfassen. In den Hauptzweig ist es noch nicht übernommen.</p>
               </div>
             </div>
           </div>
