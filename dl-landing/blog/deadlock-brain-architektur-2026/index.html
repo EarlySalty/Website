@@ -372,7 +372,7 @@
                   <rect x="726" y="36" width="142" height="66" rx="8" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
                   <text x="797" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6">9 Gates + Verifier</text>
                   <text x="797" y="75" text-anchor="middle" font-size="10" fill="#b5aea2">final_validation Re-Run</text>
-                  <text x="797" y="91" text-anchor="middle" font-size="9.5" fill="#e3917b">21/25 Abbrüche im Nachtest</text>
+                  <text x="797" y="91" text-anchor="middle" font-size="9.5" fill="#e3917b">21 von 25 Abbrüchen hier</text>
 
                   <path d="M 797 102 V 154 H 237 V 106" fill="none" stroke="#c9664c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aRust)"/>
                   <rect x="372" y="139" width="290" height="28" rx="6" fill="#161616" stroke="#c9664c" stroke-width="1.2"/>
@@ -1050,14 +1050,14 @@
                   <span class="br-status br-status--teal br-mono">Gelöst (v116 bis v125)</span>
                 </div>
                 <div class="br-inc-rows">
-                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>meta_stat p95 lag bei 1.667 ms, build_snapshot bei 1.514 ms mit bis zu 68.862 Shared Buffers pro Abfrage.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>Vor dem Umbau lag der Live-p95 im schlechtesten Lauf bei 671 ms für patch_history, 357 ms für meta_stat und 217 ms für build_snapshot. Allein build_snapshot las dabei bis zu 68.862 Shared Buffers pro Abfrage.</span></div>
                   <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Views lasen zur Anfragezeit über Millionen append-only Zeilen. Opake SECURITY-DEFINER-Funktionen verhinderten Index-Pushdown.</span></div>
                   <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Beim Publish vorberechnete Read-Heads mit atomarem Generation-Swap (live 45 bis 123 Buffers bei hero_profile und build_snapshot, rund 9.200 bis 9.400 bei meta_stat) und feste EXPLAIN-Pflicht für jede SQL-Änderung.</span></div>
                 </div>
               </article>
               <article class="br-inc-card" data-cat="db">
                 <div class="br-inc-top">
-                  <h3 class="br-inc-title">final_validation führte alle DB-Tools erneut aus (21 von 25 Abbrüchen im Nachtest)</h3>
+                  <h3 class="br-inc-title">final_validation führte alle DB-Tools erneut aus (21 von 25 nachgestellten Abbrüchen)</h3>
                   <span class="br-status br-status--teal br-mono">Gelöst (v117)</span>
                 </div>
                 <div class="br-inc-rows">
@@ -1084,7 +1084,7 @@
                 </div>
                 <div class="br-inc-rows">
                   <div class="br-inc-row"><span class="br-inc-k">Symptom</span><span>Rund 200 LLM-Aufrufe pro Release (7 bis 8 Mio. Tokens) meldeten 97 % bestanden, während echte Fragen bei 26,8 % lagen.</span></div>
-                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Monatelange Nachjustierung auf immer dieselben 60 Testformulierungen statt auf echte Chat-Fragen.</span></div>
+                  <div class="br-inc-row"><span class="br-inc-k">Ursache</span><span>Wochenlange Nachjustierung auf immer dieselben 60 Testformulierungen statt auf echte Chat-Fragen.</span></div>
                   <div class="br-inc-row"><span class="br-inc-k br-inc-k--fix">Änderung</span><span>Geplant: 190 echte Twitch-Fragen als wichtigster Test, getrennt vom normalen Betrieb, und ein Abgleich mit aufgezeichneten Antworten.</span></div>
                 </div>
               </article>
