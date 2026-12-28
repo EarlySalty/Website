@@ -11,6 +11,9 @@
    0,
    1
   ],
+  "guardian_max_health": [
+   4000
+  ],
   "offset_spread_first_death_s": {
    "160210396": 63.7,
    "160528598": 326.9,

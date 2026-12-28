@@ -41,10 +41,10 @@
   },
   "base_scope": "Base-guardian chapter has its own denominators (stricter quality filters, retrieved 2026-12-28 over the same match-ID window, computed on the public match_player data files listed in base_dump_files.json). One BarrackBossLane entry stands for the two base guardians of a lane.",
   "files": {
-    "article.md": "4098b27d5c6340609512385145c195ccbf19a91939d2cd88bdfd243b61d4b428",
+    "article.md": "41f02f9edbd1cd03262a5dc3cdfc9e0613f3047d066b667ba2f0a9dc6f56df77",
     "base_audit.json": "4b6826eb17cd2bc3dc57e8d4f39e1ccead46952c8f91cd93c71ba7d7538c6010",
     "base_audit.sql": "08ce03555789385be2960f45d6570e3d3def19ff9ad6d9c46f5dc0d6065d72f3",
-    "base_counting_evidence.json": "8be2d1ed01a231dcac817a5a94ba85554487acc1011f4e13eabdf7eb21cba5aa",
+    "base_counting_evidence.json": "24299bd8f220c0c2cd91610765846b0279cbb84a48dc59ead4ee1ab9dbfcdf4e",
     "base_counting_window_check.json": "7d3a32e4e91b887dcf174134d644d6ba07486d35b61ebf70301526c38389aa32",
     "base_counts.csv": "29b20bee0a0d617e2fd32ac1739dac459b1fde974d09d3605ae467202acab2b6",
     "base_counts.json": "4bae066c05e28bfb07c368d2d50c40954a180e5252e3bd7b17786120c1d386d4",

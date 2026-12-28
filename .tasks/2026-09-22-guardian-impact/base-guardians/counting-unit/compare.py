@@ -9,12 +9,12 @@ def gametime(clock, tick):
 TEAM = {2: "Team0", 3: "Team1"}
 LANE = {1: 1, 4: 3, 6: 4}
 meta = json.load(open(d + "/meta.json"))
-out, tally = [], {"both_dead": 0, "one_dead": 0, "none_dead": 0, "matches": 0, "guardians_per_lane_team": set(), "entries_per_lane_team": set()}
+out, tally = [], {"both_dead": 0, "one_dead": 0, "none_dead": 0, "matches": 0, "guardians_per_lane_team": set(), "entries_per_lane_team": set(), "guardian_max_health": set()}
 for m in sorted(meta, key=lambda m: m["match_id"]):
     mid = m["match_id"]
     kills = duckdb.sql(f"select entity_killed, tick, gametime from '{d}/{mid}.0.parquet'").fetchall()
     clock = {tick: g for _, tick, g in kills}
-    rows = duckdb.sql(f"select entity_index, m_iTeamNum, m_iLane, dead_tick from '{d}/{mid}.1.parquet' where m_iTeamNum is not null").fetchall()
+    rows = duckdb.sql(f"select entity_index, m_iTeamNum, m_iLane, dead_tick, max_health from '{d}/{mid}.1.parquet' where m_iTeamNum is not null").fetchall()
     if not rows:
         continue
     tally["matches"] += 1
@@ -23,7 +23,8 @@ for m in sorted(meta, key=lambda m: m["match_id"]):
         if o["team_objective"].startswith("BarrackBossLane"):
             entries.setdefault((o["team"], int(o["team_objective"][-1])), []).append(o["destroyed_time_s"])
     groups = {}
-    for _, team, lane, dead in rows:
+    for _, team, lane, dead, max_health in rows:
+        tally["guardian_max_health"].add(max_health)
         groups.setdefault((TEAM[team], LANE[lane]), []).append(dead)
     for key, deaths in sorted(groups.items()):
         times = sorted(gametime(clock, t) for t in deaths if t is not None)
@@ -34,6 +35,7 @@ for m in sorted(meta, key=lambda m: m["match_id"]):
         out.append({"match_id": mid, "team": key[0], "lane": key[1], "guardians": len(deaths), "death_gametime_s": [round(t, 1) for t in times], "metadata_destroyed_time_s": entries.get(key, [])})
 tally["guardians_per_lane_team"] = sorted(tally["guardians_per_lane_team"])
 tally["entries_per_lane_team"] = sorted(tally["entries_per_lane_team"])
+tally["guardian_max_health"] = sorted(tally["guardian_max_health"])
 offsets = {}
 for row in out:
     times, entry = row["death_gametime_s"], row["metadata_destroyed_time_s"]
