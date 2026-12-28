@@ -3,9 +3,11 @@ title = "Website Gitleaks configuration"
 [extend]
 useDefault = true
 
-[[allowlists]]
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
 description = "Public Cloudflare Web Analytics site identifier in data-cf-beacon"
-targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "line"
 regexes = ['''data-cf-beacon=\\?["']\{\s*\\?"token\\?"\s*:\s*\\?"[0-9a-f]{32}\\?"''']
