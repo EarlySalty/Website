@@ -24,8 +24,9 @@ run_check() {
 run_check "Frontend TypeScript" \
   bash -c "cd builds/frontend && npx tsc --noEmit"
 
-run_check "Routen ohne Zugriffsstufe" \
-  bash -c "cd builds/backend-rust && cargo test --quiet every_route_declares_its_access_level"
+head="$(git stash create)"
+run_check "Backend-Tests (wie im Merge-Gate)" \
+  python3 "$HOME/Documents/.claude/gate/gate_hook.py" --repo-tests --repo . --head "${head:-HEAD}"
 
 echo
 if [ "$fail" -eq 0 ]; then

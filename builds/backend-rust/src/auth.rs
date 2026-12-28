@@ -105,16 +105,11 @@ impl Auth {
             return None;
         }
         let key = DecodingKey::from_secret(secret.as_bytes());
-        let mut strict = Validation::new(Algorithm::HS256);
-        strict.set_audience(&[self.cfg.session_audience.as_str()]);
-        strict.set_issuer(&[self.cfg.session_issuer.as_str()]);
-        if let Ok(data) = decode::<Claims>(token, &key, &strict) {
-            return Some(data.claims);
-        }
-
-        let mut loose = Validation::new(Algorithm::HS256);
-        loose.validate_aud = false;
-        decode::<Claims>(token, &key, &loose)
+        let mut validation = Validation::new(Algorithm::HS256);
+        validation.set_audience(&[self.cfg.session_audience.as_str()]);
+        validation.set_issuer(&[self.cfg.session_issuer.as_str()]);
+        validation.set_required_spec_claims(&["exp", "iss", "aud"]);
+        decode::<Claims>(token, &key, &validation)
             .ok()
             .map(|data| data.claims)
     }
@@ -556,6 +551,46 @@ pub fn json_user(user: User, is_coach: bool, is_owner: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn jwt_needs_our_issuer_and_audience() {
+        let mut cfg = Config::from_env();
+        cfg.auth_session_secret = Some("claims-secret".into());
+        cfg.session_issuer = "test-issuer".into();
+        cfg.session_audience = "test-audience".into();
+        cfg.pre_auth_ttl_seconds = 60;
+        let auth = Auth::new(cfg);
+        let exp = Utc::now().timestamp() + 60;
+        let accepted = |claims: Value| {
+            let token = encode(
+                &Header::new(Algorithm::HS256),
+                &claims,
+                &EncodingKey::from_secret(b"claims-secret"),
+            )
+            .expect("token");
+            auth.decode_jwt(&token).is_some()
+        };
+        let with = |iss: Option<&str>, aud: Option<&str>| {
+            let mut claims = json!({ "sub": "1", "iat": 0, "exp": exp });
+            if let Some(iss) = iss {
+                claims["iss"] = json!(iss);
+            }
+            if let Some(aud) = aud {
+                claims["aud"] = json!(aud);
+            }
+            claims
+        };
+
+        assert!(accepted(with(Some("test-issuer"), Some("test-audience"))));
+        assert!(!accepted(with(Some("foreign"), Some("test-audience"))));
+        assert!(!accepted(with(Some("test-issuer"), Some("foreign"))));
+        assert!(!accepted(with(None, Some("test-audience"))));
+        assert!(!accepted(with(Some("test-issuer"), None)));
+        assert!(!accepted(with(None, None)));
+
+        let pre_auth = auth.create_pre_auth_jwt("state", "/").expect("pre auth");
+        assert!(auth.decode_jwt(&pre_auth).is_some());
+    }
 
     #[test]
     fn session_jwt_round_trip_rejects_wrong_key() {

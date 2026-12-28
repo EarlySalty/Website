@@ -720,22 +720,10 @@ async fn missing_local_proof_never_reaches_the_issuer() {
 }
 
 fn login_cookie(state: &AppState) -> String {
-    let secret = state
-        .cfg
-        .auth_session_secret
-        .as_ref()
-        .expect("session secret");
-    let token = jsonwebtoken::encode(
-        &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
-        &json!({
-            "sub": "4242",
-            "username": "mensch",
-            "iat": Utc::now().timestamp(),
-            "exp": (Utc::now() + ChronoDuration::hours(1)).timestamp(),
-        }),
-        &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .expect("jwt");
+    let token = state
+        .auth
+        .create_session_jwt("4242", "mensch", "user", None, None)
+        .expect("jwt");
     format!("{}={token}", state.auth.session_cookie_name())
 }
 
