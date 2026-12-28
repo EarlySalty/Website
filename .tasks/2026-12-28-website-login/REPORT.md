@@ -4,6 +4,7 @@ Brief: `Documents/.tasks/2026-12-28-offene-arbeit/D-website-login.md`.
 
 ## decode_jwt accepted tokens without our issuer and audience
 
+- Live before the fix (2026-12-28): `/api/auth/me` returned a user for short-lived tokens signed with the live key with a foreign issuer, a foreign audience and neither claim.
 - Mechanism: after the strict check failed, a second check with `validate_aud = false` and no issuer accepted any HS256 token signed with the session secret. `jwt_needs_our_issuer_and_audience` fails on the old code.
 - Why possible: the fallback was ported from the old Python API (739f6ac); no claim was required.
 - Why unnoticed: no test used a foreign or missing claim, and the backend suite did not run before a merge.

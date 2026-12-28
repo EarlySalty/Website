@@ -24,9 +24,25 @@ run_check() {
 run_check "Frontend TypeScript" \
   bash -c "cd builds/frontend && npx tsc --noEmit"
 
-head="$(git stash create)"
-run_check "Backend-Tests (wie im Merge-Gate)" \
-  python3 "$HOME/Documents/.claude/gate/gate_hook.py" --repo-tests --repo . --head "${head:-HEAD}"
+worktree_commit() {
+  local index tree status
+  index="$(mktemp)" || return 1
+  cp "$(git rev-parse --git-path index)" "$index" &&
+    GIT_INDEX_FILE="$index" git add --all &&
+    tree="$(GIT_INDEX_FILE="$index" git write-tree)" &&
+    git commit-tree "$tree" -p HEAD -m check-local
+  status=$?
+  rm -f "$index"
+  return "$status"
+}
+
+backend_tests() {
+  local head
+  head="$(worktree_commit)" || return 1
+  python3 "$HOME/Documents/.claude/gate/gate_hook.py" --repo-tests --repo . --head "$head"
+}
+
+run_check "Backend-Tests (wie im Merge-Gate)" backend_tests
 
 echo
 if [ "$fail" -eq 0 ]; then
