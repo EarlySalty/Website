@@ -194,4 +194,6 @@
 
 .sit-more { margin-top: 1rem; }
 
-.serie-next::after { content: " (folgt)"; }
+@media (max-width: 560px) {
+  .bl-stamp { border-radius: 14px; }
+}

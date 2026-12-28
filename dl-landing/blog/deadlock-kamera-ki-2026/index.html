@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <title>Kamera-KI für Deadlock: Wo es gleich kracht | Deutsche Deadlock Community</title>
+  <meta name="description" content="Kamera-KI für Deadlock im Offline-Test mit 10 aufgezeichneten Matches: 58,5 % der Kills im Bild mit alten Regeln, 76,0 % mit Modell, 85,5 % mit Vorschau." />
+  <link rel="canonical" href="https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" />
+  <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Eine KI, die weiß, wo es gleich kracht: Kamera-Regie für Deadlock" />
+  <meta property="og:description" content="709 Kills aus 10 aufgezeichneten Matches, offline getestet: Was unsere automatische Zuschauerkamera zeigt, was sie verpasst und welche Ideen gescheitert sind." />
+  <meta property="og:url" content="https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" />
+  <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="Logo der Deutschen Deadlock Community" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:site_name" content="Deutsche Deadlock Community" />
+  <meta property="article:published_time" content="2026-12-29" />
+  <meta property="article:modified_time" content="2026-12-29T00:30:00+01:00" />
+  <meta property="article:section" content="Technik" />
+  <meta name="theme-color" content="#0b0b0b" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Eine KI, die weiß, wo es gleich kracht" />
+  <meta name="twitter:description" content="709 Kills aus 10 aufgezeichneten Matches, offline getestet: Was unsere automatische Zuschauerkamera zeigt, was sie verpasst und welche Ideen gescheitert sind." />
+  <meta name="twitter:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png" />
+  <link rel="stylesheet" href="/brand/tokens.css" />
+  <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="./post.css" />
+  <script src="/brand/nav.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": ["Article", "BlogPosting"],
+          "@id": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/#post",
+          "headline": "Eine KI, die weiß, wo es gleich kracht: Kamera-Regie für Deadlock",
+          "description": "Kamera-KI für Deadlock im Offline-Test mit 10 aufgezeichneten Matches: 58,5 % der Kills im Bild mit alten Regeln, 76,0 % mit Modell, 85,5 % mit Vorschau.",
+          "datePublished": "2026-12-29",
+          "dateModified": "2026-12-29T00:30:00+01:00",
+          "wordCount": 2669,
+          "inLanguage": "de-DE",
+          "url": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/",
+          "mainEntityOfPage": { "@type": "WebPage", "@id": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" },
+          "image": "https://deutsche-deadlock-community.de/images/og-logo.png",
+          "isAccessibleForFree": true,
+          "articleSection": "Technik",
+          "author": {
+            "@type": "Organization",
+            "name": "Deutsche Deadlock Community",
+            "url": "https://deutsche-deadlock-community.de/"
+          },
+          "publisher": {
+            "@type": "Organization",
+            "name": "Deutsche Deadlock Community",
+            "url": "https://deutsche-deadlock-community.de/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://deutsche-deadlock-community.de/brand/logo/logo-192.png",
+              "width": 192,
+              "height": 192
+            }
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/#breadcrumb",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Startseite", "item": "https://deutsche-deadlock-community.de/" },
+            { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://deutsche-deadlock-community.de/blog/" },
+            { "@type": "ListItem", "position": 3, "name": "Eine KI, die weiß, wo es gleich kracht", "item": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" }
+          ]
+        }
+      ]
+    }
+  </script>
+  <noscript><style>.bl-table-toggle, .sc-actions, .br-seg { display: none !important; } [data-puffer][hidden] { display: block !important; }</style></noscript>
+</head>
+
+<body>
+  <a href="#main" class="sr-only">Zum Inhalt springen</a>
+  <div class="site-shell">
+
+    <header class="site-header">
+      <div class="container">
+        <div class="header-row">
+          <div class="header-left">
+            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
+              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
+            </a>
+          </div>
+          <div class="header-actions">
+            <a class="button button-primary" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Beitreten</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="bl-main">
+      <article>
+        <section class="bl-hero">
+          <div class="container">
+            <p class="bl-eyebrow">KI-Modelle für Deadlock, Teil 4</p>
+            <h1>Eine KI, die weiß, <em>wo es gleich kracht</em></h1>
+            <p class="bl-hero-lede">
+              Wer ein Deadlock-Match überträgt, kennt das Problem: Auf der einen Seite der Karte farmt jemand
+              friedlich Trooper, auf der anderen stirbt gerade das halbe Team, und die Kamera hängt beim Farmer.
+              Unser Werkzeug namens Observer schaltet die Zuschauerkamera automatisch um. Mit unseren alten,
+              von Hand geschriebenen Regeln waren im Test <span data-fill="bild-alt">58,5</span> Prozent der Kills im Bild. Mit einem
+              trainierten Modell waren es <span data-fill="bild-modell">76,0</span> Prozent, und mit einem kurzen Blick voraus
+              <span data-fill="bild-vorschau">85,5</span> Prozent.
+            </p>
+            <p class="bl-stamp">
+              <span><b>Stand: 28. Dezember 2026</b> · offline gemessen an <span data-fill="matches">10</span> aufgezeichneten Matches mit <span data-fill="kills">709</span> Kills, mit einer neueren Fassung der Kamerasteuerung, die noch nicht veröffentlicht ist</span>
+            </p>
+
+            <div class="bl-tiles">
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill="bild-alt">58,5</span><small>%</small></span>
+                <span class="bl-tile-label">Alte Regeln</span>
+                <span class="bl-tile-sub"><span data-fill="treffer-alt">415</span> von <span data-fill="kills">709</span> Kills im Bild. Killer oder Zeuge: <span data-fill="zeuge-alt">45,7</span> %</span>
+              </div>
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill="bild-modell">76,0</span><small>%</small></span>
+                <span class="bl-tile-label">Trainiertes Modell</span>
+                <span class="bl-tile-sub"><span data-fill="treffer-modell">539</span> von <span data-fill="kills">709</span> Kills im Bild. Killer oder Zeuge: <span data-fill="zeuge-modell">64,2</span> %</span>
+              </div>
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill="bild-vorschau">85,5</span><small>%</small></span>
+                <span class="bl-tile-label">Modell mit <span data-fill="puffer">1,5</span> s Vorschau</span>
+                <span class="bl-tile-sub"><span data-fill="treffer-vorschau">606</span> von <span data-fill="kills">709</span> Kills im Bild. Killer oder Zeuge: <span data-fill="zeuge-vorschau">74,3</span> %</span>
+              </div>
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill="matches-sauber">6</span><small>von <span data-fill="matches">10</span></small></span>
+                <span class="bl-tile-label">Testmatches waren dem Modell neu</span>
+                <span class="bl-tile-sub">Die anderen <span data-fill="matches-training">4</span> kannte es aus dem Training. Die sauberen zeigen wir einzeln.</span>
+              </div>
+            </div>
+            <p class="br-note">„Killer oder Zeuge“ ist unsere strengere Zählung: Ein Kill, den man nur durch die Augen des Opfers sieht, zählt dort nicht. Ein Zeuge ist jemand in der Nähe mit freier Sicht auf das Opfer.</p>
+
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h2 class="br-card-title">Das Modell auf einen Blick</h2>
+                  <p class="br-card-sub">Für jeden Spieler werden drei Fragen beantwortet. Wer die meisten Punkte holt, bekommt in der Regel die Kamera.</p>
+                </div>
+              </div>
+              <div class="br-stage br-stage--wide" tabindex="0" role="region" aria-label="Schaubild zum Modell, seitlich scrollbar">
+                <svg viewBox="0 0 920 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schaubild: Aus den Messwerten aller Spieler beantwortet das Modell drei Fragen, bildet daraus Punkte und die Kamera geht zum Spieler mit den meisten Punkten.">
+                  <defs><marker id="kArrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L8 5 L0 9 z" fill="#c8a86b"/></marker></defs>
+                  <text x="82" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d">Alle Spieler</text>
+                  <rect x="12" y="38" width="140" height="172" rx="10" fill="#161616" stroke="#c8a86b" stroke-width="1.4"/>
+                  <path d="M82 46 V202" stroke="#8d867a" stroke-width="1" stroke-dasharray="3 5"/>
+                  <g fill="#c8a86b"><circle cx="38" cy="66" r="7"/><circle cx="58" cy="104" r="7"/><circle cx="36" cy="150" r="7"/><circle cx="62" cy="182" r="7"/></g>
+                  <g fill="#55978f"><circle cx="124" cy="62" r="7"/><circle cx="104" cy="110" r="7"/><circle cx="130" cy="146" r="7"/><circle cx="108" cy="186" r="7"/></g>
+                  <circle cx="58" cy="104" r="13" fill="none" stroke="#efd49d" stroke-width="1.6"/>
+                  <circle cx="104" cy="110" r="13" fill="none" stroke="#8fd2ca" stroke-width="1.6"/>
+                  <path d="M156 124 H190" stroke="#c8a86b" stroke-width="1.6" marker-end="url(#kArrA)"/>
+
+                  <text x="268" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d"><tspan data-fill="eingaben">48</tspan> Messwerte je Spieler</text>
+                  <rect x="198" y="38" width="140" height="172" rx="10" fill="#1a1711" stroke="#c8a86b" stroke-width="1.4"/>
+                  <g font-size="12.5" fill="#f2eee6"><text x="240" y="66">Leben</text><text x="240" y="98">Abstand</text><text x="240" y="130">Schaden</text><text x="240" y="162">Sichtlinie</text><text x="240" y="194">Objectives</text></g>
+                  <g fill="none" stroke="#efd49d" stroke-width="1.6"><path d="M220 67 l-7 -7 a4 4 0 0 1 7 -4 a4 4 0 0 1 7 4 z"/><path d="M212 94 h16 M215 90 l-4 4 l4 4 M225 90 l4 4 l-4 4"/><path d="M222 117 l-6 9 h7 l-5 9"/><path d="M211 158 q9 -9 18 0 q-9 9 -18 0 z"/><path d="M213 197 v-9 l7 -5 l7 5 v9 z"/></g>
+                  <path d="M342 124 H376" stroke="#c8a86b" stroke-width="1.6" marker-end="url(#kArrA)"/>
+
+                  <text x="485" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#8fd2ca"><tspan data-fill="baeume">749</tspan> kleine Entscheidungsbäume</text>
+                  <g fill="#121b19" stroke="#55978f" stroke-width="1.4"><rect x="384" y="38" width="202" height="50" rx="9"/><rect x="384" y="99" width="202" height="50" rx="9"/><rect x="384" y="160" width="202" height="50" rx="9"/></g>
+                  <g fill="none" stroke="#8fd2ca" stroke-width="1.4"><path d="M408 52 l-8 14 M408 52 l8 14 M400 66 l-4 8 M400 66 l4 8 M416 66 l-4 8 M416 66 l4 8"/><path d="M408 113 l-8 14 M408 113 l8 14 M400 127 l-4 8 M400 127 l4 8 M416 127 l-4 8 M416 127 l4 8"/><path d="M408 174 l-8 14 M408 174 l8 14 M400 188 l-4 8 M400 188 l4 8 M416 188 l-4 8 M416 188 l4 8"/></g>
+                  <g font-size="12" font-weight="700" fill="#f2eee6"><text x="428" y="68">Wird das ein gutes Bild?</text><text x="428" y="129">Kommt gleich ein Kill?</text><text x="428" y="190">Stirbt er gleich selbst?</text></g>
+                  <path d="M590 124 H624" stroke="#c8a86b" stroke-width="1.6" marker-end="url(#kArrA)"/>
+
+                  <text x="690" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d">Punktestand</text>
+                  <rect x="632" y="38" width="116" height="172" rx="10" fill="#161616" stroke="#c8a86b" stroke-width="1.4"/>
+                  <g fill="#8d867a"><rect x="648" y="60" width="36" height="14" rx="3"/><rect x="648" y="86" width="22" height="14" rx="3"/><rect x="648" y="138" width="48" height="14" rx="3"/><rect x="648" y="164" width="28" height="14" rx="3"/></g>
+                  <rect x="648" y="112" width="84" height="14" rx="3" fill="#efd49d"/>
+                  <path d="M752 124 H786" stroke="#c8a86b" stroke-width="1.6" marker-end="url(#kArrA)"/>
+
+                  <text x="850" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d">Kamera</text>
+                  <rect x="794" y="88" width="74" height="72" rx="10" fill="#c8a86b"/><path d="M868 114 l34 -20 v60 l-34 -20 z" fill="#c8a86b"/><circle cx="831" cy="124" r="19" fill="#0b0b0b"/><circle cx="831" cy="124" r="9" fill="#efd49d"/>
+                  <text x="460" y="244" text-anchor="middle" font-size="13" fill="#b5aea2">Welcher Held gespielt wird und welche Items er trägt, erfährt das Modell nicht.</text>
+                </svg>
+              </div>
+            </div>
+
+            <aside class="serie-box" aria-labelledby="serie-titel">
+              <h2 id="serie-titel">Teil der Serie</h2>
+              <ul>
+                <li><a href="/blog/deadlock-item-ki-2026/">Item-KI</a></li>
+                <li><a href="/blog/deadlock-helden-staerke-2026/">Helden-Stärke</a></li>
+                <li><a href="/blog/deadlock-winrate-item-staerke-2026/">Winrate-Falle</a></li>
+                <li><a href="/blog/deadlock-kamera-ki-2026/" aria-current="page">Kamera-KI</a> <small>dieser Beitrag</small></li>
+              </ul>
+            </aside>
+
+            <noscript><p class="bl-p">Diagramme, Tabellen und Auswahlfelder brauchen JavaScript. Der Text und die Schaubilder gehen auch ohne.</p></noscript>
+            <nav class="bl-toc" aria-label="Inhalt des Artikels">
+              <h2>Inhalt</h2>
+              <ol>
+                <li><a href="#drei-stufen">Drei Stufen, dieselben Kills</a></li>
+                <li><a href="#messlatte">Wann gilt ein Kill als gezeigt?</a></li>
+                <li><a href="#vorschau">Der Trick mit den <span data-fill="puffer">1,5</span> Sekunden</a></li>
+                <li><a href="#regie">Selbst ausprobieren: drei Kameras, ein Kill</a></li>
+                <li><a href="#modell">Was das Modell sieht und was nicht</a></li>
+                <li><a href="#fehlschlaege">Was nicht geklappt hat</a></li>
+                <li><a href="#mitnehmen">Was ihr mitnehmen könnt</a></li>
+                <li><a href="#offen">Was noch offen ist</a></li>
+                <li><a href="#messung">Wie wir gemessen haben</a></li>
+              </ol>
+            </nav>
+          </div>
+        </section>
+
+        <section id="drei-stufen" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 1</p>
+            <h2 class="bl-h2">Drei Stufen, dieselben Kills</h2>
+            <p class="bl-lede">
+              Die Frage klingt simpel: Welchen Spieler soll die Kamera jetzt zeigen? Unsere erste Antwort war
+              eine Liste von Regeln, die wir selbst geschrieben haben. Im Test verpassten sie <span data-fill="verpasst-alt">294</span>
+              von <span data-fill="kills">709</span> Kills, also mehr als vier von zehn.
+            </p>
+            <p class="bl-p">
+              Danach haben wir ein Modell trainiert. Ein Modell ist hier ein Programm, das seine Regeln aus vielen
+              aufgezeichneten Matches selbst ableitet, statt sie von uns zu bekommen. In allen <span data-fill="matches">10</span> Testmatches zeigte es mehr Kills als die alten
+              Regeln.
+            </p>
+            <p class="bl-p">
+              Getestet haben wir mit dem echten Regie-Code, also dem Programm, das über jeden Schnitt der Kamera
+              entscheidet. Es lief dabei offline über aufgezeichnete Matches, nicht in einer Live-Übertragung.
+            </p>
+            <p class="bl-p">
+              Im dritten Schritt darf dasselbe Modell zusätzlich <span data-fill="puffer">1,5</span> Sekunden vorausschauen. Damit waren in
+              neun von zehn Matches noch einmal mehr Kills im Bild, im zehnten stand es unentschieden.
+              Verpasst wurden am Ende <span data-fill="verpasst-vorschau">103</span> von <span data-fill="kills">709</span>.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Anteil der Kills im Bild, in drei Schritten (Prozent)</p>
+                <p class="bl-figure-note">
+                  Echter Regie-Code, offline über <span data-fill="matches">10</span> aufgezeichnete Matches mit <span data-fill="kills">709</span> Kills. <span data-fill="matches-training">4</span> der
+                  Matches kamen im Training vor. Was die strengere türkise Messung bedeutet, steht in Kapitel 2.
+                </p>
+              </div>
+              <div class="kk-scroll" tabindex="0" role="group" aria-label="Diagramm, seitlich scrollbar"><div class="bl-chart" data-chart="stufen"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="stufen" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="stufen"></div>
+            </figure>
+
+            <p class="bl-p kk-after">
+              Zehn Matches sind wenig. Deshalb haben wir nachgerechnet, wie stark das Ergebnis schwankt, wenn man
+              diese Matches immer wieder neu zusammenwürfelt. Das Modell allein bringt dann grob
+              <span data-fill="plus-modell-von">12</span> bis <span data-fill="plus-modell-bis">22</span> Prozentpunkte, die Vorschau noch einmal grob
+              <span data-fill="plus-vorschau-von">6</span> bis <span data-fill="plus-vorschau-bis">13</span>. Beide Schritte haben im Test also geholfen. Wie viel genau, bleibt unscharf.
+            </p>
+
+            <h3 class="bl-h3">Die <span data-fill="matches-sauber">6</span> Matches, die das Modell nicht kannte</h3>
+            <p class="bl-p">
+              Hier kommt der Haken. Das Skript, das die Testmatches ausgesucht hat, sollte bekannte Matches meiden,
+              hat aber die Trainingsliste vergessen. So landeten <span data-fill="matches-training">4</span> Matches im Test, die das
+              Modell schon aus dem Training kannte. Das ist, als hätte man in der Prüfung ein paar Aufgaben schon auf dem Übungsblatt gesehen.
+            </p>
+            <p class="bl-p">
+              Darum hier nur die <span data-fill="matches-sauber">6</span> sauberen Matches: <span data-fill="sauber-alt">60,1</span> Prozent mit alten Regeln,
+              <span data-fill="sauber-modell">78,0</span> mit Modell und <span data-fill="sauber-vorschau">87,7</span> mit Vorschau. Ob die bekannten Matches das Ergebnis geschönt haben, lässt sich daran trotzdem nicht ablesen. Die sauberen Matches liegen alle zwischen Ritualist und Oracle, die bekannten
+              alle ab Phantom. <strong>Eine saubere Zahl für hohe Ränge fehlt uns.</strong>
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Nur die <span data-fill="matches-sauber">6</span> unbekannten Matches (Prozent der Kills)</p>
+                <p class="bl-figure-note"><span data-fill="kills-sauber">446</span> Kills, Matches zwischen Ritualist und Oracle, echter Regie-Code, offline.</p>
+              </div>
+              <div class="kk-scroll" tabindex="0" role="group" aria-label="Diagramm, seitlich scrollbar"><div class="bl-chart" data-chart="sauber"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="sauber" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="sauber"></div>
+            </figure>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Jedes Match einzeln: Kills im Bild (Prozent)</p>
+                <p class="bl-figure-note">
+                  T markiert die <span data-fill="matches-training">4</span> Trainingsmatches. Zwischen den beiden Balken liegen zwei Änderungen
+                  auf einmal, Modell und Vorschau. Türkis steht hier für die alten Regeln, nicht für die strengere Messung. Die mittlere Stufe steht in der Tabelle.
+                </p>
+              </div>
+              <div class="kk-scroll" tabindex="0" role="group" aria-label="Diagramm, seitlich scrollbar"><div class="bl-chart" data-chart="einzeln"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="einzeln" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="einzeln"></div>
+            </figure>
+          </div>
+        </section>
+
+        <section id="messlatte" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 2</p>
+            <h2 class="bl-h2">Wann gilt ein Kill als gezeigt?</h2>
+            <p class="bl-lede">
+              Ein Kill zählt bei uns als „im Bild“, wenn die Kamera beim Killer sitzt, beim Opfer oder bei jemandem
+              in Reichweite, der das Opfer frei sehen kann. Auch die freie Kamera zählt, wenn sie den Kampf abdeckt.
+            </p>
+            <p class="bl-p">
+              Das ist großzügig. Wer durch die Augen des Opfers zuschaut, sieht vielleicht nur, wie das Leben auf null
+              fällt, und fragt sich, woher das kam. Deshalb steht neben jeder Hauptzahl eine strengere:
+              „Killer oder Zeuge“. Dort zählt die Sicht des Opfers nicht mit. Mit Modell und Vorschau bleiben dann
+              <span data-fill="zeuge-vorschau">74,3</span> Prozent statt <span data-fill="bild-vorschau">85,5</span>.
+            </p>
+
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Vier Kameras auf denselben Kill</h3>
+                  <p class="br-card-sub">Gold ist der Killer, Rot das Opfer. Der helle Ring zeigt, wem die Kamera folgt.</p>
+                </div>
+              </div>
+              <div class="br-stage br-stage--wide" tabindex="0" role="region" aria-label="Schaubild zur Zählweise, seitlich scrollbar">
+                <svg viewBox="0 0 920 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vier Fälle: Kamera beim Killer und beim Zeugen zählen in beiden Messungen. Kamera beim Opfer zählt nur in der großzügigen Messung. Kamera hinter einer Wand zählt nicht.">
+                  <g stroke-width="1.4"><rect x="10" y="10" width="216" height="226" rx="10" fill="#121b19" stroke="#55978f"/><rect x="238" y="10" width="216" height="226" rx="10" fill="#121b19" stroke="#55978f"/><rect x="466" y="10" width="216" height="226" rx="10" fill="#1a1711" stroke="#c8a86b"/><rect x="694" y="10" width="216" height="226" rx="10" fill="#1c1312" stroke="#c9664c"/></g>
+                  <g text-anchor="middle" font-size="14" font-weight="700" fill="#f2eee6"><text x="118" y="36">Beim Killer</text><text x="346" y="36">Beim Zeugen</text><text x="574" y="36">Beim Opfer</text><text x="802" y="36">Hinter der Wand</text></g>
+                  <g stroke="#e3917b" stroke-width="1.6" stroke-dasharray="5 4"><path d="M72 112 H150"/><path d="M300 90 H378"/><path d="M528 112 H606"/><path d="M756 80 H834"/></g>
+                  <g fill="#c8a86b"><circle cx="62" cy="112" r="10"/><circle cx="290" cy="90" r="10"/><circle cx="518" cy="112" r="10"/><circle cx="746" cy="80" r="10"/></g>
+                  <g fill="#c9664c"><circle cx="164" cy="112" r="10"/><circle cx="392" cy="90" r="10"/><circle cx="620" cy="112" r="10"/><circle cx="848" cy="80" r="10"/></g>
+                  <path d="M340 142 L384 78 L404 104 Z" fill="#55978f" opacity=".28"/><circle cx="336" cy="146" r="10" fill="#8fd2ca"/>
+                  <rect x="740" y="108" width="124" height="9" rx="2" fill="#8d867a"/><circle cx="802" cy="146" r="10" fill="#b5aea2"/>
+                  <g fill="none" stroke="#f2eee6" stroke-width="2"><circle cx="62" cy="112" r="17"/><circle cx="336" cy="146" r="17"/><circle cx="620" cy="112" r="17"/><circle cx="802" cy="146" r="17"/></g>
+                  <g font-size="12.5" fill="#b5aea2"><text x="52" y="194">Kill im Bild</text><text x="52" y="220">Killer oder Zeuge</text><text x="280" y="194">Kill im Bild</text><text x="280" y="220">Killer oder Zeuge</text><text x="508" y="194">Kill im Bild</text><text x="508" y="220">Killer oder Zeuge</text><text x="736" y="194">Kill im Bild</text><text x="736" y="220">Killer oder Zeuge</text></g>
+                  <g fill="none" stroke="#8fd2ca" stroke-width="2.4" stroke-linecap="round"><path d="M28 190 l5 5 l9 -10"/><path d="M28 216 l5 5 l9 -10"/><path d="M256 190 l5 5 l9 -10"/><path d="M256 216 l5 5 l9 -10"/><path d="M484 190 l5 5 l9 -10"/></g>
+                  <g stroke="#e3917b" stroke-width="2.4" stroke-linecap="round"><path d="M486 211 l9 9 M495 211 l-9 9"/><path d="M714 185 l9 9 M723 185 l-9 9"/><path d="M714 211 l9 9 M723 211 l-9 9"/></g>
+                </svg>
+              </div>
+            </div>
+
+            <p class="bl-p kk-after">
+              Hier steckt die eigentliche Überraschung: Den richtigen Kampf zu finden ist im Test kaum noch das Problem. In <span data-fill="kampf-vorschau">96,5</span> Prozent
+              der Fälle war die Kamera in der dritten Stufe am richtigen Kampf, also mit dem Kill im Bild oder
+              zumindest nah am Opfer. Killer oder Zeuge waren aber nur bei <span data-fill="zeuge-vorschau">74,3</span> Prozent im Bild. Richtig
+              abgebogen, falsche Schulter erwischt.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Dieselben Kills, fünf Maßstäbe (Prozent)</p>
+                <p class="bl-figure-note">Modell mit <span data-fill="puffer">1,5</span> s Vorschau, <span data-fill="kills">709</span> Kills in <span data-fill="matches">10</span> Matches, <span data-fill="matches-training">4</span> davon aus dem Training. „Schon vorher da“ hat nichts mit der Vorschau zu tun, es ist nur zufällig dieselbe Zeitspanne. Die anderen beiden Stufen stehen in der Tabelle.</p>
+              </div>
+              <div class="bl-chart bl-hbars" data-chart="massstab"></div>
+              <button type="button" class="bl-table-toggle" data-table-for="massstab" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="massstab"></div>
+            </figure>
+          </div>
+        </section>
+
+        <section id="vorschau" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 3</p>
+            <h2 class="bl-h2">Der Trick mit den <span data-fill="puffer">1,5</span> Sekunden</h2>
+            <p class="bl-lede">
+              Hellsehen kann die Kamera nicht. Sie schummelt auf eine Art, die beim Übertragen völlig legal ist: Die
+              Bilder kommen beim Zuschauer etwas später an. In diesem Puffer, also einer kleinen Warteschlange aus
+              fertigen Spielmomenten, liegt die nahe Zukunft schon bereit.
+            </p>
+            <p class="bl-p">
+              Unsere Regie liest die nächsten <span data-fill="puffer">1,5</span> Sekunden, bevor sie schneidet. Für euch auf dem Sofa sieht es aus,
+              als hätte sie den Kill geahnt. Tatsächlich weiß sie, was in dieser kurzen Spanne passiert. Was danach
+              kommt, muss weiterhin das Modell schätzen.
+            </p>
+
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Was die Regie beim Schnitt schon weiß</h3>
+                  <p class="br-card-sub">Schematische Darstellung, nicht maßstäblich.</p>
+                </div>
+                <div class="br-seg" id="puffer-toggle" role="group" aria-label="Regie ohne oder mit Vorschau zeigen">
+                  <button type="button" class="is-active" aria-pressed="true" data-view="ohne">Ohne Vorschau</button>
+                  <button type="button" aria-pressed="false" data-view="mit">Mit Vorschau</button>
+                </div>
+              </div>
+              <div class="br-stage br-stage--wide" data-puffer="ohne" tabindex="0" role="region" aria-label="Schaubild ohne Vorschau, seitlich scrollbar">
+                <svg viewBox="0 0 920 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ohne Vorschau: Regie und Zuschauer sehen denselben Moment. Der Kill liegt rechts davon im Unbekannten, die Kamera schneidet erst danach.">
+                  <rect x="20" y="82" width="430" height="46" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.4"/><text x="235" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#f2eee6">schon gesehen</text>
+                  <rect x="450" y="82" width="450" height="46" rx="8" fill="#161616" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="6 5"/><text x="790" y="110" text-anchor="middle" font-size="14" fill="#b5aea2">noch unbekannt</text>
+                  <path d="M450 60 V150" stroke="#efd49d" stroke-width="2.4"/><text x="450" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#efd49d">Regie und Zuschauer sind hier</text>
+                  <circle cx="600" cy="105" r="15" fill="#c9664c"/><path d="M594 99 l12 12 M606 99 l-12 12" stroke="#f2eee6" stroke-width="2.4"/><text x="600" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#e3917b">Kill</text>
+                  <path d="M690 82 V150" stroke="#e3917b" stroke-width="2" stroke-dasharray="4 4"/><text x="702" y="152" font-size="13" fill="#e3917b">Schnitt kommt zu spät</text>
+                  <text x="20" y="192" font-size="13" fill="#b5aea2">Ohne gute Schätzung merkt die Regie erst beim Kill, dass sie woanders hätte sein sollen.</text>
+                </svg>
+              </div>
+              <div class="br-stage br-stage--wide" data-puffer="mit" hidden tabindex="0" role="region" aria-label="Schaubild mit Vorschau, seitlich scrollbar">
+                <svg viewBox="0 0 920 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mit Vorschau: Die Regie kennt die nächsten 1,5 Sekunden, die der Zuschauer noch nicht gesehen hat. Der Kill liegt in diesem Bereich, die Kamera schneidet vorher.">
+                  <rect x="20" y="82" width="430" height="46" rx="8" fill="#1a1711" stroke="#c8a86b" stroke-width="1.4"/><text x="235" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#f2eee6">schon gesehen</text>
+                  <rect x="450" y="82" width="240" height="46" rx="8" fill="#121b19" stroke="#55978f" stroke-width="1.8"/>
+                  <rect x="690" y="82" width="210" height="46" rx="8" fill="#161616" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="6 5"/><text x="795" y="110" text-anchor="middle" font-size="14" fill="#b5aea2">noch unbekannt</text>
+                  <path d="M450 60 V150" stroke="#efd49d" stroke-width="2.4"/><text x="436" y="46" text-anchor="end" font-size="14" font-weight="700" fill="#efd49d">Zuschauer ist hier</text>
+                  <path d="M690 60 V150" stroke="#8fd2ca" stroke-width="2.4"/><text x="704" y="46" font-size="14" font-weight="700" fill="#8fd2ca">Regie liest bis hier</text>
+                  <path d="M452 66 H688 M460 61 l-8 5 l8 5 M680 61 l8 5 l-8 5" fill="none" stroke="#8fd2ca" stroke-width="1.6"/><text x="570" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#8fd2ca"><tspan data-fill="puffer">1,5</tspan> Sekunden Puffer</text>
+                  <circle cx="600" cy="105" r="15" fill="#c9664c"/><path d="M594 99 l12 12 M606 99 l-12 12" stroke="#f2eee6" stroke-width="2.4"/><text x="600" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="#e3917b">Kill</text>
+                  <path d="M480 82 V168" stroke="#8fd2ca" stroke-width="2" stroke-dasharray="4 4"/><text x="468" y="170" text-anchor="end" font-size="13" fill="#8fd2ca">Schnitt kommt rechtzeitig</text>
+                  <text x="20" y="196" font-size="13" fill="#b5aea2">Der Zuschauer sieht einen Schnitt zum Kampf und erst danach den Kill.</text>
+                </svg>
+              </div>
+            </div>
+
+            <p class="bl-p kk-after">
+              Wie viel Vorschau braucht es? Das haben wir im Simulator durchgespielt, einem Nachbau unserer Regie, der
+              viele Matches schnell durchrechnet. Schon die erste halbe Sekunde brachte dort den größten Sprung, von
+              <span data-fill="sim-null">78,0</span> auf <span data-fill="sim-halb">87,1</span> Prozent. Jede weitere halbe Sekunde half weniger.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Simulator: Kills im Bild nach Länge der Vorschau (Prozent)</p>
+                <p class="bl-figure-note">
+                  Nur Simulator, und der ist zu optimistisch (Kapitel 6). <span data-fill="sim-kills">26.971</span> Kills in <span data-fill="sim-matches">375</span> Matches, die nicht im
+                  Training waren, an denen wir aber viele Varianten verglichen haben. Für den Verlauf brauchbar, nicht
+                  für die Höhe.
+                </p>
+              </div>
+              <div class="kk-scroll" tabindex="0" role="group" aria-label="Diagramm, seitlich scrollbar"><div class="bl-chart" data-chart="laenge"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="laenge" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="laenge"></div>
+            </figure>
+          </div>
+        </section>
+
+        <section id="regie" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 4</p>
+            <h2 class="bl-h2">Selbst ausprobieren: drei Kameras, ein Kill</h2>
+            <p class="bl-lede">
+              Schaltet zwischen den drei Stufen um und schiebt die Zeit vor und zurück. Achtet darauf, wo die Kamera
+              im Moment des Kills sitzt.
+            </p>
+            <p class="bl-warn">
+              <b>Schematische Darstellung</b>
+              Die Szene ist ausgedacht und zeigt nur das Prinzip. Sie stammt aus keinem echten Match. In Wirklichkeit
+              treffen auch die alten Regeln oft, und auch die beste Stufe verpasst Kills. Gemessen sind nur die
+              Prozentzahlen darunter.
+            </p>
+
+            <div class="br-card kk-player" id="regie-player">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Wem folgt die Kamera?</h3>
+                  <p class="br-card-sub">Schematische Darstellung, Zeitachse nicht maßstäblich.</p>
+                </div>
+                <div class="br-seg" id="stufe-toggle" role="group" aria-label="Stufe der Regie wählen">
+                  <button type="button" aria-pressed="false" data-stufe="alt">Alte Regeln</button>
+                  <button type="button" aria-pressed="false" data-stufe="modell">Modell</button>
+                  <button type="button" class="is-active" aria-pressed="true" data-stufe="vorschau">Modell + <span data-fill="puffer">1,5</span> s</button>
+                </div>
+              </div>
+              <div class="br-stage br-stage--wide" tabindex="0" role="region" aria-label="Szene und Zeitleiste, seitlich scrollbar">
+                <svg viewBox="0 0 920 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schematische Szene von oben: links farmt ein Spieler allein, rechts greift ein Killer sein Opfer an, ein Zeuge schaut zu. Darunter zeigen drei Zeitleisten, wem die Kamera in jeder Stufe folgt.">
+                  <rect x="10" y="10" width="900" height="206" rx="10" fill="#121b19" stroke="#55978f" stroke-width="1.2"/>
+                  <path d="M350 10 V84 M350 142 V216" stroke="#8d867a" stroke-width="8"/>
+                  <g fill="none" stroke="#55978f" stroke-opacity=".35" stroke-width="1.2"><path d="M30 112 H330"/><path d="M370 112 H890"/></g>
+                  <g fill="#8d867a"><rect x="206" y="92" width="10" height="10"/><rect x="222" y="108" width="10" height="10"/><rect x="206" y="124" width="10" height="10"/></g>
+                  <text x="219" y="160" text-anchor="middle" font-size="13" fill="#b5aea2">Trooper</text>
+                  <line data-k="schuss" x1="560" y1="112" x2="700" y2="112" stroke="#e3917b" stroke-width="2" stroke-dasharray="7 5"/>
+                  <g data-k="farmer" transform="translate(150 112)"><circle r="12" fill="#b5aea2"/><text y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#f2eee6">Farmer</text></g>
+                  <g data-k="killer" transform="translate(548 112)"><circle r="12" fill="#c8a86b"/><text y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d">Killer</text></g>
+                  <g data-k="opfer" transform="translate(720 112)"><circle r="12" fill="#c9664c"/><path data-k="tot" d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="#f2eee6" stroke-width="2.6"/><text y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#e3917b">Opfer</text></g>
+                  <g transform="translate(640 44)"><circle r="10" fill="#8fd2ca"/><text x="18" y="5" font-size="13" font-weight="700" fill="#8fd2ca">Zeuge</text></g>
+                  <g data-k="kamera" transform="translate(548 112)"><circle r="21" fill="none" stroke="#f2eee6" stroke-width="2.4"/><path d="M-27 -14 V-27 H-14 M14 -27 H27 V-14 M27 14 V27 H14 M-14 27 H-27 V14" fill="none" stroke="#efd49d" stroke-width="2.4"/><text y="-36" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d">Kamera</text></g>
+
+                  <g font-size="13" font-weight="700"><text data-zeile="alt" x="14" y="263" fill="#b5aea2">Alte Regeln</text><text data-zeile="modell" x="14" y="299" fill="#b5aea2">Modell</text><text data-zeile="vorschau" x="14" y="335" fill="#efd49d">Modell + Vorschau</text></g>
+                  <g data-spur="alt" opacity=".45"><rect x="170" y="248" width="571" height="22" rx="4" fill="#8d867a"/><rect x="743" y="248" width="157" height="22" rx="4" fill="#c9664c"/></g>
+                  <g data-spur="modell" opacity=".45"><rect x="170" y="284" width="447" height="22" rx="4" fill="#8d867a"/><rect x="619" y="284" width="281" height="22" rx="4" fill="#c9664c"/></g>
+                  <g data-spur="vorschau"><rect x="170" y="320" width="337" height="22" rx="4" fill="#8d867a"/><rect x="509" y="320" width="391" height="22" rx="4" fill="#c8a86b"/></g>
+                  <path d="M681 242 V348" stroke="#e3917b" stroke-width="2" stroke-dasharray="4 4"/><text x="681" y="236" text-anchor="middle" font-size="13" font-weight="700" fill="#e3917b">Kill</text>
+                  <rect data-k="puffer" x="681" y="244" width="110" height="102" rx="4" fill="#55978f" opacity=".28"/>
+                  <path data-k="zeiger" d="M681 240 V350" stroke="#f2eee6" stroke-width="2.6"/>
+                  <g font-size="13" fill="#b5aea2"><rect x="170" y="366" width="12" height="12" rx="2" fill="#8d867a"/><text x="188" y="377">folgt Farmer</text><rect x="300" y="366" width="12" height="12" rx="2" fill="#c9664c"/><text x="318" y="377">folgt Opfer</text><rect x="424" y="366" width="12" height="12" rx="2" fill="#c8a86b"/><text x="442" y="377">folgt Killer</text><rect x="548" y="366" width="12" height="12" rx="2" fill="#55978f" opacity=".6"/><text x="566" y="377">Vorschau der Regie</text></g>
+                </svg>
+              </div>
+              <div class="kk-controls">
+                <button type="button" class="sc-button" id="regie-play">Abspielen</button>
+                <label for="regie-zeit">Zeitpunkt</label>
+                <input type="range" id="regie-zeit" min="0" max="100" step="1" value="70"  />
+              </div>
+              <p class="kk-status" id="regie-status" aria-live="polite">Der Kill passiert. Die Kamera folgt dem Killer: Kill im Bild, auch nach der strengen Messung.</p>
+
+              <h3 class="bl-h3">Und so sieht es in den Messungen aus</h3>
+              <div class="kk-result">
+                <div class="kk-row" data-ergebnis="alt"><span>Alte Regeln</span><b><span data-fill="bild-alt">58,5</span> %</b><i style="--w:58.5%"></i><small>Killer oder Zeuge: <span data-fill="zeuge-alt">45,7</span> %</small></div>
+                <div class="kk-row" data-ergebnis="modell"><span>Modell</span><b><span data-fill="bild-modell">76,0</span> %</b><i style="--w:76.0%"></i><small>Killer oder Zeuge: <span data-fill="zeuge-modell">64,2</span> %</small></div>
+                <div class="kk-row is-active" data-ergebnis="vorschau"><span>Modell + <span data-fill="puffer">1,5</span> s Vorschau</span><b><span data-fill="bild-vorschau">85,5</span> %</b><i style="--w:85.5%"></i><small>Killer oder Zeuge: <span data-fill="zeuge-vorschau">74,3</span> %</small></div>
+              </div>
+              <p class="br-note">Anteil der Kills im Bild, offline an <span data-fill="matches">10</span> aufgezeichneten Matches mit <span data-fill="kills">709</span> Kills. <span data-fill="matches-training">4</span> davon waren Trainingsmatches.</p>
+              <div class="sc-actions" id="regie-share">
+                <button type="button" class="sc-button" data-share="image">Als Bild speichern</button>
+                <button type="button" class="sc-button" data-share="link">Link kopieren</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="modell" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 5</p>
+            <h2 class="bl-h2">Was das Modell sieht und was nicht</h2>
+            <p class="bl-lede">
+              Das Modell besteht aus <span data-fill="baeume">749</span> kleinen Entscheidungsbäumen. So ein Baum ist eine Kette aus
+              Ja-Nein-Fragen: Ist ein Gegner nah? Hat er wenig Leben? Steht eine Wand dazwischen? Am Ende jeder Kette stehen Punkte. Die Bäume verteilen sich auf die drei Fragen aus dem ersten Schaubild, und pro Frage werden die Punkte zusammengezählt.
+            </p>
+            <p class="bl-p">
+              Pro Spieler bekommt es <span data-fill="eingaben">48</span> Messwerte: Position, Leben, Abstand, Schaden, Sichtlinie, Größe des
+              Kampfes, Objectives. Heldenname und Items sind nicht dabei. <strong>Das Modell kann also niemanden direkt
+              bevorzugen, nur weil er Haze spielt.</strong> Deshalb gibt es hier auch keine Rangliste der
+              kamerafreundlichsten Helden.
+            </p>
+            <p class="bl-p">
+              Die fertige Datei ist winzig: rund <span data-fill="kilobyte">674</span> Kilobyte, weniger als manches Handyfoto. Das reine Training dauerte rund <span data-fill="minuten">23</span> Minuten, ohne das Auslesen der Replays. Gelernt hat es aus <span data-fill="training-matches">3.700</span> Matches, aus denen
+              rund <span data-fill="training-zeilen">10</span> Millionen Momente stammen. Ein Moment heißt: ein Spieler zu einem Zeitpunkt.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Wonach das Modell am häufigsten fragt</p>
+                <p class="bl-figure-note">
+                  Anzahl der Fragen im aktuellen Modell, die ersten acht von <span data-fill="eingaben">48</span> Messwerten. Insgesamt sind es
+                  <span data-fill="fragen">41.570</span> Fragen. Häufig heißt nicht wichtig.
+                </p>
+              </div>
+              <div class="bl-chart bl-hbars" data-chart="fragen"></div>
+              <button type="button" class="bl-table-toggle" data-table-for="fragen" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="fragen"></div>
+            </figure>
+
+            <p class="bl-p kk-after">
+              Ganz oben steht die Spielminute mit <span data-fill="fragen-zeit">2.220</span> Fragen. Das heißt nicht, dass die Uhr über die Kamera
+              entscheidet. Werte mit vielen möglichen Abstufungen wie Zeit, Höhe oder Abstand werden schon
+              deshalb öfter abgefragt, weil man sie an vielen Stellen teilen kann. Nach der Soul Urn fragt das Modell
+              übrigens <span data-fill="urne-fragen">0</span> Mal. Vermutlich hat sich dieser Messwert in den Trainingsdaten nie geändert. Über den Wert
+              der Urne im Spiel sagt das nichts, also bitte weiter abliefern.
+            </p>
+            <p class="bl-p">
+              Und wer sagt dem Modell, was ein gutes Bild ist? Wir. Die Punkte gibt es nach einer selbst geschriebenen
+              Formel, etwa für Kills des gezeigten Spielers, sichtbare Tode, Schaden, Ultimates und Objectives. Zuschauer haben wir dazu
+              nicht befragt. Ob euch die Kamera besser gefällt, wissen wir also noch nicht.
+            </p>
+          </div>
+        </section>
+
+        <section id="fehlschlaege" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 6</p>
+            <h2 class="bl-h2">Was nicht geklappt hat</h2>
+            <p class="bl-lede">Einiges. Hier sind fünf Fehlschläge.</p>
+
+            <h3 class="bl-h3">Unser eigener Test war zu nett zu uns</h3>
+            <p class="bl-p">
+              Im Simulator sah alles besser aus. Also haben wir dieselben <span data-fill="matches">10</span> Matches durch den echten
+              Regie-Code geschickt, beide Male das Modell mit Vorschau. Bei „Kill im Bild“ war der Simulator rund <span data-fill="gap-punkte">5</span> Prozentpunkte zu freundlich,
+              bei „Killer oder Zeuge“ sogar rund <span data-fill="gap-zeuge-punkte">15</span>. Unser Ziel war eine Abweichung von höchstens <span data-fill="gap-ziel">1,5</span> Punkten.
+            </p>
+            <p class="bl-p">
+              Im größeren Simulator-Test mit <span data-fill="sim-matches">375</span> Matches standen sogar <span data-fill="sim-voll">92,3</span> Prozent da. Hübsche Zahl, aber eben aus dem Simulator.
+              Darum steht oben die niedrigere.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Simulator gegen echten Code, dieselben Matches (Prozent der Kills)</p>
+                <p class="bl-figure-note">
+                  Modell mit Vorschau, <span data-fill="matches">10</span> Matches. Hier zählt jedes Match gleich viel (Mittel der Matches). Deshalb steht
+                  bei „Killer oder Zeuge“ <span data-fill="gap-zeuge-echt">74,4</span> statt der <span data-fill="zeuge-vorschau">74,3</span> von oben, wo jeder Kill gleich viel zählt.
+                </p>
+              </div>
+              <div class="kk-scroll" tabindex="0" role="group" aria-label="Diagramm, seitlich scrollbar"><div class="bl-chart" data-chart="abstand"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="abstand" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="abstand"></div>
+            </figure>
+
+            <h3 class="bl-h3">Der geteilte Bildschirm: viel Geflacker, kaum Ertrag</h3>
+            <p class="bl-p">
+              Wenn es an zwei Orten kracht, zeigen wir eben beide. Klang gut. Im Test teilte sich das Bild im Schnitt
+              <span data-fill="split-match">128</span> Mal pro Match und blieb <span data-fill="split-zeit">37</span> Prozent der Zeit geteilt. Gebracht hat das
+              zusätzlich <span data-fill="split-extra-match">0,9</span> Kills pro Match.
+            </p>
+
+            <div class="br-card">
+              <div class="br-card-top"><div>
+                <h3 class="br-card-title">Geteilter Bildschirm: Aufwand und Ertrag</h3>
+                <p class="br-card-sub">Echter Regie-Code, offline, alle <span data-fill="matches">10</span> Testmatches zusammen, Modell mit Vorschau.</p>
+              </div></div>
+              <div class="br-stage br-stage--wide" tabindex="0" role="region" aria-label="Schaubild zum geteilten Bildschirm, seitlich scrollbar">
+                <svg viewBox="0 0 920 204" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Der Bildschirm war 37 Prozent der Zeit geteilt. Von 1.283 Teilungen brachten alle zusammen 9 zusätzliche Kills.">
+                  <rect x="20" y="36" width="230" height="130" rx="10" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/><path d="M135 36 V166" stroke="#e3917b" stroke-width="2.4"/>
+                  <circle cx="60" cy="100" r="11" fill="#c8a86b"/><circle cx="102" cy="100" r="11" fill="#c9664c"/><circle cx="176" cy="100" r="11" fill="#b5aea2"/><circle cx="214" cy="100" r="11" fill="#8d867a"/>
+                  <text x="77" y="60" text-anchor="middle" font-size="12.5" fill="#f2eee6">Kampf</text><text x="193" y="60" text-anchor="middle" font-size="12.5" fill="#f2eee6">Kampf?</text>
+                  <text x="290" y="52" font-size="14" font-weight="700" fill="#f2eee6">Zeit mit geteiltem Bild</text>
+                  <rect x="290" y="64" width="520" height="24" rx="5" fill="#161616" stroke="#8d867a"/><rect x="290" y="64" width="192.6" height="24" rx="5" fill="#c9664c"/><text x="826" y="82" font-size="16" font-weight="700" fill="#e3917b"><tspan data-fill="split-zeit">37</tspan> %</text>
+                  <text x="290" y="128" font-size="14" font-weight="700" fill="#f2eee6">Zusätzliche Kills bei <tspan data-fill="split-gesamt">1.283</tspan> Teilungen</text>
+                  <rect x="290" y="140" width="520" height="24" rx="5" fill="#161616" stroke="#8d867a"/><rect x="290" y="140" width="3.6" height="24" rx="2" fill="#8fd2ca"/><text x="826" y="158" font-size="16" font-weight="700" fill="#8fd2ca"><tspan data-fill="split-extra">9</tspan></text>
+                </svg>
+              </div>
+            </div>
+            <p class="bl-p kk-after">Mehr als ein Drittel des Matches mit halbiertem Bild, und das für nicht einmal einen zusätzlichen Kill pro Match: Das lohnt sich nicht.</p>
+
+            <h3 class="bl-h3">Der Vergleich, den wir weggeworfen haben</h3>
+            <p class="bl-p">
+              Vor dem jetzigen Modell gab es eins, das nur aus <span data-fill="alt-training">295</span> Matches gelernt hatte. Bringen
+              <span data-fill="training-matches">3.700</span> mehr? Das wollten wir im Simulator mit <span data-fill="sim-matches">375</span> Testmatches klären. Dann fiel auf:
+              <span data-fill="alt-doppelt">155</span> davon hatte der Vorgänger schon im Training gesehen.
+            </p>
+
+            <div class="br-card">
+              <div class="br-card-top"><div>
+                <h3 class="br-card-title">Wenn Prüfung und Übungsblatt sich überschneiden</h3>
+                <p class="br-card-sub">Trainingsmatches des Vorgängers und Testmatches des Simulators.</p>
+              </div></div>
+              <div class="br-stage br-stage--wide" tabindex="0" role="region" aria-label="Schaubild zur Überschneidung, seitlich scrollbar">
+                <svg viewBox="0 0 920 196" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Der Vorgänger lernte aus 295 Matches. Der Test hatte 375 Matches. 155 Matches gehörten zu beidem.">
+                  <rect x="90" y="46" width="430" height="104" rx="12" fill="#1a1711" stroke="#c8a86b" stroke-width="1.8"/>
+                  <rect x="294" y="46" width="546" height="104" rx="12" fill="#55978f" fill-opacity=".2" stroke="#55978f" stroke-width="1.8"/>
+                  <rect x="294" y="46" width="226" height="104" rx="12" fill="#1c1312" stroke="#c9664c" stroke-width="2"/>
+                  <text x="90" y="32" font-size="14" font-weight="700" fill="#efd49d">Training des Vorgängers: <tspan data-fill="alt-training">295</tspan></text>
+                  <text x="840" y="32" text-anchor="end" font-size="14" font-weight="700" fill="#8fd2ca">Testmatches: <tspan data-fill="sim-matches">375</tspan></text>
+                  <text x="407" y="96" text-anchor="middle" font-size="26" font-weight="700" fill="#e3917b"><tspan data-fill="alt-doppelt">155</tspan></text><text x="407" y="122" text-anchor="middle" font-size="13" fill="#f2eee6">in beiden Stapeln</text>
+                  <text x="192" y="103" text-anchor="middle" font-size="13" fill="#b5aea2">nur im Training</text><text x="680" y="103" text-anchor="middle" font-size="13" fill="#b5aea2">nicht im Training</text>
+                  <text x="460" y="178" text-anchor="middle" font-size="13" fill="#b5aea2">Das jetzige Modell kannte keins dieser Testmatches.</text>
+                </svg>
+              </div>
+            </div>
+            <p class="bl-p kk-after">
+              Damit hatte der Vorgänger einen unfairen Vorteil und der Vergleich war wertlos. Wir sagen deshalb nicht, wie viel
+              die zusätzlichen Matches gebracht haben. Wir wissen es nicht.
+            </p>
+
+            <h3 class="bl-h3">Ein zweites Modell ohne klaren Gewinn</h3>
+            <p class="bl-p">
+              Wir haben auch ein eigenes Modell nur für die Vorschau trainiert. Im Simulator zeigte es <span data-fill="sim-zweit">91,0</span> Prozent
+              der Kills, unsere simple Rechenformel für die Vorschau kam auf <span data-fill="sim-voll">92,3</span>. In der strengeren Messung lagen beide praktisch gleichauf,
+              <span data-fill="sim-zweit-zeuge">89,7</span> gegen <span data-fill="sim-zeuge">89,4</span> Prozent. Kein klarer Gewinn, also blieb die Formel. Weniger KI, weniger Ärger.
+            </p>
+
+            <h3 class="bl-h3">Jeder Spieler stand am falschen Ort</h3>
+            <p class="bl-p">
+              Für die nächste Trainingsrunde haben wir ein neues Programm gebaut, das Positionen aus Replays liest. In
+              der ersten Fassung war ein Umrechnungsfaktor falsch und damit jede einzelne Position. Eine Prüfung mit <span data-fill="wegwurf">60</span>
+              Matches landete im Müll. Bemerkt hatten wir es zuerst nicht, weil wir das Programm nur mit sich
+              selbst verglichen hatten. Das aktuelle Modell ist nach unserem Blick in den Code sehr wahrscheinlich nicht betroffen, extra
+              getestet haben wir das nicht.
+            </p>
+          </div>
+        </section>
+
+        <section id="mitnehmen" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 7</p>
+            <h2 class="bl-h2">Was ihr mitnehmen könnt</h2>
+            <div class="br-road-grid">
+              <div class="br-road-card">
+                <div class="br-road-step">Beim Zuschauen</div>
+                <h3>Die Kamera hat einen Vorsprung</h3>
+                <p>Springt das Bild kurz vor einem Kill genau dorthin, muss das kein Hellsehen sein. Eine Regie mit Puffer weiß womöglich schon, was gleich passiert. Bei unserer sind es <span data-fill="puffer">1,5</span> Sekunden.</p>
+              </div>
+              <div class="br-road-card">
+                <div class="br-road-step">Wenn ihr selbst Regie führt</div>
+                <h3>Der richtige Kampf reicht nicht</h3>
+                <p>Mit Modell und Vorschau war die Kamera im Test fast immer am richtigen Kampf, aber oft bei der falschen Person. Nach unserem strengen Maßstab gehört sie zum Angreifer oder zu jemandem mit freier Sicht. Beim Opfer sieht man vor allem dessen Ableben.</p>
+              </div>
+              <div class="br-road-card">
+                <div class="br-road-step">Bei KI-Zahlen</div>
+                <h3>Fragt nach den Testmatches</h3>
+                <p>Wenn jemand mit Prozenten wirbt, fragt nach: Kannte das Modell die Testmatches schon? Lief der echte Code oder nur ein Nachbau? Bei uns war die Antwort zweimal unangenehm.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="offen" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 8</p>
+            <h2 class="bl-h2">Was noch offen ist</h2>
+            <p class="bl-lede">
+              Das Modell und die Vorschau stecken seit dem 27. Dezember 2026 in der veröffentlichten Observer-Version 0.9.1. Gemessen
+              haben wir aber mit einer neueren Fassung der Regie, die noch nicht erschienen ist. Version 0.9.1 selbst ist so nie
+              durch den Test gelaufen, und auf einem Live-Turnier hat noch niemand nachgezählt.
+            </p>
+            <ul class="kk-list">
+              <li><strong>Hohe Ränge.</strong> Es fehlt ein Test ab Phantom mit Matches, die das Modell nicht kennt.</li>
+              <li><strong>Niedrige Ränge.</strong> Unterhalb von Ritualist haben wir weder trainiert noch getestet.</li>
+              <li><strong>Der faire Vergleich mit dem Vorgänger.</strong> Dafür braucht es Matches, die beide nie gesehen haben.</li>
+              <li><strong>Alte Regeln mit Vorschau.</strong> Diese Kombination haben wir im echten Code nicht gemessen. Deshalb zeigen wir die Schritte einzeln und verkaufen nicht den ganzen Sprung als Verdienst des Modells.</li>
+              <li><strong>Der nächste Patch.</strong> Ob die Werte nach einem Spiel-Update halten, haben wir nicht geprüft.</li>
+              <li><strong>Euer Geschmack.</strong> Ein gezeigter Kill ist noch keine schöne Übertragung.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="messung" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 9</p>
+            <h2 class="bl-h2">Wie wir gemessen haben</h2>
+            <p class="bl-lede">Alle Zahlen stammen aus aufgezeichneten Matches. Es gibt drei Datensätze, und sie gehören nicht in einen Topf.</p>
+            <div class="bl-method">
+              <div class="bl-method-card">
+                <h3>Der echte Regie-Code</h3>
+                <p><span data-fill="matches">10</span> Matches, <span data-fill="kills">709</span> Kills. Ein Skript hat sie ausgesucht: eins je Ranggruppe, dazu die zwei ältesten und die zwei neuesten, lange Matches bevorzugt. Das ist keine Zufallsauswahl.</p>
+                <p>Die Regie entscheidet dabei viermal pro Sekunde, jeder Schnitt kommt eine Viertelsekunde verzögert.</p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Der Simulator</h3>
+                <p><span data-fill="sim-matches">375</span> Matches, <span data-fill="sim-kills">26.971</span> Kills, keins davon im Training des jetzigen Modells. An diesen Matches haben wir aber mindestens <span data-fill="varianten">12</span> Varianten verglichen, dadurch sind sie als Prüfung abgenutzt. Außerdem sind sie neuer als die Trainingsmatches derselben Ranggruppe. Die Einstellung der Vorschau stammt aus <span data-fill="abstimm-matches">98</span> anderen Matches.</p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Das Training</h3>
+                <p><span data-fill="training-matches">3.700</span> Matches, fast alle ab Phantom. Aus den Rängen Ritualist bis Oracle kamen nur <span data-fill="training-niedrig">58</span>, das sind <span data-fill="training-niedrig-anteil">1,7</span> Prozent der genutzten Momente. Unterhalb von Ritualist war keins dabei. Wir haben die Ranggruppen gleich stark gewichtet, mehr Vielfalt entsteht dadurch nicht.</p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Der Zeitraum</h3>
+                <p>Alle Matches stammen aus einem Fenster von rund <span data-fill="fenster">6</span> Tagen und einem einzigen Spiel-Patch. Die Messungen liefen im Dezember 2026.</p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Schwankung</h3>
+                <p>Die groben Spannen in Kapitel 1 decken 95 Prozent der Ergebnisse ab, wenn man ganze Matches zufällig neu zieht. Bei nur <span data-fill="matches">10</span> Matches bleibt das eine Orientierung.</p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Schnitte pro Minute</h3>
+                <p>Im echten Code, gemittelt über die <span data-fill="matches">10</span> Matches, schnitten die alten Regeln <span data-fill="schnitte-alt">7,7</span> Mal pro Minute, das Modell <span data-fill="schnitte-modell">8,9</span> Mal, mit Vorschau <span data-fill="schnitte-vorschau">8,1</span> Mal. Ruhiger ist die Kamera also nicht geworden.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </article>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <section>
+            <h3>Deutsche Deadlock Community</h3>
+            <p class="mt-md">
+              Die aktivste deutsche Community für Deadlock-Spieler, Coaches und Streamer.
+            </p>
+            <p class="mt-lg muted" style="font-size: 0.82rem;">Betrieben von EarlySalty · Inoffizielle Community, nicht verbunden mit Valve.</p>
+          </section>
+          <section>
+            <h3>Navigation</h3>
+            <nav class="footer-links mt-md" aria-label="Footer-Navigation">
+              <a href="/">Start</a>
+              <a href="/blog/">Blog</a>
+              <a href="/streamer/">Streamer</a>
+              <a href="/coaching/">Coaching</a>
+              <a href="/wohin/">Wohin</a>
+              <a href="/transparenz/">Transparenz</a>
+            </nav>
+          </section>
+          <section>
+            <h3>Plattformen</h3>
+            <nav class="footer-links mt-md" aria-label="Community-Plattformen">
+              <a href="/turnier/">Turnierplattform</a>
+              <a href="/aktivitaet/">Aktivitäts-Tracker</a>
+              <a href="/builds/">Builds &amp; Items</a>
+            </nav>
+          </section>
+          <section>
+            <h3>Recht &amp; Links</h3>
+            <nav class="footer-links mt-md" aria-label="Rechtliches">
+              <a href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Discord</a>
+              <a href="/twitch/impressum" target="_blank" rel="noopener noreferrer">Impressum</a>
+              <a href="/twitch/datenschutz" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+              <a href="/twitch/agb" target="_blank" rel="noopener noreferrer">AGB</a>
+            </nav>
+          </section>
+        </div>
+        <div class="footer-bottom">© <span data-current-year></span> EarlySalty</div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/site.js"></script>
+  <script type="module" src="./post.js"></script>
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script>
+</body>
+</html>

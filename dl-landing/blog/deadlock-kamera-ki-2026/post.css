@@ -1,0 +1,93 @@
+@import url('../deadlock-brain-architektur-2026/post.css');
+@import url('../../src/share-card.css');
+
+.bl-axis-label { font-size: 13px; fill: var(--bone-dim); }
+.bl-value-label { font-size: 13px; pointer-events: none; }
+.bl-chart .bl-value-label { fill: var(--bone); }
+.bl-hero .br-card { margin-top: 2rem; }
+.bl-hero .br-card-title { text-transform: none; }
+.kk-after { margin-top: 1.8rem; }
+.br-stage--wide svg { min-width: 860px; }
+.br-stage[hidden] { display: none; }
+.br-stage:focus-visible,
+.br-seg button:focus-visible,
+.bl-table-toggle:focus-visible,
+.kk-controls input:focus-visible {
+  outline: 2px solid #efd49d;
+  outline-offset: 2px;
+}
+.br-seg { flex-wrap: wrap; }
+.br-seg button { min-height: 44px; font-size: 0.84rem; }
+.bl-table-toggle { min-height: 44px; }
+
+.serie-box {
+  margin-top: 2.4rem;
+  padding: 1.2rem 1.4rem;
+  max-width: 680px;
+  border: 1px solid var(--gold-border);
+  border-radius: 14px;
+  background: #1a1711;
+}
+.serie-box h2 {
+  margin: 0 0 0.7rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--bone);
+  text-transform: none;
+}
+.serie-box ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+  color: var(--bone-dim);
+}
+.serie-box a { color: var(--gold-bright); text-underline-offset: 3px; }
+.serie-box small { color: var(--bone-faint); }
+
+.kk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1rem;
+  margin-top: 1rem;
+}
+.kk-controls label { font-size: 0.88rem; font-weight: 600; color: var(--bone-dim); }
+.kk-controls input { flex: 1 1 220px; min-width: 0; min-height: 44px; accent-color: #c8a86b; }
+.kk-status { min-height: 3.2em; margin: 0.8rem 0 0; font-size: 0.95rem; line-height: 1.6; color: var(--bone); }
+
+.kk-result { display: grid; gap: 0.6rem; }
+.kk-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--ink-soft);
+  color: var(--bone-dim);
+  font-size: 0.92rem;
+}
+.kk-row b { color: var(--bone); font-variant-numeric: tabular-nums; }
+.kk-row i { grid-column: 1 / -1; height: 9px; border-radius: 4px; background: linear-gradient(90deg, #8d867a var(--w), rgba(255, 255, 255, 0.06) var(--w)); }
+.kk-row small { grid-column: 1 / -1; color: var(--bone-faint); }
+.kk-row.is-active { border-color: var(--gold); }
+.kk-row.is-active b { color: var(--gold-bright); }
+.kk-row.is-active i { background: linear-gradient(90deg, #c8a86b var(--w), rgba(255, 255, 255, 0.06) var(--w)); }
+
+.kk-list { display: grid; gap: 0.7rem; max-width: 64ch; margin: 1.4rem 0 0; padding-left: 1.2rem; color: var(--bone-dim); line-height: 1.7; }
+.kk-list strong { color: var(--bone); }
+
+.kk-scroll:focus-visible { outline: 2px solid #efd49d; outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .kk-scroll { overflow-x: auto; }
+  .kk-scroll .bl-chart { min-width: 620px; }
+}
+
+@media (max-width: 560px) {
+  .bl-stamp { border-radius: 14px; }
+}
