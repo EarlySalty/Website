@@ -16,6 +16,6 @@ User decision (2026-12-28): the cheat detection material goes into the existing 
 
 - Every number comes from `data.js`; caveats stand next to the number, also in `llms-full.txt`.
 - The replay signal values come from the calibration before the pause clock fix. Values that depend on the clock carry a star.
-- The new replay baseline is built but not live as of 2026-12-28. Once live, update the box in chapter 4, the outlook row, the end of chapter 5 and `llms-full.txt`.
+- The rebuilt replay baseline is live since 2026-12-28 19:19 (2,000 matches, 24,000 players). Box in chapter 4, outlook row, end of chapter 5 and `llms-full.txt` say so.
 - No player names, no account or match ids of accused players.
 - Series siblings become links once the sibling is live.
