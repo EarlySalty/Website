@@ -282,7 +282,7 @@ export function createCharts(config = {}) {
 
   function hitArea(f, i, slot) {
     const hit = svgEl('rect', {
-      x: f.padL + slot * i, y: f.padT, width: slot, height: f.plotH, class: hitClass,
+      x: f.padL + slot * i, y: f.padT, width: slot, height: f.plotH, class: hitClass, fill: 'none', 'pointer-events': 'all',
     });
     hit.dataset.idx = String(i);
     f.svg.appendChild(hit);
@@ -420,7 +420,7 @@ export function createCharts(config = {}) {
       }
       const hit = svgEl('rect', {
         x: x(i) - f.plotW / rows.length / 2, y: f.padT,
-        width: f.plotW / rows.length, height: f.plotH, class: hitClass,
+        width: f.plotW / rows.length, height: f.plotH, class: hitClass, fill: 'none', 'pointer-events': 'all',
       });
       hit.dataset.idx = String(i);
       f.svg.appendChild(hit);
@@ -560,7 +560,7 @@ export function createCharts(config = {}) {
       }
       const hit = svgEl('rect', {
         x: x(i) - f.plotW / rows.length / 2, y: f.padT,
-        width: f.plotW / rows.length, height: f.plotH, class: hitClass,
+        width: f.plotW / rows.length, height: f.plotH, class: hitClass, fill: 'none', 'pointer-events': 'all',
       });
       hit.dataset.idx = String(i);
       f.svg.appendChild(hit);
