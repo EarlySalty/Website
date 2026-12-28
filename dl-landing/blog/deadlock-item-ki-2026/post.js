@@ -1,4 +1,5 @@
 import { createCharts, buildTable, wireTableToggles, escapeHtml, niceScale, svgEl, GOLD, TEAL } from '../../src/charts.js'
+import { keepTooltipsVisible } from './scroll-tooltips.js'
 import { wireShare } from '../../src/share-card.js'
 import {
   COMPARE, PATCHED, BLIND, DECAY_RUNS, TRANSFER, RANKS, HEROES, POPULAR,
@@ -268,6 +269,7 @@ const start = () => {
   queryAll('[data-fill]').forEach((node) => { node.textContent = FILL[node.dataset.fill] })
   ;[drawCompare, drawPatched, drawDecay, drawTransfer, drawRanks, drawPopular].forEach((draw) => draw(charts))
   clearHitAreas()
+  keepTooltipsVisible('.sit-scroll')
   queryAll('[data-toggle]').forEach(setupToggle)
   setupBoard(params)
   setupHeroes(charts, params)
