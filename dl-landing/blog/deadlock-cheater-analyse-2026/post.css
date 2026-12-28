@@ -1,0 +1,26 @@
+@import url('../twitch-szene-2026/post.css');
+
+/* Ablauf der zwei Uhren im Pausen-Kapitel */
+.bl-flow {
+  display: grid; gap: 0.5rem; margin: 1.2rem 0 0.4rem; max-width: 72ch;
+}
+.bl-flow-step {
+  padding: 0.6rem 0.85rem;
+  background: var(--ink-soft); border-radius: 10px;
+  border-left: 2px solid rgba(201, 168, 106, 0.4);
+  color: var(--bone-dim); font-size: 0.92rem; line-height: 1.5;
+}
+.bl-flow-step b { color: var(--gold); }
+
+/* Nulllinie im Diagramm mit negativen Werten */
+.bl-zero-line { stroke: rgba(201, 168, 106, 0.38); }
+.bl-chart[data-chart="zwerte"] .bl-dot { opacity: 0.9; }
+
+/* Texttabellen: alle Spalten linksbuendig, nicht nur die erste */
+.bl-table-wrap--text td:not(:first-child) { text-align: left; font-variant-numeric: normal; }
+.bl-table-wrap--text td { vertical-align: top; line-height: 1.5; }
+
+.bl-p code, .bl-flow-step code {
+  font-size: 0.86em; padding: 0.08em 0.35em; border-radius: 4px;
+  background: rgba(201, 168, 106, 0.1); color: var(--bone);
+}

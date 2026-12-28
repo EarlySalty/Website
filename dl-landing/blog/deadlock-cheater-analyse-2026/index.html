@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <title>Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?</title>
+  <meta name="description" content="1,25 Millionen Spieler-Matches, 14 gemeldete Cheater-Matches und 64-Hz-Replays: Bestätigte Cheats häufen sich zwischen Archon und Ascendant, in Phantom markiert unser Modell 0,248 Prozent der Spieler. Dazu ein Uhrenfehler in Source 2 und ein ML-Modell, das wir trotz besserer Zahlen gestoppt haben." />
+  <link rel="canonical" href="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
+  <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?" />
+  <meta property="og:description" content="Was 1,25 Millionen Spieler-Matches, 64-Hz-Replays und ein gestopptes ML-Modell über Cheating in Deadlock zeigen: wo sich Cheater häufen, wie sie Detektoren austricksen und warum besseres Aim in Eternus kein Cheat ist." />
+  <meta property="og:url" content="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
+  <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="Logo der Deutschen Deadlock Community" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:site_name" content="Deutsche Deadlock Community" />
+  <meta property="article:published_time" content="2026-12-28" />
+  <meta property="article:modified_time" content="2026-12-28T12:00:00+01:00" />
+  <meta property="article:section" content="Daten-Report" />
+  <meta name="theme-color" content="#0b0b0b" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?" />
+  <meta name="twitter:description" content="1,25 Millionen Spieler-Matches, 64-Hz-Replays und ein gestopptes ML-Modell: wo sich Cheater in Deadlock häufen und wie man sie erkennt, ohne gute Spieler zu beschuldigen." />
+  <meta name="twitter:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
+  <meta name="twitter:image:alt" content="Logo der Deutschen Deadlock Community" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png" />
+  <link rel="stylesheet" href="/brand/tokens.css" />
+  <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="./post.css" />
+  <script src="/brand/nav.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": ["Article", "BlogPosting"],
+          "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/#post",
+          "headline": "Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?",
+          "alternativeHeadline": "Was 1,25 Millionen Spieler-Matches, 64-Hz-Replays und ein gestopptes ML-Modell über Cheating in Deadlock zeigen",
+          "description": "Daten-Report zu Cheating in Deadlock: 1.250.382 Spieler-Matches aus der Trainingstabelle von DeadlockDetect (Oktober 2024 bis 2. November 2026), davon 194.536 gerankte ungelabelte Spieler-Matches aus Oktober und November 2026. Bestätigte Cheats häufen sich im Korridor Archon bis Ascendant (bis 28,8 je 10.000), in Phantom markiert das Modell 0,248 Prozent der Spieler als VeryNotable, rechnerisch 1 von 34 Lobbys. Dazu der Eternus-Trugschluss, fünf Cheat-Methoden, der Pausen-Uhrenfehler in Source 2 und ein wegen Era-Confounding gestopptes ML-Modell. Mit Vorbehalten und Methodik.",
+          "datePublished": "2026-12-28",
+          "dateModified": "2026-12-28T12:00:00+01:00",
+          "inLanguage": "de-DE",
+          "url": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/",
+          "mainEntityOfPage": { "@type": "WebPage", "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" },
+          "image": "https://deutsche-deadlock-community.de/images/og-logo.png",
+          "isAccessibleForFree": true,
+          "articleSection": "Daten-Report",
+          "keywords": "Deadlock, Cheater, Cheats, Anti-Cheat, Aimbot, Wallhack, High-ELO, Ranked, Source 2, Replay-Analyse, Machine Learning, Era-Confounding",
+          "wordCount": 3423,
+          "about": [
+            { "@type": "VideoGame", "name": "Deadlock", "publisher": { "@type": "Organization", "name": "Valve Corporation" } },
+            { "@type": "Thing", "name": "Cheating in Onlinespielen" },
+            { "@type": "Thing", "name": "Anti-Cheat-Erkennung" }
+          ],
+          "author": {
+            "@type": "Organization",
+            "name": "Deutsche Deadlock Community",
+            "url": "https://deutsche-deadlock-community.de/"
+          },
+          "publisher": {
+            "@type": "Organization",
+            "name": "Deutsche Deadlock Community",
+            "url": "https://deutsche-deadlock-community.de/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://deutsche-deadlock-community.de/brand/logo/logo-192.png",
+              "width": 192,
+              "height": 192
+            }
+          },
+          "isPartOf": { "@id": "https://deutsche-deadlock-community.de/#website" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/#breadcrumb",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Startseite", "item": "https://deutsche-deadlock-community.de/" },
+            { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://deutsche-deadlock-community.de/blog/" },
+            { "@type": "ListItem", "position": 3, "name": "Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?", "item": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+
+<body>
+  <a href="#main" class="sr-only">Zum Inhalt springen</a>
+  <div class="site-shell">
+
+    <header class="site-header">
+      <div class="container">
+        <div class="header-row">
+          <div class="header-left">
+            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
+              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
+            </a>
+          </div>
+          <div class="header-actions">
+            <a class="button button-primary" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Beitreten</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="bl-main">
+      <article>
+
+        <section class="bl-hero">
+          <div class="container">
+            <p class="bl-eyebrow">Daten-Report</p>
+            <h1>Cheater in Deadlock: <em>wie verseucht High-ELO wirklich ist</em></h1>
+            <p class="bl-hero-lede">
+              Wer in Oracle oder Phantom spielt, kennt das Gefühl: Ein Gegner trifft zu sauber, dreht sich zu
+              früh zur richtigen Ecke, pariert zu perfekt. Wie oft stimmt dieses Gefühl?
+              Dafür haben wir <span data-fill="korpus-mio">1,25</span> Millionen Spieler-Matches,
+              <span data-fill="bench-matches">14</span> gemeldete Cheater-Matches und eine Reihe von
+              64-Hz-Replays ausgewertet. Unterwegs haben wir einen Uhrenfehler in Source 2 gefunden, der in
+              pausierten Matches reihenweise normale Spieler wie Wallhacker aussehen ließ, und ein eigenes
+              ML-Modell gestoppt, das auf dem
+              Papier klar besser war. Beides gehört in diesen Text, weil es zeigt, wie leicht man sich bei der
+              Cheat-Erkennung selbst etwas vormacht.
+            </p>
+            <p class="bl-stamp">
+              <b>Stand: <span data-fill="stand">28. Dezember 2026</span></b>
+              <span>· Spieler-Matches von <span data-fill="korpus-von">Oktober 2024</span> bis <span data-fill="korpus-bis">2. November 2026</span></span>
+              <span>· keine Spielernamen, keine Konto- oder Match-IDs</span>
+            </p>
+
+            <div class="bl-tiles">
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill-count="t-pro10k" data-decimals="1">28,8</span></span>
+                <span class="bl-tile-label">bestätigte Cheats je 10.000 Spieler-Matches in <span data-fill="max-pro10k-rang">Ascendant</span></span>
+                <span class="bl-tile-sub">in Initiate sind es <span data-fill="initiate-cheats">0</span></span>
+              </div>
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill-count="t-very" data-decimals="3">0,248</span><small> %</small></span>
+                <span class="bl-tile-label">der Spieler in <span data-fill="max-very-rang">Phantom</span> markiert das Modell als VeryNotable</span>
+                <span class="bl-tile-sub">mehr als <span data-fill="faktor-very">27</span>-mal so oft wie in Initiate</span>
+              </div>
+              <div class="bl-tile">
+                <span class="bl-tile-num"><small>1 von </small><span data-fill-count="t-lobby" data-decimals="0">34</span></span>
+                <span class="bl-tile-label">Phantom-Lobbys mit mindestens einem solchen Spieler</span>
+                <span class="bl-tile-sub">rechnerisch, bei <span data-fill="lobby">12</span> Spielern je Lobby</span>
+              </div>
+              <div class="bl-tile">
+                <span class="bl-tile-num"><span data-fill-count="t-fp" data-decimals="2">38,02</span><small> %</small></span>
+                <span class="bl-tile-label">Fehlalarme des gestoppten ML-Modells auf Matches vor Mitte 2025</span>
+                <span class="bl-tile-sub">das ausgelieferte Modell: <span data-fill="ml-fp-alt-v3">3,42</span> Prozent</span>
+              </div>
+            </div>
+
+            <nav class="bl-toc" aria-label="Inhalt des Artikels">
+              <h2>Inhalt</h2>
+              <ol>
+                <li><a href="#kernzahlen">Wie stark ist High-ELO betroffen?</a></li>
+                <li><a href="#eternus">Der Eternus-Trugschluss</a></li>
+                <li><a href="#methoden">Wie Cheater heute cheaten</a></li>
+                <li><a href="#pausenbug">Der Pausen-Bug in Source 2</a></li>
+                <li><a href="#ml">Warum wir ein besseres Modell gestoppt haben</a></li>
+                <li><a href="#ausblick">Was als Nächstes kommt</a></li>
+                <li><a href="#methodik">Methodik und Grenzen</a></li>
+              </ol>
+            </nav>
+          </div>
+        </section>
+
+        <section class="bl-section" id="kernzahlen">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 1</p>
+            <h2 class="bl-h2">Wie stark ist High-ELO betroffen?</h2>
+            <p class="bl-lede">
+              Unsere Grundlage ist die Trainingstabelle von DeadlockDetect, unserem Werkzeug zur Cheat-Erkennung.
+              Sie enthält <span data-fill="korpus-gesamt">1.250.382</span> Spieler-Matches, also jeweils einen
+              Spieler in einem Match, von <span data-fill="korpus-von">Oktober 2024</span> bis
+              <span data-fill="korpus-bis">2. November 2026</span>. Darin stecken
+              <span data-fill="cheats-gesamt">461</span> bestätigte Cheats und
+              <span data-fill="exploits">195</span> bestätigte Exploits. Allerdings tragen nur
+              <span data-fill="korpus-gerankt">221.412</span> Zeilen einen Rang, die übrigen
+              <span data-fill="korpus-unbekannt">1.028.970</span> stehen auf „unknown“ (ungewertet oder ohne
+              zuordenbares Rang-Abzeichen). Von den bestätigten Cheats liegen
+              <span data-fill="cheats-gerankt">240</span> im gerankten Teil und
+              <span data-fill="cheats-unbekannt">221</span> im unbekannten.
+            </p>
+            <p class="bl-p">
+              Verteilt man die gerankten Cheats auf die Ränge, ergibt sich ein klares Bild. Initiate hat
+              <span data-fill="initiate-cheats">0</span> bestätigte Fälle, Seeker
+              <span data-fill="seeker-pro10k">1,1</span> je 10.000 Spieler-Matches. Ab Archon steigt die Quote
+              deutlich: <span data-fill="archon-pro10k">18,2</span> in Archon,
+              <span data-fill="oracle-pro10k">25,5</span> in Oracle, <span data-fill="phantom-pro10k">13,4</span>
+              in Phantom und <span data-fill="max-pro10k">28,8</span> in Ascendant. Wir nennen diesen Bereich
+              den Climbing-Korridor. Unsere Vermutung, nicht gemessen: Hier bringt jeder Sieg sichtbar Rang,
+              und ein Cheater fällt noch nicht so schnell auf wie unter den wenigen Top-Spielern. Auch am
+              Höchstwert sind
+              <span data-fill="max-pro10k">28,8</span> je 10.000 nur rund
+              <span data-fill="max-pro10k-pct">0,29</span> Prozent der Spieler-Matches.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Bestätigte Cheats je 10.000 gerankte Spieler-Matches, nach Rang</p>
+                <p class="bl-figure-note">
+                  Alle gerankten Zeilen der Trainingstabelle. Kräftig hervorgehoben ist der Korridor von Archon
+                  bis Ascendant. Die Quote vergleicht Ränge miteinander, sie ist keine Schätzung, wie viele
+                  Cheater es tatsächlich gibt.
+                </p>
+              </div>
+              <div class="bl-chart" data-chart="cheats"></div>
+              <button class="bl-table-toggle" data-table-for="cheats" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="cheats"></div>
+            </figure>
+
+            <p class="bl-warn">
+              <b>Bestätigt heißt nicht zufällig gezogen</b>
+              Bestätigte Cheats stammen aus Meldungen und Prüfungen. In hohen Rängen wird vermutlich häufiger
+              gemeldet und häufiger ein Replay angesehen, das kann den Anstieg übertreiben. Außerdem verteilen
+              sich die Labels über zwei Jahre, die meisten Zeilen stammen aber aus dem Herbst 2026. Eternus beruht
+              auf nur <span data-fill="eternus-cheats">7</span>
+              Fällen in <span data-fill="eternus-zeilen">4.884</span> Zeilen, der Wert von
+              <span data-fill="eternus-pro10k">14,3</span> ist entsprechend wackelig.
+            </p>
+
+            <p class="bl-p">
+              Der zweite Blick gilt frischen Daten ohne Label: <span data-fill="oktnov-gerankt">194.536</span>
+              gerankte Spieler-Matches aus Oktober und November 2026, die niemand gemeldet oder geprüft hat.
+              Unser ausgeliefertes Modell bewertet jeden Spieler aus drei Blickwinkeln: allein, im Kontext seines
+              Matches und im Vergleich mit den <span data-fill="lobby-andere">11</span> anderen in seiner Lobby.
+              Als VeryNotable gilt, wer in allen drei Blickwinkeln im obersten
+              <span data-fill="very-schwelle">1</span> Prozent liegt. Die Quote steigt mit dem Rang und erreicht
+              in <span data-fill="max-very-rang">Phantom</span> ihren Höchstwert:
+              <span data-fill="phantom-very">0,248</span> Prozent der Spieler, gegenüber
+              <span data-fill="initiate-very">0,009</span> Prozent in Initiate, also mehr als das
+              <span data-fill="faktor-very">27</span>-Fache.
+            </p>
+            <p class="bl-p">
+              Auf eine Lobby mit <span data-fill="lobby">12</span> Spielern umgerechnet heißt das: In
+              <span data-fill="phantom-lobby-very">2,94</span> Prozent der Phantom-Lobbys sitzt mindestens ein
+              VeryNotable-Spieler, ungefähr in <b>1 von <span data-fill="phantom-lobby-eins">34</span></b>. In
+              Initiate ist es 1 von <span data-fill="initiate-lobby-eins">909</span>. Diese Rechnung nimmt an,
+              dass markierte Spieler zufällig auf Lobbys verteilt sind. Spielen Cheater öfter zusammen, etwa als
+              Duo, liegt der wahre Lobby-Anteil etwas niedriger.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">VeryNotable-Quote nach Rang, Oktober und November 2026</p>
+                <p class="bl-figure-note">
+                  Anteil der ungelabelten gerankten Spieler-Matches, die das Modell in allen drei Blickwinkeln
+                  im obersten Prozent einordnet. Die Tabelle enthält zusätzlich die Notable-Quote und den
+                  rechnerischen Anteil betroffener Lobbys.
+                </p>
+              </div>
+              <div class="bl-chart" data-chart="very"></div>
+              <button class="bl-table-toggle" data-table-for="very" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="very"></div>
+            </figure>
+
+            <p class="bl-p">
+              Wie verseucht ist High-ELO also? Spürbar, aber nicht flächendeckend. Ein Flag ist ein statistischer
+              Ausreißer und kein Beweis. Die Zahl „1 von <span data-fill="phantom-lobby-eins">34</span>“ kann in
+              beide Richtungen danebenliegen: Sie enthält legitime Ausnahmetalente, und sie übersieht Cheater,
+              die gezielt unauffällig bleiben (Kapitel 3). Und gemeldete und statistisch auffällige Spieler sind
+              nicht dieselbe Gruppe: Ascendant hat die meisten bestätigten Cheats je Zeile, aber mit
+              <span data-fill="ascendant-very">0,114</span> Prozent eine deutlich niedrigere VeryNotable-Quote
+              als Phantom.
+            </p>
+          </div>
+        </section>
+
+        <section class="bl-section bl-section--tint" id="eternus">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 2</p>
+            <h2 class="bl-h2">Der Eternus-Trugschluss: besseres Aim ist kein Cheat</h2>
+            <p class="bl-lede">
+              Die naheliegende Idee für einen Cheat-Detektor lautet: Wer viel besser trifft als andere auf
+              demselben Helden, ist verdächtig. Die Daten zeigen, warum das in hohen Rängen schiefgeht. Der Median
+              der helden-normierten Trefferquote steigt von Rang zu Rang ohne eine einzige Ausnahme, von
+              <span data-fill="zacc-initiate">−0,32</span> Standardabweichungen in Initiate auf
+              <span data-fill="zacc-eternus">+0,54</span> in Eternus. Gute Spieler treffen eben besser. Die
+              Kopftrefferquote, genauso normiert, bewegt sich dagegen kaum: Ihr Median liegt in jedem Rang
+              zwischen <span data-fill="zhs-max">+0,13</span> und <span data-fill="zhs-min">−0,06</span>, in
+              Eternus bei <span data-fill="zhs-eternus">±0,00</span>.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Median der helden-normierten Treffer- und Kopftrefferquote nach Rang</p>
+                <p class="bl-figure-note">
+                  In Standardabweichungen gegenüber der Helden-Referenz über alle Ränge, ungelabelte gerankte
+                  Spieler-Matches aus Oktober und November 2026. Die Trefferquote steigt stetig, die
+                  Kopftrefferquote bleibt nahe null.
+                </p>
+              </div>
+              <div class="bl-chart" data-chart="zwerte"></div>
+              <button class="bl-table-toggle" data-table-for="zwerte" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="zwerte"></div>
+            </figure>
+
+            <p class="bl-p">
+              Für einen Detektor, der nur auf die Trefferquote schaut, ist das eine Falle. Die Referenz mischt
+              alle Ränge, also liegt jeder Eternus-Spieler schon von Haus aus über dem Schnitt. Der Anteil mit
+              einer Trefferquote von mindestens <span data-fill="z-acc-schwelle">3,5</span> Standardabweichungen
+              über der Referenz steigt von
+              <span data-fill="zacc35-initiate">0,083</span> Prozent in Initiate auf
+              <span data-fill="zacc35-eternus">0,261</span> Prozent in Eternus. Selbst unser eigenes Modell, das
+              bereits gegen Helden-Referenzen normiert, markiert in Eternus
+              <span data-fill="notable-eternus">1,37</span> Prozent der Spieler als Notable, in Initiate
+              <span data-fill="notable-initiate">0,57</span> Prozent. Die Notable-Schwelle ist auf rund
+              <span data-fill="notable-ziel">1</span> Prozent markierte Spieler über alle Ränge kalibriert, in
+              Eternus liegt die Quote also merklich darüber. Rechnerisch sitzt in
+              <span data-fill="lobby-notable-eternus">15,3</span> Prozent der Eternus-Lobbys mindestens ein
+              Notable-Spieler. Ein Teil davon ist schlicht Können.
+            </p>
+            <p class="bl-p">
+              Umgekehrt sind extreme Kopftreffer-Ausreißer in niedrigen Rängen häufiger: Eine normierte
+              Kopftrefferquote von mindestens <span data-fill="z-hs-schwelle">4</span> haben in Initiate <span data-fill="zhs4-initiate">0,361</span>
+              Prozent der Spieler, in Eternus <span data-fill="zhs4-eternus">0,095</span> Prozent. Warum, haben
+              wir nicht geprüft.
+            </p>
+            <p class="bl-p">
+              Zwei Dinge helfen gegen den Trugschluss. Erstens der Vergleich mit der eigenen Lobby: In einem
+              Eternus-Match zielen alle gut, auffällig ist nur, wer sich deutlich von den
+              <span data-fill="lobby-andere">11</span> anderen abhebt. Deshalb verlangt VeryNotable alle drei
+              Blickwinkel gleichzeitig, und deshalb liegt die VeryNotable-Quote in Eternus mit
+              <span data-fill="eternus-very">0,166</span> Prozent unter der von Phantom, obwohl die
+              Notable-Quote dort am höchsten ist. Zweitens die Replay-Telemetrie mit
+              <span data-fill="pause-hz">64</span> Abtastungen pro Sekunde. Endstatistiken sagen, wie oft
+              jemand trifft, das Replay zeigt, wie: ob das Fadenkreuz einem Gegner hinter einer Wand folgt, wie
+              schnell nach einer Aufdeckung geschossen wird, ob Schüsse ins Leere gehen. Ein Profi trifft, weil
+              er gut steht und sauber trackt, ein Aimbot, weil das Fadenkreuz auf Ziele springt.
+            </p>
+            <p class="bl-warn">
+              <b>Können und Cheats lassen sich in Metadaten nicht sauber trennen</b>
+              Die höheren Flag-Quoten in hohen Rängen enthalten beides, echte Cheater und besseres Aim. Wie groß
+              welcher Anteil ist, können wir aus Endstatistiken allein nicht beziffern.
+            </p>
+          </div>
+        </section>
+
+        <section class="bl-section" id="methoden">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 3</p>
+            <h2 class="bl-h2">Wie Cheater heute cheaten und Detektoren austricksen</h2>
+            <p class="bl-lede">
+              Um zu sehen, wo unser Modell blind ist, haben wir im Dezember 2026 einen Benchmark gebaut:
+              <span data-fill="bench-matches">14</span> gemeldete Cheater-Matches mit
+              <span data-fill="bench-spieler">168</span> Spieler-Matches, darunter
+              <span data-fill="bench-primaer">16</span> gemeldete Haupt-Cheater,
+              <span data-fill="bench-duo">4</span> Duo-Partner und <span data-fill="bench-kontrollen">148</span>
+              unverdächtige Mitspieler als Kontrolle. Das ausgelieferte Modell fand
+              <span data-fill="bench-erkannt">9</span> der <span data-fill="bench-primaer">16</span> Haupt-Cheater
+              (<span data-fill="bench-erkannt-pct">56,2</span> Prozent), davon
+              <span data-fill="bench-very">7</span> als VeryNotable und <span data-fill="bench-notable">2</span>
+              als Notable. Von den <span data-fill="bench-kontrollen">148</span> Kontrollspielern markierte es
+              <span data-fill="bench-fp">0</span>. Ein Kontoprofil über <span data-fill="bench-hs99-tage">60</span>
+              Tage, das nur auf die
+              Kopftrefferquote achtet, hätte <span data-fill="bench-hs99">4</span> der
+              <span data-fill="bench-primaer">16</span> gefunden.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Benchmark mit 14 gemeldeten Cheater-Matches</p>
+                <p class="bl-figure-note">
+                  Anteil der gemeldeten Haupt-Cheater, die das ausgelieferte Modell markiert, und Anteil der
+                  Kontrollspieler, die es fälschlich markiert. Balken auf 100 Prozent skaliert. Kleine Fallzahl,
+                  und gemeldete Matches sind eher die offensichtlichen.
+                </p>
+              </div>
+              <div class="bl-chart bl-hbars" data-chart="benchmark"></div>
+              <button class="bl-table-toggle" data-table-for="benchmark" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="benchmark"></div>
+            </figure>
+
+            <p class="bl-p">
+              Die <span data-fill="bench-verpasst">7</span> verpassten Fälle gehen vor allem auf drei Ursachen
+              zurück: Body-Aimbots mit unauffälliger Kopftrefferquote, Stat-Dumping und pausierte Matches, die
+              unsere Replay-Uhr störten (Kapitel 4). Insgesamt sehen wir fünf Methoden.
+            </p>
+
+            <h3 class="bl-h3">Stat-Dumping: Schüsse in die Luft</h3>
+            <p class="bl-p">
+              Manche Cheater feuern außerhalb von Kämpfen bewusst ins Leere. Die öffentliche Trefferquote des
+              Matches sinkt dadurch auf ein normales Niveau, während in den Kämpfen selbst fast alles trifft.
+              Im Replay trennen wir deshalb Kampfschüsse von Luftschüssen. Ein Luftschuss hat keinen Gegner in einem
+              Kegel von <span data-fill="tel-kegel">45</span> Grad und
+              <span data-fill="tel-reichweite">800</span> Einheiten Entfernung und richtet an keinem Ziel Schaden
+              an, auch nicht an Creeps. Auf <span data-fill="tel-demos">6</span> Kontroll-Demos liegt der Median
+              der Luftschüsse je Match bei <span data-fill="tel-luft-von">1,3</span> bis
+              <span data-fill="tel-luft-bis">3,1</span> Prozent, die Trefferquote in Kämpfen im Median bei
+              <span data-fill="tel-kampf-von">23</span> bis <span data-fill="tel-kampf-bis">34</span> Prozent.
+              Ein Stat-Dumper fällt durch die Kombination auf: viele Luftschüsse bei sehr hoher
+              Kampf-Trefferquote. Kalibriert ist das noch nicht, es hebt also bisher kein Urteil an.
+            </p>
+
+            <h3 class="bl-h3">Body-Aimbots, Toggling und die Shotgun-Falle</h3>
+            <p class="bl-p">
+              Die häufigste Lücke im Benchmark: Aimbots, die auf den Torso statt auf den Kopf zielen und oft nur
+              in einzelnen Kämpfen eingeschaltet werden. Die normierte Kopftrefferquote dieser Spieler lag
+              zwischen <span data-fill="body-zhs-von">−1,2</span> und <span data-fill="body-zhs-bis">+0,6</span>,
+              also völlig unauffällig, und alle Kopftreffer-Regeln bleiben blind. Unser neues, neutral
+              formuliertes Forensik-Signal löst aus,
+              wenn ein Spieler mindestens <span data-fill="body-min-treffer">150</span> Treffer auf Helden hat,
+              seine normierte Trefferquote bei mindestens <span data-fill="body-zacc-min">2,4</span> liegt, er im
+              Kontext und in der Lobby im obersten <span data-fill="body-perzentil">95</span>er-Perzentil liegt
+              und seine Kopftrefferquote unter <span data-fill="body-zhs-max">2,0</span> bleibt.
+            </p>
+            <p class="bl-p">
+              Beim Audit auf unserer eigenen Datenbank tauchte sofort eine Falle auf: Mehr als ein Drittel der
+              Treffer entfiel auf Helden mit Schrotflinten, vor allem Mo &amp; Krill. Bei ihnen zählt jedes
+              Schrotkorn als Treffer, eine hohe Trefferquote ist dort normal. Diese Helden sind jetzt
+              ausgeschlossen. Im Audit löste das Signal bei <span data-fill="audit-einmal-treffer">6</span> von
+              <span data-fill="audit-einmal">2.145</span> einmalig gesehenen Konten aus
+              (<span data-fill="audit-einmal-pct">0,28</span> Prozent) und bei
+              <span data-fill="audit-alle-treffer">12</span> von <span data-fill="audit-alle">2.670</span>
+              bewerteten Spieler-Matches (<span data-fill="audit-alle-pct">0,45</span> Prozent). Es ändert keine
+              Einstufung und steht hinter kalibrierten Replay-Belegen.
+            </p>
+
+            <h3 class="bl-h3">Wallhack und ESP</h3>
+            <p class="bl-p">
+              Wallhacks und ESP hinterlassen in Endstatistiken kaum Spuren. Im Replay prüfen wir deshalb
+              Sichtlinien gegen die Kartengeometrie: Folgt das Fadenkreuz einem Gegner, der verdeckt und nicht
+              aufgedeckt ist? Unser Zähler für Treffer durch Wände schlug allerdings auf normalen Matches bei
+              <span data-fill="tel-wallhit-von">3</span> bis <span data-fill="tel-wallhit-bis">10</span>
+              unverdächtigen Spielern pro Match an, vermutlich wegen Geometrie, die nur die Sicht und nicht die
+              Kugeln blockiert, oder wegen Kartenänderungen. Wir haben ihn bewusst aus der Ansicht genommen,
+              bis ein eigenes Kollisionsmodell für Kugeln kalibriert ist. Lieber kein Signal als ein falscher
+              Verdacht.
+            </p>
+
+            <h3 class="bl-h3">Auto-Parry und Auto-Dodge</h3>
+            <p class="bl-p">
+              Manche Cheats reagieren für den Spieler: Paraden sitzen auf den Frame genau, Ausweichbewegungen
+              beginnen, bevor ein Mensch das Projektil sehen kann. Im Replay messen wir Reaktionszeiten bei
+              Paraden, auch gegen Angriffe von hinten, Ausweich-Fähigkeiten folgen. Kalibrierte Schwellen gibt es
+              dafür noch nicht, deshalb hier keine Zahlen.
+            </p>
+
+            <h3 class="bl-h3">Booster-Duos</h3>
+            <p class="bl-p">
+              In <span data-fill="bench-duo">4</span> der gemeldeten Fälle spielte der Cheater in einer Party mit
+              einem Konto, das hochgezogen werden sollte. Der geboostete Mitspieler zielt normal und darf nicht
+              als Aimbotter gelten, nur weil er neben einem sitzt. Wir trennen die Party-Beziehung deshalb strikt
+              vom eigenen Aim-Wert des Mitspielers.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Fünf Methoden und was dagegen hilft</p>
+                <p class="bl-figure-note">Zusammenfassung aus Benchmark, Replays und Datenbank-Audit.</p>
+              </div>
+              <div class="bl-table-wrap bl-table-wrap--text is-open" data-table="methoden"></div>
+            </figure>
+          </div>
+        </section>
+
+        <section class="bl-section bl-section--tint" id="pausenbug">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 4</p>
+            <h2 class="bl-h2">Deep Dive: der 114-Sekunden-Bug in der Pausen-Uhr von Source 2</h2>
+            <p class="bl-lede">
+              Von den <span data-fill="bench-matches">14</span> gemeldeten Matches hatten
+              <span data-fill="bench-pausiert">9</span> mindestens eine Pause im Spiel. In diesen Matches wirkten
+              für unsere Replay-Analyse plötzlich viele normale Spieler wie Wallhacker. Die wichtigste Kennzahl dafür
+              nennen wir U/H: Von der Zeit, in der das Fadenkreuz einem verdeckten Gegner folgt, welcher Anteil
+              entfällt auf Gegner, die gerade nicht aufgedeckt sind? Auf unpausierten Matches liegt dieser Wert
+              bei <span data-fill="pause-ref-von">0,20</span> bis <span data-fill="pause-ref-bis">0,22</span>. In
+              Demo A, einem Match mit <span data-fill="pause-a-pausen">4</span> Pausen und zusammen
+              <span data-fill="pause-a-sek">114,6</span> Sekunden Stillstand, lag er im Mittel über alle Spieler
+              bei <span data-fill="pause-a-uh-vor">0,896</span>.
+            </p>
+            <p class="bl-p">
+              Die Ursache steckt in zwei Uhren, die Source 2 unterschiedlich behandelt. Ein Replay speichert
+              keine fertige Spielzeit, wir müssen sie aus den Netzwerkdaten zusammensetzen:
+            </p>
+            <div class="bl-flow">
+              <div class="bl-flow-step"><b>m_nTickBase</b> ist der Tick-Zähler jedes Spieler-Controllers. Er läuft während einer Pause weiter.</div>
+              <div class="bl-flow-step"><b>m_tLastPlayerRevealTime</b> hält fest, wann ein Spieler zuletzt aufgedeckt wurde, und zwar in Spielzeit. Die bleibt in der Pause stehen: (tick − m_nTotalPausedTicks) × 1/<span data-fill="pause-hz">64</span> Sekunde.</div>
+              <div class="bl-flow-step"><b>Unsere Analyse</b> leitete die Serverzeit aus der Tickbase ab. Nach jeder Pause lief sie der Spielzeit um die volle Pausenlänge voraus.</div>
+              <div class="bl-flow-step"><b>Die Folge:</b> Jede Aufdeckung wirkte in Demo A bis zu <span data-fill="pause-a-sek">114,6</span> Sekunden alt, fast jeder sichtbare Gegner galt als verdeckt und nicht aufgedeckt.</div>
+            </div>
+            <p class="bl-p">
+              Bewiesen haben wir das mit einer Live-Probe im Parser, die für Demo A jede frische Aufdeckung und
+              Stichproben der Tickbase mitschrieb. Der Abstand zwischen Tickbase und rohem Tick blieb
+              konstant bei <span data-fill="pause-offset-ticks">2.976</span> Ticks
+              (<span data-fill="pause-offset-s">46,5</span> Sekunden), vor, während und nach den Pausen. Die
+              Tickbase zählt also stur weiter, während die Aufdeckungs-Zeitstempel auf der angehaltenen Spielzeit
+              stehen.
+            </p>
+            <p class="bl-p">
+              Der Fix ist im Kern eine Zeile: Den Versatz des Controllers rechnen wir jetzt gegen den rohen Tick
+              (<code>offset = base − tick</code>), und für die Spielzeit ziehen wir die pausierten Ticks ab, die
+              das Spiel im Objekt <code>CCitadelGameRulesProxy</code> mitführt. Danach stimmt die Uhr auf den
+              Tick genau. In allen <span data-fill="pause-probes">1.841</span> Aufdeckungs-Proben über alle
+              <span data-fill="pause-segmente">5</span> Abschnitte zwischen den Pausen liegt die Differenz
+              zwischen Serverzeit und Aufdeckung bei exakt <span data-fill="pause-delta">−0,016</span> Sekunden,
+              also einem Tick von <span data-fill="pause-tick-ms">15,6</span> Millisekunden.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">U/H vor und nach dem Fix auf fünf pausierten Demos</p>
+                <p class="bl-figure-note">
+                  Mittlerer Anteil der Zielzeit auf verdeckte, nicht aufgedeckte Gegner, über alle
+                  <span data-fill="lobby">12</span> Spieler eines Matches. Unpausierte Vergleichs-Demos liegen bei
+                  <span data-fill="pause-ref-von">0,20</span> bis <span data-fill="pause-ref-bis">0,22</span>.
+                </p>
+              </div>
+              <div class="bl-chart" data-chart="pause"></div>
+              <button class="bl-table-toggle" data-table-for="pause" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="pause"></div>
+            </figure>
+
+            <p class="bl-p">
+              Nach dem Fix liegen alle <span data-fill="pause-demos">5</span> pausierten Demos zwischen
+              <span data-fill="pause-nach-min">0,184</span> und <span data-fill="pause-nach-max">0,249</span>, also
+              im Bereich der unpausierten. Demo A fällt von <span data-fill="pause-a-uh-vor">0,896</span> auf
+              <span data-fill="pause-a-uh-nach">0,189</span>, Demo B von
+              <span data-fill="pause-b-uh-vor">0,724</span> auf <span data-fill="pause-b-uh-nach">0,249</span>.
+              Auch die Sekunden, in denen jemand angeblich einen verdeckten Gegner verfolgte, schrumpfen, in
+              Demo A von <span data-fill="pause-a-ht-vor">10,8</span> auf
+              <span data-fill="pause-a-ht-nach">0,5</span>.
+              Demo D behält <span data-fill="pause-d-ht">4,6</span> Sekunden, Demo E sinkt nur von
+              <span data-fill="pause-e-ht-vor">4,6</span> auf <span data-fill="pause-e-ht-nach">3,4</span>. Das
+              kann echtes Verfolgen durch Wände sein oder ein zweiter Effekt. Wir sehen es uns an, bevor wir uns
+              darauf verlassen.
+            </p>
+            <p class="bl-warn">
+              <b>Der Fix ändert noch kein Urteil</b>
+              Der Fix korrigiert die gespeicherten Zahlen, aber pausierte Matches bleiben vorerst aus dem
+              Replay-Urteil ausgeschlossen, bis die Vergleichswerte auf der neuen Analyse-Version neu gebaut
+              sind. Dass unpausierte Matches sich nicht verändern, haben wir bisher nur auf
+              <span data-fill="pause-ref-demos">2</span> Demos geprüft (U/H weicht um höchstens
+              <span data-fill="pause-paritaet">0,008</span> ab), geplant sind rund
+              <span data-fill="pause-paritaet-ziel">20</span>.
+            </p>
+            <p class="bl-p">
+              Warum so viel Aufwand für einen Uhrenfehler? Ein Wallhack-Detektor, der auf Pausen anspringt,
+              beschuldigt ganze Lobbys, in denen jemand kurz den Router neu starten musste.
+            </p>
+          </div>
+        </section>
+
+        <section class="bl-section" id="ml">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 5</p>
+            <h2 class="bl-h2">Warum wir ein ML-Modell trotz +<span data-fill="ml-gewinn">7,7</span> Prozentpunkten gestoppt haben</h2>
+            <p class="bl-lede">
+              Im Dezember stand ein neues Modell zur Auslieferung bereit: v4a, ein Ensemble aus
+              <span data-fill="ml-bags">20</span> LightGBM-Modellen. Der Bericht sah hervorragend aus. Bei
+              gleicher Fehlalarmquote von <span data-fill="ml-fpr">1</span> Prozent fand es im versiegelten
+              Test <span data-fill="ml-matched-v4a">80</span> der <span data-fill="ml-test">91</span> Cheats, das
+              alte Modell v3 <span data-fill="ml-matched-v3">73</span>: <span data-fill="ml-matched-v4a-pct">87,9</span>
+              statt <span data-fill="ml-matched-v3-pct">80,2</span> Prozent. Die Kontext-AUC stieg von
+              <span data-fill="ml-auc-v3">0,9795</span> auf <span data-fill="ml-auc-v4a">0,9931</span>, ein
+              Bootstrap-Test sah den Gewinn mit einer Wahrscheinlichkeit von <span data-fill="ml-p">0,999</span>
+              als echt an. Wir haben es trotzdem nicht ausgeliefert.
+            </p>
+            <p class="bl-p">
+              Ein unabhängiges Review hat geprüft, woher die Trainingsdaten stammen. Die
+              <span data-fill="ml-train-cheats">331</span> Cheats im Training verteilen sich über zwei Jahre,
+              <span data-fill="ml-train-alt">137</span> davon aus der Zeit vor Juli 2025. Die
+              <span data-fill="ml-neg">859.196</span> ungelabelten Kontrollen dagegen kommen zu
+              <span data-fill="ml-drei-tage">99,4</span> Prozent aus etwa drei Tagen Ende Oktober 2026, nur
+              <span data-fill="ml-neg-alt">2.787</span> sind älter als Juli 2025. Unter den alten Zeilen waren
+              damit <span data-fill="ml-rate-alt">4,7</span> Prozent Cheats, unter den neuen
+              <span data-fill="ml-rate-neu">0,02</span> Prozent. Das Modell musste keine Cheats erkennen. Es
+              reichte, alte Matches zu erkennen.
+            </p>
+            <p class="bl-p">
+              Und alte Matches erkennt man leicht. Die Kennzahl für die mittlere Time-to-Kill fehlt in
+              <span data-fill="ml-ttk-alt">90,4</span> Prozent der alten Zeilen, aber nur in
+              <span data-fill="ml-ttk-neu">3,9</span> Prozent der neuen. In alten Matches kommen
+              <span data-fill="ml-helden-alt">26</span> Helden vor, in neuen
+              <span data-fill="ml-helden-neu">44</span>; die <span data-fill="ml-helden-nur-neu">18</span>
+              Helden, die es nur in neuen Matches gibt, stellen <span data-fill="ml-helden-anteil">47</span>
+              Prozent der neuen Zeilen. Wie stark ein Modell auf solche Zeit-Fingerabdrücke reagiert, misst die
+              Era-AUC: Kann das Modell unter unverdächtigen Spielern alte von neuen Matches unterscheiden? 0,5
+              heißt nein. Das alte Modell liegt
+              bei <span data-fill="ml-era-v3">0,57 / 0,57 / 0,58</span> für Spieler, Kontext und Lobby, v4a bei
+              <span data-fill="ml-era-v4a">0,73 / 0,81 / 0,83</span>.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Fehlalarme im versiegelten Test nach Spielzeitraum</p>
+                <p class="bl-figure-note">
+                  Anteil der ungelabelten Spieler-Matches, die das jeweilige Modell mit seiner Balanced-Policy
+                  markiert. In alten Matches schlägt v4a bei mehr als einem Drittel an. Die Tabelle nennt auch,
+                  wie viele Cheats je Zeitraum gefunden wurden.
+                </p>
+              </div>
+              <div class="bl-chart" data-chart="aeren"></div>
+              <button class="bl-table-toggle" data-table-for="aeren" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="aeren"></div>
+            </figure>
+
+            <p class="bl-p">
+              Zerlegt man den Test nach Spielzeitraum, bleibt vom Gewinn nichts übrig. Mit der Balanced-Policy,
+              die tatsächlich ausgeliefert worden wäre, findet v4a <span data-fill="ml-bal-v4a">80</span> statt
+              <span data-fill="ml-bal-v3">72</span> Cheats. Von diesen <span data-fill="ml-bal-gewinn">8</span>
+              zusätzlichen Treffern stammen <span data-fill="ml-alt-gewinn">7</span> aus Matches zwischen Oktober
+              2024 und Juni 2025 und <span data-fill="ml-sep-gewinn">1</span> aus Juli bis September 2026. Im
+              neuesten Zeitraum, dem einzigen, in dem eine Fehlalarmquote von
+              <span data-fill="ml-fpr">1</span> Prozent wirklich so viel bedeutet, finden beide Modelle
+              <span data-fill="ml-neu-v3">19</span> von <span data-fill="ml-neu-n">23</span>. Mit der strengen
+              Policy verliert v4a dort sogar <span data-fill="ml-strikt-verlust">3</span> Treffer
+              (<span data-fill="ml-strikt-v4a">12</span> statt <span data-fill="ml-strikt-v3">15</span>).
+              Dafür markiert es in den alten Matches <span data-fill="ml-fp-alt-v4a">38,02</span> Prozent der
+              unverdächtigen Spieler, das alte Modell <span data-fill="ml-fp-alt-v3">3,42</span> Prozent.
+            </p>
+            <p class="bl-p">
+              Zwei weitere Befunde passen dazu. Auf dem Dezember-Benchmark, den keines der Modelle
+              je gesehen hatte, finden beide <span data-fill="ml-dez">9</span> von
+              <span data-fill="ml-dez-n">16</span>, die Zahl der VeryNotable-Treffer sinkt mit v4a sogar von
+              <span data-fill="ml-dez-very-v3">7</span> auf <span data-fill="ml-dez-very-v4a">6</span>. Und bei
+              Body-Aimbots, die im Training dreifach gewichtet waren, fällt v4a im versiegelten Test von
+              <span data-fill="ml-body-v3">12</span> auf <span data-fill="ml-body-v4a">11</span> von
+              <span data-fill="ml-body-n">12</span>.
+            </p>
+            <p class="bl-warn">
+              <b>Auch die alten Kontrollen sind kein sauberer Maßstab</b>
+              Die ungelabelten Zeilen aus alten Matches kamen über Cheat-Konten in die Tabelle, teilen oft ein
+              Match mit einem bestätigten Cheater und können selbst unentdeckte Cheater enthalten. Die wahre
+              Fehlalarmquote auf alten Matches kennen wir deshalb nicht.
+              Das alte Modell markiert auf denselben Zeilen aber nur <span data-fill="ml-fp-alt-v3">3,42</span>
+              Prozent, der Unterschied zwischen den Modellen bleibt also bestehen.
+            </p>
+            <p class="bl-p">
+              Warum ist uns das nicht früher aufgefallen? Weil die Schwelle für „1 Prozent Fehlalarme“ auf
+              Kontrollen bestimmt wurde, die zu <span data-fill="ml-drei-tage">99,4</span> Prozent aus dem neuesten
+              Zeitraum stammten, und weil die Daten nur nach Konto getrennt waren, weder nach Match noch zeitlich
+              vorwärts. Für Spieler hätte das bedeutet: Wer ein Match von Anfang 2025 nachschlägt, sieht bei mehr
+              als jedem dritten unverdächtigen Spieler einen Vermerk. Ein Anti-Cheat-Modell misst sich nicht an
+              einer geschmeichelten Gesamt-AUC, sondern an Fehlalarmen je Zeitraum und an Kontrollen aus denselben
+              Wochen und Patches wie die Cheats.
+            </p>
+          </div>
+        </section>
+
+        <section class="bl-section bl-section--tint" id="ausblick">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 6</p>
+            <h2 class="bl-h2">Was als Nächstes kommt</h2>
+            <p class="bl-lede">
+              Die Lehre aus allen drei Geschichten: Endstatistiken reichen nicht, und jede neue Kennzahl braucht
+              eine Kontrolle, bevor sie jemanden belastet. Unser Replay-Korpus wird dazu die zweite Säule. Aus hohen Rängen (Rang-Abzeichen <span data-fill="aus-badge-von">93</span> bis
+              <span data-fill="aus-badge-bis">114</span>, Phantom bis Eternus) liegen rund
+              <span data-fill="aus-parquet">7,5</span> Millionen Rohzeilen vor. Von
+              <span data-fill="aus-demos-gesamt">10.015</span> Replays sind
+              <span data-fill="aus-demos-ok">10.001</span> bereits in einer Fassung mit
+              <span data-fill="aus-demos-hz">16</span> Abtastungen pro Sekunde extrahiert.
+            </p>
+            <p class="bl-p">
+              Darauf setzt als Nächstes eine Validierungsebene mit <span data-fill="pause-hz">64</span>
+              Abtastungen pro Sekunde auf. Mit ihr wollen wir Kampf-Trefferquote, Luftschüsse und Kopftreffer auf
+              Distanz gegen Tausende normale Matches kalibrieren statt gegen eine Handvoll Demos. Erst dann
+              dürfen diese Signale ein Urteil anheben. Ein neues ML-Modell kommt nur mit Kontrollen aus denselben
+              Wochen und Patches wie die Cheats und mit Fehlalarmquoten je Zeitraum im Bericht.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Die nächsten Bausteine</p>
+                <p class="bl-figure-note">Stand der Arbeiten am Veröffentlichungstag.</p>
+              </div>
+              <div class="bl-table-wrap bl-table-wrap--text is-open" data-table="ausblick"></div>
+            </figure>
+
+            <p class="bl-p">
+              Für Spieler bleibt der wichtigste Weg der offizielle: Verdächtige Matches im Spiel melden. Unser
+              Werkzeug formuliert Auffälligkeiten bewusst neutral und spricht keine Urteile über Personen aus.
+              Ein markierter Wert ist ein Anlass, ein Replay anzusehen, nicht mehr.
+            </p>
+          </div>
+        </section>
+
+        <section class="bl-section" id="methodik">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 7</p>
+            <h2 class="bl-h2">Methodik und Grenzen</h2>
+            <p class="bl-lede">
+              Alle Auswertungen liefen nur lesend auf vorhandenen Daten. Die Seite zeigt ausschließlich
+              zusammengefasste Werte. Was wir benutzt haben und wo die Grenzen liegen, steht hier.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Datengrundlage auf einen Blick</p>
+                <p class="bl-figure-note">Alle Quellen dieses Reports mit Umfang und Zeitraum.</p>
+              </div>
+              <div class="bl-table-wrap bl-table-wrap--text is-open" data-table="quellen"></div>
+            </figure>
+
+            <div class="bl-method">
+              <div class="bl-method-card">
+                <h3>Trainingstabelle und Ränge</h3>
+                <p>
+                  <span data-fill="korpus-gesamt">1.250.382</span> Spieler-Matches aus der Trainingstabelle von
+                  DeadlockDetect. Der Rang stammt aus dem Rang-Abzeichen im Match.
+                  <span data-fill="korpus-unbekannt">1.028.970</span> Zeilen ohne Rang, darunter
+                  <span data-fill="cheats-unbekannt">221</span> bestätigte Cheats, fehlen in allen
+                  Rang-Auswertungen. Wie sie sich auf die Ränge verteilen würden, wissen wir nicht.
+                </p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Bestätigte Cheats</h3>
+                <p>
+                  Spieler-Matches, die nach Meldung und Prüfung als Cheat eingestuft wurden, mit möglichem
+                  Melde-Bias. Die Quote je 10.000 teilt bestätigte Cheats über den ganzen Zeitraum durch alle
+                  gerankten Zeilen und vergleicht Ränge, sie schätzt keine Verbreitung.
+                </p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Flags und Lobby-Hochrechnung</h3>
+                <p>
+                  VeryNotable und Notable sind Einstufungen des ausgelieferten Modells v3 auf den
+                  <span data-fill="oktnov-gerankt">194.536</span> ungelabelten gerankten Spieler-Matches. Der
+                  Lobby-Anteil ist gerechnet: 1 − (1 − p)<sup data-fill="lobby">12</sup>, unter der Annahme, dass
+                  markierte Spieler unabhängig verteilt sind. Normierte Werte sind Mediane in
+                  Standardabweichungen gegenüber einer Helden-Referenz über alle Ränge.
+                </p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Benchmark und Replays</h3>
+                <p>
+                  <span data-fill="bench-primaer">16</span> gemeldete Haupt-Cheater sind eine kleine Stichprobe,
+                  gemeldet wird eher das Offensichtliche. Die Replay-Kontrollwerte stammen aus
+                  <span data-fill="tel-demos">6</span> Demos, der Pausen-Fix wurde auf
+                  <span data-fill="pause-demos">5</span> pausierten und
+                  <span data-fill="pause-ref-demos">2</span> unpausierten Demos geprüft. Das reicht für einen
+                  Funktionsnachweis, nicht für Schwellen.
+                </p>
+              </div>
+              <div class="bl-method-card">
+                <h3>ML-Review</h3>
+                <p>
+                  Beide Modelle wurden mit einem unabhängigen Nachbau der Baum-Auswertung neu bewertet, getrennt
+                  nach Spielzeitraum. Auf welchen Konten v3 trainiert wurde, ist unklar. Die Entscheidung stützt
+                  sich deshalb auf die Fehlalarme und den Dezember-Benchmark, nicht auf den Trefferzahl-Vergleich.
+                </p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Anonymisierung</h3>
+                <p>
+                  Keine Spielernamen, keine Steam-, Konto- oder Match-IDs, keine Profil-Links. Demos heißen nur
+                  Demo A bis E, Heldennamen stehen nur dort, wo sie für die Methode wichtig sind.
+                </p>
+              </div>
+            </div>
+            <p class="bl-p" style="margin-top: 2rem;">
+              Bleibt die Ausgangsfrage. High-ELO ist nicht verseucht in dem Sinn, dass in jeder Lobby ein
+              Cheater sitzt. Bestätigte Fälle häufen sich aber deutlich im Korridor von Archon bis Ascendant, und
+              in Phantom sitzt rechnerisch in etwa 1 von <span data-fill="phantom-lobby-eins">34</span> Lobbys ein
+              Spieler, der in allen drei Blickwinkeln heraussticht. Wer Cheater zuverlässig finden will, muss
+              gutes Aim von unmöglichem Aim unterscheiden, und das gelingt nur mit Lobby-Vergleich,
+              Replay-Telemetrie und Kontrollen, die zur selben Zeit gespielt wurden wie die Fälle, die man
+              finden will.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <section>
+            <h3>Deutsche Deadlock Community</h3>
+            <p class="mt-md">
+              Die aktivste deutsche Community für Deadlock-Spieler, Coaches und Streamer.
+            </p>
+            <p class="mt-lg muted" style="font-size: 0.82rem;">Betrieben von EarlySalty</p>
+          </section>
+          <section>
+            <h3>Navigation</h3>
+            <nav class="footer-links mt-md" aria-label="Footer-Navigation">
+              <a href="/">Start</a>
+              <a href="/blog/">Blog</a>
+              <a href="/streamer/">Streamer</a>
+              <a href="/coaching/">Coaching</a>
+              <a href="/transparenz/">Transparenz</a>
+            </nav>
+          </section>
+          <section>
+            <h3>Plattformen</h3>
+            <nav class="footer-links mt-md" aria-label="Community-Plattformen">
+              <a href="/turnier/">Turnierplattform</a>
+              <a href="/aktivitaet/">Aktivitäts-Tracker</a>
+              <a href="/builds/">Builds &amp; Items</a>
+            </nav>
+          </section>
+          <section>
+            <h3>Recht &amp; Links</h3>
+            <nav class="footer-links mt-md" aria-label="Rechtliches">
+              <a href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Discord</a>
+              <a href="/twitch/impressum" target="_blank" rel="noopener noreferrer">Impressum</a>
+              <a href="/twitch/datenschutz" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+              <a href="/twitch/agb" target="_blank" rel="noopener noreferrer">AGB</a>
+            </nav>
+          </section>
+        </div>
+        <div class="footer-bottom">© <span data-current-year></span> EarlySalty</div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/site.js"></script>
+  <script type="module" src="./post.js"></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
