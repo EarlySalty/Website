@@ -21,8 +21,8 @@ Existing figures (63,438 / 58.9 % / 64.5 %) are unchanged. Data: public dumps, s
 - Caddy (caddy-config): gate round 1 BLOCK, round 2 ALLOW on d5ac6c8, pushed, validated and reloaded; no errors in the journal.
 - Live: 36/36 URLs answer 200 and are byte-identical to the build; 72/72 table cells match the archived `base_*.json`; missing files under `/blog-data` answer 404.
 - IndexNow: status 200.
-- SICHTPRUEFUNG[SP-1]: 3 Aufnahmen | 0 mit Befund | Bilder unter /home/nathanael/.t3/userdata/browser-artifacts/ und Scratchpad | angesehen: browser-screenshot-deutsche-deadlock-community-de-my7matx0-72582b1d.png, ...-my7mazqp-a45177b9.png, live-1440.png
-- MERGEPROTOKOLL[MS-1]: 2 Git-Schritte einzeln | Anläufe: 2 je Repo | Gate: ALLOW (Website 66ea0d2, caddy-config d5ac6c8)
+- SICHTPRUEFUNG[SP-1]: 3 Aufnahmen | 0 mit Befund | Bilder unter /home/nathanael/.claude/sichtpruefung/guardian-base/ | angesehen: /home/nathanael/.claude/sichtpruefung/guardian-base/browser-screenshot-deutsche-deadlock-community-de-my7matx0-72582b1d.png, /home/nathanael/.claude/sichtpruefung/guardian-base/browser-screenshot-deutsche-deadlock-community-de-my7mazqp-a45177b9.png, /home/nathanael/.claude/sichtpruefung/guardian-base/live-1440.png
+- MERGEPROTOKOLL[MS-1]: 4 Git-Schritte einzeln | Anläufe: 6 | Gate: ALLOW (Website 66ea0d2, caddy-config d5ac6c8)
 - TESTNACHWEIS[TW-1]: 51 passed, 0 ignored (dl-patch 7, dl-coaching 44); caddy-config 52 passed | Baseline: 0 rot
 - LIVEBEWEIS[DV-1]: static site, no own process; Caddy reload, journal -p err empty | Funktion: chapter, tables and downloads reachable | Ort: article URL above, chapter "Base Guardians"
 
@@ -42,13 +42,14 @@ Existing figures (63,438 / 58.9 % / 64.5 %) are unchanged. Data: public dumps, s
 | Branch | SHA | Reason |
 |---|---|---|
 | `feat/blog-guardian-base-2026` (local) | bebef2e (with 482576f) | 482576f on main by patch, bebef2e replaced by 7ae491f |
-| `sicherung/Website-guardian-base-20260922` (local, remote) | 3384365 | replaced by newer `build_post.py` on main |
-| `feat/blog-guardian-base-kapitel` (remote) | tip is on main | merged; local copy stays until T3 removes the worktree |
+| `sicherung/Website-guardian-base-20260922` (local, remote) | 3384365 | replaced by newer `build_post.py` on main; its two extra guards (missing soul state, matches without base entry) do not apply to the data: no `unknown` row, `matches_without_recorded_base_loss` = 0 |
+
+The merged branch `feat/blog-guardian-base-kapitel` is deleted on the remote after this report is on main; the local copy stays until T3 removes the worktree.
 
 ## Open points
 
 - The served checkout `/home/nathanael/repos/Website` is behind `origin/main`; a build there before a pull overwrites this deploy.
 - No automatic check for published download links (row in `claude-config/orchestrierung/OFFENE-URSACHEN.md`).
 - Rank names are hand-typed on other pages (row in the same file).
-- claude-config `main` holds unpushed commits, including both rows, next to another session's commits.
+- claude-config `main` holds unpushed commits, including both rows (22850d5, f1798cf), next to another session's commits.
 - Counting unit: one metadata entry stands for both guardians of a lane, checked on 6 replays and a 1000-match probe, not on the data window itself.
