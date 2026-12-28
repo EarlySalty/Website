@@ -112,7 +112,10 @@ function renderDivergingLines(host, rows, opts = {}) {
     const t = svgEl('text', { x: x(i), y: f.H - 10, 'text-anchor': 'middle', class: 'bl-axis-label' });
     t.textContent = r.label;
     f.svg.appendChild(t);
-    const hit = svgEl('rect', { x: f.padL + slot * i, y: f.padT, width: slot, height: f.plotH, class: 'bl-hit' });
+    const hit = svgEl('rect', {
+      x: f.padL + slot * i, y: f.padT, width: slot, height: f.plotH,
+      fill: 'none', 'pointer-events': 'all', class: 'bl-hit',
+    });
     hit.dataset.idx = String(i);
     f.svg.appendChild(hit);
   });
@@ -275,6 +278,12 @@ document.querySelectorAll('[data-fill-count]').forEach((el) => {
   el.textContent = c.decimals
     ? new Intl.NumberFormat('de-DE', { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals }).format(c.value)
     : n0(c.value);
+});
+
+/* SVG-1.1-kompatible Hit-Flaechen (fill="none" statt nur CSS fill:transparent) */
+document.querySelectorAll('.bl-chart rect.bl-hit').forEach((rect) => {
+  rect.setAttribute('fill', 'none');
+  rect.setAttribute('pointer-events', 'all');
 });
 
 countUp();
