@@ -52,8 +52,8 @@ renderBars(q('[data-chart="very"]'), RAENGE.map((r) => ({
   tip: [
     ['VeryNotable', pct(FMT.very)(r.very)],
     ['Notable', pct(FMT.notable)(r.notable)],
-    ['Lobbys mit VeryNotable', `${pct(FMT.lobbyVery)(r.lobby_very)} (1 von ${n0(lobbyEinsVon(r.lobby_very))})`],
-    ['Ungelabelte Spieler-Matches', n0(r.okt_nov)],
+    ['Lobbys mit VeryNotable', `${pct(FMT.lobbyVery)(r.lobby_very)} (etwa 1 von ${n0(lobbyEinsVon(r))})`],
+    ['VeryNotable-Fälle', `${n0(r.very_n)} von ${n0(r.okt_nov)}`],
   ],
 })), {
   height: 260, padT: 26, targetTicks: 3,
@@ -66,7 +66,7 @@ buildTable('very',
   [
     ...RAENGE.map((r) => [
       r.rang, n0(r.okt_nov), pct(FMT.very)(r.very), pct(FMT.notable)(r.notable),
-      pct(FMT.lobbyVery)(r.lobby_very), n0(lobbyEinsVon(r.lobby_very)), pct(FMT.lobbyNotable)(r.lobby_notable),
+      pct(FMT.lobbyVery)(r.lobby_very), n0(lobbyEinsVon(r)), pct(FMT.lobbyNotable)(r.lobby_notable),
     ]),
     ['<b>Alle Ränge</b>', `<b>${n0(summeOktNov)}</b>`, '', '', '', '', ''],
   ]);

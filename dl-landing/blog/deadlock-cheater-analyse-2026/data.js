@@ -46,17 +46,17 @@ export const KORPUS = {
    Kopftrefferquote (Standardabweichungen).
    z_acc_35 / z_hs_4: Anteil mit z_acc >= 3,5 bzw. z_hs >= 4 (Prozent). */
 export const RAENGE = [
-  { rang: 'Initiate',  zeilen: 11616, cheats: 0,  pro10k: 0.00,  exploits: 2,  okt_nov: 10792, z_acc: -0.317, z_hs: 0.125,  very: 0.009, notable: 0.565, lobby_notable: 6.6,  lobby_very: 0.11, z_hs_4: 0.361, z_acc_35: 0.083 },
-  { rang: 'Seeker',    zeilen: 27756, cheats: 3,  pro10k: 1.08,  exploits: 4,  okt_nov: 26019, z_acc: -0.182, z_hs: 0.089,  very: 0.046, notable: 0.507, lobby_notable: 5.9,  lobby_very: 0.55, z_hs_4: 0.223, z_acc_35: 0.054 },
-  { rang: 'Alchemist', zeilen: 28608, cheats: 18, pro10k: 6.29,  exploits: 5,  okt_nov: 26194, z_acc: -0.100, z_hs: 0.011,  very: 0.088, notable: 0.542, lobby_notable: 6.3,  lobby_very: 1.05, z_hs_4: 0.153, z_acc_35: 0.115 },
-  { rang: 'Arcanist',  zeilen: 26628, cheats: 16, pro10k: 6.01,  exploits: 7,  okt_nov: 23630, z_acc: -0.019, z_hs: 0.006,  very: 0.135, notable: 0.576, lobby_notable: 6.7,  lobby_very: 1.61, z_hs_4: 0.140, z_acc_35: 0.135 },
-  { rang: 'Ritualist', zeilen: 24624, cheats: 20, pro10k: 8.12,  exploits: 25, okt_nov: 20810, z_acc: 0.023,  z_hs: -0.035, very: 0.187, notable: 0.764, lobby_notable: 8.8,  lobby_very: 2.23, z_hs_4: 0.115, z_acc_35: 0.231 },
-  { rang: 'Emissary',  zeilen: 22632, cheats: 24, pro10k: 10.60, exploits: 21, okt_nov: 18425, z_acc: 0.068,  z_hs: -0.034, very: 0.195, notable: 0.771, lobby_notable: 8.9,  lobby_very: 2.32, z_hs_4: 0.125, z_acc_35: 0.212 },
-  { rang: 'Archon',    zeilen: 21444, cheats: 39, pro10k: 18.19, exploits: 20, okt_nov: 18235, z_acc: 0.087,  z_hs: -0.044, very: 0.159, notable: 0.773, lobby_notable: 8.9,  lobby_very: 1.89, z_hs_4: 0.115, z_acc_35: 0.192, korridor: true },
-  { rang: 'Oracle',    zeilen: 21168, cheats: 54, pro10k: 25.51, exploits: 28, okt_nov: 17729, z_acc: 0.142,  z_hs: -0.057, very: 0.197, notable: 0.993, lobby_notable: 11.3, lobby_very: 2.34, z_hs_4: 0.192, z_acc_35: 0.237, korridor: true },
-  { rang: 'Phantom',   zeilen: 21648, cheats: 29, pro10k: 13.40, exploits: 22, okt_nov: 19736, z_acc: 0.207,  z_hs: -0.056, very: 0.248, notable: 1.003, lobby_notable: 11.4, lobby_very: 2.94, z_hs_4: 0.162, z_acc_35: 0.228, korridor: true },
-  { rang: 'Ascendant', zeilen: 10404, cheats: 30, pro10k: 28.84, exploits: 13, okt_nov: 8746,  z_acc: 0.272,  z_hs: -0.050, very: 0.114, notable: 0.995, lobby_notable: 11.3, lobby_very: 1.36, z_hs_4: 0.080, z_acc_35: 0.194, korridor: true },
-  { rang: 'Eternus',   zeilen: 4884,  cheats: 7,  pro10k: 14.33, exploits: 7,  okt_nov: 4220,  z_acc: 0.540,  z_hs: -0.004, very: 0.166, notable: 1.374, lobby_notable: 15.3, lobby_very: 1.97, z_hs_4: 0.095, z_acc_35: 0.261 },
+  { rang: 'Initiate',  zeilen: 11616, cheats: 0,  pro10k: 0.00,  exploits: 2,  okt_nov: 10792, very_n: 1,  z_acc: -0.317, z_hs: 0.125,  very: 0.009, notable: 0.565, lobby_notable: 6.6,  lobby_very: 0.11, z_hs_4: 0.361, z_acc_35: 0.083 },
+  { rang: 'Seeker',    zeilen: 27756, cheats: 3,  pro10k: 1.08,  exploits: 4,  okt_nov: 26019, very_n: 12, z_acc: -0.182, z_hs: 0.089,  very: 0.046, notable: 0.507, lobby_notable: 5.9,  lobby_very: 0.55, z_hs_4: 0.223, z_acc_35: 0.054 },
+  { rang: 'Alchemist', zeilen: 28608, cheats: 18, pro10k: 6.29,  exploits: 5,  okt_nov: 26194, very_n: 23, z_acc: -0.100, z_hs: 0.011,  very: 0.088, notable: 0.542, lobby_notable: 6.3,  lobby_very: 1.05, z_hs_4: 0.153, z_acc_35: 0.115 },
+  { rang: 'Arcanist',  zeilen: 26628, cheats: 16, pro10k: 6.01,  exploits: 7,  okt_nov: 23630, very_n: 32, z_acc: -0.019, z_hs: 0.006,  very: 0.135, notable: 0.576, lobby_notable: 6.7,  lobby_very: 1.61, z_hs_4: 0.140, z_acc_35: 0.135 },
+  { rang: 'Ritualist', zeilen: 24624, cheats: 20, pro10k: 8.12,  exploits: 25, okt_nov: 20810, very_n: 39, z_acc: 0.023,  z_hs: -0.035, very: 0.187, notable: 0.764, lobby_notable: 8.8,  lobby_very: 2.23, z_hs_4: 0.115, z_acc_35: 0.231 },
+  { rang: 'Emissary',  zeilen: 22632, cheats: 24, pro10k: 10.60, exploits: 21, okt_nov: 18425, very_n: 36, z_acc: 0.068,  z_hs: -0.034, very: 0.195, notable: 0.771, lobby_notable: 8.9,  lobby_very: 2.32, z_hs_4: 0.125, z_acc_35: 0.212 },
+  { rang: 'Archon',    zeilen: 21444, cheats: 39, pro10k: 18.19, exploits: 20, okt_nov: 18235, very_n: 29, z_acc: 0.087,  z_hs: -0.044, very: 0.159, notable: 0.773, lobby_notable: 8.9,  lobby_very: 1.89, z_hs_4: 0.115, z_acc_35: 0.192, korridor: true },
+  { rang: 'Oracle',    zeilen: 21168, cheats: 54, pro10k: 25.51, exploits: 28, okt_nov: 17729, very_n: 35, z_acc: 0.142,  z_hs: -0.057, very: 0.197, notable: 0.993, lobby_notable: 11.3, lobby_very: 2.34, z_hs_4: 0.192, z_acc_35: 0.237, korridor: true },
+  { rang: 'Phantom',   zeilen: 21648, cheats: 29, pro10k: 13.40, exploits: 22, okt_nov: 19736, very_n: 49, z_acc: 0.207,  z_hs: -0.056, very: 0.248, notable: 1.003, lobby_notable: 11.4, lobby_very: 2.94, z_hs_4: 0.162, z_acc_35: 0.228, korridor: true },
+  { rang: 'Ascendant', zeilen: 10404, cheats: 30, pro10k: 28.84, exploits: 13, okt_nov: 8746,  very_n: 10, z_acc: 0.272,  z_hs: -0.050, very: 0.114, notable: 0.995, lobby_notable: 11.3, lobby_very: 1.36, z_hs_4: 0.080, z_acc_35: 0.194, korridor: true },
+  { rang: 'Eternus',   zeilen: 4884,  cheats: 7,  pro10k: 14.33, exploits: 7,  okt_nov: 4220,  very_n: 7,  z_acc: 0.540,  z_hs: -0.004, very: 0.166, notable: 1.374, lobby_notable: 15.3, lobby_very: 1.97, z_hs_4: 0.095, z_acc_35: 0.261 },
 ];
 
 /* Schwellen des ausgelieferten Modells v3. VeryNotable: in allen drei

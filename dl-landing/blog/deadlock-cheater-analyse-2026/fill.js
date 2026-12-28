@@ -69,8 +69,12 @@ const maxPro10k = RAENGE.reduce((a, r) => (r.pro10k > a.pro10k ? r : a));
 const maxVery = RAENGE.reduce((a, r) => (r.very > a.very ? r : a));
 const zhsWerte = RAENGE.map((r) => r.z_hs);
 
-/* Rechnerischer Lobby-Anteil, 1 - (1 - p)^12, als "1 von X" */
-export const lobbyEinsVon = (lobbyPct) => Math.round(100 / lobbyPct);
+/* Rechnerischer Lobby-Anteil aus der exakten Rate, 1 - (1 - p)^12, als "1 von X" */
+export const lobbyEinsVon = (r) => {
+  const p = r.very_n / r.okt_nov;
+  const lobbyP = 1 - (1 - p) ** KORPUS.lobby_groesse;
+  return Math.round(1 / lobbyP);
+};
 
 const [demoA, demoB, demoC, demoD, demoE] = PAUSE.demos;
 const uhNach = PAUSE.demos.map((d) => d.uh_nach);
@@ -115,13 +119,18 @@ export const FILL = {
   'notable-ziel': n0(FLAGS.notable_ziel_pct),
   'max-very-rang': maxVery.rang,
   'phantom-very': FMT.very(phantom.very),
+  'phantom-very-n': n0(phantom.very_n),
   'initiate-very': FMT.very(ini.very),
+  'initiate-very-n': n0(ini.very_n),
+  'seeker-very': FMT.very(see.very),
+  'seeker-very-n': n0(see.very_n),
   'eternus-very': FMT.very(ete.very),
   'ascendant-very': FMT.very(asc.very),
-  'faktor-very': n0(Math.floor(phantom.very / ini.very)),
+  'faktor-very': d1((phantom.very_n / phantom.okt_nov) / (ini.very_n / ini.okt_nov)),
+  'faktor-seeker': d1((phantom.very_n / phantom.okt_nov) / (see.very_n / see.okt_nov)),
   'phantom-lobby-very': FMT.lobbyVery(phantom.lobby_very),
-  'phantom-lobby-eins': n0(lobbyEinsVon(phantom.lobby_very)),
-  'initiate-lobby-eins': n0(lobbyEinsVon(ini.lobby_very)),
+  'phantom-lobby-eins': n0(lobbyEinsVon(phantom)),
+  'initiate-lobby-eins': n0(lobbyEinsVon(ini)),
 
   /* Kapitel 2 */
   'zacc-initiate': FMT.z(ini.z_acc),
@@ -273,6 +282,6 @@ export const FILL = {
 export const COUNTS = {
   't-pro10k': { value: maxPro10k.pro10k, decimals: 1 },
   't-very': { value: phantom.very, decimals: 3 },
-  't-lobby': { value: lobbyEinsVon(phantom.lobby_very), decimals: 0 },
+  't-lobby': { value: lobbyEinsVon(phantom), decimals: 0 },
   't-fp': { value: aeraAlt.fp_v4a, decimals: 2 },
 };

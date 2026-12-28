@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <title>Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?</title>
-  <meta name="description" content="1,25 Millionen Spieler-Matches, 14 gemeldete Cheater-Matches und 64-Hz-Replays: Bestätigte Cheats häufen sich zwischen Archon und Ascendant, in Phantom markiert unser Modell 0,248 Prozent der Spieler. Dazu ein Uhrenfehler in Source 2 und ein ML-Modell, das wir trotz besserer Zahlen gestoppt haben." />
+  <meta name="description" content="1,25 Millionen Spieler-Matches, 14 gemeldete Cheater-Matches und 64-Hz-Replays: Bestätigte Cheats häufen sich zwischen Archon und Ascendant, in Phantom markiert unser Modell 0,248 Prozent der Spieler. Dazu ein Pausen-Uhr-Fehler in unserem Replay-Parser und ein ML-Modell, das wir trotz besserer Zahlen gestoppt haben." />
   <link rel="canonical" href="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
   <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
   <meta property="og:type" content="article" />
@@ -43,7 +43,7 @@
           "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/#post",
           "headline": "Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?",
           "alternativeHeadline": "Was 1,25 Millionen Spieler-Matches, 64-Hz-Replays und ein gestopptes ML-Modell über Cheating in Deadlock zeigen",
-          "description": "Daten-Report zu Cheating in Deadlock: 1.250.382 Spieler-Matches aus der Trainingstabelle von DeadlockDetect (Oktober 2024 bis 2. November 2026), davon 194.536 gerankte ungelabelte Spieler-Matches aus Oktober und November 2026. Bestätigte Cheats häufen sich im Korridor Archon bis Ascendant (bis 28,8 je 10.000), in Phantom markiert das Modell 0,248 Prozent der Spieler als VeryNotable, rechnerisch 1 von 34 Lobbys. Dazu der Eternus-Trugschluss, fünf Cheat-Methoden, der Pausen-Uhrenfehler in Source 2 und ein wegen Era-Confounding gestopptes ML-Modell. Mit Vorbehalten und Methodik.",
+          "description": "Daten-Report zu Cheating in Deadlock: 1.250.382 Spieler-Matches aus der Trainingstabelle von DeadlockDetect (Oktober 2024 bis 2. November 2026), davon 194.536 gerankte ungelabelte Spieler-Matches aus Oktober und November 2026. Bestätigte Cheats häufen sich im Korridor Archon bis Ascendant (bis 28,8 je 10.000), in Phantom markiert das Modell 0,248 Prozent der Spieler als VeryNotable, rechnerisch 1 von 34 Lobbys. Dazu der Eternus-Trugschluss, fünf Cheat-Methoden, der Pausen-Uhr-Fehler unseres Replay-Parsers im Umgang mit den zwei Source-2-Uhren und ein wegen Era-Confounding gestopptes ML-Modell. Mit Vorbehalten und Methodik.",
           "datePublished": "2026-12-28",
           "dateModified": "2026-12-28T12:00:00+01:00",
           "inLanguage": "de-DE",
@@ -53,7 +53,7 @@
           "isAccessibleForFree": true,
           "articleSection": "Daten-Report",
           "keywords": "Deadlock, Cheater, Cheats, Anti-Cheat, Aimbot, Wallhack, High-ELO, Ranked, Source 2, Replay-Analyse, Machine Learning, Era-Confounding",
-          "wordCount": 3423,
+          "wordCount": 3555,
           "about": [
             { "@type": "VideoGame", "name": "Deadlock", "publisher": { "@type": "Organization", "name": "Valve Corporation" } },
             { "@type": "Thing", "name": "Cheating in Onlinespielen" },
@@ -123,7 +123,8 @@
               früh zur richtigen Ecke, pariert zu perfekt. Wie oft stimmt dieses Gefühl?
               Dafür haben wir <span data-fill="korpus-mio">1,25</span> Millionen Spieler-Matches,
               <span data-fill="bench-matches">14</span> gemeldete Cheater-Matches und eine Reihe von
-              64-Hz-Replays ausgewertet. Unterwegs haben wir einen Uhrenfehler in Source 2 gefunden, der in
+              64-Hz-Replays ausgewertet. Unterwegs haben wir in unserem eigenen Replay-Parser einen
+              Pausen-Uhr-Fehler im Umgang mit den zwei Uhren von Source 2 gefunden, der in
               pausierten Matches reihenweise normale Spieler wie Wallhacker aussehen ließ, und ein eigenes
               ML-Modell gestoppt, das auf dem
               Papier klar besser war. Beides gehört in diesen Text, weil es zeigt, wie leicht man sich bei der
@@ -144,7 +145,7 @@
               <div class="bl-tile">
                 <span class="bl-tile-num"><span data-fill-count="t-very" data-decimals="3">0,248</span><small> %</small></span>
                 <span class="bl-tile-label">der Spieler in <span data-fill="max-very-rang">Phantom</span> markiert das Modell als VeryNotable</span>
-                <span class="bl-tile-sub">mehr als <span data-fill="faktor-very">27</span>-mal so oft wie in Initiate</span>
+                <span class="bl-tile-sub"><span data-fill="faktor-seeker">5,4</span>-mal so oft wie in Seeker (in Initiate nur <span data-fill="initiate-very-n">1</span> Fall)</span>
               </div>
               <div class="bl-tile">
                 <span class="bl-tile-num"><small>1 von </small><span data-fill-count="t-lobby" data-decimals="0">34</span></span>
@@ -164,7 +165,7 @@
                 <li><a href="#kernzahlen">Wie stark ist High-ELO betroffen?</a></li>
                 <li><a href="#eternus">Der Eternus-Trugschluss</a></li>
                 <li><a href="#methoden">Wie Cheater heute cheaten</a></li>
-                <li><a href="#pausenbug">Der Pausen-Bug in Source 2</a></li>
+                <li><a href="#pausenbug">Der Pausen-Uhr-Fehler im Replay-Parser</a></li>
                 <li><a href="#ml">Warum wir ein besseres Modell gestoppt haben</a></li>
                 <li><a href="#ausblick">Was als Nächstes kommt</a></li>
                 <li><a href="#methodik">Methodik und Grenzen</a></li>
@@ -236,15 +237,21 @@
               Als VeryNotable gilt, wer in allen drei Blickwinkeln im obersten
               <span data-fill="very-schwelle">1</span> Prozent liegt. Die Quote steigt mit dem Rang und erreicht
               in <span data-fill="max-very-rang">Phantom</span> ihren Höchstwert:
-              <span data-fill="phantom-very">0,248</span> Prozent der Spieler, gegenüber
-              <span data-fill="initiate-very">0,009</span> Prozent in Initiate, also mehr als das
-              <span data-fill="faktor-very">27</span>-Fache.
+              <span data-fill="phantom-very">0,248</span> Prozent der Spieler
+              (<span data-fill="phantom-very-n">49</span> Fälle). In Seeker sind es
+              <span data-fill="seeker-very">0,046</span> Prozent
+              (<span data-fill="seeker-very-n">12</span> Fälle), also das
+              <span data-fill="faktor-seeker">5,4</span>-Fache. In Initiate liegt die Quote bei
+              <span data-fill="initiate-very">0,009</span> Prozent; das entspricht einem einzigen markierten
+              Spieler-Match (<span data-fill="initiate-very-n">1</span> Fall, rechnerisch rund das
+              <span data-fill="faktor-very">26,8</span>-Fache) und ist als Vergleichswert entsprechend dünn.
             </p>
             <p class="bl-p">
               Auf eine Lobby mit <span data-fill="lobby">12</span> Spielern umgerechnet heißt das: In
               <span data-fill="phantom-lobby-very">2,94</span> Prozent der Phantom-Lobbys sitzt mindestens ein
               VeryNotable-Spieler, ungefähr in <b>1 von <span data-fill="phantom-lobby-eins">34</span></b>. In
-              Initiate ist es 1 von <span data-fill="initiate-lobby-eins">909</span>. Diese Rechnung nimmt an,
+              Initiate wäre es aus diesem einen Fall rechnerisch etwa 1 von
+              <span data-fill="initiate-lobby-eins">900</span>. Diese Rechnung nimmt an,
               dass markierte Spieler zufällig auf Lobbys verteilt sind. Spielen Cheater öfter zusammen, etwa als
               Duo, liegt der wahre Lobby-Anteil etwas niedriger.
             </p>
@@ -306,7 +313,9 @@
 
             <p class="bl-p">
               Für einen Detektor, der nur auf die Trefferquote schaut, ist das eine Falle. Die Referenz mischt
-              alle Ränge, also liegt jeder Eternus-Spieler schon von Haus aus über dem Schnitt. Der Anteil mit
+              alle Ränge, also liegt ein typischer Eternus-Spieler im Median bereits bei
+              <span data-fill="zacc-eternus">+0,54</span> Standardabweichungen über dem Gesamtschnitt, auch wenn
+              einzelne Eternus-Spieler darunter bleiben. Der Anteil mit
               einer Trefferquote von mindestens <span data-fill="z-acc-schwelle">3,5</span> Standardabweichungen
               über der Referenz steigt von
               <span data-fill="zacc35-initiate">0,083</span> Prozent in Initiate auf
@@ -466,7 +475,7 @@
         <section class="bl-section bl-section--tint" id="pausenbug">
           <div class="container">
             <p class="bl-eyebrow">Kapitel 4</p>
-            <h2 class="bl-h2">Deep Dive: der 114-Sekunden-Bug in der Pausen-Uhr von Source 2</h2>
+            <h2 class="bl-h2">Deep Dive: der 114-Sekunden-Fehler unserer Replay-Uhr in pausierten Matches</h2>
             <p class="bl-lede">
               Von den <span data-fill="bench-matches">14</span> gemeldeten Matches hatten
               <span data-fill="bench-pausiert">9</span> mindestens eine Pause im Spiel. In diesen Matches wirkten
@@ -521,9 +530,12 @@
             </figure>
 
             <p class="bl-p">
-              Nach dem Fix liegen alle <span data-fill="pause-demos">5</span> pausierten Demos zwischen
-              <span data-fill="pause-nach-min">0,184</span> und <span data-fill="pause-nach-max">0,249</span>, also
-              im Bereich der unpausierten. Demo A fällt von <span data-fill="pause-a-uh-vor">0,896</span> auf
+              Nach dem Fix fallen alle <span data-fill="pause-demos">5</span> pausierten Demos auf
+              <span data-fill="pause-nach-min">0,184</span> bis <span data-fill="pause-nach-max">0,249</span>,
+              also nahe an das Niveau der <span data-fill="pause-ref-demos">2</span> unpausierten
+              Vergleichs-Demos (<span data-fill="pause-ref-von">0,20</span> bis
+              <span data-fill="pause-ref-bis">0,22</span>; Demo E liegt direkt darin, die anderen vier leicht
+              darunter oder darüber). Demo A fällt von <span data-fill="pause-a-uh-vor">0,896</span> auf
               <span data-fill="pause-a-uh-nach">0,189</span>, Demo B von
               <span data-fill="pause-b-uh-vor">0,724</span> auf <span data-fill="pause-b-uh-nach">0,249</span>.
               Auch die Sekunden, in denen jemand angeblich einen verdeckten Gegner verfolgte, schrumpfen, in
@@ -544,7 +556,7 @@
               <span data-fill="pause-paritaet-ziel">20</span>.
             </p>
             <p class="bl-p">
-              Warum so viel Aufwand für einen Uhrenfehler? Ein Wallhack-Detektor, der auf Pausen anspringt,
+              Warum so viel Aufwand für einen eigenen Uhrenfehler? Ein Wallhack-Detektor, der auf Pausen anspringt,
               beschuldigt ganze Lobbys, in denen jemand kurz den Router neu starten musste.
             </p>
           </div>
