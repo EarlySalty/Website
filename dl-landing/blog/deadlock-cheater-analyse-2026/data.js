@@ -204,7 +204,7 @@ export const REPLAY_TEST = {
     { name: 'Zielen auf verdeckte Gegner', auc: 0.68, gewertet: true, uhr: true },
     { name: 'Verfolgen verdeckter Gegner', auc: 0.66, gewertet: true, uhr: true },
     { name: 'Flicks', sub: 'ruckartig aufs Ziel', auc: 0.59, gewertet: false },
-    { name: 'Silent Aim', sub: 'Schuss neben der Kamera, aber nah am Gegner', auc: 0.58, gewertet: false },
+    { name: 'Silent Aim', sub: 'Schuss neben der Kamera', auc: 0.58, gewertet: false },
     { name: 'Snaps', sub: 'sprunghafte Kamera', auc: 0.45, gewertet: false },
   ],
   gruppen: [
