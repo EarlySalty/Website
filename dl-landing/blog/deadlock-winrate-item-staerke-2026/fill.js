@@ -105,6 +105,7 @@ export const FILL = {
   v21NeuralTarget: dec2(LIMITS.v21_neural_target),
   gooseShare: dec1(value('goose_share')),
   gooseWithout: dec2(value('gate_without_goose')),
+  gooseEffect: dec2(value('gate_effect_without_goose')),
   biasLow: dec4(Math.min(...biasLimits)),
   biasHigh: dec4(Math.max(...biasLimits)),
   biasLimit: dec4(LIMITS.bias_limit),

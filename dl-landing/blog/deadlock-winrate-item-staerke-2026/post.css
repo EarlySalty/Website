@@ -127,12 +127,12 @@
 @media print {
   .wf-print-check,
   .wf-print-check body { background: #fff; }
-  .wf-print-check .site-header,
-  .wf-print-check .footer,
-  .wf-print-check .bl-hero,
-  .wf-print-check .bl-section:not(#mitnehmen),
-  .wf-print-check #mitnehmen .container > :not(.wf-check),
-  .wf-print-check .sc-actions { display: none; }
+  .wf-print-check::before,
+  .wf-print-check::after,
+  .wf-print-check body::before,
+  .wf-print-check body::after { display: none !important; }
+  .wf-print-check body :not(.wf-check, .wf-check *, :has(.wf-check)),
+  .wf-print-check .sc-actions { display: none !important; }
   .wf-print-check .bl-section { padding: 0; background: none; }
   .wf-print-check .wf-check { max-width: none; border: 2px solid #806534; background: #fff; }
   .wf-print-check .wf-check-brand { display: block; margin: 0 0 0.4rem; font-weight: 700; color: #806534; }

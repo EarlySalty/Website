@@ -166,6 +166,10 @@ export const FACTS = {
   "gate_without_goose": {
     "value": 1.34958,
     "n": 156
+  },
+  "gate_effect_without_goose": {
+    "value": 0.6631,
+    "n": 156
   }
 }
 
