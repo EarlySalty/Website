@@ -165,6 +165,7 @@ const setupPlayer = () => {
     part('puffer').style.visibility = stage === 'vorschau' ? 'visible' : 'hidden'
     const text = describe(stage, time)
     if (status.textContent !== text) status.textContent = text
+    slider.style.setProperty('--zeit', String(time / Number(slider.max)))
     slider.setAttribute('aria-valuetext', `Zeitpunkt ${time} von ${slider.max}`)
   }
 
