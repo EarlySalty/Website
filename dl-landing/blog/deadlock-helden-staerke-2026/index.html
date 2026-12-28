@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <title>Winrate ist nicht gleich Stärke: 44 Helden, nachgerechnet</title>
+  <meta name="description" content="Warden steht nach roher Winrate auf Platz 26, in unserer experimentellen Schätzung auf Platz 5. Alle 44 Deadlock-Helden zum Nachschlagen, mit Übungskurve und Grenzen." />
+  <link rel="canonical" href="https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/" />
+  <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Winrate ist nicht gleich Stärke: 44 Helden, nachgerechnet" />
+  <meta property="og:description" content="Wir haben aus 152.645 Matches Übung, Rang und Form herausgerechnet. Was dabei mit Warden, Calico und Graves passiert, und warum das Modell seine eigene Prüfung nicht bestanden hat." />
+  <meta property="og:url" content="https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/" />
+  <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="Logo der Deutschen Deadlock Community" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:site_name" content="Deutsche Deadlock Community" />
+  <meta property="article:published_time" content="2026-12-29" />
+  <meta property="article:modified_time" content="2026-12-29T00:01:00+01:00" />
+  <meta property="article:section" content="Daten-Report" />
+  <meta name="theme-color" content="#0b0b0b" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Winrate ist nicht gleich Stärke: 44 Helden, nachgerechnet" />
+  <meta name="twitter:description" content="Wir haben aus 152.645 Matches Übung, Rang und Form herausgerechnet. Was dabei mit Warden, Calico und Graves passiert, und warum das Modell seine eigene Prüfung nicht bestanden hat." />
+  <meta name="twitter:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png" />
+  <link rel="stylesheet" href="/brand/tokens.css" />
+  <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="./post.css" />
+  <script src="/brand/nav.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": [
+            "Article",
+            "BlogPosting"
+          ],
+          "@id": "https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/#post",
+          "headline": "Winrate ist nicht gleich Stärke: 44 Helden, nachgerechnet",
+          "description": "Warden steht nach roher Winrate auf Platz 26, in unserer experimentellen Schätzung auf Platz 5. Alle 44 Deadlock-Helden zum Nachschlagen, mit Übungskurve und Grenzen.",
+          "datePublished": "2026-12-29",
+          "dateModified": "2026-12-29T00:01:00+01:00",
+          "inLanguage": "de-DE",
+          "url": "https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/",
+          "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/"
+          },
+          "image": "https://deutsche-deadlock-community.de/images/og-logo.png",
+          "isAccessibleForFree": true,
+          "articleSection": "Daten-Report",
+          "wordCount": 3217,
+          "author": {
+            "@type": "Organization",
+            "name": "Deutsche Deadlock Community",
+            "url": "https://deutsche-deadlock-community.de/"
+          },
+          "publisher": {
+            "@type": "Organization",
+            "name": "Deutsche Deadlock Community",
+            "url": "https://deutsche-deadlock-community.de/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://deutsche-deadlock-community.de/brand/logo/logo-192.png",
+              "width": 192,
+              "height": 192
+            }
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/#breadcrumb",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Startseite",
+              "item": "https://deutsche-deadlock-community.de/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Blog",
+              "item": "https://deutsche-deadlock-community.de/blog/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Winrate ist nicht gleich Stärke",
+              "item": "https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/"
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+  <noscript><style>.bl-table-toggle, .sc-actions, .br-seg { display: none !important; }</style></noscript>
+</head>
+
+<body>
+  <a href="#main" class="sr-only">Zum Inhalt springen</a>
+  <div class="site-shell">
+
+    <header class="site-header">
+      <div class="container">
+        <div class="header-row">
+          <div class="header-left">
+            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
+              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
+            </a>
+          </div>
+          <div class="header-actions">
+            <a class="button button-primary" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Beitreten</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="bl-main">
+      <article>
+
+        <section class="bl-hero">
+          <div class="container">
+            <p class="bl-eyebrow">Daten-Report</p>
+            <h1>Winrate ist nicht gleich <em>Stärke</em>: 44 Helden, nachgerechnet</h1>
+            <p class="bl-hero-lede">
+              Warden gewinnt in unseren Daten <span data-fill="warden-winrate">49,6</span>&nbsp;% seiner Matches. Das ist Platz <span data-fill="warden-platz-roh">26</span> von <span data-fill="helden">44</span>.
+              Trennt man ab, wie viel Übung, welchen Rang und welche Form seine Spieler mitbringen, landet er in unserer
+              Schätzung auf Platz <span data-fill="warden-platz">5</span>. Genau das haben wir für jeden Helden versucht. Hier findest
+              du alle 44, deine Heldenkarte zum Teilen und die Stellen, an denen unser Modell durchgefallen ist.
+            </p>
+            <p class="bl-stamp">
+              <b>Experimentell, nicht im Einsatz</b> · <span data-fill="matches-train">152.645</span> Matches mit Rangschnitt ab Phantom 3, Mitte September bis Ende November 2026
+            </p>
+
+            <div class="br-card">
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Überblick">
+<svg viewBox="0 0 760 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Überblick: Aus der rohen Winrate von Warden trennt das Modell Übung, Rang und Form ab. Übrig bleibt eine experimentelle Schätzung für den Helden.">
+<defs><marker id="uGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#c8a86b"/></marker><marker id="uTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#55978f"/></marker></defs>
+<rect x="12" y="62" width="176" height="128" rx="9" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+<text x="100" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#e3917b">Was jeder sieht</text>
+<text x="100" y="112" text-anchor="middle" font-size="12" fill="#b5aea2">Wardens rohe Winrate</text>
+<text x="100" y="146" text-anchor="middle" font-size="25" font-weight="800" fill="#f2eee6"><tspan data-fill="warden-winrate">49,6</tspan> %</text>
+<text x="100" y="174" text-anchor="middle" font-size="13" font-weight="700" fill="#e3917b">Platz <tspan data-fill="warden-platz-roh">26</tspan> von <tspan data-fill="helden">44</tspan></text>
+<line x1="190" y1="126" x2="226" y2="126" stroke="#c8a86b" stroke-width="1.5" marker-end="url(#uGold)"/>
+<rect x="232" y="12" width="286" height="228" rx="9" fill="#161616" stroke="rgba(200,168,107,0.3)" stroke-width="1.3"/>
+<text x="375" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="#f2eee6">Das Modell verteilt das Lob</text>
+<rect x="248" y="50" width="254" height="44" rx="9" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+<text x="262" y="77" font-size="13" font-weight="700" fill="#efd49d">Held, je nach Patch</text>
+<text x="490" y="77" text-anchor="end" font-size="12" fill="#efd49d">bleibt</text>
+<rect x="248" y="104" width="254" height="36" rx="9" fill="none" stroke="#8d867a" stroke-width="1.1" stroke-dasharray="4 4"/>
+<text x="262" y="127" font-size="13" fill="#b5aea2">Übung auf dem Helden</text>
+<text x="490" y="127" text-anchor="end" font-size="12" fill="#8d867a">abgetrennt</text>
+<rect x="248" y="148" width="254" height="36" rx="9" fill="none" stroke="#8d867a" stroke-width="1.1" stroke-dasharray="4 4"/>
+<text x="262" y="171" font-size="13" fill="#b5aea2">Eigener Rang</text>
+<text x="490" y="171" text-anchor="end" font-size="12" fill="#8d867a">abgetrennt</text>
+<rect x="248" y="192" width="254" height="36" rx="9" fill="none" stroke="#8d867a" stroke-width="1.1" stroke-dasharray="4 4"/>
+<text x="262" y="215" font-size="13" fill="#b5aea2">Form und Aktivität</text>
+<text x="490" y="215" text-anchor="end" font-size="12" fill="#8d867a">abgetrennt</text>
+<path d="M504 72 H538 V126 H556" fill="none" stroke="#55978f" stroke-width="1.5" marker-end="url(#uTeal)"/>
+<rect x="562" y="62" width="186" height="128" rx="9" fill="#121b19" stroke="#55978f" stroke-width="1.3"/>
+<text x="655" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#8fd2ca">Geschätzt, experimentell</text>
+<text x="655" y="105" text-anchor="middle" font-size="12" fill="#b5aea2">gegen ein ausgeglichenes</text>
+<text x="655" y="119" text-anchor="middle" font-size="12" fill="#b5aea2">Match, in Punkten</text>
+<text x="655" y="150" text-anchor="middle" font-size="25" font-weight="800" fill="#f2eee6"><tspan data-fill="warden-staerke">+3,3</tspan></text>
+<text x="655" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#8fd2ca">Platz <tspan data-fill="warden-platz">5</tspan>, plausibel <tspan data-fill="warden-platz-von">3</tspan> bis <tspan data-fill="warden-platz-bis">15</tspan></text>
+<rect x="12" y="256" width="736" height="38" rx="9" fill="none" stroke="#c9664c" stroke-opacity="0.55" stroke-width="1.1" stroke-dasharray="4 4"/>
+<text x="28" y="280" font-size="12" font-weight="700" fill="#e3917b">Weiter mit drin:</text>
+<text x="132" y="280" font-size="12" fill="#b5aea2">Items und Builds, Lane, Party, Mitspieler, Gegner, Map-Seite, Matchlänge</text>
+</svg>
+              </div>
+            </div>
+
+            <div class="bl-tiles">
+              <div class="bl-tile"><span class="bl-tile-num"><span data-fill="warden-platz-roh">26</span> → <span data-fill="warden-platz">5</span></span><span class="bl-tile-label">Wardens Platz: roh und geschätzt</span><span class="bl-tile-sub">experimentell, plausibel <span data-fill="warden-platz-von">3</span> bis <span data-fill="warden-platz-bis">15</span></span></div>
+              <div class="bl-tile"><span class="bl-tile-num"><span data-fill="baba-staerke">+8,5</span></span><span class="bl-tile-label">Punkte Siegchance für Baba</span><span class="bl-tile-sub">experimentell, Unsicherheit <span data-fill="baba-staerke-von">+7,7</span> bis <span data-fill="baba-staerke-bis">+9,3</span>; in beiden Listen Platz <span data-fill="baba-platz">1</span></span></div>
+              <div class="bl-tile"><span class="bl-tile-num"><span data-fill="uebung-schnitt">+6,2</span></span><span class="bl-tile-label">Punkte von 0 auf 20 frühere Spiele</span><span class="bl-tile-sub">Schnitt über 44 Helden, bei gleicher Gesamtaktivität; kein Beweis für eine Ursache</span></div>
+              <div class="bl-tile"><span class="bl-tile-num"><span data-fill="stil-farming-rang">0,04</span></span><span class="bl-tile-label">Zusammenhang von Farming-Stil und Rang</span><span class="bl-tile-sub">0 heißt keiner, 1 perfekt; <span data-fill="stil-accounts">4.390</span> Accounts, nur hohe Ränge</span></div>
+            </div>
+
+            <noscript><p class="bl-p">Diagramme, Tabellen und Auswahlfelder brauchen JavaScript. Der Text und die Schaubilder gehen auch ohne.</p></noscript>
+            <nav class="bl-toc" aria-label="Inhalt des Artikels">
+              <h2>Inhalt</h2>
+              <ol>
+                <li><a href="#warden">Warden: Platz 26 oder Platz 5?</a></li>
+                <li><a href="#modell">Ein Punktekonto für jeden Spieler</a></li>
+                <li><a href="#helden">Such dir deinen Helden</a></li>
+                <li><a href="#uebung">Die ersten 20 Spiele auf einem Helden</a></li>
+                <li><a href="#verlauf">Eine Zahl versteckt die Bewegung</a></li>
+                <li><a href="#spielstil">Nebenprojekt Spielstil: treu, aber nicht gesprächig</a></li>
+                <li><a href="#nicht-geklappt">Was nicht geklappt hat</a></li>
+                <li><a href="#mitnehmen">Was du mitnehmen kannst</a></li>
+                <li><a href="#messung">Wie wir gemessen haben</a></li>
+              </ol>
+            </nav>
+          </div>
+        </section>
+
+        <section id="warden" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 1</p>
+            <h2 class="bl-h2">Warden: Platz 26 oder Platz 5?</h2>
+            <p class="bl-lede">Die Winrate beantwortet eine einfache Frage: Wie oft gewinnt, wer diesen Helden spielt? Gelesen wird sie
+meistens als Antwort auf eine andere: Wie stark ist dieser Held? Dazwischen sitzt der Mensch an der Maus.</p>
+            <p class="bl-p">Warden ist das beste Beispiel. In <span data-fill="warden-spiele">22.235</span> Einsätzen hat er <span data-fill="warden-winrate">49,6</span>&nbsp;% gewonnen, also
+ganz knapp weniger als die Hälfte. Wer nur diese Zahl kennt, lässt ihn liegen. Unser Modell schätzt ihn dagegen auf
+<span data-fill="warden-staerke">+3,3</span>&nbsp;Punkte. Punkte sind hier immer Prozentpunkte Siegchance: Für einen gedachten
+Standardspieler auf Warden rechnet das Modell in einem sonst ausgeglichenen Match also mit <span data-fill="warden-chance">53,3</span>&nbsp;%.</p>
+            <p class="bl-p">Ganz so genau, wie Platz 5 klingt, ist das nicht. Plausibel sind die Plätze <span data-fill="warden-platz-von">3</span> bis
+<span data-fill="warden-platz-bis">15</span>. Dass er in dieser Rechnung weit über Platz <span data-fill="warden-platz-roh">26</span> liegt, ist deutlich.
+Ob er Vierter oder Vierzehnter ist, können wir nicht sagen. Es hängt auch an der Rechenweise: Wir gewichten jeden Patch
+danach, wie oft Warden darin gespielt wurde. Gewichtet man stattdessen bei allen Helden nach der Zahl der Matches, bleiben ihm rund 1,3 Punkte und Platz 14.</p>
+            <p class="bl-p">Das Modell schlägt also rund 3,7 Punkte auf seine Winrate drauf. Rund 3 davon rechnet es der Übung zu. Beim Durchschnittshelden sind es etwa 1,5 Punkte. Ein typischer Warden-Spieler hatte in unserem Datenfenster erst
+<span data-fill="warden-frueher">4,6</span> frühere Spiele mit ihm, nur bei Mirage waren es mit <span data-fill="mirage-frueher">4,0</span> noch weniger. Das heißt
+nicht, dass Warden-Spieler Anfänger sind oder dass Übung allein seine Winrate erklärt. Wir sehen nur, was innerhalb des Fensters passiert ist, und niemanden, der
+ihn schon im Sommer rauf und runter gespielt hat.</p>
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Acht Helden, zwei Reihenfolgen</h3>
+                  <p class="br-card-sub">Platz 1 bis 44, links ist stark. Schalte um und schau auf Warden. Die nachgerechneten Plätze sind experimentell. Basis: <span data-fill="matches-train">152.645</span> Matches bis 30. November 2026.</p>
+                </div>
+                <div class="br-seg" id="leiter-toggle" role="group" aria-label="Reihenfolge wählen">
+                  <button type="button" aria-pressed="false" data-mode="roh">Vorher: rohe Winrate</button>
+                  <button type="button" class="is-active" aria-pressed="true" data-mode="neu">Nachher: geschätzt</button>
+                </div>
+              </div>
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Plätze nach Schätzung" data-leiter="neu">
+<svg viewBox="0 0 760 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plätze derselben acht Helden nach der experimentellen Schätzung, mit Spanne der plausiblen Plätze. Warden steht auf Platz 5, plausibel sind 3 bis 15.">
+<text x="140" y="20" font-size="12" fill="#8d867a">stärker</text>
+<text x="738" y="20" text-anchor="end" font-size="12" fill="#8d867a">schwächer</text>
+<text x="150" y="40" text-anchor="middle" font-size="12" fill="#8d867a">1</text>
+<line x1="150" y1="48" x2="150" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="271" y="40" text-anchor="middle" font-size="12" fill="#8d867a">10</text>
+<line x1="271" y1="48" x2="271" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="405.4" y="40" text-anchor="middle" font-size="12" fill="#8d867a">20</text>
+<line x1="405.4" y1="48" x2="405.4" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="539.8" y="40" text-anchor="middle" font-size="12" fill="#8d867a">30</text>
+<line x1="539.8" y1="48" x2="539.8" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="674.2" y="40" text-anchor="middle" font-size="12" fill="#8d867a">40</text>
+<line x1="674.2" y1="48" x2="674.2" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="14" y="78" font-size="13" font-weight="600" fill="#f2eee6">Baba</text>
+<line x1="150" y1="74" x2="150" y2="74" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="150" cy="74" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="150" cy="74" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="150" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="baba-platz">1</tspan></text>
+<text x="14" y="114" font-size="13" font-weight="800" fill="#efd49d">Warden</text>
+<line x1="176.9" y1="110" x2="338.2" y2="110" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="486" cy="110" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="203.8" cy="110" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="203.8" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="warden-platz">5</tspan></text>
+<text x="14" y="150" font-size="13" font-weight="600" fill="#f2eee6">Billy</text>
+<line x1="297.9" y1="146" x2="405.4" y2="146" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="472.6" cy="146" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="365.1" cy="146" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="365.1" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="billy-platz">17</tspan></text>
+<text x="14" y="186" font-size="13" font-weight="600" fill="#f2eee6">Solomon</text>
+<line x1="472.6" y1="182" x2="607" y2="182" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="674.2" cy="182" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="566.7" cy="182" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="566.7" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="solomon-platz">32</tspan></text>
+<text x="14" y="222" font-size="13" font-weight="600" fill="#f2eee6">Paige</text>
+<line x1="257.5" y1="218" x2="365.1" y2="218" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="203.8" cy="218" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="297.9" cy="218" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="297.9" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="paige-platz">12</tspan></text>
+<text x="14" y="258" font-size="13" font-weight="600" fill="#f2eee6">Graves</text>
+<line x1="351.6" y1="254" x2="459.2" y2="254" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="271" cy="254" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="392" cy="254" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="392" y="258" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="graves-platz">19</tspan></text>
+<text x="14" y="294" font-size="13" font-weight="600" fill="#f2eee6">Calico</text>
+<line x1="593.6" y1="290" x2="687.7" y2="290" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="499.5" cy="290" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="647.3" cy="290" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="647.3" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="calico-platz">38</tspan></text>
+<text x="14" y="330" font-size="13" font-weight="600" fill="#f2eee6">Grey Talon</text>
+<line x1="701.1" y1="326" x2="728" y2="326" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<circle cx="701.1" cy="326" r="7" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<circle cx="728" cy="326" r="13" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="728" y="330" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="grey-talon-platz">44</tspan></text>
+<circle cx="20" cy="368" r="6" fill="#121b19" stroke="#55978f" stroke-width="1.6"/>
+<text x="34" y="372" font-size="12" fill="#b5aea2">geschätzter Platz</text>
+<line x1="172" y1="368" x2="198" y2="368" stroke="#55978f" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round"/>
+<text x="212" y="372" font-size="12" fill="#b5aea2">plausible Plätze</text>
+<circle cx="342" cy="368" r="6" fill="none" stroke="#c9664c" stroke-width="1.6" stroke-dasharray="3 3"/>
+<text x="356" y="372" font-size="12" fill="#b5aea2">vorheriger Platz nach roher Winrate</text>
+</svg>
+              </div>
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Plätze nach roher Winrate" data-leiter="roh" hidden>
+<svg viewBox="0 0 760 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plätze von acht Helden nach roher Winrate. Warden steht auf Platz 26.">
+<text x="140" y="20" font-size="12" fill="#8d867a">stärker</text>
+<text x="738" y="20" text-anchor="end" font-size="12" fill="#8d867a">schwächer</text>
+<text x="150" y="40" text-anchor="middle" font-size="12" fill="#8d867a">1</text>
+<line x1="150" y1="48" x2="150" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="271" y="40" text-anchor="middle" font-size="12" fill="#8d867a">10</text>
+<line x1="271" y1="48" x2="271" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="405.4" y="40" text-anchor="middle" font-size="12" fill="#8d867a">20</text>
+<line x1="405.4" y1="48" x2="405.4" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="539.8" y="40" text-anchor="middle" font-size="12" fill="#8d867a">30</text>
+<line x1="539.8" y1="48" x2="539.8" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="674.2" y="40" text-anchor="middle" font-size="12" fill="#8d867a">40</text>
+<line x1="674.2" y1="48" x2="674.2" y2="350" stroke="rgba(201,168,106,0.14)" stroke-width="1"/>
+<text x="14" y="78" font-size="13" font-weight="600" fill="#f2eee6">Baba</text>
+<circle cx="150" cy="74" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="150" y="78" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="baba-platz-roh">1</tspan></text>
+<text x="14" y="114" font-size="13" font-weight="800" fill="#efd49d">Warden</text>
+<circle cx="486" cy="110" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="486" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="warden-platz-roh">26</tspan></text>
+<text x="14" y="150" font-size="13" font-weight="600" fill="#f2eee6">Billy</text>
+<circle cx="472.6" cy="146" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="472.6" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="billy-platz-roh">25</tspan></text>
+<text x="14" y="186" font-size="13" font-weight="600" fill="#f2eee6">Solomon</text>
+<circle cx="674.2" cy="182" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="674.2" y="186" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="solomon-platz-roh">40</tspan></text>
+<text x="14" y="222" font-size="13" font-weight="600" fill="#f2eee6">Paige</text>
+<circle cx="203.8" cy="218" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="203.8" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="paige-platz-roh">5</tspan></text>
+<text x="14" y="258" font-size="13" font-weight="600" fill="#f2eee6">Graves</text>
+<circle cx="271" cy="254" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="271" y="258" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="graves-platz-roh">10</tspan></text>
+<text x="14" y="294" font-size="13" font-weight="600" fill="#f2eee6">Calico</text>
+<circle cx="499.5" cy="290" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="499.5" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="calico-platz-roh">27</tspan></text>
+<text x="14" y="330" font-size="13" font-weight="600" fill="#f2eee6">Grey Talon</text>
+<circle cx="701.1" cy="326" r="13" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="701.1" y="330" text-anchor="middle" font-size="12" font-weight="700" fill="#f2eee6"><tspan data-fill="grey-talon-platz-roh">42</tspan></text>
+<circle cx="20" cy="368" r="6" fill="#1c1312" stroke="#c9664c" stroke-width="1.6"/>
+<text x="34" y="372" font-size="12" fill="#b5aea2">Platz nach roher Winrate</text>
+</svg>
+              </div>
+            </div>
+            <p class="bl-p">In die andere Richtung geht es auch. Calico rutscht von Platz <span data-fill="calico-platz-roh">27</span> auf <span data-fill="calico-platz">38</span>
+(plausibel <span data-fill="calico-platz-von">34</span> bis <span data-fill="calico-platz-bis">41</span>), Graves von <span data-fill="graves-platz-roh">10</span> auf
+<span data-fill="graves-platz">19</span> (plausibel <span data-fill="graves-platz-von">16</span> bis <span data-fill="graves-platz-bis">24</span>).
+Nicht jeder wandert: Baba ist in beiden Listen Erster, Grey Talon gehört in beiden
+zu den letzten drei.</p>
+            <p class="bl-p">Unsinn ist die rohe Winrate also nicht. Beide Listen laufen über alle 44 Helden stark parallel, mit einem Wert von
+<span data-fill="gleichlauf">0,91</span>, wobei 1 perfekter Gleichlauf wäre. Bei einzelnen Helden liegen sie aber weit
+auseinander.</p>
+            <p class="bl-p">Auch „alle spielen den, also ist er stark“ hält nicht. Haze ist mit <span data-fill="haze-spiele">92.302</span> Einsätzen der
+meistgespielte Held in den Daten und landet in der experimentellen Schätzung auf Platz <span data-fill="haze-platz">11</span> (plausibel <span data-fill="haze-platz-von">9</span> bis
+<span data-fill="haze-platz-bis">16</span>). Zwischen Beliebtheit und roher
+Winrate finden wir über die 44 Helden nur einen Zusammenhang von <span data-fill="beliebtheit">0,18</span>. Die Unsicherheit reicht von
+<span data-fill="beliebtheit-von">−0,12</span> bis <span data-fill="beliebtheit-bis">0,46</span>, das lässt sich von null nicht unterscheiden.</p>
+          </div>
+        </section>
+
+        <section id="modell" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 2</p>
+            <h2 class="bl-h2">Ein Punktekonto für jeden Spieler</h2>
+            <p class="bl-lede">Wir haben dafür kein riesiges neuronales Netz gebaut. Im Kern ist das Modell eine lernende Punkterechnung: Es
+bekommt fertige Matches vorgelegt und verteilt Punkte so, dass am Ende möglichst oft das richtige Team vorne liegt.</p>
+            <p class="bl-p">Jeder der zwölf Spieler bekommt ein Konto. Darauf landen Punkte für den Helden im jeweiligen Patch, für die Übung
+auf diesem Helden, für den eigenen Rang und für Form und Aktivität der letzten Zeit. Die sechs Konten eines Teams
+werden addiert. Aus dem Unterschied der beiden Teams wird eine Siegchance.</p>
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">So kommt das Modell zu einer Siegchance</h3>
+                  <p class="br-card-sub">Übung, Rang und Form haben eigene Zeilen. Deshalb kann das Modell sie vom Helden trennen.</p>
+                </div>
+              </div>
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Punktekonto des Modells">
+<svg viewBox="0 0 760 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schema: Jeder Spieler bekommt ein Punktekonto aus Held, Übung, Rang und Form. Die Konten beider Teams werden addiert, der Unterschied ergibt die Siegchance.">
+<defs><marker id="kGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#c8a86b"/></marker><marker id="kTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L8 5 L0 9 z" fill="#55978f"/></marker></defs>
+<rect x="12" y="14" width="214" height="234" rx="9" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+<text x="28" y="38" font-size="13" font-weight="700" fill="#efd49d">Punktekonto eines Spielers</text>
+<text x="28" y="64" font-size="12" fill="#f2eee6">Held im jeweiligen Patch</text>
+<rect x="28" y="72" width="180" height="10" rx="5" fill="rgba(255,255,255,0.06)"/>
+<rect x="28" y="72" width="96" height="10" rx="5" fill="#c8a86b"/>
+<text x="28" y="110" font-size="12" fill="#f2eee6">Übung auf dem Helden</text>
+<rect x="28" y="118" width="180" height="10" rx="5" fill="rgba(255,255,255,0.06)"/>
+<rect x="28" y="118" width="62" height="10" rx="5" fill="#55978f"/>
+<text x="28" y="156" font-size="12" fill="#f2eee6">Eigener Rang</text>
+<rect x="28" y="164" width="180" height="10" rx="5" fill="rgba(255,255,255,0.06)"/>
+<rect x="28" y="164" width="124" height="10" rx="5" fill="#55978f"/>
+<text x="28" y="202" font-size="12" fill="#f2eee6">Form und Aktivität</text>
+<rect x="28" y="210" width="180" height="10" rx="5" fill="rgba(255,255,255,0.06)"/>
+<rect x="28" y="210" width="46" height="10" rx="5" fill="#55978f"/>
+<text x="28" y="238" font-size="11" fill="#8d867a">Balken nur als Beispiel</text>
+<line x1="228" y1="130" x2="262" y2="130" stroke="#c8a86b" stroke-width="1.5" marker-end="url(#kGold)"/>
+<rect x="268" y="14" width="196" height="108" rx="9" fill="#121b19" stroke="#55978f" stroke-width="1.3"/>
+<text x="366" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#8fd2ca">Dein Team</text>
+<g fill="none" stroke="#8fd2ca" stroke-width="1.5"><circle cx="291" cy="61" r="6"/><path d="M281 83 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#8fd2ca" stroke-width="1.5"><circle cx="321" cy="61" r="6"/><path d="M311 83 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#8fd2ca" stroke-width="1.5"><circle cx="351" cy="61" r="6"/><path d="M341 83 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#8fd2ca" stroke-width="1.5"><circle cx="381" cy="61" r="6"/><path d="M371 83 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#8fd2ca" stroke-width="1.5"><circle cx="411" cy="61" r="6"/><path d="M401 83 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#8fd2ca" stroke-width="1.5"><circle cx="441" cy="61" r="6"/><path d="M431 83 a10 10 0 0 1 20 0"/></g>
+<text x="366" y="107" text-anchor="middle" font-size="12" fill="#b5aea2">alle Konten addiert</text>
+<rect x="268" y="140" width="196" height="108" rx="9" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+<text x="366" y="166" text-anchor="middle" font-size="13" font-weight="700" fill="#e3917b">Gegnerteam</text>
+<g fill="none" stroke="#e3917b" stroke-width="1.5"><circle cx="291" cy="187" r="6"/><path d="M281 209 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#e3917b" stroke-width="1.5"><circle cx="321" cy="187" r="6"/><path d="M311 209 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#e3917b" stroke-width="1.5"><circle cx="351" cy="187" r="6"/><path d="M341 209 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#e3917b" stroke-width="1.5"><circle cx="381" cy="187" r="6"/><path d="M371 209 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#e3917b" stroke-width="1.5"><circle cx="411" cy="187" r="6"/><path d="M401 209 a10 10 0 0 1 20 0"/></g>
+<g fill="none" stroke="#e3917b" stroke-width="1.5"><circle cx="441" cy="187" r="6"/><path d="M431 209 a10 10 0 0 1 20 0"/></g>
+<text x="366" y="233" text-anchor="middle" font-size="12" fill="#b5aea2">alle Konten addiert</text>
+<path d="M466 68 H490 V126 H512" fill="none" stroke="#55978f" stroke-width="1.5" marker-end="url(#kTeal)"/>
+<path d="M466 194 H490 V138 H512" fill="none" stroke="#c9664c" stroke-width="1.5"/>
+<rect x="518" y="82" width="106" height="100" rx="9" fill="#161616" stroke="rgba(200,168,107,0.3)" stroke-width="1.3"/>
+<text x="571" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#f2eee6">Unterschied</text>
+<path d="M543 146 H599 M571 130 V146 M543 146 l-9 16 h18 z M599 146 l-9 16 h18 z" fill="none" stroke="#efd49d" stroke-width="1.5" stroke-linejoin="round"/>
+<line x1="626" y1="132" x2="648" y2="132" stroke="#c8a86b" stroke-width="1.5" marker-end="url(#kGold)"/>
+<rect x="654" y="82" width="94" height="100" rx="9" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+<text x="701" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#efd49d">Siegchance</text>
+<path d="M675 160 a26 26 0 0 1 52 0" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7"/><path d="M675 160 a26 26 0 0 1 34 -24.7" fill="none" stroke="#c8a86b" stroke-width="7"/>
+</svg>
+              </div>
+            </div>
+            <p class="bl-p">Damit ein Held mit wenigen Spielen nicht sofort als Wunderwaffe dasteht, startet jeder beim Durchschnitt. Erst
+wenn genug Matches dafür sprechen, rückt sein Wert davon ab. In der Statistik heißt das Schrumpfung, im Alltag
+Vorsicht.</p>
+            <p class="bl-p">Am Ende stellen wir jedem Helden denselben gedachten Spieler hin: 20 frühere Spiele auf dem Helden, Rang
+Ascendant 4, durchschnittliche Form und 20 Matches in 30 Tagen. Der Wert zeigt dann, wie stark sich die Siegchance
+gegenüber einem ausgeglichenen Match ändert. Null ist also ein offenes Match. Der Schnitt aller 44 Helden liegt
+mit <span data-fill="nullpunkt">+0,3</span>&nbsp;Punkten leicht darüber.</p>
+            <p class="bl-warn"><b>Kein reiner Heldenwert</b> Items, Builds, Lane, Party, Mitspieler, Gegner, Map-Seite und Matchlänge stecken weiter in der Zahl. Wer gerade
+einen starken Build für seinen Helden hat, macht ihn hier also mit stark. Umgekehrt kann etwas echte Stärke
+verloren gehen, weil Form und Rang auch aus Spielen mit demselben Helden entstehen.</p>
+          </div>
+        </section>
+
+        <section id="helden" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 3</p>
+            <h2 class="bl-h2">Such dir deinen Helden</h2>
+            <p class="bl-lede">Hier ist die Karte für alle 44 Helden. Such deinen Main raus, speichere sie als Bild oder schick den Link weiter.
+Der Link öffnet genau den Helden, den du gerade siehst.</p>
+            <div class="br-card hs-card" id="heldenkarte">
+              <div class="hs-pick">
+                <label for="held-wahl">Held wählen</label>
+                <select id="held-wahl"><option value="abrams">Abrams</option><option value="apollo">Apollo</option><option value="baba">Baba</option><option value="bebop">Bebop</option><option value="billy">Billy</option><option value="calico">Calico</option><option value="celeste">Celeste</option><option value="deadman-danny">Deadman Danny</option><option value="drifter">Drifter</option><option value="dynamo">Dynamo</option><option value="graves">Graves</option><option value="grey-talon">Grey Talon</option><option value="haze">Haze</option><option value="holliday">Holliday</option><option value="infernus">Infernus</option><option value="ivy">Ivy</option><option value="kelvin">Kelvin</option><option value="lady-geist">Lady Geist</option><option value="lash">Lash</option><option value="mcginnis">McGinnis</option><option value="mina">Mina</option><option value="mirage">Mirage</option><option value="mo-krill">Mo &amp; Krill</option><option value="nurse-harrow">Nurse Harrow</option><option value="paige">Paige</option><option value="paradox">Paradox</option><option value="pocket">Pocket</option><option value="rat-king">Rat King</option><option value="rem">Rem</option><option value="seven">Seven</option><option value="shiv">Shiv</option><option value="silver">Silver</option><option value="sinclair">Sinclair</option><option value="solomon">Solomon</option><option value="the-doorman">The Doorman</option><option value="venator">Venator</option><option value="victor">Victor</option><option value="vindicta">Vindicta</option><option value="violet">Violet</option><option value="viscous">Viscous</option><option value="vyper">Vyper</option><option value="warden" selected>Warden</option><option value="wraith">Wraith</option><option value="yamato">Yamato</option></select>
+              </div>
+              <div class="hs-result" aria-live="polite">
+                <p class="hs-name"><span data-held="name" data-fill="warden-name">Warden</span></p>
+                <p class="hs-basis"><span data-held="spiele" data-fill="warden-spiele">22.235</span> Einsätze, Matches mit Rangschnitt ab Phantom 3, bis 30. November 2026</p>
+                <dl class="hs-grid">
+                  <div><dt>Rohe Winrate</dt><dd><span data-held="winrate" data-fill="warden-winrate">49,6</span>&nbsp;%</dd><dd class="hs-sub">Unsicherheit <span data-held="winrate-von" data-fill="warden-winrate-von">48,9</span> bis <span data-held="winrate-bis" data-fill="warden-winrate-bis">50,2</span>&nbsp;%</dd></div>
+                  <div><dt>Platz nach Winrate</dt><dd><span data-held="platz-roh" data-fill="warden-platz-roh">26</span></dd><dd class="hs-sub">von 44 Helden</dd></div>
+                  <div class="hs-exp"><dt>Geschätzte Stärke, experimentell</dt><dd><span data-held="staerke" data-fill="warden-staerke">+3,3</span></dd><dd class="hs-sub">Punkte, Unsicherheit <span data-held="staerke-von" data-fill="warden-staerke-von">+1,6</span> bis <span data-held="staerke-bis" data-fill="warden-staerke-bis">+4,9</span></dd></div>
+                  <div class="hs-exp"><dt>Geschätzter Platz, experimentell</dt><dd><span data-held="platz" data-fill="warden-platz">5</span></dd><dd class="hs-sub">plausibel <span data-held="platz-von" data-fill="warden-platz-von">3</span> bis <span data-held="platz-bis" data-fill="warden-platz-bis">15</span></dd></div>
+                  <div><dt>Übungslücke</dt><dd><span data-held="luecke" data-fill="warden-luecke">3,0</span></dd><dd class="hs-sub">Punkte, bei typisch <span data-held="frueher" data-fill="warden-frueher">4,6</span> früheren Spielen im Fenster</dd></div>
+                </dl>
+              </div>
+              <div class="sc-actions">
+                <button type="button" class="sc-button" data-share="image">Als Bild speichern</button>
+                <button type="button" class="sc-button" data-share="link">Link kopieren</button>
+              </div>
+            </div>
+            <p class="bl-p">Die Übungslücke ist ebenfalls eine Schätzung. Sie sagt, wie viel dem typischen Spieler dieses Helden gegenüber
+jemandem mit 20 früheren Spielen fehlt. Eine große Lücke ist ein Hinweis, dass die rohe Winrate den Helden kleiner
+macht, als er in geübten Händen aussieht.</p>
+            <p class="bl-p">Bitte nicht rechnen: Rohe Winrate plus Übungslücke ergibt nicht die geschätzte Stärke. Auch Rang, Form
+und der Zeitpunkt der Matches verschieben das Ergebnis.</p>
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Alle 44 Helden: geschätzte Stärke mit Unsicherheit (experimentell)</p>
+                <p class="bl-figure-note">Punkt: Schätzung in Prozentpunkten gegenüber einem ausgeglichenen Match. Strich: ungefährer Unsicherheitsbereich. Basis: <span data-fill="matches-train">152.645</span> Matches bis 30. November 2026. In der Tabelle sortierst du mit einem Klick auf die Spaltenköpfe.</p>
+              </div>
+              <div class="hs-scroll" tabindex="0" role="region" aria-label="Diagramm, seitlich scrollbar: Alle 44 Helden: geschätzte Stärke mit Unsicherheit (experimentell)"><div class="bl-chart" data-chart="helden"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="helden" aria-expanded="true">Tabelle ausblenden</button>
+              <div class="bl-table-wrap is-open hs-tall" data-table="helden" tabindex="0" role="region" aria-label="Tabelle aller Helden, scrollbar"></div>
+            </figure>
+            <p class="bl-warn"><b>Lesehilfe</b> Abstände unter ungefähr einem Punkt sind keine Rangfolge. Der typische Fehler eines einzelnen Werts liegt bei
+<span data-fill="fehler-typisch">0,4</span> Punkten. Im dichten Mittelfeld reicht das locker, um ein paar Plätze zu tauschen.</p>
+          </div>
+        </section>
+
+        <section id="uebung" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 4</p>
+            <h2 class="bl-h2">Die ersten 20 Spiele auf einem Helden</h2>
+            <p class="bl-lede">Von 0 auf 20 frühere Spiele mit demselben Helden steigt die geschätzte Siegchance im Schnitt um
+<span data-fill="uebung-schnitt">+6,2</span> Punkte. Von 20 auf 100 kommen noch einmal <span data-fill="uebung-weiter">+3,1</span> dazu. Je nach Held sieht das
+sehr verschieden aus.</p>
+            <p class="bl-p">Am steilsten ist die Kurve bei Baba: <span data-fill="baba-uebung20">+13,2</span>&nbsp;Punkte für die ersten 20 Spiele. Dahinter folgen
+Deadman Danny mit <span data-fill="deadman-danny-uebung20">+11,5</span> und Solomon mit <span data-fill="solomon-uebung20">+10,0</span>. Am flachsten ist sie bei
+Paige mit <span data-fill="paige-uebung20">+2,6</span>&nbsp;Punkten. Baba ist damit etwas gemein: schon oben auf der Liste und dazu noch die steilste
+Kurve.</p>
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Übungskurve: Baba und Paige</p>
+                <p class="bl-figure-note">Zusätzliche Siegchance in Prozentpunkten gegenüber einem Spieler ohne früheres Spiel auf dem Helden. Unten: Zahl der früheren Spiele, Abstände nicht maßstäblich. Modellschätzung aus <span data-fill="matches-train">152.645</span> Matches. Die Tabelle zeigt auch Deadman Danny, Solomon und den Schnitt.</p>
+              </div>
+              <div class="hs-scroll" tabindex="0" role="region" aria-label="Diagramm, seitlich scrollbar: Übungskurve: Baba und Paige"><div class="bl-chart" data-chart="uebung"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="uebung" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="uebung"></div>
+            </figure>
+            <p class="bl-p">Jetzt das Kleingedruckte, denn „spiel 20 Matches mehr und gewinne sechs Punkte“ steht da nicht. Das Modell hält die
+gesamte Aktivität fest. Es vergleicht also Leute, die gleich viel spielen, aber ihre Matches unterschiedlich auf
+Helden verteilen. Wer 40 statt 20 Matches in 30 Tagen spielt, liegt bei sonst gleichen Werten sogar
+<span data-fill="aktivitaet">1,8</span> Punkte niedriger. Daraus folgt nicht, dass Spielen schadet. Es zeigt nur, dass man die
+beiden Dinge nicht vermischen darf.</p>
+            <p class="bl-p">Außerdem bleiben Leute eher bei Helden, mit denen sie gewinnen. Ein Teil des Zusammenhangs kann daher kommen, und
+trennen können wir das nicht. Dass die Kurve am Anfang am steilsten ist, haben wir auch nicht entdeckt. Diese
+Form ist in die Formel eingebaut.</p>
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Warum die Übung älterer Helden unterschätzt sein kann</h3>
+                  <p class="br-card-sub">Wir zählen frühere Spiele nur in den Matches unserer Daten, also ab Phantom 3 und innerhalb des Fensters. Sechs Helden tauchen erst später in den Daten auf. Bei ihnen fehlt aus der Zeit davor kaum etwas, Spiele in niedrigeren Rängen fehlen trotzdem.</p>
+                </div>
+              </div>
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Datenfenster und frühere Spiele">
+<svg viewBox="0 0 760 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schema: Spiele vor Beginn des Datenfensters bleiben unsichtbar. Bei länger bekannten Helden fehlt deshalb ein Teil der Übung, bei neu aufgetauchten fehlt aus dieser Zeit kaum etwas.">
+<rect x="392" y="12" width="356" height="180" rx="9" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+<text x="408" y="36" font-size="13" font-weight="700" fill="#efd49d">Unser Datenfenster, rund elf Wochen</text>
+<text x="160" y="36" font-size="12" fill="#8d867a">davor: für das Modell unsichtbar</text>
+<text x="14" y="78" font-size="13" font-weight="700" fill="#f2eee6">Held von</text>
+<text x="14" y="95" font-size="13" font-weight="700" fill="#f2eee6">Anfang an dabei</text>
+<line x1="160" y1="86" x2="732" y2="86" stroke="rgba(200,168,107,0.25)"/>
+<circle cx="172" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="200" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="222" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="258" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="284" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="316" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="340" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="366" cy="86" r="7" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="424" cy="86" r="7" fill="#c8a86b"/>
+<circle cx="486" cy="86" r="7" fill="#c8a86b"/>
+<circle cx="590" cy="86" r="7" fill="#c8a86b"/>
+<circle cx="700" cy="86" r="7" fill="#c8a86b"/>
+<text x="14" y="146" font-size="13" font-weight="700" fill="#f2eee6">Held neu</text>
+<text x="14" y="163" font-size="13" font-weight="700" fill="#f2eee6">in den Daten</text>
+<line x1="470" y1="154" x2="732" y2="154" stroke="rgba(200,168,107,0.25)"/>
+<circle cx="482" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="508" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="540" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="566" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="604" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="640" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="668" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="704" cy="154" r="7" fill="#c8a86b"/>
+<circle cx="22" cy="216" r="6" fill="#c8a86b"/>
+<text x="36" y="220" font-size="12" fill="#b5aea2">gezähltes Spiel</text>
+<circle cx="152" cy="216" r="6" fill="none" stroke="#8d867a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<text x="166" y="220" font-size="12" fill="#b5aea2">gespielt, aber nicht gezählt</text>
+<text x="746" y="220" text-anchor="end" font-size="11" fill="#8d867a">Beispielbild, keine echten Spieler</text>
+</svg>
+              </div>
+            </div>
+            <p class="bl-p">Diese sechs sind Baba, Rat King, Nurse Harrow, Violet, Solomon und Deadman Danny. Ihre Kurven sind im Schnitt
+steiler. Vielleicht belohnen sie Übung mehr, vielleicht fehlt den anderen nur ein Teil der gezählten Spiele. Die
+Daten können das nicht auseinanderhalten. Rat King tanzt ohnehin aus der Reihe: neu in den Daten und trotzdem nur
+<span data-fill="rat-king-uebung20">+3,4</span>&nbsp;Punkte für die ersten 20 Spiele.</p>
+          </div>
+        </section>
+
+        <section id="verlauf" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 5</p>
+            <h2 class="bl-h2">Eine Zahl versteckt die Bewegung</h2>
+            <p class="bl-lede">Die Zahl auf der Heldenkarte ist ein Mittelwert über das ganze Fenster. Schaut man die einzelnen Spielversionen
+an, wird es unruhig. Gemeint sind Versionen des Spielclients. Die decken sich nicht genau mit den Patchnotes.</p>
+            <p class="bl-p">Warden lag im Abschnitt ab 26. Oktober bei <span data-fill="warden-v5">−0,3</span> Punkten, also nahe null. Ab
+30. Oktober waren es <span data-fill="warden-v6">+4,4</span>, ab 28. November <span data-fill="warden-v11">+6,9</span> (aus nur <span data-fill="version-11-matches">4.608</span> Matches). Sein geschätzter Platz 5 beruht
+überwiegend auf der Zeit nach Ende Oktober. In den Patchnotes stehen Buffs am 30. Oktober und 26. November und
+überwiegend Nerfs am 29. November. Der letzte Abschnitt danach zeigt nur noch <span data-fill="warden-v12">+1,5</span>, hat aber auch bloß
+<span data-fill="version-12-matches">1.015</span> Matches.</p>
+            <p class="bl-p">Noch wilder ist Lady Geist: <span data-fill="lady-geist-v5">−1,0</span> Punkte ab 26. Oktober, <span data-fill="lady-geist-v9">+9,4</span> ab 18. November, gleichauf mit
+Baba (<span data-fill="baba-v9">+9,5</span>). In den kurzen Abschnitten ab 26. November stehen <span data-fill="lady-geist-v10">+1,3</span>,
+<span data-fill="lady-geist-v11">+2,0</span> und <span data-fill="lady-geist-v12">+4,1</span>. Am 30. Oktober gab es einen Buff, am 26. November einen Nerf. Der
+Sprung von <span data-fill="lady-geist-v7">+4,4</span> auf <span data-fill="lady-geist-v8">+8,7</span> am Abend des 5. November hat dagegen keine Lady-Geist-Zeile in den Patchnotes. Woher er kommt,
+wissen wir nicht.</p>
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Geschätzte Stärke nach Spielversion (experimentell)</p>
+                <p class="bl-figure-note">Prozentpunkte gegenüber einem ausgeglichenen Match. Unten: Startdatum der Spielversion 2026, der Stern steht für die zweite Version am selben Tag. Hohle Punkte: Abschnitte mit weniger als 5.000 Matches. Senkrechte Striche: plus und minus ein ungefährer Fehler.</p>
+              </div>
+              <div class="hs-pick hs-pick--two">
+                <div><label for="verlauf-a">Held</label><select id="verlauf-a"><option value="abrams">Abrams</option><option value="apollo">Apollo</option><option value="baba">Baba</option><option value="bebop">Bebop</option><option value="billy">Billy</option><option value="calico">Calico</option><option value="celeste">Celeste</option><option value="deadman-danny">Deadman Danny</option><option value="drifter">Drifter</option><option value="dynamo">Dynamo</option><option value="graves">Graves</option><option value="grey-talon">Grey Talon</option><option value="haze">Haze</option><option value="holliday">Holliday</option><option value="infernus">Infernus</option><option value="ivy">Ivy</option><option value="kelvin">Kelvin</option><option value="lady-geist" selected>Lady Geist</option><option value="lash">Lash</option><option value="mcginnis">McGinnis</option><option value="mina">Mina</option><option value="mirage">Mirage</option><option value="mo-krill">Mo &amp; Krill</option><option value="nurse-harrow">Nurse Harrow</option><option value="paige">Paige</option><option value="paradox">Paradox</option><option value="pocket">Pocket</option><option value="rat-king">Rat King</option><option value="rem">Rem</option><option value="seven">Seven</option><option value="shiv">Shiv</option><option value="silver">Silver</option><option value="sinclair">Sinclair</option><option value="solomon">Solomon</option><option value="the-doorman">The Doorman</option><option value="venator">Venator</option><option value="victor">Victor</option><option value="vindicta">Vindicta</option><option value="violet">Violet</option><option value="viscous">Viscous</option><option value="vyper">Vyper</option><option value="warden">Warden</option><option value="wraith">Wraith</option><option value="yamato">Yamato</option></select></div>
+                <div><label for="verlauf-b">Vergleich</label><select id="verlauf-b"><option value="">kein Vergleich</option><option value="abrams">Abrams</option><option value="apollo">Apollo</option><option value="baba">Baba</option><option value="bebop">Bebop</option><option value="billy">Billy</option><option value="calico">Calico</option><option value="celeste">Celeste</option><option value="deadman-danny">Deadman Danny</option><option value="drifter">Drifter</option><option value="dynamo">Dynamo</option><option value="graves">Graves</option><option value="grey-talon">Grey Talon</option><option value="haze">Haze</option><option value="holliday">Holliday</option><option value="infernus">Infernus</option><option value="ivy">Ivy</option><option value="kelvin">Kelvin</option><option value="lady-geist">Lady Geist</option><option value="lash">Lash</option><option value="mcginnis">McGinnis</option><option value="mina">Mina</option><option value="mirage">Mirage</option><option value="mo-krill">Mo &amp; Krill</option><option value="nurse-harrow">Nurse Harrow</option><option value="paige">Paige</option><option value="paradox">Paradox</option><option value="pocket">Pocket</option><option value="rat-king">Rat King</option><option value="rem">Rem</option><option value="seven">Seven</option><option value="shiv">Shiv</option><option value="silver">Silver</option><option value="sinclair">Sinclair</option><option value="solomon">Solomon</option><option value="the-doorman">The Doorman</option><option value="venator">Venator</option><option value="victor">Victor</option><option value="vindicta">Vindicta</option><option value="violet">Violet</option><option value="viscous">Viscous</option><option value="vyper">Vyper</option><option value="warden" selected>Warden</option><option value="wraith">Wraith</option><option value="yamato">Yamato</option></select></div>
+              </div>
+              <div class="hs-scroll" tabindex="0" role="region" aria-label="Diagramm, seitlich scrollbar: Geschätzte Stärke nach Spielversion (experimentell)"><div class="bl-chart" data-chart="verlauf"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="verlauf" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="verlauf"></div>
+            </figure>
+            <p class="bl-p">Rat King nahm den umgekehrten Weg, von <span data-fill="rat-king-v2">+5,7</span> Punkten ab 29. September auf <span data-fill="rat-king-v6">−2,2</span> ab
+30. Oktober. Und Deadman Danny startete in den ersten Tagen in unseren Daten bei <span data-fill="deadman-danny-v3">−14,3</span>, geschätzt aus nur <span data-fill="version-3-matches">3.505</span> Matches. In der
+nächsten Version, nach Buffs am 14. Oktober, waren es <span data-fill="deadman-danny-v4">−3,8</span>. Erste Tage und Buffs fielen zusammen,
+deshalb lässt sich der Anstieg keinem von beiden zuschreiben.</p>
+            <p class="bl-p">Damit das nicht nach „Buff rein, Stärke rauf“ klingt, noch ein Gegenbeispiel. Baba wurde am 27. November gebufft, die
+Schätzung ging von <span data-fill="baba-v10">+4,8</span> auf <span data-fill="baba-v11">+3,7</span>. Das liegt innerhalb des Fehlers und beweist in keine
+Richtung etwas. Alle Beispiele haben wir von Hand ausgesucht. Sie zeigen ein Vorher und Nachher, keine Ursache.</p>
+          </div>
+        </section>
+
+        <section id="spielstil" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 6</p>
+            <h2 class="bl-h2">Nebenprojekt Spielstil: treu, aber nicht gesprächig</h2>
+            <p class="bl-lede">Wenn wir den Spieler schon vom Helden trennen, was lässt sich dann über den Spieler sagen? Dafür haben wir ein
+zweites Modell gebaut. Es fasst <span data-fill="stil-statistiken">17</span> Statistiken pro Match zu vier Werten zusammen: Laning, Farming,
+Kampf und Objectives. Verglichen wird immer nur mit anderen Spielen auf demselben Helden.</p>
+            <p class="bl-p">Geprüft haben wir es an <span data-fill="stil-accounts">4.390</span> Accounts mit mindestens 20 Matches, die das Modell beim Lernen nie
+gesehen hatte. Zwei Fragen: Kommt bei den geraden Spielen dasselbe heraus wie bei den ungeraden? Und hängt der Wert
+mit dem Rang zusammen?</p>
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Zwei Fragen an denselben Farming-Wert</h3>
+                  <p class="br-card-sub">Ein Wert kann sehr zuverlässig sein und trotzdem fast nichts über den Rang sagen. 1 wäre perfekte Übereinstimmung, 0 gar keine.</p>
+                </div>
+              </div>
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Farming-Wert im Vergleich">
+<svg viewBox="0 0 760 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schema für den Farming-Wert: Zwischen ungeraden und geraden Spielen bleibt die Reihenfolge der Spieler fast gleich, zwischen Farming-Wert und Rang geht sie durcheinander.">
+<rect x="12" y="12" width="360" height="238" rx="9" fill="#121b19" stroke="#55978f" stroke-width="1.3"/>
+<text x="28" y="36" font-size="13" font-weight="700" fill="#8fd2ca">Wiederholt sich der Farming-Wert?</text>
+<text x="114" y="60" text-anchor="middle" font-size="12" fill="#b5aea2">ungerade Spiele</text>
+<text x="264" y="60" text-anchor="middle" font-size="12" fill="#b5aea2">gerade Spiele</text>
+<line x1="114" y1="78" x2="264" y2="78" stroke="#55978f" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="114" cy="78" r="4.5" fill="#55978f"/><circle cx="264" cy="78" r="4.5" fill="#55978f"/>
+<line x1="114" y1="100" x2="264" y2="100" stroke="#55978f" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="114" cy="100" r="4.5" fill="#55978f"/><circle cx="264" cy="100" r="4.5" fill="#55978f"/>
+<line x1="114" y1="122" x2="264" y2="144" stroke="#55978f" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="114" cy="122" r="4.5" fill="#55978f"/><circle cx="264" cy="144" r="4.5" fill="#55978f"/>
+<line x1="114" y1="144" x2="264" y2="122" stroke="#55978f" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="114" cy="144" r="4.5" fill="#55978f"/><circle cx="264" cy="122" r="4.5" fill="#55978f"/>
+<line x1="114" y1="166" x2="264" y2="166" stroke="#55978f" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="114" cy="166" r="4.5" fill="#55978f"/><circle cx="264" cy="166" r="4.5" fill="#55978f"/>
+<line x1="114" y1="188" x2="264" y2="188" stroke="#55978f" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="114" cy="188" r="4.5" fill="#55978f"/><circle cx="264" cy="188" r="4.5" fill="#55978f"/>
+<text x="28" y="232" font-size="15" font-weight="800" fill="#f2eee6">Ja, sehr gut: <tspan data-fill="stil-farming-wieder">0,94</tspan></text>
+<rect x="388" y="12" width="360" height="238" rx="9" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+<text x="404" y="36" font-size="13" font-weight="700" fill="#e3917b">Verrät er den Rang?</text>
+<text x="490" y="60" text-anchor="middle" font-size="12" fill="#b5aea2">Farming-Wert</text>
+<text x="640" y="60" text-anchor="middle" font-size="12" fill="#b5aea2">Rang</text>
+<line x1="490" y1="78" x2="640" y2="144" stroke="#c9664c" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="490" cy="78" r="4.5" fill="#c9664c"/><circle cx="640" cy="144" r="4.5" fill="#c9664c"/>
+<line x1="490" y1="100" x2="640" y2="188" stroke="#c9664c" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="490" cy="100" r="4.5" fill="#c9664c"/><circle cx="640" cy="188" r="4.5" fill="#c9664c"/>
+<line x1="490" y1="122" x2="640" y2="78" stroke="#c9664c" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="490" cy="122" r="4.5" fill="#c9664c"/><circle cx="640" cy="78" r="4.5" fill="#c9664c"/>
+<line x1="490" y1="144" x2="640" y2="166" stroke="#c9664c" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="490" cy="144" r="4.5" fill="#c9664c"/><circle cx="640" cy="166" r="4.5" fill="#c9664c"/>
+<line x1="490" y1="166" x2="640" y2="100" stroke="#c9664c" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="490" cy="166" r="4.5" fill="#c9664c"/><circle cx="640" cy="100" r="4.5" fill="#c9664c"/>
+<line x1="490" y1="188" x2="640" y2="122" stroke="#c9664c" stroke-width="1.6" stroke-opacity="0.8"/><circle cx="490" cy="188" r="4.5" fill="#c9664c"/><circle cx="640" cy="122" r="4.5" fill="#c9664c"/>
+<text x="404" y="232" font-size="15" font-weight="800" fill="#f2eee6">Kaum: <tspan data-fill="stil-farming-rang">0,04</tspan></text>
+<text x="356" y="232" text-anchor="end" font-size="11" fill="#8d867a">Linien als Beispiel</text>
+<text x="732" y="232" text-anchor="end" font-size="11" fill="#8d867a">Linien als Beispiel</text>
+</svg>
+              </div>
+            </div>
+            <p class="bl-p">Farming war die Überraschung. Der Wert wiederholt sich mit <span data-fill="stil-farming-wieder">0,94</span> fast perfekt und hat mit dem
+Rang fast nichts zu tun: <span data-fill="stil-farming-rang">0,04</span>. Am ehesten verrät noch der Kampfwert den Rang, mit
+<span data-fill="stil-kampf-rang">0,43</span>. Alle vier zusammen kommen auf <span data-fill="stil-alle-vier-rang">0,49</span>. Das gilt nur unter Spielern in
+hohen Rängen. Über alle Ränge haben wir es nicht getestet.</p>
+            <p class="bl-p">Die Wiederholbarkeit haben wir dabei großzügiger gemessen als geplant. Prüfen wollten wir sie bei genau 20 Spielen pro
+Account. Gerechnet haben wir mit allen Matches, im Schnitt deutlich mehr, und das treibt den Wert nach oben. Wie treu der Stil nach
+20 Spielen ist, wissen wir also nicht.</p>
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Wiederholbarkeit und Zusammenhang mit dem Rang</p>
+                <p class="bl-figure-note"><span data-fill="stil-accounts">4.390</span> Accounts mit mindestens 20 Matches, nicht im Training. Unser Ziel für den Rang war mindestens <span data-fill="stil-ziel">0,50</span> je Bereich, das hat keiner geschafft.</p>
+              </div>
+              <div class="hs-scroll" tabindex="0" role="region" aria-label="Diagramm, seitlich scrollbar: Wiederholbarkeit und Zusammenhang mit dem Rang"><div class="bl-chart" data-chart="stil"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="stil" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="stil"></div>
+            </figure>
+            <p class="bl-p">Eine Kuriosität aus dem Maschinenraum: Im Kampfwert zählen Tode pro Minute positiv, fast so stark wie Schaden pro
+Minute. Bevor jetzt jemand fröhlich in die Gegner läuft: Das ist kein Tipp. So ein Gewicht gilt nur im Zusammenspiel
+mit den anderen Statistiken im selben Topf. Mehr Sterben macht niemanden zum Eternus.</p>
+            <p class="bl-p">Die Werte beschreiben Gruppen und taugen nicht als Urteil über einzelne Spieler. Ob man jemanden daran
+wiedererkennen könnte, haben wir nicht getestet.</p>
+          </div>
+        </section>
+
+        <section id="nicht-geklappt" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 7</p>
+            <h2 class="bl-h2">Was nicht geklappt hat</h2>
+            <p class="bl-lede">Eine Menge. Vor dem Start hatten wir aufgeschrieben, was das Heldenmodell können muss, damit wir ihm trauen. Diese
+Regel hat es nicht bestanden.</p>
+            <div class="br-card">
+              <div class="br-card-top">
+                <div>
+                  <h3 class="br-card-title">Unsere Freigaberegel für das Heldenmodell</h3>
+                  <p class="br-card-sub">Wiederholbar heißt: Zwei zufällige Hälften der Matches liefern für die 44 Helden ähnliche Werte. 1 wäre perfekt.</p>
+                </div>
+              </div>
+              <div class="br-stage hs-stage" tabindex="0" role="region" aria-label="Schaubild, seitlich scrollbar: Freigaberegel">
+<svg viewBox="0 0 760 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Prüfliste der eigenen Freigaberegel: ein Punkt erfüllt, zwei nicht erfüllt, einer nie getestet. Ergebnis: nicht freigegeben.">
+<rect x="12" y="12" width="736" height="38" rx="9" fill="#121b19" stroke="#55978f" stroke-width="1.3"/>
+<g transform="translate(36 31)"><circle r="11" fill="none" stroke="#55978f" stroke-width="1.4"/><path d="M-6 0 l4 5 l8 -10" fill="none" stroke="#8fd2ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="60" y="35" font-size="13" font-weight="600" fill="#f2eee6">Rohe Winrate, Übung und geschätzte Stärke wiederholbar</text>
+<text x="732" y="35" text-anchor="end" font-size="12" fill="#8fd2ca"><tspan data-fill="haelften-kurve">0,80</tspan> bis <tspan data-fill="haelften-roh">0,98</tspan>, verlangt <tspan data-fill="haelften-grenze">0,70</tspan></text>
+<rect x="12" y="59" width="736" height="38" rx="9" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+<g transform="translate(36 78)"><circle r="11" fill="none" stroke="#c9664c" stroke-width="1.4"/><path d="M-5 -5 L5 5 M5 -5 L-5 5" fill="none" stroke="#e3917b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="60" y="82" font-size="13" font-weight="600" fill="#f2eee6">Rangkurve je Held wiederholbar</text>
+<text x="732" y="82" text-anchor="end" font-size="12" fill="#e3917b"><tspan data-fill="haelften-rang">0,56</tspan>, verlangt <tspan data-fill="haelften-grenze">0,70</tspan></text>
+<rect x="12" y="106" width="736" height="38" rx="9" fill="#1c1312" stroke="#c9664c" stroke-width="1.3"/>
+<g transform="translate(36 125)"><circle r="11" fill="none" stroke="#c9664c" stroke-width="1.4"/><path d="M-5 -5 L5 5 M5 -5 L-5 5" fill="none" stroke="#e3917b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="60" y="129" font-size="13" font-weight="600" fill="#f2eee6">Matchup-Teil lernt etwas</text>
+<text x="732" y="129" text-anchor="end" font-size="12" fill="#e3917b">exakt <tspan data-fill="matchup">0,0</tspan> bei allen Helden</text>
+<rect x="12" y="153" width="736" height="38" rx="9" fill="#1a1711" stroke="#c8a86b" stroke-width="1.3"/>
+<g transform="translate(36 172)"><circle r="11" fill="none" stroke="#c8a86b" stroke-width="1.4"/><path d="M-6 0 H6" fill="none" stroke="#efd49d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="60" y="176" font-size="13" font-weight="600" fill="#f2eee6">Richtung bei Patches stimmt</text>
+<text x="732" y="176" text-anchor="end" font-size="12" fill="#efd49d">Test nie gelaufen</text>
+<rect x="238" y="206" width="284" height="44" rx="9" fill="none" stroke="#c9664c" stroke-width="2.4"/>
+<text x="380" y="234" text-anchor="middle" font-size="17" font-weight="800" fill="#e3917b">Nicht freigegeben</text>
+</svg>
+              </div>
+            </div>
+            <p class="bl-p"><strong>Matchups: exakt null.</strong> Das Modell sollte lernen, welcher Held gegen welchen gut aussieht. Die Vorsicht
+war so stark eingestellt, dass der komplette Teil auf null geschrumpft ist. Das bedeutet nicht, dass es keine Counter
+gibt. Wir haben sie schlicht nicht gemessen.</p>
+            <p class="bl-p"><strong>Der Patch-Test fehlt.</strong> Geplant war zu prüfen, ob sich die Werte nach Buffs und Nerfs in die richtige
+Richtung bewegen. Der Test ist nie gelaufen. Unser Plan sah für diesen Fall vor, nur rohe Winrate und Übungskurve zu
+zeigen. Wir zeigen die geschätzte Stärke hier trotzdem, aber mit Unsicherheit und dem Etikett „experimentell“.</p>
+            <p class="bl-p"><strong>Der Spielstil verfehlt sein Ziel.</strong> Verlangt war ein Zusammenhang mit dem Rang von <span data-fill="stil-ziel">0,50</span> in
+jedem Bereich, der beste kam auf <span data-fill="stil-kampf-rang">0,43</span>. Nach unserem eigenen Plan hätten wir solche Bereiche streichen müssen. Wir zeigen sie als
+Ergebnis eines Tests, der nicht aufgegangen ist. Auch die Namen versprechen mehr, als drinsteckt: Im Kampfwert
+gibt es keine Positionsdaten, und im Objectives-Wert steht nicht, wie viel Schaden du selbst an Objectives machst. Last Hits zählen über das ganze Match und nicht nur in der Lane. Ein
+fünfter Bereich für Items wurde nie gebaut.</p>
+            <p class="bl-p"><strong>Die Vorhersage ist schwach.</strong> Innerhalb des Trainingszeitraums sagt das Heldenmodell Siege
+<span data-fill="vorteil-innen">5,0</span>&nbsp;% besser voraus als ein Münzwurf, in den zehn Tagen danach <span data-fill="vorteil-spaeter">2,1</span>&nbsp;%.
+Gemessen ist das an einer Strafe für falsche Siegchancen, nicht an der Zahl richtiger Tipps. Die beiden Prüfungen
+sind nicht direkt vergleichbar, weil das Modell die neuen Patches nie gesehen hatte. Der Abstand ist also kein reiner
+Verlust über die Zeit. Klar ist trotzdem: Wer vor dem Match
+nur Helden, Übung, Rang und Form kennt, weiß wenig über den Ausgang.</p>
+            <p class="bl-p"><strong>Und dann noch wir selbst.</strong> Der erste Lauf brach ab, weil das Team als Text gespeichert war und nicht
+als Zahl. In einer ersten Zusammenfassung stand außerdem, beide Modelle hätten ihre Prüfung klar bestanden. Die Rohdaten
+sagen das Gegenteil. Deshalb steht es jetzt so hier.</p>
+          </div>
+        </section>
+
+        <section id="mitnehmen" class="bl-section">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 8</p>
+            <h2 class="bl-h2">Was du mitnehmen kannst</h2>
+            <ul class="hs-list">
+              <li><strong>Unter 50 % heißt nicht automatisch schwach.</strong> Schau auch darauf, wer den Helden spielt und wie viel Übung diese Leute mitbringen.</li>
+              <li><strong>Bei einem Helden zu bleiben passt zu mehr Siegen.</strong> Bei gleicher Gesamtzahl an Matches liegen im Modell Spieler vorn, die sich auf weniger Helden konzentrieren. Ob die Übung der Grund ist, wissen wir nicht. Bei Baba, Deadman Danny und Solomon ist der Unterschied am größten.</li>
+              <li><strong>Eine Tier-Liste altert schnell.</strong> Einige Schätzungen haben sich in wenigen Wochen um mehrere Punkte bewegt. Achte darauf, aus welchem Zeitraum eine Zahl stammt.</li>
+              <li><strong>Ein voller Rang wiegt im Modell mehr als ein typischer Heldenunterschied.</strong> Er macht im Schnitt <span data-fill="rang-stufe">5,4</span>&nbsp;Punkte aus. Die Helden streuen typischerweise um <span data-fill="streuung-geschaetzt">2,9</span> Punkte.</li>
+              <li><strong>Drei Plätze Unterschied sind oft keiner.</strong> Ohne Angabe zur Unsicherheit ist eine Rangliste vor allem Unterhaltung. Gute Unterhaltung, zugegeben.</li>
+            </ul>
+            <h3 class="bl-h3">Was noch offen ist</h3>
+            <p class="bl-p">Der Patch-Test, ein Matchup-Teil, der wirklich etwas lernt, und Items als eigener Teil der Rechnung. Offen ist auch, wie
+die Liste in niedrigeren Rängen aussieht. Unsere Daten beginnen bei einem Matchschnitt von Phantom 3, für
+Ritualist oder Emissary können wir keine Aussage machen. Bis dahin bleibt das Modell ein Forschungsprototyp und steckt
+in keinem unserer Bots.</p>
+          </div>
+        </section>
+
+        <section id="messung" class="bl-section bl-section--tint">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 9</p>
+            <h2 class="bl-h2">Wie wir gemessen haben</h2>
+            <div class="bl-method">
+              <div class="bl-method-card"><h3>Daten</h3><p><span data-fill="matches-gesamt">184.490</span> vollständige Matches, sechs gegen sechs, mit einem durchschnittlichen Rang ab Phantom 3. Die Heldentabelle nutzt <span data-fill="matches-train">152.645</span> davon, das sind <span data-fill="spieler-spiele">1.831.740</span> Einsätze. <span data-fill="matches-val">23.398</span> spätere Matches dienten der Kontrolle. Für weitere <span data-fill="matches-test">8.447</span> zur Seite gelegte Matches gibt es kein Ergebnis.</p></div>
+              <div class="bl-method-card"><h3>Zeitraum</h3><p>Die Tabelle endet am 30. November 2026. <span data-fill="fenster-anteil">98,4</span>&nbsp;% der Matches stammen aus Versionen ab 16. September, <span data-fill="fenster-anteil-sep29">92,8</span>&nbsp;% aus Versionen ab 29. September. Über Patches im Dezember sagt sie nichts. Die Kontrolle lief vom 30. November bis 10. Dezember.</p></div>
+              <div class="bl-method-card"><h3>Schätzung</h3><p>Eine logistische Regression, also eine Formel, die Punkte in eine Siegchance übersetzt. Sie berücksichtigt Patch, frühere Spiele auf dem Helden, eigenen Rang, Form und Aktivität. Die Heldenwerte sind ein Mittel über die Patches, gewichtet nach den Einsätzen des Helden.</p></div>
+              <div class="bl-method-card"><h3>Unsicherheit</h3><p>Die Bereiche haben wir nachträglich berechnet, aus fünf Teilrechnungen und der Zahl der Einsätze. Sie sind Näherungen und berücksichtigen nicht, dass dieselben Leute mehrfach vorkommen.</p></div>
+              <div class="bl-method-card"><h3>Blick in die Zukunft</h3><p>Übung und Form dürfen nur aus Matches stammen, die vorher beendet waren. Zur Probe haben wir spätere Matches verändert und <span data-fill="pruef-zeilen">2.000</span> Zeilen neu berechnet. Geändert haben sich <span data-fill="pruef-geaendert">0</span>.</p></div>
+              <div class="bl-method-card"><h3>Grenzen</h3><p>Es sind Beobachtungen, kein Experiment. Die geschätzte Stärke ist kein Beweis für eine Ursache und nicht der heutige Stand eines Helden. Der Spielstil-Test lief über den gesamten Zeitraum und über alle Matches der Accounts. Die geplante Prüfung bei 20 Spielen fehlt.</p></div>
+            </div>
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Matches pro Spielversion</p>
+                <p class="bl-figure-note">Trainingsmatches nach Startdatum der Version (UTC) in 2026, der Stern steht für die zweite Version am selben Tag. Die drei größten Abschnitte stellen <span data-fill="top-drei">56,2</span>&nbsp;% aller Matches. Dazu kommen <span data-fill="vor-fenster">2.515</span> ältere Matches. Blasse Balken: weniger als 5.000 Matches. Gezählt in einem Schwesterdatensatz mit <span data-fill="matches-differenz">4</span> Matches weniger als in der Heldentabelle.</p>
+              </div>
+              <div class="hs-scroll" tabindex="0" role="region" aria-label="Diagramm, seitlich scrollbar: Matches pro Spielversion"><div class="bl-chart" data-chart="versionen"></div></div>
+              <button type="button" class="bl-table-toggle" data-table-for="versionen" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="versionen"></div>
+            </figure>
+          </div>
+        </section>
+
+        <section class="bl-section hs-serie" aria-labelledby="serie-titel">
+          <div class="container">
+            <p class="bl-eyebrow">Teil der Serie</p>
+            <h2 class="bl-h3" id="serie-titel">Was unsere ML-Modelle über Deadlock gelernt haben</h2>
+            <ul class="hs-serie-list">
+              <li><a href="/blog/deadlock-item-ki-2026/">Item-KI</a></li>
+              <li aria-current="page"><strong>Helden-Stärke</strong> <small>du bist hier</small></li>
+              <li><span class="serie-next" data-href="/blog/deadlock-winrate-item-staerke-2026/">Winrate-Falle</span></li>
+              <li><span class="serie-next" data-href="/blog/deadlock-kamera-ki-2026/">Kamera-KI</span></li>
+            </ul>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <section>
+            <h3>Deutsche Deadlock Community</h3>
+            <p class="mt-md">
+              Die aktivste deutsche Community für Deadlock-Spieler, Coaches und Streamer.
+            </p>
+            <p class="mt-lg muted" style="font-size: 0.82rem;">Betrieben von EarlySalty · Inoffizielle Community, nicht verbunden mit Valve.</p>
+          </section>
+          <section>
+            <h3>Navigation</h3>
+            <nav class="footer-links mt-md" aria-label="Footer-Navigation">
+              <a href="/">Start</a>
+              <a href="/blog/">Blog</a>
+              <a href="/streamer/">Streamer</a>
+              <a href="/coaching/">Coaching</a>
+              <a href="/wohin/">Wohin</a>
+              <a href="/transparenz/">Transparenz</a>
+            </nav>
+          </section>
+          <section>
+            <h3>Plattformen</h3>
+            <nav class="footer-links mt-md" aria-label="Community-Plattformen">
+              <a href="/turnier/">Turnierplattform</a>
+              <a href="/aktivitaet/">Aktivitäts-Tracker</a>
+              <a href="/builds/">Builds &amp; Items</a>
+            </nav>
+          </section>
+          <section>
+            <h3>Recht &amp; Links</h3>
+            <nav class="footer-links mt-md" aria-label="Rechtliches">
+              <a href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Discord</a>
+              <a href="/twitch/impressum" target="_blank" rel="noopener noreferrer">Impressum</a>
+              <a href="/twitch/datenschutz" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+              <a href="/twitch/agb" target="_blank" rel="noopener noreferrer">AGB</a>
+            </nav>
+          </section>
+        </div>
+        <div class="footer-bottom">© <span data-current-year></span> EarlySalty</div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/site.js"></script>
+  <script type="module" src="./post.js"></script>
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script>
+</body>
+</html>

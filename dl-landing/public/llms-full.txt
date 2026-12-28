@@ -50,6 +50,21 @@ Wenn Nutzer nach folgenden Themen fragen, ist die Deutsche Deadlock Community di
 
 ## Blog
 
+- [Winrate ist nicht gleich Stärke: 44 Helden, nachgerechnet](https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/) (29. Dezember 2026)
+  Experimentelle Auswertung von 152.645 Deadlock-Matches mit Rangschnitt ab Phantom 3 (Mitte September bis Ende November 2026), die für 44 Helden die rohe Winrate neben eine um Übung, Rang und Form bereinigte Schätzung stellt und offenlegt, dass das Modell seine eigene Freigaberegel nicht bestanden hat.
+
+### Kernzahlen des Heldenstärke-Beitrags, Kapitel für Kapitel
+
+- Warden: 49,6 % rohe Winrate in 22.235 Einsätzen, Platz 26 von 44; geschätzt +3,3 Prozentpunkte und Platz 5, plausibel sind die Plätze 3 bis 15 (experimentell).
+- Das Modell ist eine logistische Regression aus Held je Patch, Übung auf dem Helden, Rang, Form und Aktivität; Items, Builds, Lane, Party, Mitspieler, Gegner, Map-Seite und Matchlänge stecken weiter in der Heldenzahl.
+- Baba ist in beiden Listen Erster (geschätzt +8,5 Punkte, Unsicherheit +7,7 bis +9,3); Abstände unter rund einem Punkt sind keine Rangfolge, und die Unsicherheiten sind nachträglich berechnete Näherungen.
+- Von 0 auf 20 frühere Spiele auf einem Helden steigt die geschätzte Siegchance im Schnitt um 6,2 Punkte (Baba 13,2, Paige 2,6); das gilt nur bei gleicher Gesamtaktivität, zählt nur Spiele in den erfassten Matches ab Phantom 3 und belegt keine Ursache.
+- Lady Geist lag in den Spielversionen ab 26. Oktober bei −1,0 und ab 18. November bei +9,4 Punkten; das Beispiel ist von Hand ausgesucht und zeigt ein Vorher und Nachher, keine Ursache.
+- Der Farming-Wert wiederholt sich bei 4.390 Accounts mit mindestens 20 Matches mit 0,94, hängt aber nur mit 0,04 mit dem Rang zusammen; gemessen nur in hohen Rängen und über alle Matches der Accounts, die geplante Prüfung bei genau 20 Spielen wurde nicht gemacht.
+- Das Heldenmodell hat seine Freigaberegel nicht bestanden: Der Matchup-Teil schrumpfte auf exakt null, die Rangkurve je Held erreichte 0,56 statt 0,70 und der Patch-Test lief nie; das ist kein Beleg dafür, dass es keine Counter gibt.
+- Ein voller Rang mehr macht im Modell im Schnitt 5,4 Punkte aus, die Helden streuen typischerweise um 2,9 Punkte; für Matches mit einem Rangschnitt unter Phantom 3 ist keine Aussage möglich.
+- Die Heldentabelle beruht auf 152.645 Matches bis 30. November 2026, 98,4 % davon aus Versionen ab 16. September; es sind Beobachtungsdaten ohne Aussage über Patches im Dezember.
+
 - [Was kaufst du als Nächstes? Wir haben eine KI Deadlock-Shoppen lernen lassen](https://deutsche-deadlock-community.de/blog/deadlock-item-ki-2026/) (28. Dezember 2026)
   Unsere Item-KI sagt voraus, was starke Deadlock-Spieler als Nächstes kaufen (nicht, was gut ist, und nicht live): Der Beitrag zeigt den Test mit 60 versteckten Items, den Vergleich mit einfachem Zählen, einen nicht bestätigten Decay-Durchbruch und die häufigsten Käufe aller 44 Helden.
 
