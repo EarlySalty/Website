@@ -11,11 +11,20 @@ import json
 import math
 import re
 import shutil
+import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TASK = Path(__file__).resolve().parent
 SITE = ROOT / 'dl-landing'
+
+
+def beacon_token():
+    spec = importlib.util.spec_from_file_location('beacon', ROOT / 'scripts/beacon.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.token_aus_referenz()
+
 SLUG = 'deadlock-guardian-impact-2026'
 POST = SITE / 'blog' / SLUG
 PUBLIC = SITE / 'public' / 'blog-data' / 'guardian-impact-2026'
@@ -24,7 +33,7 @@ DATA_URL = '/blog-data/guardian-impact-2026/'
 PUBLISHED = '2026-09-22'
 MODIFIED = '2026-12-28'
 BEACON = ('<!-- Cloudflare Web Analytics --><script type=\'module\' src=\'https://static.cloudflareinsights.com/beacon.min.js\' '
-          'data-cf-beacon=\'{"token": "243469fbeb3f43d995584a9e2e779ca6"}\'></script><!-- End Cloudflare Web Analytics -->')
+          'data-cf-beacon=\'{"token": "' + beacon_token() + '"}\'></script><!-- End Cloudflare Web Analytics -->')
 TITLE = 'Win lane, lose game? Was ein früher Guardian über den Sieg verrät'
 DESC = '63.438 Ranked-Matches: Das Team mit dem ersten Guardian gewinnt 58,9 Prozent, mit dem ersten Walker 64,5. Guardian-Timing, Elo und Lane-Souls offen ausgewertet. Neu: was nach dem ersten verlorenen Base-Guardian-Paar passiert.'
 POST.mkdir(parents=True, exist_ok=True)
