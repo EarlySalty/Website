@@ -176,7 +176,6 @@ export const PAUSE = {
   referenz_bis: 0.22,
   referenz_demos: 2,
   paritaet_max_uh: 0.008,
-  paritaet_ziel: 20,
   demos: [
     { label: 'Demo A', pausen: 4, sek: 114.6, uh_vor: 0.896, uh_nach: 0.189, ht_vor: 10.8, ht_nach: 0.5 },
     { label: 'Demo B', pausen: 4, sek: 25.3,  uh_vor: 0.724, uh_nach: 0.249, ht_vor: 7.8,  ht_nach: 0.0 },
@@ -185,6 +184,8 @@ export const PAUSE = {
     { label: 'Demo E', pausen: 4, sek: 69.2,  uh_vor: 0.367, uh_nach: 0.210, ht_vor: 4.6,  ht_nach: 3.4 },
   ],
 };
+
+export const REFERENZ_NEU = { matches: 2000, spieler: 24000 };
 
 export const PAUSEN_KORPUS = {
   matches: 114, ohne: 52, mit: 62, ohne_pct: 0.2, mit_pct: 22.8, haufen: 15, haufen_min: 5,
@@ -281,7 +282,7 @@ export const AUSBLICK = {
   demos_gesamt: 10015,
   demos_hz: 16,
   schritte: [
-    { was: 'Replay-Referenz neu bauen', stand: 'gebaut, noch nicht live', ziel: 'Vergleichswerte für pausierte und unpausierte Matches auf der neuen Analyse-Version, erst danach zählen pausierte Matches im Urteil' },
+    { was: 'Replay-Referenz neu bauen', stand: 'live seit 28. Dezember 2026', ziel: 'neu ausgewertete pausierte Matches bekommen wieder eine Replay-Einstufung, als Nächstes den Test aus Kapitel 5 damit wiederholen' },
     { was: '64-Hz-Validierungsebene', stand: 'geplant', ziel: 'Kampf-Trefferquote, Luftschüsse und Distanz-Kopftreffer über den extrahierten Replay-Korpus kalibrieren' },
     { was: 'Kugel-Geometrie für Wall-Hits', stand: 'geplant', ziel: 'eigenes Kollisionsmodell, Wall-Hit-Zähler erst zurück in die Ansicht, wenn er bei unter 0,5 Prozent der Kontrollspieler auslöst' },
     { was: 'Zeitlich gematchtes ML-Modell', stand: 'geplant', ziel: 'Kontrollen aus denselben Wochen und Patches wie die Cheats, Fehlalarme je Zeitraum und Era-AUC von höchstens etwa 0,6 als Pflichtzeilen' },

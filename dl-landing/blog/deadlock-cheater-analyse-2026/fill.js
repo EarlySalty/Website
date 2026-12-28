@@ -5,7 +5,7 @@
    ────────────────────────────────────────────────────────────── */
 import {
   STAND, KORPUS, RAENGE, FLAGS, BENCHMARK, AUDIT, BODYAIM, TELEMETRIE,
-  PAUSE, PAUSEN_KORPUS, REPLAY_TEST, ML, AUSBLICK,
+  PAUSE, PAUSEN_KORPUS, REFERENZ_NEU, REPLAY_TEST, ML, AUSBLICK,
 } from './data.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
@@ -203,7 +203,8 @@ export const FILL = {
   'pause-ref-bis': d2(PAUSE.referenz_bis),
   'pause-ref-demos': n0(PAUSE.referenz_demos),
   'pause-paritaet': FMT.uh(PAUSE.paritaet_max_uh),
-  'pause-paritaet-ziel': n0(PAUSE.paritaet_ziel),
+  'ref-neu-matches': n0(REFERENZ_NEU.matches),
+  'ref-neu-spieler': n0(REFERENZ_NEU.spieler),
   'pause-demos': n0(PAUSE.demos.length),
   'pause-a-pausen': n0(demoA.pausen),
   'pause-a-sek': d1(demoA.sek),

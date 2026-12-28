@@ -20,7 +20,7 @@
   <meta property="og:locale" content="de_DE" />
   <meta property="og:site_name" content="Deutsche Deadlock Community" />
   <meta property="article:published_time" content="2026-12-28" />
-  <meta property="article:modified_time" content="2026-12-28T19:12:00+01:00" />
+  <meta property="article:modified_time" content="2026-12-28T19:33:00+01:00" />
   <meta property="article:section" content="Daten-Report" />
   <meta name="theme-color" content="#0b0b0b" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -45,7 +45,7 @@
           "alternativeHeadline": "Was 1,25 Millionen Spieler-Matches, 64-Hz-Replays und ein gestopptes ML-Modell über Cheating in Deadlock zeigen",
           "description": "Daten-Report zu Cheating in Deadlock: 1.250.382 Spieler-Matches aus der Trainingstabelle von DeadlockDetect (Oktober 2024 bis 2. November 2026), davon 194.536 gerankte ungelabelte Spieler-Matches aus Oktober und November 2026. Bestätigte Cheats häufen sich im Korridor Archon bis Ascendant (bis 28,8 je 10.000), in Phantom markiert das Modell 0,248 Prozent der Spieler als VeryNotable, rechnerisch 1 von 34 Lobbys. Dazu der Eternus-Trugschluss, fünf Cheat-Methoden, der Pausen-Uhr-Fehler unseres Replay-Parsers im Umgang mit den zwei Source-2-Uhren, ein Test der Replay-Signale an 704 Matches mit Valves Markierung und ein wegen Era-Confounding gestopptes ML-Modell. Mit Vorbehalten und Methodik.",
           "datePublished": "2026-12-28",
-          "dateModified": "2026-12-28T19:12:00+01:00",
+          "dateModified": "2026-12-28T19:33:00+01:00",
           "inLanguage": "de-DE",
           "url": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/",
           "mainEntityOfPage": { "@type": "WebPage", "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" },
@@ -53,7 +53,7 @@
           "isAccessibleForFree": true,
           "articleSection": "Daten-Report",
           "keywords": "Deadlock, Cheater, Cheats, Anti-Cheat, Aimbot, Wallhack, High-ELO, Ranked, Source 2, Replay-Analyse, Machine Learning, Era-Confounding",
-          "wordCount": 4374,
+          "wordCount": 4396,
           "about": [
             { "@type": "VideoGame", "name": "Deadlock", "publisher": { "@type": "Organization", "name": "Valve Corporation" } },
             { "@type": "Thing", "name": "Cheating in Onlinespielen" },
@@ -559,12 +559,14 @@
               pausiert.
             </p>
             <p class="bl-warn">
-              <b>Der Fix ändert noch kein Urteil</b>
-              Der Fix korrigiert die gespeicherten Zahlen, aber pausierte Matches bleiben vorerst aus dem
-              Replay-Urteil ausgeschlossen. Neue Vergleichswerte sind seit dem 28. Dezember 2026 gebaut, aber noch nicht live. Dass unpausierte Matches sich nicht verändern, haben wir bisher nur auf
-              <span data-fill="pause-ref-demos">2</span> Demos geprüft (U/H weicht um höchstens
-              <span data-fill="pause-paritaet">0,008</span> ab), geplant sind rund
-              <span data-fill="pause-paritaet-ziel">20</span>.
+              <b>Seit dem 28. Dezember 2026 zählen pausierte Matches wieder mit</b>
+              Bis dahin bekamen sie gar keine Replay-Einstufung. Jetzt vergleichen wir neu ausgewertete Matches
+              mit frischen Vergleichswerten aus <span data-fill="ref-neu-matches">2.000</span> Matches und
+              <span data-fill="ref-neu-spieler">24.000</span> Spielern, berechnet mit der korrigierten Uhr. Ältere
+              Auswertungen pausierter Matches bleiben ohne Einstufung, bis sie neu durchgelaufen sind. Dass der Fix
+              unpausierte Matches nicht verändert, haben wir Demo für Demo nur an
+              <span data-fill="pause-ref-demos">2</span> Beispielen nachgemessen (U/H weicht um höchstens
+              <span data-fill="pause-paritaet">0,008</span> ab).
             </p>
             <p class="bl-p">
               Warum so viel Aufwand für einen eigenen Uhrenfehler? Ein Wallhack-Detektor, der auf Pausen anspringt,
@@ -669,8 +671,9 @@
               Markierte Spieler hatten im Median <span data-fill="rt-hs-markiert">70</span> Prozent Kopftrefferanteil, die übrigen
               <span data-fill="rt-hs-andere">20</span>. Viele der Markierten dürften also auffällige Aimbots gewesen sein. Bei denen schneidet ein Test auf Treffer leicht gut ab. Über Body-Aimbots und Wallhacks aus Kapitel 3 sagen die Werte
               wenig. „Nicht markiert“ heißt auch nicht „sauber“. Und wie viele der
-              <span data-fill="rt-matches">704</span> Matches pausiert waren, ist nicht festgehalten, die Werte mit Stern können
-              sich mit der neuen Vergleichsbasis also noch verschieben.
+              <span data-fill="rt-matches">704</span> Matches pausiert waren, ist nicht festgehalten, und mit der
+              neuen Vergleichsbasis haben wir den Test noch nicht wiederholt. Die Werte mit Stern können sich also
+              noch verschieben.
             </p>
           </div>
         </section>
