@@ -217,7 +217,7 @@ export const REPLAY_TEST = {
   silent_nach: 0.52,
   verfolgung_vor: 491,
   verfolgung_nach: 270,
-  reaktion: { auc: 0.88, verdeckt_s: 1.5, fenster_s: 0.3, strong_vor: 90, strong_nach: 109, mind_notable: 267 },
+  reaktion: { auc: 0.88, verdeckt_s: 1.5, fenster_s: 0.3, strong_vor: 90, strong_nach: 109, mind_notable: 267, normal_vor: 0.47, normal_nach: 0.58, replays: 711, matches: 703 },
   erste_markiert: 19,
   hs_markiert: 70,
   hs_andere: 20,

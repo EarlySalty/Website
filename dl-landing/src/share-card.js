@@ -71,7 +71,7 @@ const drawCard = (ctx, { eyebrow, title, rows, note }) => {
 }
 
 export async function cardBlob(card) {
-  await Promise.all(['700 28px Sora', '800 50px Sora', '600 26px Manrope', '700 22px Manrope', '500 19px Manrope']
+  await Promise.allSettled(['700 28px Sora', '800 50px Sora', '600 26px Manrope', '700 22px Manrope', '500 19px Manrope']
     .map((font) => document.fonts.load(font)))
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -107,7 +107,7 @@ const report = async (button, action, done) => {
 
 export function wireShare(root, getCard, getFileName, getUrl) {
   root.querySelector('[data-share="image"]')?.addEventListener('click', (event) => {
-    report(event.currentTarget, () => saveCard(getCard(), getFileName()), 'Bild gespeichert')
+    report(event.currentTarget, () => saveCard(getCard(), getFileName()), 'Download gestartet')
   })
   root.querySelector('[data-share="link"]')?.addEventListener('click', (event) => {
     report(event.currentTarget, () => navigator.clipboard.writeText(getUrl()), 'Link kopiert')
