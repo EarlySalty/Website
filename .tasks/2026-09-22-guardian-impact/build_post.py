@@ -4,6 +4,7 @@ No network calls. Re-run from this worktree to reproduce the static article.
 """
 from __future__ import annotations
 import csv
+from datetime import datetime, timezone
 import hashlib
 import html
 import json
@@ -20,8 +21,12 @@ POST = SITE / 'blog' / SLUG
 PUBLIC = SITE / 'public' / 'blog-data' / 'guardian-impact-2026'
 URL = 'https://deutsche-deadlock-community.de/blog/' + SLUG + '/'
 DATA_URL = '/blog-data/guardian-impact-2026/'
+PUBLISHED = '2026-09-22'
+MODIFIED = '2026-12-28'
+BEACON = ('<!-- Cloudflare Web Analytics --><script type=\'module\' src=\'https://static.cloudflareinsights.com/beacon.min.js\' '
+          'data-cf-beacon=\'{"token": "243469fbeb3f43d995584a9e2e779ca6"}\'></script><!-- End Cloudflare Web Analytics -->')
 TITLE = 'Win lane, lose game? Was ein früher Guardian über den Sieg verrät'
-DESC = '63.438 Ranked-Matches: Das Team mit dem ersten Guardian gewinnt 58,9 Prozent, mit dem ersten Walker 64,5. Guardian-Timing, Elo und Lane-Souls offen ausgewertet. Zusätzlich: Base Guardians, wenn die eigene Basis erstmals fällt.'
+DESC = '63.438 Ranked-Matches: Das Team mit dem ersten Guardian gewinnt 58,9 Prozent, mit dem ersten Walker 64,5. Guardian-Timing, Elo und Lane-Souls offen ausgewertet. Neu: was nach dem ersten verlorenen Base-Guardian-Paar passiert.'
 POST.mkdir(parents=True, exist_ok=True)
 PUBLIC.mkdir(parents=True, exist_ok=True)
 
@@ -39,6 +44,16 @@ base_first = load('base_first')
 base_miles = load('base_milestones')
 base_counts = load('base_counts')
 assert cohort['matches'] == 63438
+base_window = load('base_window')[0]
+replays = json.loads((TASK/'base-guardians/counting-unit/evidence.json').read_text())['tally']
+probe = json.loads((TASK/'base-guardians/counting-unit/window_check.json').read_text())
+assert replays['guardians_per_lane_team'] == [2] and replays['entries_per_lane_team'] == [0, 1]
+assert list(probe['entries_per_lane_and_team']) == ['1']
+REPLAY_SPREAD = max(replays['offset_spread_second_death_s'].values())
+assert REPLAY_SPREAD < 1
+TIMED_FULL = probe['entries']['timed_damage_ge_8000']
+TIMED = TIMED_FULL + probe['entries']['timed_damage_lt_8000']
+UNTIMED_FULL = probe['entries']['untimed_damage_ge_8000']
 assert base_audit['invalid_milestones'] == 0 and base_audit['invalid_counts'] == 0
 
 def objective(kind: str, elo=None, timing=None) -> dict:
@@ -76,6 +91,11 @@ def ci(r: dict) -> str:
 def share(wins: int, n: int) -> str:
     return f'{100 * wins / n:.1f}'.replace('.', ',') + ' %'
 
+def stamp(value: str) -> str:
+    moment = datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(timezone.utc)
+    months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
+    return f'{moment.day}. {months[moment.month-1]} {moment.year}, {moment:%H:%M:%S} UTC'
+
 def flag(n: int) -> str:
     return '' if n >= 200 else ' *'
 
@@ -107,7 +127,7 @@ T = soul('team')
 # Base-Guardian chapter: extraction and reconciliation on the stricter base filters.
 BASE_TIMINGS = [('00-15','Vor 15:00'),('15-20','15:00 bis vor 20:00'),('20-25','20:00 bis vor 25:00'),
                 ('25-30','25:00 bis vor 30:00'),('30-40','30:00 bis vor 40:00'),('40+','Ab 40:00')]
-BASE_RANKS = [('low','Initiate bis Arcanist'),('mid','Ritualist bis Archon'),('high','Oracle bis Eternus')]
+BASE_RANKS = [('low','Initiate bis Sentinel'),('mid','Mystic bis Emissary'),('high','Oracle bis Eternus')]
 BA = base_audit
 mv_totals = {r['map_version']: r['matches'] for r in base_first
              if r['elo']=='all' and r['timing']=='all' and r['soul_state']=='all'}
@@ -149,7 +169,8 @@ for key, _ in BASE_RANKS:
     assert sum(bfirst(key, t)['attacker_wins'] for t, _ in BASE_TIMINGS) == bfirst(key)['attacker_wins']
 assert sum(bfirst(None, t)['matches'] for t, _ in BASE_TIMINGS) == BF['matches']
 assert sum(bfirst(None, t)['attacker_wins'] for t, _ in BASE_TIMINGS) == BF['attacker_wins']
-for s in ('ahead','even','behind','unknown'):
+assert BA['first_ranked_missing_pre_souls'] == 0
+for s in ('ahead','even','behind'):
     r = bfirst(soul=s)
     assert r['ended_with_attacker_win_by_5m'] + r['ended_with_defender_win_by_5m'] + r['still_playing_after_5m'] == r['matches']
 for m in (1, 2, 3):
@@ -177,8 +198,11 @@ class Document:
         plain = re.sub(r'</?strong>', '**', plain)
         plain = re.sub(r'</?em>', '*', plain)
         self.current['md'].append(html.unescape(re.sub(r'<[^>]+>', '', plain)))
+    def note(self, text):
+        self.current['html'].append('<p class="gi-note">'+html.escape(text)+'</p>')
+        self.current['md'].append(text)
     def table(self, caption, heads, rows, note=''):
-        h = '<div class="gi-table-wrap" tabindex="0" role="region" aria-label="'+html.escape(caption, quote=True)+'"><table><caption>'+html.escape(caption)+'</caption><thead><tr>'
+        h = '<div class="gi-table-wrap" tabindex="0" role="region" aria-label="'+html.escape(caption, quote=True)+'"><table><caption><span>'+html.escape(caption)+'</span></caption><thead><tr>'
         h += ''.join('<th scope="col">'+html.escape(x)+'</th>' for x in heads)+'</tr></thead><tbody>'
         for row in rows:
             h += '<tr><th scope="row">'+html.escape(str(row[0]))+'</th>'
@@ -200,8 +224,9 @@ d.paragraph('Wichtig ist die Definition: Hier geht es zunächst um den ersten Gu
 d.paragraph('Der Spruch wird dadurch weder zur Regel noch zum Unsinn. Die Niederlage trotz frühem Vorteil ist häufig genug, dass viele Spieler sie kennen. Die Zahlen zeigen aber gerade nicht, dass man wegen eines gewonnenen Guardian-Rennens häufiger verliert als gewinnt.')
 
 d.section('elo', 'Hohe Elo: früherer Guardian, nicht automatisch mehr Siege')
-d.paragraph('Wir teilen die durchschnittliche Match-Rangbewertung in drei Gruppen. „Elo“ ist hier die lesbare Kurzform für diese Gruppen, nicht der persönliche Rang des Spielers, der den letzten Treffer auf das Gebäude setzt. Die API-Badges 10 bis 49 bilden Initiate bis Arcanist ab, 50 bis 79 Ritualist bis Archon und 80 bis 119 Oracle bis Eternus.')
-rank_labels = [('low','Initiate bis Arcanist'),('mid','Ritualist bis Archon'),('high','Oracle bis Eternus')]
+d.paragraph('Wir teilen die durchschnittliche Match-Rangbewertung in drei Gruppen. „Elo“ ist hier die lesbare Kurzform für diese Gruppen, nicht der persönliche Rang des Spielers, der den letzten Treffer auf das Gebäude setzt. Die API-Badges 10 bis 49 bilden Initiate bis Sentinel ab, 50 bis 79 Mystic bis Emissary und 80 bis 119 Oracle bis Eternus.')
+d.note('Korrektur vom 28. Dezember 2026: Bis dahin standen in diesem Artikel Rangnamen aus einer früheren Spielversion (Arcanist, Ritualist bis Archon für die beiden unteren Gruppen). Die Gruppen und alle Zahlen sind unverändert, nur die Namen wurden an das Datenfenster angepasst.')
+rank_labels = BASE_RANKS
 rows=[]
 for key,label in rank_labels:
     g,w=objective('Tier1Lane',key),objective('Tier2Lane',key)
@@ -238,65 +263,77 @@ d.paragraph('In der hohen Ranggruppe gewinnt das teamweit führende Team in 67,5
 d.paragraph('Die Zuordnung verwendet die ursprüngliche Lane-Zuweisung der Spieler. Sie verrät nicht, wo diese Spieler bei 9:00 tatsächlich standen. Ihre Souls können auch durch Rotationen oder andere Aktionen entstanden sein. Wir messen den wirtschaftlichen Stand der zugewiesenen Lane-Paare, nicht neun Minuten ununterbrochenes Duell auf derselben Straße.')
 
 d.section('base', 'Base Guardians: Wie viel Verteidigung bleibt nach dem ersten Verlust?')
-d.paragraph(f'Nach Lane-Guardians und Walkern geht es um die letzte Verteidigungslinie: Base Guardians stehen vor dem eigenen Patron. Erfasst werden die Ereignisse mit den Gebäude-Kennungen 1, 3 und 4. Diese Abfragen stellen strengere Anforderungen als die Kapitel oben, deshalb ist der Ausschnitt kleiner: Von {num(BA["candidate_matches"])} Kandidaten-Matches bleiben {num(BA["eligible_matches"])} nach allen Prüfungen übrig; {num(BA["rejected_metadata_matches"])} scheitern an den Metadaten-Prüfungen und {num(BA["rejected_base_matches"])} an widersprüchlichen oder ungeeigneten Base-Ereignissen. Gemessen wird der erste eindeutig einem Besitzer-Team zuzuordnende Verlust und danach, wie das Match weitergeht.')
+d.paragraph('Nach Lane-Guardians und Walkern geht es um die letzte Verteidigungslinie vor dem Patron. Jedes Team hat dort sechs Base Guardians, zwei pro Lane. Die Schnittstelle führt je Lane aber nur einen Eintrag, und der bekommt seinen Zeitpunkt erst, wenn beide Wächter dieser Lane gefallen sind. <strong>„Base-Verlust“ heißt in diesem Kapitel deshalb: Eine Lane hat beide Base Guardians verloren.</strong> Der erste einzelne Wächter kann deutlich früher gefallen sein.')
+d.paragraph(f'Die Base-Abfragen prüfen die Daten strenger als die Kapitel oben. Von {num(BA["candidate_matches"])} Kandidaten-Matches bleiben {num(BA["eligible_matches"])} übrig; {num(BA["rejected_metadata_matches"])} scheitern an den Metadaten-Prüfungen und {num(BA["rejected_base_matches"])} an widersprüchlichen oder ungeeigneten Base-Ereignissen. Das ist ein eigener Nenner, nicht die Zahl von {num(cohort["matches"])} Matches aus den Kapiteln davor.')
 btime_rows = []
 for t, label in BASE_TIMINGS:
     r = bfirst(None, t)
     btime_rows.append([label, share(r['attacker_wins'], r['matches']) + flag(r['matches']), num(r['matches']), ci({'wins': r['attacker_wins'], 'n': r['matches']}), clock(r['median_remaining_s'])])
-d.table('Siegquote des Angreifers nach dem ersten Base-Guardian-Verlust, nach Fallzeitpunkt', ['Erster Base-Verlust','Angreifer gewinnt','Matches','95%-Intervall','Restspielzeit im Median'], btime_rows, 'Blickrichtung: Team des zerstörten Gebäudes gegen Team des ersten Base-Kills, alle Matches mit eindeutigem ersten Verlust der Karten-Version ' + str(BASE_MV) + '. Restspielzeit = Median vom ersten Fall bis zum Matchende. Sternchen: unter 200 Matches. Quelle: base_first.json.')
-d.paragraph(f'Über alle Fallzeiten hinweg gewinnt der Angreifer des ersten Base Guardians in <strong>{share(BF["attacker_wins"], BF["matches"])}</strong> der Fälle, die verteidigende Seite noch in <strong>{share(BF["defender_wins"], BF["matches"])}</strong>. Späte erste Verluste sind dabei das schärfere Signal: ein Verlust nach Minute 40 fällt meist in ein Match, das ohnehin schon in eine Richtung gelaufen ist. Der Median der Restspielzeit zeigt das direkt: Nach einem frühen Verlust bleibt viel Zeit, nach einem späten kaum noch.')
-d.paragraph(f'Nach Ranggruppen liegt die Angreifer-Quote bei {share(bfirst("low")["attacker_wins"], bfirst("low")["matches"])} in der niedrigen, {share(bfirst("mid")["attacker_wins"], bfirst("mid")["matches"])} in der mittleren und {share(bfirst("high")["attacker_wins"], bfirst("high")["matches"])} in der hohen Gruppe. Matches ohne Rangwert fließen in die Base-Tabellen nicht ein und stehen im Audit.')
+d.table('Siegquote des Angreifers nach dem ersten Base-Guardian-Verlust, nach Fallzeitpunkt', ['Erster Base-Verlust','Angreifer gewinnt','Matches','95%-Intervall','Restspielzeit im Median'], btime_rows, 'Angreifer ist das Team, das als erstes beide Base Guardians einer gegnerischen Lane zerstört hat. Gezählt sind alle Matches mit eindeutigem erstem Verlust in der Karten-Version ' + str(BASE_MV) + '. Restspielzeit = Median vom ersten Fall bis zum Matchende. Sternchen: unter 200 Matches. Quelle: base_first.json.')
+BT = [bfirst(None, t) for t, _ in BASE_TIMINGS]
+BT_SHARE = [r['attacker_wins'] / r['matches'] for r in BT]
+assert all(a > b for a, b in zip(BT_SHARE, BT_SHARE[1:])) and all(r['matches'] >= 200 for r in BT)
+BT_REST = [r['median_remaining_s'] for r in BT[1:]]
+assert BT[0]['median_remaining_s'] < min(BT_REST)
+d.paragraph(f'Über alle Fallzeiten hinweg gewinnt das Team, das als erstes eine gegnerische Base-Lane ausräumt, in <strong>{share(BF["attacker_wins"], BF["matches"])}</strong> der Fälle. Die verteidigende Seite gewinnt danach noch in <strong>{share(BF["defender_wins"], BF["matches"])}</strong>. Je später dieser erste Verlust fällt, desto niedriger ist die Quote des Angreifers: von {share(BT[0]["attacker_wins"], BT[0]["matches"])} im frühesten Zeitfenster bis {share(BT[-1]["attacker_wins"], BT[-1]["matches"])} im spätesten. Fällt die Lane vor Minute 15, ist das Match im Median schon {clock(BT[0]["median_remaining_s"])} Minuten später vorbei. In allen späteren Fenstern dauert es danach im Median zwischen {clock(min(BT_REST))} und {clock(max(BT_REST))} Minuten.')
+assert BA['unknown_rank_matches'] == 0
+d.paragraph(f'Nach Ranggruppen liegt die Angreifer-Quote bei {share(bfirst("low")["attacker_wins"], bfirst("low")["matches"])} in der niedrigen, {share(bfirst("mid")["attacker_wins"], bfirst("mid")["matches"])} in der mittleren und {share(bfirst("high")["attacker_wins"], bfirst("high")["matches"])} in der hohen Gruppe. Die drei Gruppen liegen damit nah beieinander.')
 bm_rows = []
 for m in (1, 2, 3):
     r = bmile(m)
-    bm_rows.append(['Erster Verlust' if m == 1 else ('Zweiter Verlust' if m == 2 else 'Dritter Verlust'),
+    bm_rows.append(['Erste Lane' if m == 1 else ('Zweite Lane' if m == 2 else 'Dritte Lane'),
                     share(r['attacker_wins'], r['team_observations']) + flag(r['team_observations']),
                     share(r['defender_wins'], r['team_observations']),
                     num(r['team_observations']), num(r['distinct_matches']), clock(r['median_fallen_s'])])
-d.table('Erster, zweiter und dritter eigener Base-Verlust: spätere Siege beider Seiten', ['Verluststufe','Angreifer gewinnt','Verteidiger gewinnt','Team-Sichten','Matches','Fallzeit im Median'], bm_rows, 'Team-Sichten zählen beide Seiten eines Matches gesondert; dasselbe Match kann mehrere Stufen beitragen, deshalb sind Team-Sichten und Matches verschieden. „Verteidiger gewinnt“ ist der spätere Matchsieg trotz dieses Verlusts, eine Beschreibung und keine Wirkungsaussage. Quelle: base_milestones.json.')
-d.paragraph('Der Vergleich der Stufen ist eine Beschreibung des Spielverlaufs und keine isolierte Wirkung des Verlusts: Ein Match kommt erst in die dritte Stufe, wenn zwei Verluste schon geschehen sind. Die Fallzeit-Spalte zeigt, wie spät das üblicherweise passiert, und die späten Stufen liegen meist in Matches, die ohnehin schon in eine Richtung gelaufen sind.')
+d.table('Erste, zweite und dritte verlorene Base-Lane: spätere Siege beider Seiten', ['Verluststufe','Angreifer gewinnt','Verteidiger gewinnt','Team-Sichten','Matches','Fallzeit im Median'], bm_rows, 'Team-Sichten zählen beide Seiten eines Matches gesondert; dasselbe Match kann mehrere Stufen beitragen, deshalb sind Team-Sichten und Matches verschieden. „Verteidiger gewinnt“ ist der spätere Matchsieg trotz dieses Verlusts, eine Beschreibung und keine Wirkungsaussage. Quelle: base_milestones.json.')
+assert bmile(1)['team_observations'] > BF['matches']
+assert bmile(1)['attacker_wins']/bmile(1)['team_observations'] < bmile(2)['attacker_wins']/bmile(2)['team_observations'] < bmile(3)['attacker_wins']/bmile(3)['team_observations']
+d.paragraph(f'Die erste Stufe zählt für <strong>beide</strong> Teams eines Matches deren ersten Verlust, also auch Fälle, in denen die Gegenseite schon vorher eine Lane verloren hatte. Deshalb liegt die Quote dort bei {share(bmile(1)["attacker_wins"], bmile(1)["team_observations"])} und nicht bei {share(BF["attacker_wins"], BF["matches"])} wie beim ersten Base-Verlust des ganzen Matches. Von Stufe zu Stufe steigt die Quote des Angreifers. Das beschreibt den Spielverlauf und misst nicht, was eine einzelne Lane bewirkt: In eine höhere Stufe kommt ein Team nur, wenn die Verluste davor schon passiert sind.')
 bc_rows = []
 for minute in (15, 20, 25, 30, 35, 40):
     rows = bcount(minute)
     bc_rows.append(['Bei ' + str(minute) + ':00', num(sum(r['team_observations'] for r in rows)),
                     bstate(rows, lambda r: r['lost'] == 0), bstate(rows, lambda r: r['lost'] == 1),
                     bstate(rows, lambda r: r['lost'] >= 2)])
-d.table('Team-Sichten auf noch laufende Matches: Siege nach Anzahl eigener Base-Verluste bis zur jeweiligen Minute', ['Spielminute','Team-Sichten','Sieg ohne eigenen Verlust','Sieg mit genau einem','Sieg mit zwei bis drei'], bc_rows, 'Beobachtungseinheit ist die Team-Sicht eines Matches, das zur jeweiligen Minute noch läuft; jedes Match zählt hier zweimal, einmal je Seite. Eigene und gegnerische Verluste werden getrennt gezählt, ein 1:0 wird also nicht mit einem 1:2 vermischt; die feinen Kombinationen stehen im Datenexport. Sternchen: unter 200 Beobachtungen. Quelle: base_counts.json.')
-d.paragraph('Die Spalten sind bewusst als Momentaufnahmen gelesen und nicht als Verlaufskurve desselben Matches: Ein Team mit zwei Verlusten bei 30:00 ist eine Auswahl besonders lange laufender, ungleicher Spiele. Gespiegelte Zustände wie ein beidseitiges 1:1 liegen durch die Konstruktion bei der halben Siegquote; dieser Konstruktionseffekt wird im Methodik-Kapitel eingeordnet und bringt keinen eigenen Befund.')
+d.table('Team-Sichten auf noch laufende Matches: Siege nach Anzahl eigener Base-Verluste bis zur jeweiligen Minute', ['Spielminute','Team-Sichten','Sieg ohne eigenen Verlust','Sieg mit genau einem','Sieg mit zwei bis drei'], bc_rows, 'Beobachtungseinheit ist die Team-Sicht eines Matches, das zur jeweiligen Minute noch läuft; jedes Match zählt hier zweimal, einmal je Seite. Gezählt werden die eigenen Verluste, unabhängig davon, wie viele Lanes die Gegenseite verloren hat; die getrennten Kombinationen wie 1:0 und 1:2 stehen im Datenexport. Sternchen: unter 200 Beobachtungen. Quelle: base_counts.json.')
+d.paragraph('Jede Zeile ist eine eigene Momentaufnahme: Bei 40:00 zählen nur noch die Matches, die so lange gedauert haben. Untereinander gelesen ergeben die Zeilen deshalb keine Verlaufskurve desselben Spiels. Gespiegelte Zustände wie ein beidseitiges 1:1 liegen durch die Konstruktion bei der halben Siegquote und sind kein eigener Befund.')
 bsoul_rows = []
-for key, label in [('ahead','Angreifer wirtschaftlich vorne'),('even','ungefähr gleichauf'),('behind','Angreifer wirtschaftlich hinten'),('unknown','ohne geeignete Soul-Messung')]:
+for key, label in [('ahead','Angreifer wirtschaftlich vorne'),('even','ungefähr gleichauf'),('behind','Angreifer wirtschaftlich hinten')]:
     r = bfirst(soul=key)
     n = r['matches']
     bsoul_rows.append([label, num(n), share(r['attacker_wins'], n) + flag(n),
                        share(r['ended_with_attacker_win_by_5m'], n), share(r['ended_with_defender_win_by_5m'], n),
                        share(r['still_playing_after_5m'], n)])
-d.table('Erster Base-Verlust nach Soul-Lage des Angreifers und Verlauf der nächsten fünf Minuten', ['Soul-Lage des Angreifers','Matches','Angreifer gewinnt','Ende in 5 Min: Angreifer','Ende in 5 Min: Verteidiger','läuft weiter'], bsoul_rows, 'Soul-Lage aus der letzten gemeinsamen Messung aller zwölf Spieler strikt vor dem Ereignis, höchstens 300 Sekunden alt; der größere Wert muss mehr als das 1,05-Fache des kleineren sein. Die drei Ausgangsspalten addieren sich zu 100 Prozent. Von den weiterlaufenden Matches stehen weitere Base-Verluste und Gegenangriffe im Export. Quelle: base_first.json.')
-d.paragraph(f'Von den Matches, in denen der Angreifer beim ersten Base-Verlust wirtschaftlich vorne lag, enden {share(bfirst(soul="ahead")["ended_with_attacker_win_by_5m"], bfirst(soul="ahead")["matches"])} schon in den folgenden fünf Minuten mit dem Matchsieg des Angreifers. Bei wirtschaftlichem Rückstand sind es {share(bfirst(soul="behind")["ended_with_attacker_win_by_5m"], bfirst(soul="behind")["matches"])}. Der Base-Verlust ist damit auch eine Frage, was die Angreifer mit dem Vorteil anfangen: Ein Teil der Spiele entscheidet sich direkt, ein Teil läuft weiter, und gerade dort kann die verteidigende Seite den Verlust noch überstehen.')
-d.paragraph('Zwei Grenzen gehören zu diesem Kapitel: Ob ein Base-Guardian-Eintrag einen einzelnen Gegner oder die Gruppe derselben Lane meint, ist an diesen Daten nicht geprüft, gezählt werden Einträge. Und alle Quoten sind beobachtete Grundraten ohne Kontrolle für Teamstärke, restliche Objectives oder Spielverlauf. Ein späterer Base-Verlust ist auch ein Merkmal eines bereits ungleichen Spiels.')
+d.table('Erster Base-Verlust nach Soul-Lage des Angreifers und Verlauf der nächsten fünf Minuten', ['Soul-Lage des Angreifers','Matches','Angreifer gewinnt','Ende in 5 Min: Angreifer','Ende in 5 Min: Verteidiger','läuft weiter'], bsoul_rows, 'Soul-Lage aus der letzten gemeinsamen Messung aller zwölf Spieler strikt vor dem Ereignis, höchstens 300 Sekunden alt; der größere Wert muss mehr als das 1,05-Fache des kleineren sein. Für jedes dieser Matches gab es eine solche Messung. Die drei Ausgangsspalten addieren sich zu 100 Prozent. Von den weiterlaufenden Matches stehen weitere Base-Verluste und Gegenangriffe im Export. Quelle: base_first.json.')
+BSA, BSB = bfirst(soul='ahead'), bfirst(soul='behind')
+assert BSB['still_playing_after_5m']/BSB['matches'] > 0.5 and BSA['ended_with_attacker_win_by_5m']/BSA['matches'] > BSB['ended_with_attacker_win_by_5m']/BSB['matches']
+d.paragraph(f'Lag der Angreifer beim ersten Base-Verlust wirtschaftlich vorne, hat er in {share(BSA["ended_with_attacker_win_by_5m"], BSA["matches"])} der Fälle schon fünf Minuten später gewonnen. Lag er zurück, sind es {share(BSB["ended_with_attacker_win_by_5m"], BSB["matches"])}. Dann läuft das Spiel in {share(BSB["still_playing_after_5m"], BSB["matches"])} der Fälle länger als fünf Minuten weiter, und am Ende gewinnt der zurückliegende Angreifer trotzdem in {share(BSB["attacker_wins"], BSB["matches"])}.')
+d.paragraph(f'Alle Quoten in diesem Kapitel sind beobachtete Grundraten ohne Kontrolle für Teamstärke, andere Objectives oder den bisherigen Spielverlauf. In {share(BSA["matches"], BF["matches"])} der Matches lag der Angreifer schon vor dem ersten Base-Verlust wirtschaftlich klar vorne. Ein Teil der hohen Siegquote spiegelt also einen Vorsprung, den es vorher schon gab.')
 
 d.section('verlauf', 'Was daraus für den weiteren Spielverlauf folgt, und was offenbleibt')
 d.paragraph('Für den späteren Ausgang liefert der erste Guardian ein positives, aber begrenztes Signal. Früh ist dieses Signal stärker, über die großen Ranggruppen hinweg bleibt es ähnlich. Der erste Walker hängt stärker mit dem Endergebnis zusammen, und ein teamweiter wirtschaftlicher Vorsprung ist informativer als die isolierte wirtschaftlich gewonnene Lane.')
 d.paragraph('Unsere spielerische Einordnung daraus ist bewusst vorsichtig: <strong>Behandle den gefallenen Guardian als erreichten Vorteil, nicht als Anspruch auf den Sieg.</strong> Der Spruch ist kein Argument dafür, einen sicher erreichbaren Guardian absichtlich stehen zu lassen. Ob danach Rotation, weiterer Druck oder Farm die beste Nutzung dieses Vorteils ist, wurde in dieser Auswertung nicht direkt verglichen.')
-d.paragraph('Für eine echte Entwicklungskurve müssten wir den Soul-Stand vor dem Guardian mit späteren Messpunkten vergleichen und ähnliche Ausgangslagen gegenüberstellen. <strong>Für diese Anschlussfrage enthält dieser Report weiterhin keine abgeschlossene Messung.</strong> Wie es nach dem ersten Verlust der eigenen Basis weitergeht, messen wir dagegen im Base-Guardian-Kapitel oben, einschließlich der folgenden fünf Minuten. Der Walker derselben Lane und der Ausgleich des Guardian-Vorteils bleiben dort genauso offen wie der Soul-Verlauf. Die publizierten Quoten beziehen sich auf den späteren Matchsieg, nicht auf gemessenen zusätzlichen Soul-Gewinn durch den Guardian.')
+d.paragraph('Für eine echte Entwicklungskurve müssten wir den Soul-Stand vor dem Guardian mit späteren Messpunkten vergleichen und ähnliche Ausgangslagen gegenüberstellen. Ebenso interessant wäre, wie oft innerhalb der nächsten fünf Minuten der Walker derselben Lane fällt oder der Gegner den Guardian-Vorteil ausgleicht. <strong>Für diese Anschlussfragen zum Lane-Guardian enthält dieser Report noch keine abgeschlossene Messung.</strong> Gemessen haben wir den weiteren Verlauf dagegen nach dem ersten Base-Verlust, siehe das Kapitel oben. Die publizierten Quoten beziehen sich auf den späteren Matchsieg, nicht auf gemessenen zusätzlichen Soul-Gewinn durch den Guardian.')
 d.paragraph('Auch eine Rangliste einzelner Guardian- und Walker-Lanes wäre derzeit verfrüht. Die Spielerdaten verwenden für Gelb, Blau und Lila die IDs 1, 4 und 6. Die Gebäudeereignisse tragen dagegen Bezeichnungen wie Tier1Lane1, Tier1Lane3 und Tier1Lane4. Ohne geprüfte Zuordnung und vollständigen Vergleich wäre eine farbige „Wichtigster Walker“-Tabelle Scheingenauigkeit. Die fast gleichen Soul-Lane-Quoten oben ersetzen diesen Gebäude-Vergleich ausdrücklich nicht.')
 d.paragraph('Der belastbare Zwischenstand ist deshalb konkreter als „Objectives sind wichtig“, aber schmaler als eine perfekte Handlungsanweisung: <strong>Win lane, lose game passiert häufig. Win lane, win game passiert trotzdem häufiger.</strong> Gerade das macht den Unterschied zwischen einem Vorteil und einer Entscheidung aus.')
 
 d.section('methodik', 'Methodik: Was genau in diesen Zahlen steckt')
-d.paragraph('<strong>Quelle und Fenster.</strong> Read-only-Abfragen über das Werkzeug execute_query des öffentlichen MCP-Servers der Deadlock-API, Tabelle match_player. Auswahl: Match-IDs ab 106.000.000 und unter 107.000.000, game_mode Normal, match_mode Ranked, match_outcome TeamWin. Die erfassten Matchstarts reichen vom 16. September 2026, 17:53:31 UTC, bis 21. September 2026, 21:33:56 UTC. Das sind keine sechs vollständigen Kalendertage und keine Zufallsstichprobe aller Deadlock-Partien. Abruf und Archivierung: 22. September 2026.')
+d.paragraph('<strong>Quelle und Fenster.</strong> Die Kapitel 1 bis 5 beruhen auf Read-only-Abfragen über das Werkzeug execute_query des öffentlichen MCP-Servers der Deadlock-API, Tabelle match_player. Auswahl: Match-IDs ab 106.000.000 und unter 107.000.000, game_mode Normal, match_mode Ranked, match_outcome TeamWin. Die erfassten Matchstarts reichen vom 16. September 2026, 17:53:31 UTC, bis 21. September 2026, 21:33:56 UTC. Das sind keine sechs vollständigen Kalendertage und keine Zufallsstichprobe aller Deadlock-Partien. Abruf und Archivierung: 22. September 2026. Die Base-Guardian-Abfragen liefen am 28. Dezember 2026 über denselben ID-Bereich, aber nicht über den MCP-Server, sondern mit DuckDB auf den öffentlichen Datendateien der Deadlock-API (Partition 106, Datenstand 28. Dezember 2026, 16:27 UTC).')
 d.paragraph('<strong>Datenabdeckung.</strong> Gemeint sind die öffentlich erfassten Matches dieser API, nicht ausschließlich deutsche Spieler, nicht ausschließlich Europa und nicht eine garantierte Vollerhebung des Spiels. Fehlende Rangwerte werden nicht geschätzt. Die Ergebnisse sind ein zeitlich begrenzter Datenbefund, keine universelle Aussage für jeden Patch. Region, Heldenauswahl und Patchunterschiede werden hier nicht separat kontrolliert. Abbrecher werden in diesen Abfragen nicht gesondert ausgeschlossen.')
 d.paragraph('<strong>Doppelzählungen.</strong> Für die Gebäude-Abfrage wird die Metadatenkopie von player_slot 1 verwendet und je match_id die zuletzt erfasste Version anhand von created_at ausgewählt. Die Datenbank verwendet Spieler-Slots 1 bis 12, nicht 0 bis 11. Für die Soul-Abfrage wird je Match und Spieler-Slot die letzte Version gewählt. So wird ein Gebäudeereignis nicht zwölfmal als unabhängiger Fall gezählt.')
 d.paragraph('<strong>Welches Team?</strong> objectives.team bezeichnet den Besitzer des gefallenen Gebäudes, nicht das Team, das es zerstört hat. Das Erst-Team ist daher die Gegenseite. Für Guardians werden Tier1Lane-Ereignisse verwendet, für Walker Tier2Lane-Ereignisse. Base Guardians werden nicht mit den Lane-Guardians vermischt. Nur positive Fallzeitpunkte innerhalb der Matchdauer und gültige Teamnamen werden berücksichtigt; die parallelen Ereignisarrays müssen gleich lang sein.')
-d.paragraph('<strong>Base Guardians: strenge Zählregeln.</strong> Das Base-Kapitel betrachtet BarrackBossLane-Ereignisse mit den Gebäude-Kennungen 1, 3 und 4, also die Verteidigungslinien vor dem Patron. Ob ein Zeitstempel einen einzelnen Gegner oder die komplette Base-Guardian-Gruppe derselben Lane abbildet, ist an diesen Daten ungeprüft; gezählt werden deshalb Einträge, ohne sie in eine Figurenanzahl umzurechnen. Ein Match fließt nur ein, wenn alle zwölf Spielerzeilen konsistent sind, die Metadaten übereinstimmen und der Datensatz den Core-Verlust des Verlierer-Teams enthält. Ein leerer Objective-Datensatz gilt damit als ungeeignet und nicht als Match ohne Base-Verlust. Widersprüchliche Fallzeiten für denselben Besitzer und dasselbe Gebäude führen zum Ausschluss, identische Dubletten werden zusammengefasst, Zeitstempel null gelten nicht als Zerstörung.')
-d.paragraph(f'<strong>Base Guardians: Nenner und Perspektiven.</strong> Von {num(BA["candidate_matches"])} Kandidaten-Matches bleiben {num(BA["eligible_matches"])} auswertbar, davon {num(BA["matches_with_abandon"])} mit Abbrecher-Meldung; die Grundgesamtheit von {num(cohort["matches"])} Matches ist hier bewusst kein Nenner, und ein Vergleich mit Guardian oder Walker müsste auf dieser geprüften Auswahl neu gerechnet werden. Die Soul-Einordnung nutzt die letzte gemeinsame Messung aller zwölf Spieler strikt vor dem Ereignis, höchstens 300 Sekunden alt; ohne geeignete Messung bleibt die Lage unbekannt. Abbrecher-Matches bleiben enthalten, der Datenexport zählt Siege zusätzlich ohne sie aus. Verluststufen und Momentaufnahmen zählen Team-Sichten, dasselbe Match kann beide Perspektiven beitragen; sie sind keine unabhängigen Match-Beobachtungen. Gespiegelte Zustände wie ein beidseitiges 1:1 liegen durch die Konstruktion bei der halben Siegquote; daraus wird kein Befund abgeleitet. Die Ausgaben je Karten-Version werden getrennt ausgewiesen, die Tabellen zeigen Version ' + str(BASE_MV) + ('; die übrigen Versionen stehen im Export.' if BASE_MV_OTHERS else '.'))
+d.paragraph(f'<strong>Base Guardians: Zähleinheit.</strong> Ausgewertet werden die Einträge BarrackBossLane1, 3 und 4. In {replays["matches"]} Replays vom 27. und 28. Dezember 2026 haben wir jeden Base Guardian einzeln verfolgt: Jede Lane hat je Team zwei Wächter, die Schnittstelle führt dafür höchstens einen Eintrag, und dessen Zeitpunkt folgt dem Tod des zweiten Wächters mit einem je Match gleichbleibenden Versatz (Abweichung unter einer Sekunde). Für das Datenfenster selbst gibt es keine Replays mehr. In einer Stichprobe von {num(probe["matches"])} Matches aus dem Fenster passt der eingetragene Schaden dazu: {num(TIMED_FULL)} von {num(TIMED)} Einträgen mit Zeitpunkt zeigen mindestens 8.000 Schaden, so viel wie zwei Wächter mit je 4.000 Lebenspunkten. Umgekehrt fehlt in {num(UNTIMED_FULL)} von {num(TIMED_FULL + UNTIMED_FULL)} Fällen mit diesem Schaden der Zeitpunkt. Solche Lanes zählen in diesem Kapitel als stehend.')
+d.paragraph('<strong>Base Guardians: Zählregeln.</strong> Ein Match fließt nur ein, wenn alle zwölf Spielerzeilen konsistent sind, die Metadaten übereinstimmen und der Datensatz den Core-Verlust des Verlierer-Teams enthält. Ein leerer Objective-Datensatz gilt damit als ungeeignet und nicht als Match ohne Base-Verlust. Widersprüchliche Fallzeiten für denselben Besitzer und dieselbe Lane führen zum Ausschluss, identische Dubletten werden zusammengefasst, der Zeitstempel null gilt nicht als Zerstörung.')
+d.paragraph(f'<strong>Base Guardians: Nenner und Perspektiven.</strong> Von {num(BA["candidate_matches"])} Kandidaten-Matches bleiben {num(BA["eligible_matches"])} auswertbar, davon {num(BA["matches_with_abandon"])} mit Abbrecher-Meldung; die Grundgesamtheit von {num(cohort["matches"])} Matches ist hier bewusst kein Nenner (im selben ID-Bereich führt die Quelle inzwischen mehr Matches als beim Abruf am 22. September), und ein Vergleich mit Guardian oder Walker müsste auf dieser geprüften Auswahl neu gerechnet werden. Die erfassten Matchstarts der Base-Abfragen reichen von ' + stamp(base_window['first_start']) + ' bis ' + stamp(base_window['last_start']) + '. Die Soul-Einordnung nutzt die letzte gemeinsame Messung aller zwölf Spieler strikt vor dem Ereignis, höchstens 300 Sekunden alt; in diesem Datensatz fehlt sie bei keinem ersten Verlust. Abbrecher-Matches bleiben enthalten, der Datenexport zählt Siege zusätzlich ohne sie aus. Verluststufen und Momentaufnahmen zählen Team-Sichten, dasselbe Match kann beide Perspektiven beitragen; sie sind keine unabhängigen Match-Beobachtungen. Zerstören beide Teams ihre erste gegnerische Lane in derselben Sekunde, zählt das Match nicht zu den ersten Verlusten (' + num(BA['opposing_simultaneous_first_matches']) + ' Fälle). Die Ausgaben je Karten-Version werden getrennt ausgewiesen, die Tabellen zeigen Version ' + str(BASE_MV) + ('; die übrigen Versionen stehen im Export.' if BASE_MV_OTHERS else '.'))
 d.paragraph('<strong>Gleichzeitige Erst-Ereignisse.</strong> Zerstören beide Teams in derselben Sekunde erstmals ein Gebäude dieser Kategorie, wird kein willkürliches Erst-Team gewählt. Mehrere gleichzeitige Erst-Fälle zugunsten desselben Teams bleiben eindeutig. Nach den Filtern sind 63.257 Guardian- und 63.284 Walker-Matches auswertbar. Die Differenz zur Grundgesamtheit darf nicht pauschal als Zahl gleichzeitiger Kills gelesen werden; auch andere Eignungsfilter können Fälle entfernen.')
 d.paragraph('<strong>Rang, Zeit und Souls.</strong> Ranggruppen beruhen auf average_badge, nicht auf einem einzelnen Account. Zeitwerte in den Rangtabellen sind Mediane. Zeitfenster sind links geschlossen und rechts offen. Bei der Soul-Messung wird der vorhandene Messpunkt bei exakt 540 Sekunden verwendet. Fehlende Werte sind unbekannt, nicht null Souls. Der größere Soul-Wert muss mehr als das 1,05-Fache des kleineren betragen.')
 d.paragraph('<strong>Unsicherheit und Ursache.</strong> Die 95-Prozent-Intervalle sind Wilson-Intervalle für die angezeigten Anteile. Sie berücksichtigen weder systematische Auswahlfehler der API noch mögliche Abhängigkeiten durch wiederkehrende Spieler. Die Haupttabellen sind deskriptiv und nicht um den Vorsprung vor dem Ereignis bereinigt. Deshalb sprechen wir von beobachteten Siegquoten und Signalen, nicht von bewiesenen zusätzlichen Siegen durch einen Tower-Kill.')
-d.paragraph('<strong>Reproduzierbarkeit.</strong> Die sieben erfolgreich ausgeführten SQL-Abfragen (drei zur Erstauswertung, vier zur Base-Guardian-Ergänzung), ihre vollständigen JSON-Aggregate und die daraus berechneten CSV-Tabellen sind archiviert. Abgeschnittene Rohdatenantworten sowie fehlgeschlagene oder unvollständige Zusatzabfragen sind keine Grundlage der veröffentlichten Zahlen. Ein späterer Live-Aufruf kann wegen neuer oder korrigierter API-Daten leicht andere Werte ergeben; für diesen Artikel gelten die archivierten Ergebnisse.')
+d.paragraph('<strong>Reproduzierbarkeit.</strong> Die SQL-Abfragen (drei zur Erstauswertung, vier zur Base-Guardian-Ergänzung), ihre vollständigen JSON-Aggregate und die daraus berechneten CSV-Tabellen sind archiviert. Die Base-Abfragen überschreiten das Zeitlimit der Schnittstelle; sie liefen deshalb ungeteilt in DuckDB auf den veröffentlichten Datendateien der Partition für diesen ID-Bereich. Dateiliste und Datenstand sind archiviert. Abgeschnittene Rohdatenantworten sowie fehlgeschlagene oder unvollständige Zusatzabfragen sind keine Grundlage der veröffentlichten Zahlen. Ein späterer Live-Aufruf kann wegen neuer oder korrigierter API-Daten leicht andere Werte ergeben; für diesen Artikel gelten die archivierten Ergebnisse.')
 
 d.section('quellen', 'Daten, Abfragen und Quellen')
 d.paragraph('<a href="https://www.deadlock-api.com/data-dumps">Deadlock-API: Datenzugang und MCP</a> beschreibt den öffentlichen Zugang. Der Quellcode des API-Projekts dokumentiert die <a href="https://github.com/deadlock-api/deadlock-api/blob/master/website/src/lib/tracker/objectives.ts">Perspektive bei Gebäudeereignissen</a>, den <a href="https://github.com/deadlock-api/deadlock-api/blob/master/website/src/lib/tracker/lane-matchup.ts">Neun-Minuten-Vergleich der Lanes</a> und die <a href="https://github.com/deadlock-api/deadlock-api/blob/master/website/src/lib/team-builder/lanes.ts">Spieler-Lane-IDs</a>. Die Auswertungsregeln dieses Artikels stehen oben und müssen nicht in jedem Detail denen des API-Trackers entsprechen.')
 d.paragraph(f'<a href="{DATA_URL}first_objectives.csv">Guardian-/Walker-Tabellen als CSV</a>, <a href="{DATA_URL}souls_at_9m.csv">Soul-Lane-Tabellen als CSV</a> und <a href="{DATA_URL}cohort.json">Grundgesamtheit als JSON</a>. Die SQL-Abfragen: <a href="{DATA_URL}cohort.sql">Grundgesamtheit</a>, <a href="{DATA_URL}first_objectives.sql">erste Gebäude</a> und <a href="{DATA_URL}souls_at_9m.sql">Souls bei 9:00</a>. Die vollständigen JSON-Aggregate liegen unter <a href="{DATA_URL}first_objectives.json">first_objectives.json</a> und <a href="{DATA_URL}souls_at_9m.json">souls_at_9m.json</a>.')
-d.paragraph(f'Zum Base-Guardian-Kapitel: <a href="{DATA_URL}base_first.csv">erste Verluste als CSV</a>, <a href="{DATA_URL}base_milestones.csv">Verluststufen als CSV</a> und <a href="{DATA_URL}base_counts.csv">Momentaufnahmen als CSV</a>. Die vollständigen JSON-Aggregate: <a href="{DATA_URL}base_first.json">base_first.json</a>, <a href="{DATA_URL}base_milestones.json">base_milestones.json</a>, <a href="{DATA_URL}base_counts.json">base_counts.json</a> und das Audit <a href="{DATA_URL}base_audit.json">base_audit.json</a>. Die SQL-Abfragen: <a href="{DATA_URL}base_audit.sql">Audit</a>, <a href="{DATA_URL}base_first.sql">erste Verluste</a>, <a href="{DATA_URL}base_milestones.sql">Verluststufen</a> und <a href="{DATA_URL}base_counts.sql">Momentaufnahmen</a>.')
+d.paragraph(f'Zum Base-Guardian-Kapitel: <a href="{DATA_URL}base_first.csv">erste Verluste als CSV</a>, <a href="{DATA_URL}base_milestones.csv">Verluststufen als CSV</a> und <a href="{DATA_URL}base_counts.csv">Momentaufnahmen als CSV</a>. Die vollständigen JSON-Aggregate: <a href="{DATA_URL}base_first.json">base_first.json</a>, <a href="{DATA_URL}base_milestones.json">base_milestones.json</a>, <a href="{DATA_URL}base_counts.json">base_counts.json</a> und das Audit <a href="{DATA_URL}base_audit.json">base_audit.json</a>. Zur Zähleinheit: <a href="{DATA_URL}base_counting_evidence.json">Replay-Vergleich</a> und <a href="{DATA_URL}base_counting_window_check.json">Fensterstichprobe</a>. Die verwendeten Datendateien: <a href="{DATA_URL}base_dump_files.json">Dateiliste</a>. Die SQL-Abfragen: <a href="{DATA_URL}base_audit.sql">Audit</a>, <a href="{DATA_URL}base_first.sql">erste Verluste</a>, <a href="{DATA_URL}base_milestones.sql">Verluststufen</a> und <a href="{DATA_URL}base_counts.sql">Momentaufnahmen</a>.')
 d.paragraph('Dieser Text ergänzt den <a href="/blog/deadlock-objectives-2026/">Objectives-Report über Urne, Midboss und Shrines</a>. Er beantwortet die Guardian-Frage mit einer eigenen aktuellen Stichprobe, ohne die alten Objective-Quoten als neue Guardian-Ergebnisse auszugeben.')
 
 lede = f'Du holst den ersten Guardian und verlierst trotzdem. Ein Blick auf {num(cohort["matches"])} Ranked-Matches zeigt: Das passiert oft, aber nicht öfter als der Sieg. Wie sich frühe und späte Guardians unterscheiden, was die Elo daran ändert und warum eine gewonnene Lane noch kein führendes Team ist.'
@@ -306,13 +343,13 @@ footer = re.search(r'<footer class="footer">.*?</footer>', source_index, re.S).g
 article_sections=[]
 for i,s in enumerate(d.sections,1):
     article_sections.append(f'<section class="bl-section" id="{s["id"]}"><div class="container"><div class="bl-narrow"><p class="bl-eyebrow">Kapitel {i}</p><h2 class="bl-h2">{html.escape(s["title"])}</h2></div>'+''.join(s['html'])+'</div></section>')
-md = '# '+TITLE+'\n\nStand: 22. September 2026. Datenfenster: 16. bis 21. September 2026 (genaue UTC-Grenzen in der Methodik).\n\n'+lede+'\n\n'
+md = '# '+TITLE+'\n\nStand: 28. Dezember 2026. Datenfenster: 16. bis 21. September 2026 (genaue UTC-Grenzen in der Methodik).\n\n'+lede+'\n\n'
 md += '\n\n'.join('## '+s['title']+'\n\n'+'\n\n'.join(s['md']) for s in d.sections)+'\n'
 (TASK/'FINDINGS.md').write_text(md)
 word_count=len(re.findall(r'\S+', re.sub('<[^>]+>',' ', ''.join(article_sections))))
 jsonld={
  '@context':'https://schema.org', '@type':['Article','BlogPosting'],
- 'headline':TITLE,'description':DESC,'datePublished':'2026-09-22','dateModified':'2026-09-22',
+ 'headline':TITLE,'description':DESC,'datePublished':PUBLISHED,'dateModified':MODIFIED,
  'inLanguage':'de-DE','url':URL,'mainEntityOfPage':URL,
  'image':'https://deutsche-deadlock-community.de/images/og-logo.png',
  'isAccessibleForFree':True,'articleSection':'Daten-Report','wordCount':word_count,
@@ -321,7 +358,7 @@ jsonld={
  'citation':['https://www.deadlock-api.com/data-dumps', 'https://github.com/deadlock-api/deadlock-api/blob/master/website/src/lib/tracker/objectives.ts']
 }
 tiles=''
-for value,label,sub in [(pct(G),'Siege mit dem ersten Guardian',f'{num(G["n"])} auswertbare Matches'),(pct(LOSS),'Trotz erstem Guardian verloren','Ein Vorteil ist keine Vorentscheidung'),(pct(W),'Siege mit dem ersten Walker',f'{num(W["n"])} auswertbare Matches'),(pct(T),'Siege mit Team-Soul-Vorsprung','Mehr als 5 % Vorsprung bei 9:00'),(share(BF['defender_wins'],BF['matches']),'Verteidiger gewinnt trotz erstem Base-Verlust','Zusatzkapitel: Base Guardians')]:
+for value,label,sub in [(pct(G),'Siege mit dem ersten Guardian',f'{num(G["n"])} auswertbare Matches'),(pct(LOSS),'Trotz erstem Guardian verloren','Ein Vorteil ist keine Vorentscheidung'),(pct(W),'Siege mit dem ersten Walker',f'{num(W["n"])} auswertbare Matches'),(pct(T),'Siege mit Team-Soul-Vorsprung','Mehr als 5 % Vorsprung bei 9:00'),(share(BF['defender_wins'],BF['matches']),'Verteidiger gewinnt trotz erstem Base-Verlust',f'{num(BF["matches"])} Matches, eigene Datenbasis')]:
     tiles+='<div class="bl-tile"><span class="bl-tile-num">'+html.escape(value)+'</span><span class="bl-tile-label">'+html.escape(label)+'</span><span class="bl-tile-sub">'+html.escape(sub)+'</span></div>'
 toc='<nav class="bl-toc" aria-label="Inhalt des Artikels"><h2>Inhalt</h2><ol>'+''.join(f'<li><a href="#{s["id"]}">{html.escape(s["title"])}</a></li>' for s in d.sections)+'</ol></nav>'
 page=f'''<!doctype html>
@@ -335,7 +372,7 @@ page=f'''<!doctype html>
 <meta property="og:description" content="{html.escape(DESC,quote=True)}"><meta property="og:url" content="{URL}">
 <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png">
 <meta property="og:image:alt" content="Logo der Deutschen Deadlock Community"><meta property="og:locale" content="de_DE">
-<meta property="og:site_name" content="Deutsche Deadlock Community"><meta property="article:published_time" content="2026-09-22"><meta property="article:modified_time" content="2026-09-22">
+<meta property="og:site_name" content="Deutsche Deadlock Community"><meta property="article:published_time" content="{PUBLISHED}"><meta property="article:modified_time" content="{MODIFIED}">
 <meta property="article:section" content="Daten-Report"><meta name="theme-color" content="#0b0b0b">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(TITLE,quote=True)}">
 <meta name="twitter:description" content="{html.escape(DESC,quote=True)}"><meta name="twitter:image" content="https://deutsche-deadlock-community.de/images/og-logo.png">
@@ -348,11 +385,11 @@ page=f'''<!doctype html>
 <section class="bl-hero"><div class="container"><p class="bl-eyebrow">Objectives · Daten-Report</p>
 <h1>Win lane, lose game? <em>Was ein früher Guardian über den Sieg verrät</em></h1>
 <p class="bl-hero-lede">{html.escape(lede)}</p>
-<p class="bl-stamp"><b>Stand: 22. September 2026</b> · Matchstarts 16. bis 21. September · Deadlock-API, Ranked</p>
+<p class="bl-stamp"><b>Stand: 28. Dezember 2026</b> · Matchstarts 16. bis 21. September · Deadlock-API, Ranked</p>
 <div class="bl-tiles">{tiles}</div>
 <p class="gi-note">Beobachtete Zusammenhänge, keine bewiesenen kausalen Effekte. Fallzahlen und Messregeln stehen bei den Tabellen.</p>
 {toc}</div></section>{''.join(article_sections)}</article></main>
-{footer}</div><script type="module" src="/src/site.js"></script></body></html>'''
+{footer}</div><script type="module" src="/src/site.js"></script>{BEACON}</body></html>'''
 (POST/'index.html').write_text(page)
 (POST/'post.css').write_text('''@import url('../twitch-szene-2026/post.css');
 /* Article-local additions only: do not change shared dashboard dimensions. */
@@ -362,6 +399,7 @@ page=f'''<!doctype html>
 .gi-report .gi-table-wrap:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .gi-report table { width: 100%; border-collapse: collapse; font-size: .87rem; line-height: 1.55; }
 .gi-report caption { padding: 1rem 1.1rem; text-align: left; color: var(--bone); font-weight: 600; }
+.gi-report caption > span { display: block; position: sticky; left: 1.1rem; max-width: calc(100vw - 88px); }
 .gi-report th, .gi-report td { padding: .8rem 1.1rem; border-top: 1px solid var(--line-soft); vertical-align: top; }
 .gi-report thead th { color: var(--bone); text-align: right; font-size: .77rem; }
 .gi-report thead th:first-child, .gi-report tbody th { text-align: left; }
@@ -373,7 +411,10 @@ page=f'''<!doctype html>
 ''')
 
 # Public research exports contain only successful aggregates, not player accounts.
-for name in ('cohort','first_objectives','souls_at_9m','base_audit','base_first','base_milestones','base_counts'):
+shutil.copyfile(TASK/'base-guardians/dump_files.json',PUBLIC/'base_dump_files.json')
+for name in ('evidence','window_check'):
+    shutil.copyfile(TASK/f'base-guardians/counting-unit/{name}.json',PUBLIC/f'base_counting_{name}.json')
+for name in ('cohort','first_objectives','souls_at_9m','base_window','base_audit','base_first','base_milestones','base_counts'):
     for ext in ('json','sql'):
         shutil.copyfile(TASK/f'{name}.{ext}',PUBLIC/f'{name}.{ext}')
 for name,rows in [('first_objectives',objectives),('souls_at_9m',souls)]:
@@ -396,7 +437,8 @@ for name,rows,wf,nf in [('base_first',base_first,'attacker_wins','matches'),('ba
 manifest={'accessed':'2026-09-22','source':'https://api.deadlock-api.com/v1/mcp','tool':'execute_query',
  'scope':'Contiguous match-ID window [106000000,107000000), not random sampling or complete calendar days.',
  'cohort':cohort,'base_audit':base_audit,
- 'base_scope':'Base-guardian chapter uses stricter quality filters; its denominators are smaller than the 63,438 cohort.',
+ 'base_accessed':'2026-12-28','base_window':base_window,
+ 'base_scope':'Base-guardian chapter has its own denominators (stricter quality filters, retrieved 2026-12-28 over the same match-ID window, computed on the public match_player data files listed in base_dump_files.json). One BarrackBossLane entry stands for the two base guardians of a lane.',
  'files':{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(PUBLIC.iterdir()) if f.name!='manifest.json'}}
 (PUBLIC/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 
@@ -424,7 +466,10 @@ sitemap=SITE/'public/sitemap.xml'
 sitemap_text=sitemap.read_text()
 if URL not in sitemap_text:
     assert sitemap_text.count('</urlset>')==1
-    sitemap.write_text(sitemap_text.replace('</urlset>',f'  <url><loc>{URL}</loc><lastmod>2026-09-22</lastmod></url>\n</urlset>'))
+    sitemap_text=sitemap_text.replace('</urlset>',f'  <url><loc>{URL}</loc><lastmod>{MODIFIED}</lastmod></url>\n</urlset>')
+sitemap_text,found=re.subn(r'(<loc>'+re.escape(URL)+r'</loc>\s*<lastmod>)[^<]+',r'\g<1>'+MODIFIED,sitemap_text)
+assert found==1
+sitemap.write_text(sitemap_text)
 # Add a contextual forward link; do not change the original report's statistics.
 oldpost=SITE/'blog/deadlock-objectives-2026/index.html'
 oldhtml=oldpost.read_text()

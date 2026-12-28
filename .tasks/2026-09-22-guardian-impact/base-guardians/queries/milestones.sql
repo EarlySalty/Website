@@ -36,7 +36,7 @@ WITH raw AS MATERIALIZED (
     AND p.w IN ('Team0', 'Team1') AND p.d > 0
     AND p.n IS NOT NULL AND p.o IS NOT NULL AND p.t IS NOT NULL
     AND len(p.n) = len(p.o) AND len(p.n) = len(p.t)
-    AND len(list_filter(list_zip(p.n, p.o, p.t), x ->
+    AND len(list_filter(list_zip(p.n, p.o, p.t), lambda x:
       x[1] = 'Core' AND x[2] IN ('Team0', 'Team1') AND x[2] <> p.w
       AND x[3] > 0 AND x[3] <= p.d)) = 1
 ), base_rows AS MATERIALIZED (

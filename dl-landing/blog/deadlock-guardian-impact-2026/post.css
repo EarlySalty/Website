@@ -6,6 +6,7 @@
 .gi-report .gi-table-wrap:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .gi-report table { width: 100%; border-collapse: collapse; font-size: .87rem; line-height: 1.55; }
 .gi-report caption { padding: 1rem 1.1rem; text-align: left; color: var(--bone); font-weight: 600; }
+.gi-report caption > span { display: block; position: sticky; left: 1.1rem; max-width: calc(100vw - 88px); }
 .gi-report th, .gi-report td { padding: .8rem 1.1rem; border-top: 1px solid var(--line-soft); vertical-align: top; }
 .gi-report thead th { color: var(--bone); text-align: right; font-size: .77rem; }
 .gi-report thead th:first-child, .gi-report tbody th { text-align: left; }

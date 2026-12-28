@@ -1,0 +1,22 @@
+{
+ "success": true,
+ "truncated": false,
+ "rowCount": 1,
+ "columns": [
+  "matches",
+  "first_start",
+  "last_start",
+  "first_id",
+  "last_id"
+ ],
+ "rows": [
+  [
+   83967,
+   "2026-09-16 17:53:31+00",
+   "2026-09-21 21:33:57+00",
+   106000001,
+   106999995
+  ]
+ ],
+ "retrieved_at": "2026-12-28T17:47:12Z"
+}

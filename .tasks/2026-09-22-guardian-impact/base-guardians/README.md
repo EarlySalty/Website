@@ -2,9 +2,7 @@
 
 ## Status
 
-Vorbereiteter Arbeitsstand, kein Ergebnisbericht. Die SQL-Dateien wurden in dieser Sitzung nicht in einem SQL-System und nicht gegen die Live-Daten ausgeführt. Die beigefügten Prüffälle sind keine gemessenen Matches.
-
-Der direkte Datenabruf war nicht erreichbar. Der Versuch, `core.sql` über die GitHub-Verbindung in den bestehenden Feature-Branch zu schreiben, wurde blockiert. Deshalb liegt das Paket als lokale Anlage vor. Es wurde kein alternativer Schreibweg, kein Merge und kein Deployment ausgeführt.
+Stand 28. Dezember 2026: SQL ausgeführt (DuckDB 2.0.1), synthetische Prüfung 31/31 bestanden, Zähleinheit belegt, Messung auf den öffentlichen Datendateien der Deadlock-API (`extract.py`, `analyze.py`). Lambda-Schreibweise in den Abfragen auf `lambda x:` umgestellt (`->` läuft ab DuckDB 2.0 nicht mehr).
 
 ## Dateien
 
@@ -16,41 +14,37 @@ Der direkte Datenabruf war nicht erreichbar. Der Versuch, `core.sql` über die G
 - `core.sql`, `audit.sql`, `first.sql`, `milestones.sql`, `counts.sql`: Gemeinsame Abfragelogik und einzelne Ausgabezweige. Die vollständigen Dateien unter `queries/` sind aus diesen Teilen zusammengesetzt.
 - `tests/run.sql`: Eigenständige synthetische Prüfsammlung für eine leere DuckDB-Sitzung. Sie enthält 21 künstliche Matches und 31 vorbereitete Assertions.
 - `tests/setup.sql`, `tests/assertions.sql`: Bestandteile derselben Prüfsammlung.
-- `manifest.json`: Status und SHA-256-Prüfsummen, keine Live-Ergebnisse.
+- `extract.py`, `analyze.py`: Messung auf den Datendateien.
+- `dump_files.json`: Datenstand und Dateiliste des veröffentlichten Laufs.
+- `counting-unit/`: Belege zur Zähleinheit.
+- `manifest.json`: Status und SHA-256-Prüfsummen, keine Ergebnisse.
 
 ## Anbindung an den bestehenden Auswertungspfad
 
-Die vollständigen Dateien unter `queries/` enthalten jeweils eine SELECT-Abfrage mit CTEs. Sie passen zur DuckDB-Abfragesprache des vorhandenen Deadlock-API-MCP-Pfads. Der veraltete REST-SQL-Endpunkt verwendet dagegen ClickHouse; die Dateien sind dafür nicht gedacht.
+Die Dateien unter `queries/` enthalten je eine SELECT-Abfrage in DuckDB-Syntax. Über `execute_query` (`https://api.deadlock-api.com/v1/mcp`) laufen sie nicht durch: Die Quelle bricht nach 45 Sekunden ab, auch bei kleinen Teilfenstern. Gerechnet wird deshalb ungeteilt auf den veröffentlichten Datendateien (`https://data.deadlock-api.com/v2/manifest.json`).
 
-Der bereits im Website-Repo vorhandene Aufrufer kann weiterverwendet werden. Vom Repo-Wurzelverzeichnis aus, nach Ablage dieses Pakets im vorgesehenen Aufgabenordner:
+Voraussetzung: Python mit dem Paket `duckdb` 2.0.1 (Erweiterungen `httpfs` und `vortex`). Manifest in ein eigenes leeres Verzeichnis laden, dann:
 
 ```sh
-python3 .tasks/2026-09-17-objectives-blogpost/data/mcp_query.py < .tasks/2026-09-22-guardian-impact/base-guardians/queries/audit.sql
+python -I extract.py /pfad/manifest.json /pfad/p106.duckdb
+python -I analyze.py /pfad/manifest.json /pfad/p106.duckdb
 ```
 
-Die weiteren drei Abfragen werden entsprechend ausgeführt. Das Paket führt diesen Aufrufer nicht automatisch aus und enthält keine Zugangsdaten. Die öffentliche Quelle benötigt laut ihrer Dokumentation keine API-Zugangsdaten.
-
-Antworten gelten erst dann als verwendbare Messung, wenn `success` wahr ist, kein `truncated`-Hinweis vorliegt und die empfangene Zeilenzahl mit `rowCount` übereinstimmt. Bei HTTP-Fehlern, Zeitüberschreitungen oder fehlenden Daten wird keine leere Antwort als Nullbefund gespeichert.
-
-Bei einem notwendigen Aufteilen des Match-ID-Fensters müssen Teilfenster lückenlos und überlappungsfrei sein. Häufigkeiten sind addierbar; Teilfenster-Mediane dürfen nicht zu einem Gesamtmedian gemittelt werden. Für eine korrekte Zusammenführung sind Ereigniszeit-Histogramme oder passende Rohwerte nötig.
+`extract.py` lädt aus allen Dateien der Partition 106 (Basis, Delta, Residual der aktuellen Generation) nur die benötigten Spalten ohne `account_id` und merkt sich geladene Dateien, ein Abbruch setzt also auf. `analyze.py` führt die vier Abfragen und `../base_window.sql` aus und schreibt `../base_{audit,first,milestones,counts,window}.json` mit Abrufzeit sowie `dump_files.json` mit Datenstand und Dateiliste.
 
 ## Synthetische Prüfung
-
-Mit einer installierten DuckDB-CLI:
 
 ```sh
 duckdb -bail :memory: < tests/run.sql
 ```
 
-Erwarteter Ausgang nach erfolgreicher Ausführung: 31 Assertions, 31 bestanden. Dies ist eine Sollvorgabe, kein in dieser Sitzung beobachtetes Testergebnis.
+Ergebnis am 28. Dezember 2026: 31 Assertions, 31 bestanden. Abgedeckt sind unter anderem Besitzer-/Angreifer-Zuordnung, Doppelzeilen, widersprüchliche Zeilen und Fallzeiten, Nullzeitstempel, fehlende Spieler und Telemetrie, Gleichzeitigkeit, fehlende oder veraltete Souls und die Grenzen fester Zeitpunkte.
 
-Die künstlichen Fälle decken unter anderem Besitzer-/Angreifer-Zuordnung, ältere Doppelzeilen, widersprüchliche neueste Zeilen, identische Ereignisdubletten, widersprüchliche Fallzeiten, Nullzeitstempel, ungültige Zeiten, fehlende Spieler, fehlende Objective-Telemetrie, ungleiche Arrays, neue Gebäude-IDs, gegnerische Gleichzeitigkeit, Gleichzeitigkeit derselben Seite, fehlende Souls, veraltete Souls, strikte Vorher-Messung und die Grenzen fester Zeitpunkte ab.
-
-`tests/run.sql` erzeugt temporäre Testtabellen. Diese Datei wird nicht an den öffentlichen MCP-Server und nicht an eine Produktionsdatenbank geschickt.
+`tests/run.sql` erzeugt temporäre Testtabellen und geht nicht an den öffentlichen Server.
 
 ## Datenregeln
 
-Das Match-ID-Fenster bleibt [106000000, 107000000). Normal, Ranked und TeamWin werden wie im bestehenden Report gefiltert. Die tatsächliche neue Match-Anzahl ist noch unbekannt.
+Das Match-ID-Fenster bleibt [106000000, 107000000). Normal, Ranked und TeamWin werden wie im bestehenden Report gefiltert. Das Audit zählt 84.001 Kandidaten-Matches und 83.619 auswertbare. Das ist mehr als die 63.438 der Kapitel davor, weil die Quelle Matches im Fenster nachgeliefert hat.
 
 Die neueste vollständige Spielerzeile wird je Match und Slot ausgewählt. Bei mehreren unterschiedlichen Zeilen mit demselben neuesten Zeitstempel wird das Match ausgeschlossen. Match-Metadaten müssen über die zwölf Spieler übereinstimmen. Die Metadaten müssen außerdem einen gültigen Core-Verlust des Verlierer-Teams enthalten. Damit wird ein insgesamt leerer Objective-Datensatz nicht als „kein Base Guardian gefallen“ ausgegeben. Dieser zusätzliche Filter kann beispielsweise Aufgabe-Matches ohne reguläres Endereignis ausschließen; das begrenzt die Vergleichbarkeit mit dem bisherigen Report.
 
@@ -80,4 +74,6 @@ Die Grundraten sind keine kausalen Gebäude-Effekte. Auch nach Aufteilung nach S
 - Bestehender Analyse-Branch: https://github.com/EarlySalty/Website/pull/141
 - Ausgangscommit des vorhandenen Reports: `e7910e7e3e27c12c5023f5e2c7bf5725d39126ca`
 
-Die semantische Prüfung „einzelne Figur oder ganze Base-Guardian-Gruppe je Lane“ bleibt offen. Die Queries geben deshalb Einträge und nicht eine umgerechnete Figurenanzahl aus.
+## Zähleinheit
+
+Je Lane und Team stehen zwei Base Guardians. Die Match-Metadaten führen je Lane und Team höchstens einen `BarrackBossLane`-Eintrag; seine Zeit entspricht dem Tod des zweiten Guardians. Ein Eintrag bedeutet also: beide Guardians dieser Lane sind gefallen. Belege und Gegenfälle (einzelne fehlende Zeitstempel) liegen unter `counting-unit/`.

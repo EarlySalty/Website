@@ -1,0 +1,14 @@
+{
+ "matches": 1000,
+ "first_start": "2026-09-16 17:53:31",
+ "last_start": "2026-09-21 07:43:56",
+ "entries": {
+  "timed_damage_ge_8000": 3314,
+  "untimed_damage_lt_8000": 1285,
+  "timed_damage_lt_8000": 5,
+  "untimed_damage_ge_8000": 7
+ },
+ "entries_per_lane_and_team": {
+  "1": 4611
+ }
+}

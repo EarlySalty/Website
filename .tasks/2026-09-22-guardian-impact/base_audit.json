@@ -1,0 +1,50 @@
+{
+ "success": true,
+ "truncated": false,
+ "rowCount": 1,
+ "columns": [
+  "raw_player_rows",
+  "unique_match_player_rows",
+  "candidate_matches",
+  "metadata_complete_matches",
+  "rejected_metadata_matches",
+  "rejected_base_matches",
+  "eligible_matches",
+  "unknown_rank_matches",
+  "unknown_map_version_matches",
+  "matches_with_abandon",
+  "matches_without_recorded_base_loss",
+  "distinct_destroyed_base_records",
+  "opposing_simultaneous_first_matches",
+  "first_ranked_matches",
+  "first_ranked_missing_pre_souls",
+  "first_ranked_ended_by_5m",
+  "first_ranked_survived_5m",
+  "invalid_milestones",
+  "invalid_counts"
+ ],
+ "rows": [
+  [
+   1007644,
+   1007632,
+   84001,
+   83621,
+   380,
+   2,
+   83619,
+   0,
+   0,
+   3386,
+   0,
+   281499,
+   16,
+   83603,
+   0,
+   25976,
+   57627,
+   0,
+   0
+  ]
+ ],
+ "retrieved_at": "2026-12-28T17:47:12Z"
+}
