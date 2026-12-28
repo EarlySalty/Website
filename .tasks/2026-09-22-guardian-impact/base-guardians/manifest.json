@@ -1,0 +1,30 @@
+{
+  "status": "executed",
+  "date": "2026-12-28",
+  "live_dataset_queried": true,
+  "sql_engine_tests_executed": true,
+  "synthetic_match_cases": 21,
+  "prepared_assertions": 31,
+  "files": {
+    "ANALYSE-ERGAENZUNG.md": "0ed6369c2affb94bae4f44634f41635d0c5b2a05085dca081f43708bfe7bc89c",
+    "README.md": "65c658c51aaf894bffc63fa5c60496e9ae4709741870f1c1b5029661eb79d095",
+    "analyze.py": "ca604b5ce8f27f174ddba6114f6d975fda7732bb8632e7873f30662fa924357e",
+    "audit.sql": "dad87c0685301fff1599f0904df6b2a74fb12b85743eb2806756980f2cbe1f15",
+    "core.sql": "022de05bc95f8f6eee84fa138db8ede371688beb16a817263c577b37e0117678",
+    "counts.sql": "031ec619a4caaaec84f75a443f850b798ade9b8890257f1e924d86e893b436b1",
+    "dump_files.json": "e104c87be6f6b209fb156346185e4eef69ab8d2bffc81a7dea8f93e6b6404780",
+    "extract.py": "2f419a897ae47908d041d002f9765797f2c7787838944673d7b081b00d47440d",
+    "first.sql": "a33a70f67f97ec4332f07946703e1a503a9430b3f119f4cb8e8904e80e574a74",
+    "milestones.sql": "9bcbd8b2e01fbb4413d4f1feea8906bdf64740b13203ed95a9d0d7d759117415",
+    "queries/audit.sql": "08ce03555789385be2960f45d6570e3d3def19ff9ad6d9c46f5dc0d6065d72f3",
+    "queries/counts.sql": "efa736c48c84e3c0aeb6562e9a20538bbc2b72943d3a18eead62b3ab1db1c0f9",
+    "queries/first.sql": "21169bbae2a48f7b37986c96f5080c790b2e1ed6df21504d689a469727d34ee3",
+    "queries/milestones.sql": "4989aa9c96492b393e019d61906fba817027f5bcc7d635dfea14b2cdd723c674",
+    "tests/assertions.sql": "87248a9ce588c256e6397364fffcb962d9114bc1ae5bec317e4e8dfa6dff8b25",
+    "tests/run.sql": "7ac8f81340921164f37eeefd4c9506c510ae88aeb82da7d546e3086f9443153a",
+    "tests/setup.sql": "d875939c519bd36d62bf5ba7216a6d24eb672c372d7a039dc0c1a91f9ff54255"
+  },
+  "passed_assertions": 31,
+  "duckdb_version": "2.0.1",
+  "data_source": "https://data.deadlock-api.com/v2/manifest.json"
+}

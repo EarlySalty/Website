@@ -1,0 +1,865 @@
+{
+ "source": "https://data.deadlock-api.com/v2/manifest.json",
+ "generated_at": "2026-12-28T16:27:19.190625473Z",
+ "watermark_hi": 1798472460,
+ "generation": 3,
+ "partition": 106,
+ "rows": 3905826,
+ "files": [
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-0.vortex",
+   "kind": "base",
+   "rows": 240752
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-1.vortex",
+   "kind": "base",
+   "rows": 240721
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-2.vortex",
+   "kind": "base",
+   "rows": 240705
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-3.vortex",
+   "kind": "base",
+   "rows": 240826
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-4.vortex",
+   "kind": "base",
+   "rows": 240813
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-5.vortex",
+   "kind": "base",
+   "rows": 240826
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-6.vortex",
+   "kind": "base",
+   "rows": 240819
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-7.vortex",
+   "kind": "base",
+   "rows": 240810
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-8.vortex",
+   "kind": "base",
+   "rows": 240824
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-9.vortex",
+   "kind": "base",
+   "rows": 240820
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-10.vortex",
+   "kind": "base",
+   "rows": 240827
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-11.vortex",
+   "kind": "base",
+   "rows": 240820
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-12.vortex",
+   "kind": "base",
+   "rows": 240819
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-13.vortex",
+   "kind": "base",
+   "rows": 240815
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-14.vortex",
+   "kind": "base",
+   "rows": 240820
+  },
+  {
+   "key": "v2/tables/match_player/g3/base/part-106/20261215T081100Z-41b2c0704125-15.vortex",
+   "kind": "base",
+   "rows": 240827
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261217T034731Z-20261217T043231Z-88062c4df4f1.vortex",
+   "kind": "residual",
+   "rows": 212
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261217T043231Z-20261217T051631Z-88062c4df4f1.vortex",
+   "kind": "residual",
+   "rows": 240
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261217T051631Z-20261217T060131Z-88062c4df4f1.vortex",
+   "kind": "residual",
+   "rows": 212
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261215T171100Z-20261216T002621Z-e04ff6bb85cd.vortex",
+   "kind": "residual",
+   "rows": 1834
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261216T101841Z-20261216T213951Z-abf160b2c7b5.vortex",
+   "kind": "residual",
+   "rows": 1719
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261216T002621Z-20261216T101841Z-becbbdad3ed8.vortex",
+   "kind": "residual",
+   "rows": 1957
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261216T213951Z-20261217T034731Z-f40cc0db6a62.vortex",
+   "kind": "residual",
+   "rows": 1710
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261217T124422Z-20261217T211432Z-1f63580af06b.vortex",
+   "kind": "residual",
+   "rows": 1756
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T131642Z-20261219T155602Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 220
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T155602Z-20261219T170802Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 236
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T170802Z-20261219T180631Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 104
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T180631Z-20261219T190301Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 120
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T190301Z-20261219T195712Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 164
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T195712Z-20261219T205332Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 108
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T205332Z-20261219T214432Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 256
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T214432Z-20261219T223722Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 198
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T223722Z-20261219T231001Z-df3b55e5de6f.vortex",
+   "kind": "residual",
+   "rows": 220
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261217T211432Z-20261218T192824Z-46dc167bc68e.vortex",
+   "kind": "residual",
+   "rows": 4201
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261218T192824Z-20261219T131642Z-217b0aaeb593.vortex",
+   "kind": "residual",
+   "rows": 3404
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261222T193142Z-20261222T202043Z-a35a13c103a2.vortex",
+   "kind": "residual",
+   "rows": 242
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261222T202043Z-20261222T211800Z-a35a13c103a2.vortex",
+   "kind": "residual",
+   "rows": 84
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261220T044752Z-20261220T225332Z-034b3338d3b7.vortex",
+   "kind": "residual",
+   "rows": 3507
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261220T225332Z-20261221T081002Z-769ccd0f3a7f.vortex",
+   "kind": "residual",
+   "rows": 1873
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261219T231001Z-20261220T044752Z-b5c2f1e9cded.vortex",
+   "kind": "residual",
+   "rows": 1133
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261222T211800Z-20261222T223107Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 204
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261222T223107Z-20261222T234110Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 284
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261222T234110Z-20261223T004429Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 104
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T004429Z-20261223T012941Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 180
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T012941Z-20261223T021830Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 420
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T021830Z-20261223T030900Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 272
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T030900Z-20261223T035931Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 89
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T035931Z-20261223T044949Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 556
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T044949Z-20261223T054200Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 176
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T054200Z-20261223T063940Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 180
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T063940Z-20261223T074350Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 44
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T074350Z-20261223T085509Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 416
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T085509Z-20261223T101819Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 72
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T101819Z-20261223T114610Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 132
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T114610Z-20261223T131230Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 192
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T131230Z-20261223T142700Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 188
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T142700Z-20261223T153939Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 60
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T153939Z-20261223T165330Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 100
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T165330Z-20261223T175400Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 136
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T175400Z-20261223T185400Z-f99400487046.vortex",
+   "kind": "residual",
+   "rows": 136
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T185400Z-20261223T195539Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 64
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T195539Z-20261223T204800Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 196
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T204800Z-20261223T213801Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 72
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T213801Z-20261223T222410Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T222410Z-20261223T231930Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 208
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261223T231930Z-20261224T001431Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 208
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T001431Z-20261224T011341Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 428
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T011341Z-20261224T021132Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 326
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T021132Z-20261224T032005Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 486
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T032005Z-20261224T042643Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 316
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T042643Z-20261224T053450Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 108
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T053450Z-20261224T065000Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 95
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T065000Z-20261224T081600Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 208
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T081600Z-20261224T094621Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 180
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T094621Z-20261224T120840Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 296
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T120840Z-20261224T145400Z-3b46278a414d.vortex",
+   "kind": "residual",
+   "rows": 232
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261213T184914Z-20261215T171100Z-353e7e7a984b.vortex",
+   "kind": "residual",
+   "rows": 1136
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261221T081002Z-20261221T215142Z-655d99c503d9.vortex",
+   "kind": "residual",
+   "rows": 2059
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261221T215142Z-20261222T082002Z-276721a5dd2d.vortex",
+   "kind": "residual",
+   "rows": 1727
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261222T082002Z-20261222T193142Z-57c01c4acdc2.vortex",
+   "kind": "residual",
+   "rows": 1586
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T145400Z-20261224T164110Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 108
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T164110Z-20261224T175500Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 288
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T175500Z-20261224T190640Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 60
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T190640Z-20261224T201241Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 120
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T201241Z-20261224T211810Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 32
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T211810Z-20261224T222212Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 132
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T222212Z-20261224T232411Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 140
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261224T232411Z-20261225T002731Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 172
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T002731Z-20261225T013821Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 176
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T013821Z-20261225T025250Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 300
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T025250Z-20261225T041002Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 196
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T041002Z-20261225T052640Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T052640Z-20261225T063949Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 148
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T063949Z-20261225T080040Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 72
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T080040Z-20261225T092849Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 213
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T092849Z-20261225T110509Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 224
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T110509Z-20261225T124500Z-f09e55a76dc8.vortex",
+   "kind": "residual",
+   "rows": 96
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261217T060131Z-20261217T124422Z-fe3fcac9f7fa.vortex",
+   "kind": "residual",
+   "rows": 1023
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T055400Z-20261227T064200Z-950d0e237da5.vortex",
+   "kind": "delta",
+   "rows": 60
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T064200Z-20261227T065400Z-e1f538f28c7f.vortex",
+   "kind": "delta",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T065400Z-20261227T073100Z-b82a81d9d959.vortex",
+   "kind": "delta",
+   "rows": 60
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T073100Z-20261227T083100Z-ba76849b55db.vortex",
+   "kind": "delta",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T083100Z-20261227T091600Z-4ca46a791222.vortex",
+   "kind": "delta",
+   "rows": 24
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T124500Z-20261225T143049Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 176
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T143049Z-20261225T153359Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 156
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T153359Z-20261225T162840Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 167
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T162840Z-20261225T172039Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 36
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T172039Z-20261225T181220Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 172
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T181220Z-20261225T191639Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 284
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T191639Z-20261225T201550Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 152
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T201550Z-20261225T212150Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 188
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T212150Z-20261225T222151Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 64
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T222151Z-20261225T232550Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 100
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261225T232550Z-20261226T003843Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 284
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T003843Z-20261226T014500Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 192
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T014500Z-20261226T030151Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 166
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T030151Z-20261226T041700Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 500
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T041700Z-20261226T053340Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 132
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T053340Z-20261226T065430Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 120
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T065430Z-20261226T085400Z-4ca46a791222.vortex",
+   "kind": "residual",
+   "rows": 200
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T091600Z-20261227T093700Z-ef20939ec246.vortex",
+   "kind": "delta",
+   "rows": 36
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T093700Z-20261227T101500Z-3717bb38b692.vortex",
+   "kind": "delta",
+   "rows": 24
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T101500Z-20261227T111500Z-f771a082209a.vortex",
+   "kind": "delta",
+   "rows": 88
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T112200Z-20261227T121500Z-16c6e834cccc.vortex",
+   "kind": "delta",
+   "rows": 44
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T122200Z-20261227T131000Z-af8a5aeda148.vortex",
+   "kind": "delta",
+   "rows": 44
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T131000Z-20261227T141000Z-ca72acdd9356.vortex",
+   "kind": "delta",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T141000Z-20261227T151000Z-0919fab68e36.vortex",
+   "kind": "delta",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T151000Z-20261227T160500Z-913c2a40faab.vortex",
+   "kind": "delta",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T160500Z-20261227T162300Z-ba992fe8de97.vortex",
+   "kind": "delta",
+   "rows": 24
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T162300Z-20261227T172300Z-7690fd1a7b26.vortex",
+   "kind": "delta",
+   "rows": 108
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T172300Z-20261227T174100Z-7690fd1a7b26.vortex",
+   "kind": "delta",
+   "rows": 80
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T174100Z-20261227T184100Z-dfaf5811be8f.vortex",
+   "kind": "delta",
+   "rows": 128
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T184100Z-20261227T190900Z-dfaf5811be8f.vortex",
+   "kind": "delta",
+   "rows": 24
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T190900Z-20261227T200900Z-16acccfff97b.vortex",
+   "kind": "delta",
+   "rows": 252
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T200900Z-20261227T210900Z-c0ab6a90a55f.vortex",
+   "kind": "delta",
+   "rows": 24
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T210900Z-20261227T220900Z-8d4fd1e00a11.vortex",
+   "kind": "delta",
+   "rows": 72
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T220900Z-20261227T230900Z-4e30e6e8da56.vortex",
+   "kind": "delta",
+   "rows": 84
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T230900Z-20261227T234200Z-58ddd0be977a.vortex",
+   "kind": "delta",
+   "rows": 20
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261227T234200Z-20261228T004200Z-954bd62d16fa.vortex",
+   "kind": "delta",
+   "rows": 128
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T004200Z-20261228T014200Z-298ce2116a2d.vortex",
+   "kind": "delta",
+   "rows": 124
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T014200Z-20261228T024200Z-44c910351a3a.vortex",
+   "kind": "delta",
+   "rows": 112
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T024200Z-20261228T034200Z-2636912ac1ed.vortex",
+   "kind": "delta",
+   "rows": 188
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T034200Z-20261228T044200Z-50e1ff5be24c.vortex",
+   "kind": "delta",
+   "rows": 220
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T044200Z-20261228T054200Z-dd23a350461a.vortex",
+   "kind": "delta",
+   "rows": 44
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T085400Z-20261226T105730Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 124
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T105730Z-20261226T124300Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 296
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T124300Z-20261226T142542Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 364
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T142542Z-20261226T155320Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 168
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T155320Z-20261226T171700Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 336
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T171700Z-20261226T183240Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 356
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T183240Z-20261226T194059Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 312
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T194059Z-20261226T204459Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 144
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T204459Z-20261226T214800Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 160
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T214800Z-20261226T225000Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 208
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T225000Z-20261226T235149Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 212
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261226T235149Z-20261227T005520Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 116
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261227T005520Z-20261227T020501Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 160
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261227T020501Z-20261227T031340Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 152
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261227T031340Z-20261227T041210Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 155
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261227T041210Z-20261227T050109Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 80
+  },
+  {
+   "key": "v2/tables/match_player/g3/residual/20261227T050109Z-20261227T055400Z-89b331771b3c.vortex",
+   "kind": "residual",
+   "rows": 36
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T060100Z-20261228T070100Z-d6bf3d9075fe.vortex",
+   "kind": "delta",
+   "rows": 132
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T070500Z-20261228T080100Z-98ec277a296f.vortex",
+   "kind": "delta",
+   "rows": 48
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T080100Z-20261228T090100Z-7c74e6f13979.vortex",
+   "kind": "delta",
+   "rows": 72
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T090100Z-20261228T100100Z-b73bc5ded360.vortex",
+   "kind": "delta",
+   "rows": 136
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T100100Z-20261228T110100Z-c3840ee3e6a1.vortex",
+   "kind": "delta",
+   "rows": 160
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T110100Z-20261228T120100Z-66a6f99dd52a.vortex",
+   "kind": "delta",
+   "rows": 116
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T120100Z-20261228T130100Z-a7566ce4fe31.vortex",
+   "kind": "delta",
+   "rows": 120
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T130100Z-20261228T134100Z-6271959d28d3.vortex",
+   "kind": "delta",
+   "rows": 36
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T134100Z-20261228T144100Z-a942a74e4431.vortex",
+   "kind": "delta",
+   "rows": 44
+  },
+  {
+   "key": "v2/tables/match_player/g3/delta/20261228T144100Z-20261228T154100Z-751905761e80.vortex",
+   "kind": "delta",
+   "rows": 220
+  }
+ ]
+}

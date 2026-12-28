@@ -3,11 +3,10 @@ title = "Website Gitleaks configuration"
 [extend]
 useDefault = true
 
-# This commit added the already-public Cloudflare Web Analytics site identifier
-# to previously uncovered landing pages. The identifier is shipped to browsers
-# by design and is not an authentication credential.
-[allowlist]
-description = "Public Cloudflare Web Analytics site identifier additions"
-commits = [
-  "3e02a827e148408058eb02769c967012f5d7f9bf",
-]
+[[allowlists]]
+description = "Public Cloudflare Web Analytics site identifier in data-cf-beacon"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+regexes = ['''data-cf-beacon=\\?["']\{\s*\\?"token\\?"\s*:\s*\\?"[0-9a-f]{32}\\?"''']
+stopwords = ["243469fbeb3f43d995584a9e2e779ca6"]

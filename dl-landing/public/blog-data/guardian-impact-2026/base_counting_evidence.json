@@ -1,0 +1,455 @@
+{
+ "tally": {
+  "both_dead": 23,
+  "one_dead": 0,
+  "none_dead": 13,
+  "matches": 6,
+  "guardians_per_lane_team": [
+   2
+  ],
+  "entries_per_lane_team": [
+   0,
+   1
+  ],
+  "guardian_max_health": [
+   4000
+  ],
+  "offset_spread_first_death_s": {
+   "160210396": 63.7,
+   "160528598": 326.9,
+   "161831082": 4.1,
+   "162252118": 18.5,
+   "162298548": 268.7,
+   "162299521": 892.8
+  },
+  "offset_spread_second_death_s": {
+   "160210396": 0.5,
+   "160528598": 0.6,
+   "161831082": 0.2,
+   "162252118": 0.7,
+   "162298548": 0.5,
+   "162299521": 0.8
+  }
+ },
+ "lanes": [
+  {
+   "match_id": 160210396,
+   "team": "Team0",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    1839.1,
+    1875.2
+   ],
+   "metadata_destroyed_time_s": [
+    1819
+   ]
+  },
+  {
+   "match_id": 160210396,
+   "team": "Team0",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    1462.9,
+    1469.0
+   ],
+   "metadata_destroyed_time_s": [
+    1413
+   ]
+  },
+  {
+   "match_id": 160210396,
+   "team": "Team0",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    1830.2,
+    1900.5
+   ],
+   "metadata_destroyed_time_s": [
+    1844
+   ]
+  },
+  {
+   "match_id": 160210396,
+   "team": "Team1",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 160210396,
+   "team": "Team1",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": []
+  },
+  {
+   "match_id": 160210396,
+   "team": "Team1",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": []
+  },
+  {
+   "match_id": 160528598,
+   "team": "Team0",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    1082.0,
+    1416.9
+   ],
+   "metadata_destroyed_time_s": [
+    1342
+   ]
+  },
+  {
+   "match_id": 160528598,
+   "team": "Team0",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    1063.9,
+    1072.2
+   ],
+   "metadata_destroyed_time_s": [
+    997
+   ]
+  },
+  {
+   "match_id": 160528598,
+   "team": "Team0",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    1334.3,
+    1342.2
+   ],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 160528598,
+   "team": "Team1",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    1900.5,
+    1909.6
+   ],
+   "metadata_destroyed_time_s": [
+    1835
+   ]
+  },
+  {
+   "match_id": 160528598,
+   "team": "Team1",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 160528598,
+   "team": "Team1",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    1667.9,
+    1911.8
+   ],
+   "metadata_destroyed_time_s": [
+    1837
+   ]
+  },
+  {
+   "match_id": 161831082,
+   "team": "Team0",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    1438.5,
+    1444.5
+   ],
+   "metadata_destroyed_time_s": [
+    1400
+   ]
+  },
+  {
+   "match_id": 161831082,
+   "team": "Team0",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    1264.5,
+    1272.5
+   ],
+   "metadata_destroyed_time_s": [
+    1228
+   ]
+  },
+  {
+   "match_id": 161831082,
+   "team": "Team0",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    1718.6,
+    1722.7
+   ],
+   "metadata_destroyed_time_s": [
+    1678
+   ]
+  },
+  {
+   "match_id": 161831082,
+   "team": "Team1",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 161831082,
+   "team": "Team1",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 161831082,
+   "team": "Team1",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": []
+  },
+  {
+   "match_id": 162252118,
+   "team": "Team0",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 162252118,
+   "team": "Team0",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    2124.2,
+    2130.5
+   ],
+   "metadata_destroyed_time_s": [
+    2060
+   ]
+  },
+  {
+   "match_id": 162252118,
+   "team": "Team0",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 162252118,
+   "team": "Team1",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    2139.4,
+    2150.8
+   ],
+   "metadata_destroyed_time_s": [
+    2081
+   ]
+  },
+  {
+   "match_id": 162252118,
+   "team": "Team1",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    2491.7,
+    2516.1
+   ],
+   "metadata_destroyed_time_s": [
+    2446
+   ]
+  },
+  {
+   "match_id": 162252118,
+   "team": "Team1",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    2177.3,
+    2187.0
+   ],
+   "metadata_destroyed_time_s": [
+    2117
+   ]
+  },
+  {
+   "match_id": 162298548,
+   "team": "Team0",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": []
+  },
+  {
+   "match_id": 162298548,
+   "team": "Team0",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 162298548,
+   "team": "Team0",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    2113.5,
+    2382.7
+   ],
+   "metadata_destroyed_time_s": [
+    2274
+   ]
+  },
+  {
+   "match_id": 162298548,
+   "team": "Team1",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    1328.1,
+    1332.6
+   ],
+   "metadata_destroyed_time_s": [
+    1224
+   ]
+  },
+  {
+   "match_id": 162298548,
+   "team": "Team1",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    1636.2,
+    1636.2
+   ],
+   "metadata_destroyed_time_s": [
+    1528
+   ]
+  },
+  {
+   "match_id": 162298548,
+   "team": "Team1",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    1975.1,
+    1978.7
+   ],
+   "metadata_destroyed_time_s": [
+    1870
+   ]
+  },
+  {
+   "match_id": 162299521,
+   "team": "Team0",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": []
+  },
+  {
+   "match_id": 162299521,
+   "team": "Team0",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    2228.9,
+    2239.1
+   ],
+   "metadata_destroyed_time_s": [
+    2186
+   ]
+  },
+  {
+   "match_id": 162299521,
+   "team": "Team0",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [],
+   "metadata_destroyed_time_s": [
+    0
+   ]
+  },
+  {
+   "match_id": 162299521,
+   "team": "Team1",
+   "lane": 1,
+   "guardians": 2,
+   "death_gametime_s": [
+    1374.1,
+    2269.9
+   ],
+   "metadata_destroyed_time_s": [
+    2216
+   ]
+  },
+  {
+   "match_id": 162299521,
+   "team": "Team1",
+   "lane": 3,
+   "guardians": 2,
+   "death_gametime_s": [
+    2299.8,
+    2303.9
+   ],
+   "metadata_destroyed_time_s": [
+    2250
+   ]
+  },
+  {
+   "match_id": 162299521,
+   "team": "Team1",
+   "lane": 4,
+   "guardians": 2,
+   "death_gametime_s": [
+    1876.9,
+    1879.2
+   ],
+   "metadata_destroyed_time_s": [
+    1826
+   ]
+  }
+ ]
+}

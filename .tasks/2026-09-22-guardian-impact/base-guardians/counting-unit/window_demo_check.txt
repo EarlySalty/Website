@@ -1,0 +1,3 @@
+106000001 404 b'{"status":404,"error":"No demo available for match 106000001"}'
+106999995 404 b'{"status":404,"error":"No demo available for match 106999995"}'
+106750000 404 b'{"status":404,"error":"No demo available for match 106750000"}'
