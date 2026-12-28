@@ -39,6 +39,7 @@ export default defineConfig({
         blogDeadlockObjectives2026: 'blog/deadlock-objectives-2026/index.html',
         blogDeadlockGuardianImpact2026: 'blog/deadlock-guardian-impact-2026/index.html',
         blogTwitchReichweite2026: 'blog/twitch-reichweite-2026/index.html',
+        blogDeadlockBrainArchitektur2026: 'blog/deadlock-brain-architektur-2026/index.html',
         blogDeadlockCheaterAnalyse2026: 'blog/deadlock-cheater-analyse-2026/index.html',
       },
     },
