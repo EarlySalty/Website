@@ -5,7 +5,7 @@
    ────────────────────────────────────────────────────────────── */
 import {
   STAND, KORPUS, RAENGE, FLAGS, BENCHMARK, AUDIT, BODYAIM, TELEMETRIE,
-  PAUSE, ML, AUSBLICK,
+  PAUSE, PAUSEN_KORPUS, REPLAY_TEST, ML, AUSBLICK,
 } from './data.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
@@ -79,6 +79,11 @@ export const lobbyEinsVon = (r) => {
 const [demoA, demoB, demoC, demoD, demoE] = PAUSE.demos;
 const uhNach = PAUSE.demos.map((d) => d.uh_nach);
 const [aeraAlt, , , aeraSep, aeraNeu] = ML.aeren;
+
+const RT = REPLAY_TEST;
+const [rtMarkiert, rtNormal] = RT.gruppen;
+const anteil = (k, n) => (k / n) * 100;
+const signal = (name) => RT.signale.find((r) => r.name === name);
 
 const trainNeuCheats = ML.train_cheats - ML.train_cheats_alt;
 const trainNeuNeg = ML.train_negative - ML.train_negative_alt;
@@ -217,7 +222,47 @@ export const FILL = {
   'pause-nach-min': FMT.uh(Math.min(...uhNach)),
   'pause-nach-max': FMT.uh(Math.max(...uhNach)),
 
+  'pk-matches': n0(PAUSEN_KORPUS.matches),
+  'pk-ohne': n0(PAUSEN_KORPUS.ohne),
+  'pk-mit': n0(PAUSEN_KORPUS.mit),
+  'pk-ohne-pct': d1(PAUSEN_KORPUS.ohne_pct),
+  'pk-mit-pct': d1(PAUSEN_KORPUS.mit_pct),
+  'pk-haufen': n0(PAUSEN_KORPUS.haufen),
+  'pk-haufen-min': n0(PAUSEN_KORPUS.haufen_min),
+
   /* Kapitel 5 */
+  'rt-matches': n0(RT.matches),
+  'rt-andere': n0(RT.matches - 1),
+  'rt-spieler': n0(RT.spieler),
+  'rt-markiert': n0(rtMarkiert.n),
+  'rt-unmarkiert': n0(RT.spieler - rtMarkiert.n),
+  'rt-auc-gesamt': d2(RT.auc_gesamt),
+  'rt-auc-treffer': d2(signal('Trefferquote').auc),
+  'rt-auc-flick': d2(signal('Flicks').auc),
+  'rt-auc-silent': d2(signal('Silent Aim').auc),
+  'rt-m-strong': n0(rtMarkiert.strong),
+  'rt-m-strong-pct': n0(anteil(rtMarkiert.strong, rtMarkiert.n)),
+  'rt-m-notable-pct': n0(anteil(rtMarkiert.notable, rtMarkiert.n)),
+  'rt-n-strong-pct': d1(anteil(rtNormal.strong, rtNormal.n)),
+  'rt-n-notable-pct': d1(anteil(rtNormal.notable, rtNormal.n)),
+  'rt-n-lobby': n0(1 / (1 - (1 - rtNormal.strong / rtNormal.n) ** KORPUS.lobby_groesse)),
+  'rt-alt-matches': n0(RT.alt_matches),
+  'rt-silent-vor': d2(RT.silent_vor),
+  'rt-silent-nach': d2(RT.silent_nach),
+  'rt-ht-vor': n0(RT.verfolgung_vor),
+  'rt-ht-nach': n0(RT.verfolgung_nach),
+  'rt-ht-weg': n0(anteil(RT.verfolgung_vor - RT.verfolgung_nach, RT.verfolgung_vor)),
+  'rt-reak-auc': d2(RT.reaktion.auc),
+  'rt-reak-verdeckt': d1(RT.reaktion.verdeckt_s),
+  'rt-reak-fenster': d1(RT.reaktion.fenster_s),
+  'rt-reak-vor': n0(RT.reaktion.strong_vor),
+  'rt-reak-nach': n0(RT.reaktion.strong_nach),
+  'rt-reak-gesamt': n0(RT.reaktion.mind_notable),
+  'rt-erste-markiert': n0(RT.erste_markiert),
+  'rt-hs-markiert': n0(RT.hs_markiert),
+  'rt-hs-andere': n0(RT.hs_andere),
+
+  /* Kapitel 6 */
   'ml-bags': n0(ML.bags),
   'ml-fpr': n0(ML.fpr_ziel_pct),
   'ml-test': n0(ML.test_cheats),
@@ -269,7 +314,7 @@ export const FILL = {
   'ml-body-v3': n0(ML.body_v3),
   'ml-body-v4a': n0(ML.body_v4a),
 
-  /* Kapitel 6 */
+  /* Kapitel 7 */
   'aus-parquet': d1(AUSBLICK.parquet_zeilen_ca / 1e6),
   'aus-badge-von': n0(AUSBLICK.badge_von),
   'aus-badge-bis': n0(AUSBLICK.badge_bis),

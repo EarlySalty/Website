@@ -1,12 +1,13 @@
 import {
-  KORPUS, RAENGE, BENCHMARK, AUDIT, TELEMETRIE, METHODEN, PAUSE, ML, AUSBLICK,
+  KORPUS, RAENGE, BENCHMARK, AUDIT, TELEMETRIE, METHODEN, PAUSE, REPLAY_TEST, ML, AUSBLICK,
 } from './data.js';
 import {
-  FILL, COUNTS, FMT, n0, d1, lobbyEinsVon,
+  FILL, COUNTS, FMT, n0, d1, d2, lobbyEinsVon,
 } from './fill.js';
 import {
   GOLD, TEAL, svgEl, buildTable, wireTableToggles, countUp, createCharts,
 } from '../../src/charts.js';
+import { wireShare } from '../../src/share-card.js';
 
 const {
   renderBars, renderGroupedBars, renderHBars, chartFrame, attachTooltip, legend,
@@ -203,7 +204,41 @@ buildTable('pause',
       `${FILL['pause-ref-von']} bis ${FILL['pause-ref-bis']}`, '', '', ''],
   ]);
 
-/* ── Kapitel 5: Fehlalarme nach Spielzeitraum ─────────────────── */
+/* ── Kapitel 5: Replay-Test ───────────────────────────────────── */
+const signalName = (s) => `${s.name}${s.uhr ? ' *' : ''}`;
+renderHBars(q('[data-chart="replay-auc"]'), REPLAY_TEST.signale.map((s) => ({
+  name: signalName(s),
+  sub: s.sub,
+  value: s.auc,
+  display: d2(s.auc),
+  color: s.gewertet ? GOLD : TEAL,
+})), { maxValue: 1, ariaLabel: 'Welche Replay-Signale markierte Spieler verraten' });
+
+buildTable('replay-auc',
+  ['Messwert', 'AUC', 'Fließt in die Replay-Einstufung ein', 'Hängt an der Replay-Uhr'],
+  REPLAY_TEST.signale.map((s) => [
+    s.sub ? `${s.name} (${s.sub})` : s.name, d2(s.auc), s.gewertet ? 'ja' : 'nein', s.uhr ? 'ja' : 'nein',
+  ]));
+
+const stufe = (k, n) => `${n0(k)} (${d1((k / n) * 100)} %)`;
+buildTable('replay-stufen',
+  ['Gruppe', 'Spieler', 'Sehr ungewöhnlich', 'Ungewöhnlich', 'Typisch', 'Zu wenig Daten'],
+  REPLAY_TEST.gruppen.map((g) => [
+    g.name, n0(g.n), stufe(g.strong, g.n), stufe(g.notable, g.n), n0(g.typical), n0(g.wenig),
+  ]));
+
+const kartenSignale = ['Trefferquote', 'Fadenkreuz am Gegner', 'Flicks', 'Silent Aim', 'Snaps'];
+wireShare(q('[data-replay-share]'), () => ({
+  eyebrow: 'Cheat-Erkennung in Deadlock',
+  title: 'Was verrät einen Cheater im Replay?',
+  rows: kartenSignale.map((name) => {
+    const s = REPLAY_TEST.signale.find((r) => r.name === name);
+    return { label: s.name, value: d2(s.auc), share: s.auc };
+  }),
+  note: `Trennschärfe (AUC) gegen Valves Markierung: 0,5 ist ein Münzwurf, 1,0 trennt perfekt. ${FILL['rt-matches']} Matches, ${FILL['rt-spieler']} Spieler, Auswahl aus zehn Messwerten.`,
+}), () => 'deadlock-cheater-replay-signale', () => `${window.location.origin}${window.location.pathname}#replay-test`);
+
+/* ── Kapitel 6: Fehlalarme nach Spielzeitraum ─────────────────── */
 renderGroupedBars(q('[data-chart="aeren"]'), ML.aeren.map((e) => ({
   key: e.label,
   label: e.label,
@@ -233,7 +268,7 @@ buildTable('aeren',
       `<b>${n0(summe('strikt_v3'))}</b>`, `<b>${n0(summe('strikt_v4a'))}</b>`],
   ]);
 
-/* ── Kapitel 6 und 7: Tabellen ────────────────────────────────── */
+/* ── Kapitel 7 und 8: Tabellen ────────────────────────────────── */
 buildTable('ausblick',
   ['Baustein', 'Stand', 'Ziel'],
   AUSBLICK.schritte.map((s) => [`<b>${s.was}</b>`, s.stand, s.ziel]));
@@ -256,6 +291,12 @@ buildTable('quellen',
     ['Replay-Telemetrie',
       `${n0(TELEMETRIE.demos)} Demos für Kontrollwerte; ${n0(PAUSE.demos.length)} pausierte und ${n0(PAUSE.referenz_demos)} unpausierte Demos für den Pausen-Fix; ${FILL['pause-probes']} Aufdeckungs-Proben`,
       'Dezember 2026'],
+    ['Replay-Test gegen Valves Markierung',
+      `${FILL['rt-matches']} Matches, ${FILL['rt-spieler']} Spieler, davon ${FILL['rt-markiert']} von Valve markiert`,
+      'Herbst 2026'],
+    ['Pausen-Vergleich',
+      `${FILL['pk-matches']} nachgeschlagene Matches, davon ${FILL['pk-mit']} pausiert`,
+      'November und Dezember 2026'],
     ['Review des ML-Kandidaten',
       `${n0(ML.test_cheats)} Cheats im versiegelten Test, ${n0(ML.train_cheats)} Cheats und ${FILL['ml-neg']} Kontrollen im Training, Dezember-Benchmark mit ${n0(ML.dez_n)} Haupt-Cheatern`,
       'Dezember 2026'],

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <title>Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?</title>
-  <meta name="description" content="1,25 Millionen Spieler-Matches, 14 gemeldete Cheater-Matches und 64-Hz-Replays: Bestätigte Cheats häufen sich zwischen Archon und Ascendant, in Phantom markiert unser Modell 0,248 Prozent der Spieler. Dazu ein Pausen-Uhr-Fehler in unserem Replay-Parser und ein ML-Modell, das wir trotz besserer Zahlen gestoppt haben." />
+  <meta name="description" content="1,25 Millionen Spieler-Matches, 14 gemeldete Cheater-Matches und 64-Hz-Replays: Bestätigte Cheats häufen sich zwischen Archon und Ascendant, in Phantom markiert das Modell 0,248 Prozent der Spieler. Dazu ein Pausen-Uhr-Fehler in unserem Replay-Parser und ein ML-Modell, das wir trotz besserer Zahlen gestoppt haben." />
   <link rel="canonical" href="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
   <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" />
   <meta property="og:type" content="article" />
@@ -20,7 +20,7 @@
   <meta property="og:locale" content="de_DE" />
   <meta property="og:site_name" content="Deutsche Deadlock Community" />
   <meta property="article:published_time" content="2026-12-28" />
-  <meta property="article:modified_time" content="2026-12-28T12:00:00+01:00" />
+  <meta property="article:modified_time" content="2026-12-28T19:12:00+01:00" />
   <meta property="article:section" content="Daten-Report" />
   <meta name="theme-color" content="#0b0b0b" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -43,9 +43,9 @@
           "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/#post",
           "headline": "Cheater in Deadlock: Wie verseucht ist High-ELO wirklich?",
           "alternativeHeadline": "Was 1,25 Millionen Spieler-Matches, 64-Hz-Replays und ein gestopptes ML-Modell über Cheating in Deadlock zeigen",
-          "description": "Daten-Report zu Cheating in Deadlock: 1.250.382 Spieler-Matches aus der Trainingstabelle von DeadlockDetect (Oktober 2024 bis 2. November 2026), davon 194.536 gerankte ungelabelte Spieler-Matches aus Oktober und November 2026. Bestätigte Cheats häufen sich im Korridor Archon bis Ascendant (bis 28,8 je 10.000), in Phantom markiert das Modell 0,248 Prozent der Spieler als VeryNotable, rechnerisch 1 von 34 Lobbys. Dazu der Eternus-Trugschluss, fünf Cheat-Methoden, der Pausen-Uhr-Fehler unseres Replay-Parsers im Umgang mit den zwei Source-2-Uhren und ein wegen Era-Confounding gestopptes ML-Modell. Mit Vorbehalten und Methodik.",
+          "description": "Daten-Report zu Cheating in Deadlock: 1.250.382 Spieler-Matches aus der Trainingstabelle von DeadlockDetect (Oktober 2024 bis 2. November 2026), davon 194.536 gerankte ungelabelte Spieler-Matches aus Oktober und November 2026. Bestätigte Cheats häufen sich im Korridor Archon bis Ascendant (bis 28,8 je 10.000), in Phantom markiert das Modell 0,248 Prozent der Spieler als VeryNotable, rechnerisch 1 von 34 Lobbys. Dazu der Eternus-Trugschluss, fünf Cheat-Methoden, der Pausen-Uhr-Fehler unseres Replay-Parsers im Umgang mit den zwei Source-2-Uhren, ein Test der Replay-Signale an 704 Matches mit Valves Markierung und ein wegen Era-Confounding gestopptes ML-Modell. Mit Vorbehalten und Methodik.",
           "datePublished": "2026-12-28",
-          "dateModified": "2026-12-28T12:00:00+01:00",
+          "dateModified": "2026-12-28T19:12:00+01:00",
           "inLanguage": "de-DE",
           "url": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/",
           "mainEntityOfPage": { "@type": "WebPage", "@id": "https://deutsche-deadlock-community.de/blog/deadlock-cheater-analyse-2026/" },
@@ -53,7 +53,7 @@
           "isAccessibleForFree": true,
           "articleSection": "Daten-Report",
           "keywords": "Deadlock, Cheater, Cheats, Anti-Cheat, Aimbot, Wallhack, High-ELO, Ranked, Source 2, Replay-Analyse, Machine Learning, Era-Confounding",
-          "wordCount": 3555,
+          "wordCount": 4374,
           "about": [
             { "@type": "VideoGame", "name": "Deadlock", "publisher": { "@type": "Organization", "name": "Valve Corporation" } },
             { "@type": "Thing", "name": "Cheating in Onlinespielen" },
@@ -166,6 +166,7 @@
                 <li><a href="#eternus">Der Eternus-Trugschluss</a></li>
                 <li><a href="#methoden">Wie Cheater heute cheaten</a></li>
                 <li><a href="#pausenbug">Der Pausen-Uhr-Fehler im Replay-Parser</a></li>
+                <li><a href="#replay-test">704 Replays gegen Valves Markierung</a></li>
                 <li><a href="#ml">Warum wir ein besseres Modell gestoppt haben</a></li>
                 <li><a href="#ausblick">Was als Nächstes kommt</a></li>
                 <li><a href="#methodik">Methodik und Grenzen</a></li>
@@ -179,7 +180,10 @@
             <p class="bl-eyebrow">Kapitel 1</p>
             <h2 class="bl-h2">Wie stark ist High-ELO betroffen?</h2>
             <p class="bl-lede">
-              Unsere Grundlage ist die Trainingstabelle von DeadlockDetect, unserem Werkzeug zur Cheat-Erkennung.
+              Unsere Grundlage ist die Trainingstabelle von DeadlockDetect, dem Werkzeug hinter unserem
+              <a href="/cheat-check">Cheat-Check</a>. Die ausgelieferten Modelle und die Bewertungsmethode hat
+              der Originalautor entwickelt, den die Seite dort nennt. Betrieb, Replay-Analyse und die Tests in
+              diesem Text kommen von uns.
               Sie enthält <span data-fill="korpus-gesamt">1.250.382</span> Spieler-Matches, also jeweils einen
               Spieler in einem Match, von <span data-fill="korpus-von">Oktober 2024</span> bis
               <span data-fill="korpus-bis">2. November 2026</span>. Darin stecken
@@ -232,7 +236,7 @@
             <p class="bl-p">
               Der zweite Blick gilt frischen Daten ohne Label: <span data-fill="oktnov-gerankt">194.536</span>
               gerankte Spieler-Matches aus Oktober und November 2026, die niemand gemeldet oder geprüft hat.
-              Unser ausgeliefertes Modell bewertet jeden Spieler aus drei Blickwinkeln: allein, im Kontext seines
+              Das ausgelieferte Modell bewertet jeden Spieler aus drei Blickwinkeln: allein, im Kontext seines
               Matches und im Vergleich mit den <span data-fill="lobby-andere">11</span> anderen in seiner Lobby.
               Als VeryNotable gilt, wer in allen drei Blickwinkeln im obersten
               <span data-fill="very-schwelle">1</span> Prozent liegt. Die Quote steigt mit dem Rang und erreicht
@@ -319,7 +323,7 @@
               einer Trefferquote von mindestens <span data-fill="z-acc-schwelle">3,5</span> Standardabweichungen
               über der Referenz steigt von
               <span data-fill="zacc35-initiate">0,083</span> Prozent in Initiate auf
-              <span data-fill="zacc35-eternus">0,261</span> Prozent in Eternus. Selbst unser eigenes Modell, das
+              <span data-fill="zacc35-eternus">0,261</span> Prozent in Eternus. Selbst das ausgelieferte Modell, das
               bereits gegen Helden-Referenzen normiert, markiert in Eternus
               <span data-fill="notable-eternus">1,37</span> Prozent der Spieler als Notable, in Initiate
               <span data-fill="notable-initiate">0,57</span> Prozent. Die Notable-Schwelle ist auf rund
@@ -344,7 +348,7 @@
               <span data-fill="pause-hz">64</span> Abtastungen pro Sekunde. Endstatistiken sagen, wie oft
               jemand trifft, das Replay zeigt, wie: ob das Fadenkreuz einem Gegner hinter einer Wand folgt, wie
               schnell nach einer Aufdeckung geschossen wird, ob Schüsse ins Leere gehen. Ein Profi trifft, weil
-              er gut steht und sauber trackt, ein Aimbot, weil das Fadenkreuz auf Ziele springt.
+              er gut steht und sauber trackt, bei einem Aimbot kann das Fadenkreuz auf Ziele springen.
             </p>
             <p class="bl-warn">
               <b>Können und Cheats lassen sich in Metadaten nicht sauber trennen</b>
@@ -359,7 +363,7 @@
             <p class="bl-eyebrow">Kapitel 3</p>
             <h2 class="bl-h2">Wie Cheater heute cheaten und Detektoren austricksen</h2>
             <p class="bl-lede">
-              Um zu sehen, wo unser Modell blind ist, haben wir im Dezember 2026 einen Benchmark gebaut:
+              Um zu sehen, wo das ausgelieferte Modell blind ist, haben wir im Dezember 2026 einen Benchmark gebaut:
               <span data-fill="bench-matches">14</span> gemeldete Cheater-Matches mit
               <span data-fill="bench-spieler">168</span> Spieler-Matches, darunter
               <span data-fill="bench-primaer">16</span> gemeldete Haupt-Cheater,
@@ -546,11 +550,18 @@
               kann echtes Verfolgen durch Wände sein oder ein zweiter Effekt. Wir sehen es uns an, bevor wir uns
               darauf verlassen.
             </p>
+            <p class="bl-p">
+              Wie weit der Fehler reichte, zeigt eine Auswertung von <span data-fill="pk-matches">114</span> nachgeschlagenen
+              Matches mit dem alten Stand. In den <span data-fill="pk-ohne">52</span> Matches ohne Pause lagen
+              <span data-fill="pk-ohne-pct">0,2</span> Prozent der Spieler beim Zielen auf verdeckte Gegner im obersten 5-Prozent-Bereich unserer Vergleichswerte,
+              in den <span data-fill="pk-mit">62</span> pausierten <span data-fill="pk-mit-pct">22,8</span> Prozent. Alle
+              <span data-fill="pk-haufen">15</span> Matches mit mindestens <span data-fill="pk-haufen-min">5</span> auffälligen Spielern waren
+              pausiert.
+            </p>
             <p class="bl-warn">
               <b>Der Fix ändert noch kein Urteil</b>
               Der Fix korrigiert die gespeicherten Zahlen, aber pausierte Matches bleiben vorerst aus dem
-              Replay-Urteil ausgeschlossen, bis die Vergleichswerte auf der neuen Analyse-Version neu gebaut
-              sind. Dass unpausierte Matches sich nicht verändern, haben wir bisher nur auf
+              Replay-Urteil ausgeschlossen. Neue Vergleichswerte sind seit dem 28. Dezember 2026 gebaut, aber noch nicht live. Dass unpausierte Matches sich nicht verändern, haben wir bisher nur auf
               <span data-fill="pause-ref-demos">2</span> Demos geprüft (U/H weicht um höchstens
               <span data-fill="pause-paritaet">0,008</span> ab), geplant sind rund
               <span data-fill="pause-paritaet-ziel">20</span>.
@@ -562,9 +573,111 @@
           </div>
         </section>
 
-        <section class="bl-section" id="ml">
+        <section class="bl-section" id="replay-test">
           <div class="container">
             <p class="bl-eyebrow">Kapitel 5</p>
+            <h2 class="bl-h2"><span data-fill="rt-matches">704</span> Replays gegen Valves Markierung</h2>
+            <p class="bl-lede">
+              Woran erkennt man einen Cheater im Replay wirklich? Im November 2026 haben wir
+              <span data-fill="rt-matches">704</span> Matches mit <span data-fill="rt-spieler">8.448</span> Spielern durch unsere
+              Replay-Analyse geschickt. <span data-fill="rt-markiert">335</span> dieser Spieler hatte Valve selbst markiert, die
+              übrigen <span data-fill="rt-unmarkiert">8.113</span> nicht. Für die Einstufung wurde jedes Match nur mit den anderen
+              <span data-fill="rt-andere">703</span> verglichen, damit sich niemand an sich selbst misst.
+            </p>
+            <p class="bl-p">
+              Die Trennschärfe messen wir als AUC. Nimm einen markierten und einen nicht markierten Spieler: Die
+              AUC sagt, wie oft der markierte den höheren Wert hat. Bei 0,5 ist das ein Münzwurf, bei 1,0 stimmt
+              es immer. Von den Replay-Werten trennt am besten ausgerechnet der einfachste, die Trefferquote mit
+              <span data-fill="rt-auc-treffer">0,98</span>. Alle gewerteten Messwerte zusammen kommen auf
+              <span data-fill="rt-auc-gesamt">0,96</span>. Ruckartiges Umschwenken kurz vor dem ersten Treffer, an das viele bei einem
+              Aimbot zuerst denken, liegt mit <span data-fill="rt-auc-flick">0,59</span> nah am Münzwurf. Messen konnten wir das nur, wo sich der Treffer genau einem Schuss zuordnen ließ.
+            </p>
+
+            <figure class="bl-figure" data-replay-share>
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Welche Replay-Signale markierte Spieler verraten</p>
+                <p class="bl-figure-note">
+                  AUC je Messwert, Skala von 0 bis 1, ein Münzwurf liegt bei 0,5. Gold fließt in die
+                  Replay-Einstufung ein, Türkis zeigen wir nur an. Werte mit Stern hängen an der Replay-Uhr aus
+                  Kapitel 4 und stammen aus der Zeit vor dem Fix.
+                </p>
+              </div>
+              <div class="bl-chart bl-hbars" data-chart="replay-auc"></div>
+              <button class="bl-table-toggle" data-table-for="replay-auc" aria-expanded="false">Als Tabelle anzeigen</button>
+              <div class="bl-table-wrap" data-table="replay-auc"></div>
+              <div class="sc-actions">
+                <button type="button" class="sc-button" data-share="image">Als Bild speichern</button>
+                <button type="button" class="sc-button" data-share="link">Link kopieren</button>
+              </div>
+            </figure>
+
+            <p class="bl-p">
+              Aus den Messwerten wird eine Einstufung: typisch, ungewöhnlich oder sehr ungewöhnlich. Von den
+              Spielern mit Valve-Markierung landeten <span data-fill="rt-m-strong-pct">25</span> Prozent bei „sehr
+              ungewöhnlich“ und weitere <span data-fill="rt-m-notable-pct">54</span> Prozent bei „ungewöhnlich“. In normalen
+              Matches waren es <span data-fill="rt-n-strong-pct">0,3</span> und <span data-fill="rt-n-notable-pct">2,9</span> Prozent. Das klingt
+              nach wenig, aber in einer Lobby sitzen <span data-fill="lobby">12</span> Leute: Rechnerisch hätte nach der damaligen Regel etwa eins von
+              <span data-fill="rt-n-lobby">28</span> normalen Matches einen „sehr ungewöhnlichen“ Spieler, ganz ohne Markierung
+              durch Valve.
+            </p>
+
+            <figure class="bl-figure">
+              <div class="bl-figure-head">
+                <p class="bl-figure-title">Einstufung nach Spielergruppe</p>
+                <p class="bl-figure-note">
+                  Annullierte Matches sind solche, die Valve nicht gewertet hat. Ihre übrigen Spieler sind keine
+                  saubere Vergleichsgruppe, deshalb stehen sie getrennt.
+                </p>
+              </div>
+              <div class="bl-table-wrap is-open" data-table="replay-stufen"></div>
+            </figure>
+
+            <h3 class="bl-h3">Zwei Signale, die wir korrigieren mussten</h3>
+            <p class="bl-p">
+              „Silent Aim“ nennt man Schüsse, die woanders hingehen, als die Kamera zeigt. In einer ersten Runde
+              mit <span data-fill="rt-alt-matches">46</span> Matches trennte dieser Messwert ordentlich, mit einer AUC von
+              <span data-fill="rt-silent-vor">0,70</span>. Dann fiel uns auf, dass wir den Schuss oft mit der Kamera vom Tick
+              davor verglichen. Wer sich schnell dreht, sah dadurch verdächtig aus. Mit der Kamera vom selben
+              Tick blieb <span data-fill="rt-silent-nach">0,52</span> übrig, kaum mehr als ein Münzwurf. Im großen Test waren es <span data-fill="rt-auc-silent">0,58</span>. Das Signal zählt seitdem nicht mehr mit.
+            </p>
+            <p class="bl-p">
+              Beim Verfolgen verdeckter Gegner lief es ähnlich. Geht jemand seitlich an einem stehenden Gegner
+              hinter einer Wand vorbei, sieht es so aus, als würde das Fadenkreuz ihn verfolgen. Seit wir nur noch zählen, wenn sich der Gegner selbst bewegt, sind in denselben 46 Matches von <span data-fill="rt-ht-vor">491</span> Verfolgungen
+              <span data-fill="rt-ht-nach">270</span> übrig. <span data-fill="rt-ht-weg">45</span> Prozent waren also die eigene Bewegung.
+            </p>
+
+            <h3 class="bl-h3">Was ein Reaktionstest gebracht hat</h3>
+            <p class="bl-p">
+              Später kam ein Messwert für die Reaktion dazu: Ein Gegner war mindestens
+              <span data-fill="rt-reak-verdeckt">1,5</span> Sekunden verdeckt, taucht auf und wird innerhalb von
+              <span data-fill="rt-reak-fenster">0,3</span> Sekunden getroffen. Allein kommt er auf eine AUC von
+              <span data-fill="rt-reak-auc">0,88</span>. Unter den markierten Spielern stieg die Zahl der „sehr ungewöhnlichen“
+              von <span data-fill="rt-reak-vor">90</span> auf <span data-fill="rt-reak-nach">109</span>. Mindestens „ungewöhnlich“ waren vorher
+              wie nachher <span data-fill="rt-reak-gesamt">267</span>. Er macht also Verdachtsfälle deutlicher, fand unter dem Strich aber keine zusätzlichen. Gleichzeitig stieg der Anteil „sehr ungewöhnlicher“ Spieler in Matches ohne Valve-Markierung von 0,47 auf 0,58 Prozent. Auch dieser Messwert hängt an der Replay-Uhr und stammt aus der Zeit vor dem Fix.
+            </p>
+
+            <h3 class="bl-h3">Warum das Replay trotzdem kein Urteil anhebt</h3>
+            <p class="bl-p">
+              In der ersten Runde waren <span data-fill="rt-erste-markiert">19</span> Spieler von Valve markiert, und alle
+              <span data-fill="rt-erste-markiert">19</span> hatte das Modell aus den Matchdaten schon in der höchsten Stufe. Das
+              Replay fand dort keinen einzigen zusätzlich. Für die übrigen Markierten des großen Tests haben wir das nicht geprüft. Die stärksten Replay-Werte messen außerdem dasselbe
+              wie die Endstatistik, nämlich wie oft jemand trifft. Zweimal dieselbe Beobachtung ist kein zweiter
+              Beweis. Deshalb zeigen wir die Replay-Werte daneben an, die Stufe des Modells ändern sie nicht.
+            </p>
+            <p class="bl-warn">
+              <b>Valves Markierung ist kein neutraler Prüfstein</b>
+              Markierte Spieler hatten im Median <span data-fill="rt-hs-markiert">70</span> Prozent Kopftrefferanteil, die übrigen
+              <span data-fill="rt-hs-andere">20</span>. Viele der Markierten dürften also auffällige Aimbots gewesen sein. Bei denen schneidet ein Test auf Treffer leicht gut ab. Über Body-Aimbots und Wallhacks aus Kapitel 3 sagen die Werte
+              wenig. „Nicht markiert“ heißt auch nicht „sauber“. Und wie viele der
+              <span data-fill="rt-matches">704</span> Matches pausiert waren, ist nicht festgehalten, die Werte mit Stern können
+              sich mit der neuen Vergleichsbasis also noch verschieben.
+            </p>
+          </div>
+        </section>
+
+        <section class="bl-section bl-section--tint" id="ml">
+          <div class="container">
+            <p class="bl-eyebrow">Kapitel 6</p>
             <h2 class="bl-h2">Warum wir ein ML-Modell trotz +<span data-fill="ml-gewinn">7,7</span> Prozentpunkten gestoppt haben</h2>
             <p class="bl-lede">
               Im Dezember stand ein neues Modell zur Auslieferung bereit: v4a, ein Ensemble aus
@@ -659,12 +772,12 @@
           </div>
         </section>
 
-        <section class="bl-section bl-section--tint" id="ausblick">
+        <section class="bl-section" id="ausblick">
           <div class="container">
-            <p class="bl-eyebrow">Kapitel 6</p>
+            <p class="bl-eyebrow">Kapitel 7</p>
             <h2 class="bl-h2">Was als Nächstes kommt</h2>
             <p class="bl-lede">
-              Die Lehre aus allen drei Geschichten: Endstatistiken reichen nicht, und jede neue Kennzahl braucht
+              Die Lehre aus allen vier Geschichten: Endstatistiken reichen nicht, und jede neue Kennzahl braucht
               eine Kontrolle, bevor sie jemanden belastet. Unser Replay-Korpus wird dazu die zweite Säule. Aus hohen Rängen (Rang-Abzeichen <span data-fill="aus-badge-von">93</span> bis
               <span data-fill="aus-badge-bis">114</span>, Phantom bis Eternus) liegen rund
               <span data-fill="aus-parquet">7,5</span> Millionen Rohzeilen vor. Von
@@ -689,16 +802,16 @@
             </figure>
 
             <p class="bl-p">
-              Für Spieler bleibt der wichtigste Weg der offizielle: Verdächtige Matches im Spiel melden. Unser
-              Werkzeug formuliert Auffälligkeiten bewusst neutral und spricht keine Urteile über Personen aus.
+              Für Spieler bleibt der wichtigste Weg der offizielle: Verdächtige Matches im Spiel melden. Der
+              Cheat-Check formuliert Auffälligkeiten bewusst neutral und spricht keine Urteile über Personen aus.
               Ein markierter Wert ist ein Anlass, ein Replay anzusehen, nicht mehr.
             </p>
           </div>
         </section>
 
-        <section class="bl-section" id="methodik">
+        <section class="bl-section bl-section--tint" id="methodik">
           <div class="container">
-            <p class="bl-eyebrow">Kapitel 7</p>
+            <p class="bl-eyebrow">Kapitel 8</p>
             <h2 class="bl-h2">Methodik und Grenzen</h2>
             <p class="bl-lede">
               Alle Auswertungen liefen nur lesend auf vorhandenen Daten. Die Seite zeigt ausschließlich
@@ -751,6 +864,16 @@
                   <span data-fill="pause-demos">5</span> pausierten und
                   <span data-fill="pause-ref-demos">2</span> unpausierten Demos geprüft. Das reicht für einen
                   Funktionsnachweis, nicht für Schwellen.
+                </p>
+              </div>
+              <div class="bl-method-card">
+                <h3>Replay-Test</h3>
+                <p>
+                  <span data-fill="rt-matches">704</span> Matches aus dem Herbst 2026, je etwa zur Hälfte annulliert und normal, also
+                  absichtlich nicht repräsentativ. Zwei weitere ließen sich nicht auswerten. Vergleichswerte
+                  ohne das jeweils geprüfte Match, einziges Label ist Valves Markierung. Der Lobby-Anteil ist wie
+                  oben unter Annahme der Unabhängigkeit gerechnet. Der Reaktionstest lief danach auf einer leicht anderen Auswahl (AUC aus 711 Replays, Einstufung aus 703 Matches) und mit einer zusätzlichen Regel, deshalb startet er bei <span data-fill="rt-reak-vor">90</span> statt
+                  <span data-fill="rt-m-strong">84</span> Spielern.
                 </p>
               </div>
               <div class="bl-method-card">

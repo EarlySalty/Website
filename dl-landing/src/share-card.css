@@ -1,0 +1,27 @@
+.sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.sc-button {
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(200, 168, 107, 0.45);
+  border-radius: 8px;
+  background: #1a1711;
+  color: #efd49d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sc-button:hover {
+  border-color: #efd49d;
+}
+
+.sc-button:focus-visible {
+  outline: 2px solid #efd49d;
+  outline-offset: 2px;
+}

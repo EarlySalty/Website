@@ -1,4 +1,5 @@
 @import url('../twitch-szene-2026/post.css');
+@import url('../../src/share-card.css');
 
 /* Ablauf der zwei Uhren im Pausen-Kapitel */
 .bl-flow {

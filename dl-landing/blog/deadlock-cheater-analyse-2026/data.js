@@ -186,6 +186,43 @@ export const PAUSE = {
   ],
 };
 
+export const PAUSEN_KORPUS = {
+  matches: 114, ohne: 52, mit: 62, ohne_pct: 0.2, mit_pct: 22.8, haufen: 15, haufen_min: 5,
+};
+
+export const REPLAY_TEST = {
+  matches: 704,
+  spieler: 8448,
+  auc_gesamt: 0.96,
+  signale: [
+    { name: 'Trefferquote', auc: 0.98, gewertet: true },
+    { name: 'Fadenkreuz am Gegner', sub: 'beim Schießen', auc: 0.92, gewertet: true },
+    { name: 'Vorzielen', sub: 'schon am Ziel, als es auftaucht', auc: 0.81, gewertet: true, uhr: true },
+    { name: 'Sofortschuss nach dem Zoomen', auc: 0.77, gewertet: true },
+    { name: 'Schüsse auf verdeckte Gegner', auc: 0.72, gewertet: true, uhr: true },
+    { name: 'Zielen auf verdeckte Gegner', auc: 0.68, gewertet: true, uhr: true },
+    { name: 'Verfolgen verdeckter Gegner', auc: 0.66, gewertet: true, uhr: true },
+    { name: 'Flicks', sub: 'ruckartig aufs Ziel', auc: 0.59, gewertet: false },
+    { name: 'Silent Aim', sub: 'Schuss neben der Kamera, aber nah am Gegner', auc: 0.58, gewertet: false },
+    { name: 'Snaps', sub: 'sprunghafte Kamera', auc: 0.45, gewertet: false },
+  ],
+  gruppen: [
+    { name: 'Von Valve markiert', n: 335, strong: 84, notable: 180, typical: 70, wenig: 1 },
+    { name: 'Nicht markiert, normale Matches', n: 4224, strong: 13, notable: 123, typical: 4076, wenig: 12 },
+    { name: 'Nicht markiert, annullierte Matches', n: 3865, strong: 39, notable: 183, typical: 3630, wenig: 13 },
+    { name: 'Nicht markiert, zwei Einzelfall-Matches', n: 24, strong: 0, notable: 2, typical: 22, wenig: 0 },
+  ],
+  alt_matches: 46,
+  silent_vor: 0.70,
+  silent_nach: 0.52,
+  verfolgung_vor: 491,
+  verfolgung_nach: 270,
+  reaktion: { auc: 0.88, verdeckt_s: 1.5, fenster_s: 0.3, strong_vor: 90, strong_nach: 109, mind_notable: 267 },
+  erste_markiert: 19,
+  hs_markiert: 70,
+  hs_andere: 20,
+};
+
 /* ML-Kandidat v4a gegen das ausgelieferte Modell v3 */
 export const ML = {
   fpr_ziel_pct: 1,
@@ -244,7 +281,7 @@ export const AUSBLICK = {
   demos_gesamt: 10015,
   demos_hz: 16,
   schritte: [
-    { was: 'Replay-Referenz neu bauen', stand: 'offen', ziel: 'Vergleichswerte für pausierte und unpausierte Matches auf der neuen Analyse-Version, erst danach zählen pausierte Matches im Urteil' },
+    { was: 'Replay-Referenz neu bauen', stand: 'gebaut, noch nicht live', ziel: 'Vergleichswerte für pausierte und unpausierte Matches auf der neuen Analyse-Version, erst danach zählen pausierte Matches im Urteil' },
     { was: '64-Hz-Validierungsebene', stand: 'geplant', ziel: 'Kampf-Trefferquote, Luftschüsse und Distanz-Kopftreffer über den extrahierten Replay-Korpus kalibrieren' },
     { was: 'Kugel-Geometrie für Wall-Hits', stand: 'geplant', ziel: 'eigenes Kollisionsmodell, Wall-Hit-Zähler erst zurück in die Ansicht, wenn er bei unter 0,5 Prozent der Kontrollspieler auslöst' },
     { was: 'Zeitlich gematchtes ML-Modell', stand: 'geplant', ziel: 'Kontrollen aus denselben Wochen und Patches wie die Cheats, Fehlalarme je Zeitraum und Era-AUC von höchstens etwa 0,6 als Pflichtzeilen' },
