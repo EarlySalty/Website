@@ -68,3 +68,6 @@ WORKFLOW.md
 me/
 .worktrees/
 dl-brand/social-preview/
+
+deco-elevator-new/audit/
+deco-elevator-new/audit-data.js
