@@ -1,23 +1,57 @@
 (() => {
   if (document.querySelector('[data-brand-nav-root]')) return
 
+  const english = document.documentElement.lang.toLowerCase().startsWith('en')
   const links = [
-    { label: 'Empfang', href: '/', floor: 'E' },
-    { label: 'Mitspieler', href: '/mitspieler/', floor: 'M' },
+    { label: english ? 'Lobby' : 'Empfang', href: '/', floor: 'E' },
+    { label: english ? 'Find teammates' : 'Mitspieler', href: '/mitspieler/', floor: 'M' },
     { label: 'Coaching', href: '/coaching/', floor: 'C' },
-    { label: 'Aktivität & Ränge', href: '/aktivitaet/', floor: 'A' },
-    { label: 'Patchnotes', href: '/patchnotes/', floor: 'P' },
+    { label: english ? 'Activity & ranks' : 'Aktivität & Ränge', href: '/aktivitaet/', floor: 'A' },
+    { label: english ? 'Patch notes' : 'Patchnotes', href: '/patchnotes/', floor: 'P' },
     { label: 'DevFeed', href: '/devfeed/', floor: 'V' },
-    { label: 'Tierlist', href: '/builds/', floor: 'T' },
-    { label: 'Helden', href: '/helden/', floor: 'H' },
+    { label: english ? 'Tier list' : 'Tierlist', href: '/builds/', floor: 'T' },
+    { label: english ? 'Heroes' : 'Helden', href: '/helden/', floor: 'H' },
     { label: 'Clips', href: '/community-clips/', floor: 'K' },
-    { label: 'Streamer', href: '/streamer/', floor: 'S' },
-    { label: 'Partner-Dashboard', href: '/twitch/dashboard', floor: 'D' },
-    { label: 'Beitreten', href: '/beitreten/', floor: 'B' },
+    { label: english ? 'Streamers' : 'Streamer', href: '/streamer/', floor: 'S' },
+    { label: english ? 'Partner dashboard' : 'Partner-Dashboard', href: '/twitch/dashboard', floor: 'D' },
+    { label: english ? 'Join' : 'Beitreten', href: '/beitreten/', floor: 'B' },
     { label: 'Blog', href: '/blog/', floor: 'L' },
-    { label: 'Wohin', href: '/wohin/', floor: 'W' },
-    { label: 'Transparenz', href: '/transparenz/', floor: '0' },
+    { label: english ? 'Where to go' : 'Wohin', href: '/wohin/', floor: 'W' },
+    { label: english ? 'Transparency' : 'Transparenz', href: '/transparenz/', floor: '0' },
   ]
+  const text = english
+    ? {
+        navigation: 'Main navigation',
+        menu: 'MENU',
+        open: 'Open navigation',
+        close: 'Close navigation',
+        currentFloor: 'Current floor',
+        selectedFloor: 'Selected floor',
+        floor: 'floor',
+        soundOn: 'Sound on',
+        soundOff: 'Sound off',
+        enableSound: 'Turn elevator sound on',
+        disableSound: 'Turn elevator sound off',
+        compact: 'Compact',
+        enableCompact: 'Turn compact navigation on',
+        disableCompact: 'Turn compact navigation off',
+      }
+    : {
+        navigation: 'Hauptnavigation',
+        menu: 'MENÜ',
+        open: 'Navigation öffnen',
+        close: 'Navigation schließen',
+        currentFloor: 'Aktuelle Etage',
+        selectedFloor: 'Gewählte Etage',
+        floor: 'Etage',
+        soundOn: 'Ton an',
+        soundOff: 'Ton aus',
+        enableSound: 'Fahrstuhlton einschalten',
+        disableSound: 'Fahrstuhlton ausschalten',
+        compact: 'Kompakt',
+        enableCompact: 'Kompakte Navigation einschalten',
+        disableCompact: 'Kompakte Navigation ausschalten',
+      }
 
   const script = document.currentScript
   const footerEnabled = script ? script.dataset.footer !== 'false' && script.dataset.brandFooter !== 'false' : false
@@ -31,12 +65,12 @@
 
   nav.className = 'brand-elevator-nav'
   nav.dataset.brandNavRoot = ''
-  nav.setAttribute('aria-label', 'Hauptnavigation')
+  nav.setAttribute('aria-label', text.navigation)
   nav.innerHTML = `
-    <button class="brand-elevator-call" type="button" aria-expanded="false" aria-controls="${panelId}" aria-label="Navigation öffnen">
+    <button class="brand-elevator-call" type="button" aria-expanded="false" aria-controls="${panelId}" aria-label="${text.open}">
       <span class="brand-call-arrow" aria-hidden="true">▲</span>
       <span class="brand-call-jewel" aria-hidden="true"></span>
-      <span class="brand-call-label" aria-hidden="true">MENÜ</span>
+      <span class="brand-call-label" aria-hidden="true">${text.menu}</span>
       <span class="brand-call-arrow" aria-hidden="true">▼</span>
     </button>
     <div class="brand-elevator-panel" id="${panelId}">
@@ -47,7 +81,7 @@
 
       <div class="brand-panel-header">
         <span class="brand-panel-emblem" aria-hidden="true"><i>✦</i></span>
-        <div class="brand-floor-indicator" role="status" aria-live="polite" aria-label="Aktuelle Etage ${currentFloor}">
+        <div class="brand-floor-indicator" role="status" aria-live="polite" aria-label="${text.currentFloor} ${currentFloor}">
           <span class="brand-indicator-arrow" aria-hidden="true">▲</span>
           <b><span class="brand-floor-glyph">${currentFloor}</span></b>
           <span class="brand-indicator-arrow brand-indicator-arrow-down" aria-hidden="true">▼</span>
@@ -56,13 +90,13 @@
       </div>
 
       <div class="brand-panel-controls">
-        <button class="brand-panel-toggle brand-sound-toggle" type="button" aria-pressed="${soundEnabled ? 'true' : 'false'}" aria-label="Fahrstuhlton ${soundEnabled ? 'ausschalten' : 'einschalten'}">
+        <button class="brand-panel-toggle brand-sound-toggle" type="button" aria-pressed="${soundEnabled ? 'true' : 'false'}" aria-label="${soundEnabled ? text.disableSound : text.enableSound}">
           <span aria-hidden="true">♪</span>
-          <b>Ton ${soundEnabled ? 'an' : 'aus'}</b>
+          <b>${soundEnabled ? text.soundOn : text.soundOff}</b>
         </button>
-        <button class="brand-panel-toggle brand-compact-toggle" type="button" aria-pressed="false" aria-label="Kompakte Navigation einschalten">
+        <button class="brand-panel-toggle brand-compact-toggle" type="button" aria-pressed="false" aria-label="${text.enableCompact}">
           <span aria-hidden="true">▥</span>
-          <b>Kompakt</b>
+          <b>${text.compact}</b>
         </button>
       </div>
 
@@ -90,8 +124,8 @@
   soundToggle.addEventListener('click', () => {
     soundEnabled = !soundEnabled
     soundToggle.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false')
-    soundToggle.setAttribute('aria-label', `Fahrstuhlton ${soundEnabled ? 'ausschalten' : 'einschalten'}`)
-    soundToggle.querySelector('b').textContent = `Ton ${soundEnabled ? 'an' : 'aus'}`
+    soundToggle.setAttribute('aria-label', soundEnabled ? text.disableSound : text.enableSound)
+    soundToggle.querySelector('b').textContent = soundEnabled ? text.soundOn : text.soundOff
     if (soundEnabled) {
       ensureAudioContext()
       playRelay()
@@ -102,7 +136,7 @@
     const compact = !nav.classList.contains('is-compact')
     nav.classList.toggle('is-compact', compact)
     compactToggle.setAttribute('aria-pressed', compact ? 'true' : 'false')
-    compactToggle.setAttribute('aria-label', `Kompakte Navigation ${compact ? 'ausschalten' : 'einschalten'}`)
+    compactToggle.setAttribute('aria-label', compact ? text.disableCompact : text.enableCompact)
   })
 
   document.addEventListener('keydown', (event) => {
@@ -157,7 +191,7 @@
     window.clearTimeout(selectionTimer)
     nav.classList.toggle('is-open', open)
     button.setAttribute('aria-expanded', open ? 'true' : 'false')
-    button.setAttribute('aria-label', open ? 'Navigation schließen' : 'Navigation öffnen')
+    button.setAttribute('aria-label', open ? text.close : text.open)
     setPanelAccessibility(open)
 
     if (!open) {
@@ -223,7 +257,7 @@
 
     const apply = () => {
       indicatorGlyph.textContent = floor
-      indicator.setAttribute('aria-label', `Gewählte Etage ${floor}`)
+      indicator.setAttribute('aria-label', `${text.selectedFloor} ${floor}`)
     }
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -318,7 +352,7 @@
         class="brand-floor-link"
         href="${link.href}"
         data-floor="${link.floor}"
-        aria-label="${link.label}, Etage ${link.floor}"
+        aria-label="${link.label}, ${text.floor} ${link.floor}"
         title="${link.label}"
         ${active ? `aria-current="${currentState(link.href, path)}"` : ''}
       >
@@ -367,7 +401,7 @@
 
   function mountPreferredSource() {
     if (document.querySelector('[data-preferred-source]')) return
-    if (shouldSkipPreferredSource(currentPath)) return
+    if (english || shouldSkipPreferredSource(currentPath)) return
 
     const wrap = document.createElement('div')
     wrap.className = 'brand-preferred-source'

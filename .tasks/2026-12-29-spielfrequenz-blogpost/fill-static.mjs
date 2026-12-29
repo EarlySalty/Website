@@ -3,6 +3,7 @@ import { werte } from '../../dl-landing/blog/deadlock-spielfrequenz-2026/fill.js
 
 const SEITEN = [
   ['dl-landing/blog/deadlock-spielfrequenz-2026/index.html', 'de'],
+  ['dl-landing/blog/deadlock-play-frequency-2026/index.html', 'en'],
 ]
 
 let fehler = 0

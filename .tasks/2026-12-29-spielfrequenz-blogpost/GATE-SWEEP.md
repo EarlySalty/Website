@@ -13,4 +13,4 @@ Pattern: every `bl-figure-note` and `bl-method-card` against the `WHERE`/`HAVING
 | Break | first recorded match has no break | exempt: no sample is claimed, 2,468 of 1,224,977 |
 | Routine | 20 to 40 matches, 30 days in the data | exempt: stated in the chapter and caption |
 
-The package is split by order of the gate manager: this branch carries the German post, the English post follows with an English site navigation.
+The package was split by order of the gate manager: the German post is merged as `fa604ce`. This branch carries the English post with the same corrections and a site navigation that follows the page language.
