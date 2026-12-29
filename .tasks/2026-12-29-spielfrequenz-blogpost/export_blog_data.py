@@ -179,7 +179,6 @@ out["routine"] = wr_rows(con, """
   FROM ev WHERE veteran = 1 AND l30 BETWEEN 20 AND 40 GROUP BY 1 ORDER BY 1
 """)
 
-# naive "days with exactly one game" vs first game on longer days (UTC days)
 out["ein_spiel_tage"] = wr_rows(con, """
   SELECT CASE WHEN day_total = 1 THEN 1 ELSE 2 END AS stufe, count(*) AS n, sum(won_i) AS wins
   FROM ev WHERE day_game = 1 GROUP BY 1 ORDER BY 1
@@ -192,7 +191,6 @@ out["stopp_nach_spiel1"] = [
     """).fetchall()
 ]
 
-# within-player (account-demeaned), accounts with >= 20 eval matches
 con.execute("""
 CREATE TEMP TABLE fe AS
 WITH pm AS (SELECT account_id, avg(won_i) AS p FROM ev GROUP BY 1 HAVING count(*) >= 20)
@@ -222,7 +220,6 @@ out["fe_pause"] = fe("""CASE WHEN gap_h < 0.5 THEN 0 WHEN gap_h < 2 THEN 1 WHEN 
 out["fe_held"] = fe("""CASE WHEN hero_m = 0 THEN 0 WHEN hero_m <= 4 THEN 1 WHEN hero_m <= 14 THEN 2 WHEN hero_m <= 39 THEN 3
                          WHEN hero_m <= 99 THEN 4 ELSE 5 END""", "hero_m IS NOT NULL")
 
-# tilt: same session (gap <= 4h), baseline = same player's win rate on OTHER days
 out["tilt"] = []
 for r in con.execute("""
 WITH ds AS (SELECT account_id, utc_date, count(*) AS n, sum(won_i) AS w FROM ev GROUP BY 1, 2),
@@ -246,7 +243,6 @@ FROM x GROUP BY 1 ORDER BY 1
     out["tilt"].append({"stufe": r[0], "n": r[1], "wr": round(r[2], 2), "basis": round(r[3], 2),
                         "delta": round(r[4], 2), "ci": [round(r[4] - Z * r[5], 2), round(r[4] + Z * r[5], 2)]})
 
-# hero experience, player level
 out["held_spiele"] = wr_rows(con, """
   SELECT CASE WHEN hero_m = 0 THEN 0 WHEN hero_m <= 4 THEN 1 WHEN hero_m <= 14 THEN 2 WHEN hero_m <= 39 THEN 3
               WHEN hero_m <= 99 THEN 4 WHEN hero_m <= 249 THEN 5 ELSE 6 END AS stufe,
@@ -260,7 +256,6 @@ out["held_anteil"] = wr_rows(con, """
   FROM ev WHERE m_total >= 20 AND hero_share IS NOT NULL GROUP BY 1 ORDER BY 1
 """)
 
-# team level: team with >= 1 such player vs team with none (both sides counted)
 con.execute("""
 CREATE TEMP TABLE teams AS
 SELECT match_id, team_id, max(won_i) AS won, count(*) AS n, avg(rank_ord) AS rang,

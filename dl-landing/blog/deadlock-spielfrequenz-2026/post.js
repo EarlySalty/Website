@@ -1,4 +1,3 @@
-// Diagramme und Tabellen für beide Sprachfassungen. Die Sprache kommt aus <html lang>.
 import { DATEN } from './data.js'
 import { LABELS, formatter, r1, rangName, werte } from './fill.js'
 import { GOLD, TEAL, svgEl, escapeHtml, buildTable, createCharts } from '../../src/charts.js'
@@ -55,14 +54,12 @@ const hit = (svg, idx, x, y, width, height) => {
 
 const host = (name) => q(`[data-chart="${name}"]`)
 
-// Statischer Text: dieselben Werte wie im HTML, hier nur zur Sicherheit erneut gesetzt.
 const FILL = werte(LANG)
 document.querySelectorAll('[data-fill]').forEach((el) => {
   const value = FILL[el.dataset.fill]
   if (value !== undefined) el.textContent = value
 })
 
-/* Winrate nach Spielfrequenz: zwei Reihen mit Unsicherheitsbereich. */
 function renderFrequenz() {
   const el = host('frequenz')
   if (!el) return
@@ -112,13 +109,7 @@ function renderFrequenz() {
     ]))
 }
 
-/*
- * Waagrechte Zeilen mit Balken von einem Bezugswert (50 % oder 0 Punkte) aus,
- * dazu der Unsicherheitsbereich als Strich.
- */
 function zeichneZeilen(el, breite, rows, opts) {
-  // Breite folgt dem Platz, damit die Schrift auf dem Handy lesbar bleibt.
-  // Unter 560 px steht die Beschriftung über dem Balken statt links daneben.
   const W = Math.round(Math.max(300, Math.min(760, breite || window.innerWidth)))
   if (el.dataset.breite === String(W) && el.firstElementChild) return
   el.dataset.breite = String(W)
@@ -136,7 +127,6 @@ function zeichneZeilen(el, breite, rows, opts) {
   const step = eng ? opts.step * 2 : opts.step
   const x = (v) => padL + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * plotW
   const tick = (v) => (ref === 50 ? pct(v) : s1(v)).replace(/[,.]0(?=\D|$)/, '')
-  // Ticks vom Bezugswert aus, damit die 50-%- oder Null-Linie bei jeder Schrittweite steht.
   const ticks = []
   for (let t = ref; t >= lo - 1e-9; t -= step) ticks.push(Math.round(t * 10) / 10)
   for (let t = ref + step; t <= hi + 1e-9; t += step) ticks.push(Math.round(t * 10) / 10)
@@ -147,7 +137,6 @@ function zeichneZeilen(el, breite, rows, opts) {
   rows.forEach((r, i) => {
     const top = padT + rowH * i
     const yc = eng ? top + 31 : top + rowH / 2
-    // Werte, die gerundet auf dem Bezugswert liegen, bekommen keine Richtungsfarbe.
     const shown = r1(r.value)
     const color = shown === ref ? '#8d867a' : (shown > ref ? TEAL : RED)
     if (eng) text(svg, padL, top + 14, r.label, 'hs-row-name', 'start')

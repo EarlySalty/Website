@@ -1,10 +1,3 @@
-// Einzige Quelle aller Zahlen dieses Beitrags (deutsch und englisch).
-// Erzeugt in einem einzigen Lauf aus dem High-Elo-Datensatz auf GCS
-// (v12b-Rohdaten und Account-Sidecar, nur 6v6-Ranked-Matches mit Rangschnitt ab
-// Phantom 3, Auswertungsfenster ab 27. Oktober 2026 00:00 deutscher Zeit, also
-// 26. Oktober 23:00 UTC, bis 25. Dezember 2026; first_day/last_day sind UTC-Tage).
-// Prozentwerte in Prozent, ci = 95-%-Intervall [von, bis].
-// stufe ist der Schlüssel in die Beschriftungen in post.js.
 export const DATEN = {
   "fakten": {
     "matches_all": 182002,

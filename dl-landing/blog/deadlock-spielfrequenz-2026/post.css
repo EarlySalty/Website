@@ -1,12 +1,10 @@
 @import url('../deadlock-helden-staerke-2026/post.css');
 
-/* Zeilendiagramme: Beschriftung links, Balken ab Bezugswert, Wert rechts. */
 .bl-chart .hs-row-name { font-size: 13px; }
 .bl-figure .bl-table-toggle + .bl-table-wrap + .bl-table-toggle { margin-top: 0.6rem; }
 .bl-table-wrap td small { display: block; font-size: 0.74rem; color: var(--bone-faint); }
 .bl-stamp a { color: var(--gold-bright); text-underline-offset: 3px; }
 
-/* Zeilendiagramme zeichnen sich passend zur Breite und brauchen keine Mindestbreite. */
 .hs-scroll .bl-chart:not([data-chart='frequenz']) { min-width: 0; }
 .bl-table-wrap { overflow-x: auto; }
 .bl-tiles + .bl-p { margin-top: 1.8rem; }

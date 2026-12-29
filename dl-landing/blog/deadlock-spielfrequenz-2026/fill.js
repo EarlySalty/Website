@@ -1,12 +1,7 @@
-// Zahlen und Beschriftungen für beide Sprachfassungen. Ohne DOM, damit dieselben
-// Werte auch den statischen Text im HTML erzeugen (scripts/fill-static.mjs im
-// Task-Ordner) und Fließtext, Kacheln, Diagramme und Tabellen nie auseinanderlaufen.
 import { DATEN } from './data.js'
 
 const LOCALE = { de: 'de-DE', en: 'en-US' }
 
-// Kaufmännisch runden auf eine Nachkommastelle, auch bei Werten wie 49,55,
-// die als Gleitkommazahl knapp darunter liegen.
 export const r1 = (x) => Math.sign(x) * Math.round(Number((Math.abs(x) * 10).toFixed(6))) / 10
 
 export function formatter(lang) {
@@ -80,18 +75,18 @@ export const LABELS = {
 
 export const tiltKey = (stufe) => (stufe < 0 ? `m${-stufe}` : `p${stufe}`)
 
-// Alle Werte, die per data-fill im Text stehen.
 export function werte(lang) {
   const { n0, p1, s1 } = formatter(lang)
   const D = DATEN
   const F = D.fakten
+  const gezeigt = D.frequenz_veteranen.reduce((summe, r) => summe + r.n, 0)
   const w = {
     'matches-all': n0(F.matches_all),
     'matches-eval': n0(F.matches_eval),
     einsaetze: n0(F.player_matches_eval),
     accounts: n0(F.accounts_eval),
-    'einsaetze-vet': n0(F.player_matches_veteran),
-    'accounts-vet': n0(F.accounts_veteran),
+    'einsaetze-frequenz': n0(gezeigt),
+    'einsaetze-ohne-vormonat': n0(F.player_matches_veteran - gezeigt),
     'fe-einsaetze': n0(F.fe_rows),
     'fe-accounts': n0(F.fe_accounts),
   }
@@ -127,7 +122,6 @@ export function werte(lang) {
     w[`${key}-n`] = n0(r.n)
     w[`${key}-gleich`] = p1(r.wr_gleich)
   })
-  // Abstände immer aus den angezeigten, gerundeten Werten, damit Leser nachrechnen können.
   const diff = (a, b) => p1(r1(a) - r1(b))
   const vet = D.frequenz_veteranen
   const asc = D.frequenz_ascendant
