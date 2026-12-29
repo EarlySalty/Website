@@ -136,11 +136,14 @@ function renderZeilen(name, rows, opts) {
   const step = eng ? opts.step * 2 : opts.step
   const x = (v) => padL + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * plotW
   const tick = (v) => (ref === 50 ? pct(v) : s1(v)).replace(/[,.]0(?=\D|$)/, '')
-  for (let t = lo; t <= hi + 1e-9; t += step) {
-    const v = Math.round(t * 10) / 10
+  // Ticks vom Bezugswert aus, damit die 50-%- oder Null-Linie bei jeder Schrittweite steht.
+  const ticks = []
+  for (let t = ref; t >= lo - 1e-9; t -= step) ticks.push(Math.round(t * 10) / 10)
+  for (let t = ref + step; t <= hi + 1e-9; t += step) ticks.push(Math.round(t * 10) / 10)
+  ticks.forEach((v) => {
     svg.appendChild(svgEl('line', { x1: x(v), x2: x(v), y1: padT, y2: H - 26, class: v === ref ? 'hs-zero' : 'bl-grid-line' }))
     text(svg, x(v), 16, v === 0 ? '0' : tick(v), 'bl-axis-label', eng && x(v) - padL < 20 ? 'start' : 'middle')
-  }
+  })
   rows.forEach((r, i) => {
     const top = padT + rowH * i
     const yc = eng ? top + 31 : top + rowH / 2
