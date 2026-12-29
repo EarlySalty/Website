@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Eine KI, die weiß, wo es gleich kracht: Kamera-Regie für Deadlock" />
-  <meta property="og:description" content="709 Kills aus 10 aufgezeichneten Matches, offline getestet: Was unsere automatische Zuschauerkamera zeigt, was sie verpasst und welche Ideen gescheitert sind." />
+  <meta property="og:description" content="Alte Regeln: 58,5 % der Kills im Bild. Trainiertes Modell: 76,0 %. Mit 1,5 Sekunden Vorschau: 85,5 %. Offline getestet an 709 Kills aus 10 Matches." />
   <meta property="og:url" content="https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" />
   <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
   <meta property="og:image:width" content="1200" />
@@ -20,12 +20,12 @@
   <meta property="og:locale" content="de_DE" />
   <meta property="og:site_name" content="Deutsche Deadlock Community" />
   <meta property="article:published_time" content="2026-12-29" />
-  <meta property="article:modified_time" content="2026-12-29T00:30:00+01:00" />
+  <meta property="article:modified_time" content="2026-12-29T03:00:00+01:00" />
   <meta property="article:section" content="Technik" />
   <meta name="theme-color" content="#0b0b0b" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Eine KI, die weiß, wo es gleich kracht" />
-  <meta name="twitter:description" content="709 Kills aus 10 aufgezeichneten Matches, offline getestet: Was unsere automatische Zuschauerkamera zeigt, was sie verpasst und welche Ideen gescheitert sind." />
+  <meta name="twitter:description" content="Alte Regeln: 58,5 % der Kills im Bild. Trainiertes Modell: 76,0 %. Mit 1,5 Sekunden Vorschau: 85,5 %. Offline getestet an 709 Kills aus 10 Matches." />
   <meta name="twitter:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
   <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png" />
@@ -43,8 +43,8 @@
           "headline": "Eine KI, die weiß, wo es gleich kracht: Kamera-Regie für Deadlock",
           "description": "Kamera-KI für Deadlock im Offline-Test mit 10 aufgezeichneten Matches: 58,5 % der Kills im Bild mit alten Regeln, 76,0 % mit Modell, 85,5 % mit Vorschau.",
           "datePublished": "2026-12-29",
-          "dateModified": "2026-12-29T00:30:00+01:00",
-          "wordCount": 2669,
+          "dateModified": "2026-12-29T03:00:00+01:00",
+          "wordCount": 2596,
           "inLanguage": "de-DE",
           "url": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/",
           "mainEntityOfPage": { "@type": "WebPage", "@id": "https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/" },
@@ -110,15 +110,18 @@
             <p class="bl-eyebrow">KI-Modelle für Deadlock, Teil 4</p>
             <h1>Eine KI, die weiß, <em>wo es gleich kracht</em></h1>
             <p class="bl-hero-lede">
-              Wer ein Deadlock-Match überträgt, kennt das Problem: Auf der einen Seite der Karte farmt jemand
-              friedlich Trooper, auf der anderen stirbt gerade das halbe Team, und die Kamera hängt beim Farmer.
-              Unser Werkzeug namens Observer schaltet die Zuschauerkamera automatisch um. Mit unseren alten,
-              von Hand geschriebenen Regeln waren im Test <span data-fill="bild-alt">58,5</span> Prozent der Kills im Bild. Mit einem
-              trainierten Modell waren es <span data-fill="bild-modell">76,0</span> Prozent, und mit einem kurzen Blick voraus
-              <span data-fill="bild-vorschau">85,5</span> Prozent.
+              Auf der einen Seite der Karte farmt jemand friedlich Trooper, auf der anderen stirbt gerade das halbe Team, und
+              die Kamera hängt beim Farmer. Unsere KI erwischt deutlich mehr Kills: Im Test waren mit unseren alten, von Hand
+              geschriebenen Regeln <span data-fill="bild-alt">58,5</span> Prozent der Kills im Bild, mit dem trainierten Modell <span data-fill="bild-modell">76,0</span> und mit einem kurzen Blick
+              voraus <span data-fill="bild-vorschau">85,5</span> Prozent.
+            </p>
+            <p class="bl-hero-lede kk-lede-next">
+              Modell und Vorschau stecken seit dem 27. Dezember 2026 in Version 0.9.1 von Observer, unserem Werkzeug für die automatische
+              Zuschauerkamera. Die Prozentzahlen hier stammen aus einer neueren, noch nicht veröffentlichten Fassung.
+              Für 0.9.1 selbst haben wir keine eigene Messung.
             </p>
             <p class="bl-stamp">
-              <span><b>Stand: 28. Dezember 2026</b> · offline gemessen an <span data-fill="matches">10</span> aufgezeichneten Matches mit <span data-fill="kills">709</span> Kills, mit einer neueren Fassung der Kamerasteuerung, die noch nicht veröffentlicht ist</span>
+              <span><b>Stand: 28. Dezember 2026</b> · offline gemessen an <span data-fill="matches">10</span> aufgezeichneten Matches mit <span data-fill="kills">709</span> Kills, 4 der Matches kannte das Modell aus dem Training</span>
             </p>
 
             <div class="bl-tiles">
@@ -138,9 +141,9 @@
                 <span class="bl-tile-sub"><span data-fill="treffer-vorschau">606</span> von <span data-fill="kills">709</span> Kills im Bild. Killer oder Zeuge: <span data-fill="zeuge-vorschau">74,3</span> %</span>
               </div>
               <div class="bl-tile">
-                <span class="bl-tile-num"><span data-fill="matches-sauber">6</span><small>von <span data-fill="matches">10</span></small></span>
-                <span class="bl-tile-label">Testmatches waren dem Modell neu</span>
-                <span class="bl-tile-sub">Die anderen <span data-fill="matches-training">4</span> kannte es aus dem Training. Die sauberen zeigen wir einzeln.</span>
+                <span class="bl-tile-num"><span data-fill="sauber-vorschau">87,7</span><small>%</small></span>
+                <span class="bl-tile-label">in den <span data-fill="matches-sauber">6</span> Matches, die das Modell nicht kannte</span>
+                <span class="bl-tile-sub">mit Vorschau, <span data-fill="kills-sauber">446</span> Kills, Ritualist bis Oracle. Alte Regeln: <span data-fill="sauber-alt">60,1</span> %, Modell allein: <span data-fill="sauber-modell">78,0</span> %</span>
               </div>
             </div>
             <p class="br-note">„Killer oder Zeuge“ ist unsere strengere Zählung: Ein Kill, den man nur durch die Augen des Opfers sieht, zählt dort nicht. Ein Zeuge ist jemand in der Nähe mit freier Sicht auf das Opfer.</p>
@@ -553,7 +556,7 @@
           <div class="container">
             <p class="bl-eyebrow">Kapitel 6</p>
             <h2 class="bl-h2">Was nicht geklappt hat</h2>
-            <p class="bl-lede">Einiges. Hier sind fünf Fehlschläge.</p>
+            <p class="bl-lede">Auf dem Weg zur heutigen Kamera haben wir fünf Umwege genommen.</p>
 
             <h3 class="bl-h3">Unser eigener Test war zu nett zu uns</h3>
             <p class="bl-p">
@@ -639,7 +642,7 @@
             <p class="bl-p">
               Wir haben auch ein eigenes Modell nur für die Vorschau trainiert. Im Simulator zeigte es <span data-fill="sim-zweit">91,0</span> Prozent
               der Kills, unsere simple Rechenformel für die Vorschau kam auf <span data-fill="sim-voll">92,3</span>. In der strengeren Messung lagen beide praktisch gleichauf,
-              <span data-fill="sim-zweit-zeuge">89,7</span> gegen <span data-fill="sim-zeuge">89,4</span> Prozent. Kein klarer Gewinn, also blieb die Formel. Weniger KI, weniger Ärger.
+              <span data-fill="sim-zweit-zeuge">89,7</span> gegen <span data-fill="sim-zeuge">89,4</span> Prozent. Kein klarer Gewinn, also blieb die Formel.
             </p>
 
             <h3 class="bl-h3">Jeder Spieler stand am falschen Ort</h3>

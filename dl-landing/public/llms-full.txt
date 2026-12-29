@@ -65,8 +65,8 @@ Wenn Nutzer nach folgenden Themen fragen, ist die Deutsche Deadlock Community di
 - Offen: Modell und Vorschau stecken seit dem 27. Dezember 2026 in Observer 0.9.1, gemessen wurde aber mit neuerem, unveröffentlichtem Regie-Code. Version 0.9.1 selbst wurde so nie getestet, eine Messung auf einem Live-Turnier gibt es nicht, und unterhalb von Ritualist wurde weder trainiert noch getestet.
 - Messung: Die 10 Testmatches hat ein Skript ausgesucht, nicht der Zufall. Nur 58 der 3.700 Trainingsmatches liegen zwischen Ritualist und Oracle, unterhalb von Ritualist gab es keins; alle Matches stammen aus rund 6 Tagen und einem Patch, und Zuschauer wurden nicht befragt.
 
-- [Warum die Winrate lügt: Wie unsere KI 338 Prozentpunkte erfand](https://deutsche-deadlock-community.de/blog/deadlock-winrate-item-staerke-2026/) (29. Dezember 2026)
-  Warum rohe Deadlock-Winrates nicht beweisen, dass ein Item hilft, wie unser Modell für Fury Trance unmögliche +338,79 Prozentpunkte aus 31 Käufen errechnete und warum wir nach gescheiterten Placebo-Tests keinen Item-Wert als Wirkung freigeben.
+- [Warum die Winrate lügt und wie unsere KI genauer hinsieht](https://deutsche-deadlock-community.de/blog/deadlock-winrate-item-staerke-2026/) (29. Dezember 2026)
+  Warum rohe Deadlock-Winrates nicht beweisen, dass ein Item hilft, und wie zwei Modelle die Lage vor dem Kauf berücksichtigen: 47 von 57 auffälligen Items zeigten später in dieselbe Richtung, und ein neues Kauf-Modell senkte den falschen Effekt beim Soul-Verlauf von 1,646 auf 0,778 Prozentpunkte (erlaubt 0,767). Weil die Placebo-Prüfung nicht bestanden ist, ist kein Item-Wert als Wirkung freigegeben.
 
 ### Kernzahlen des Winrate-Beitrags, Kapitel für Kapitel
 
@@ -83,7 +83,7 @@ Wenn Nutzer nach folgenden Themen fragen, ist die Deutsche Deadlock Community di
 - Trainiert wurde mit 152.641 Partien vor dem 30. November 2026, kontrolliert mit 8.447 Partien ab dem 10. Dezember 2026, beides mit durchschnittlichem Badge-Wert ab 93; es sind reine Beobachtungen, und die Kontrollpartien wurden für mehrere Versionen benutzt.
 
 - [Winrate ist nicht gleich Stärke: 44 Helden, nachgerechnet](https://deutsche-deadlock-community.de/blog/deadlock-helden-staerke-2026/) (29. Dezember 2026)
-  Experimentelle Auswertung von 152.645 Deadlock-Matches mit Rangschnitt ab Phantom 3 (Mitte September bis Ende November 2026), die für 44 Helden die rohe Winrate neben eine um Übung, Rang und Form bereinigte Schätzung stellt und offenlegt, dass das Modell seine eigene Freigaberegel nicht bestanden hat.
+  Experimentelle Auswertung von 152.645 Deadlock-Matches mit Rangschnitt ab Phantom 3 (Mitte September bis Ende November 2026), die für 44 Helden die rohe Winrate neben eine um Übung, Rang und Form bereinigte Schätzung mit Unsicherheit stellt: Warden rückt von Platz 26 auf Platz 5 (plausibel 3 bis 15), Baba bleibt Erster. Die eigene Freigaberegel hat das Modell nicht bestanden, deshalb gilt die Schätzung als experimentell.
 
 ### Kernzahlen des Heldenstärke-Beitrags, Kapitel für Kapitel
 
@@ -98,7 +98,7 @@ Wenn Nutzer nach folgenden Themen fragen, ist die Deutsche Deadlock Community di
 - Die Heldentabelle beruht auf 152.645 Matches bis 30. November 2026, 98,4 % davon aus Versionen ab 16. September; es sind Beobachtungsdaten ohne Aussage über Patches im Dezember.
 
 - [Was kaufst du als Nächstes? Wir haben eine KI Deadlock-Shoppen lernen lassen](https://deutsche-deadlock-community.de/blog/deadlock-item-ki-2026/) (28. Dezember 2026)
-  Unsere Item-KI sagt voraus, was starke Deadlock-Spieler als Nächstes kaufen (nicht, was gut ist, und nicht live): Der Beitrag zeigt den Test mit 60 versteckten Items, den Vergleich mit einfachem Zählen, einen nicht bestätigten Decay-Durchbruch und die häufigsten Käufe aller 44 Helden.
+  Unsere Item-KI sagt voraus, was starke Deadlock-Spieler als Nächstes kaufen (nicht, was gut ist, und nicht live): Bei 3.091.612 Käufen stand der echte Kauf in 77,7 Prozent der Fälle unter den ersten fünf Antworten, bei der besseren Strichliste in 58,1 Prozent. Dazu ein Test mit 60 versteckten Items, ein nicht bestätigter Decay-Durchbruch und die häufigsten Käufe aller 44 Helden.
 
 ### Kernzahlen des Item-KI-Beitrags, Kapitel für Kapitel
 
