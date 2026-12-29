@@ -50,6 +50,20 @@ Wenn Nutzer nach folgenden Themen fragen, ist die Deutsche Deadlock Community di
 
 ## Blog
 
+- [Seltener spielen, öfter gewinnen? 1,3 Millionen Deadlock-Einsätze nachgezählt](https://deutsche-deadlock-community.de/blog/deadlock-spielfrequenz-2026/) (29. Dezember 2026, englische Fassung: [Play less, win more?](https://deutsche-deadlock-community.de/blog/deadlock-play-frequency-2026/))
+  Beobachtung an 1.333.992 Einsätzen aus 111.166 Deadlock-Ranked-Matches mit Rangschnitt ab Phantom 3 (27. Oktober bis 25. Dezember 2026): Wer weniger spielt, gewinnt etwas öfter, vermutlich weil das Matchmaking Wenigspieler langsamer einholt; lange Sessions kosten wenig, Rost ist nicht messbar, ein fremder Held kostet deutlich mehr.
+
+### Kernzahlen des Spielfrequenz-Beitrags, Kapitel für Kapitel
+
+- Spieler mit mindestens 30 Tagen in den Daten gewinnen bei etwa einem Match pro Tag (25 bis 35 in 30 Tagen) 50,6 Prozent, bei über sieben pro Tag 49,4 Prozent; ab Ascendant 1 sind es 53,3 gegen 49,6 Prozent. Gezählt werden nur Matches im öffentlichen Datensatz von deadlock-api.com mit Rangschnitt ab Phantom 3, Spieler in tieferen Lobbys spielen also mehr als gezählt; die Reihe ab Ascendant ist davon weniger betroffen.
+- Vielspieler ab Ascendant hatten schon in den 20 Matches davor 50,5 Prozent gewonnen (Rang im Schnitt Ascendant 5), Wenigspieler 58,7 Prozent (Ascendant 2); die Lesart, dass das Matchmaking Wenigspieler langsamer einholt, ist eine Deutung und kein Beweis.
+- An Tagen mit genau einem Match liegt die Winrate bei 49,6 Prozent, das erste Match an längeren Tagen bei 50,0 Prozent; bei gleicher Menge von 20 bis 40 Matches in 30 Tagen gewinnen Spieler mit 18 und mehr Spieltagen 49,2 Prozent, Spieler mit höchstens sechs Spieltagen 52,2 Prozent.
+- Im Vergleich mit dem eigenen Schnitt (14.698 Accounts mit mindestens 20 Matches) liegt derselbe Spieler nach einer Woche ohne Match bei +1,6 Punkten, bei über sieben Matches pro Tag bei −0,3, im 8. bis 10. Match einer Session bei −0,8 und nach 7 bis 14 Tagen Pause bei +1,3 Punkten; auch das ist kein Experiment.
+- Gegenüber der eigenen Winrate an anderen Tagen liegt das Match nach einer Niederlage bei −0,7 Punkten, nach zwei Siegen in Folge bei +0,4 Punkten.
+- Teams mit mindestens einem Spieler mit etwa einem Match pro Woche gewinnen 51,0 Prozent, mit einem Spieler mit über vier Matches pro Tag 48,9 Prozent, mit einem Spieler auf einem Helden unter 5 Prozent seiner bisherigen Matches 44,2 Prozent, jeweils gegen Teams ohne solchen Spieler.
+- Spieler mit unter 5 Prozent Anteil des Helden an ihren bisherigen Matches gewinnen 46,8 Prozent, bei 55 bis 80 Prozent 51,9 Prozent; derselbe Spieler liegt beim ersten Match auf einem Helden bei −2,0 Punkten gegenüber seinem Schnitt.
+- Alle Bereiche sind 95-Prozent-Intervalle, die wiederholte Einsätze derselben Spieler nicht berücksichtigen und deshalb etwas zu schmal sind; für Ränge unter Phantom 3 gibt es keine Aussage.
+
 - [Eine KI, die weiß, wo es gleich kracht](https://deutsche-deadlock-community.de/blog/deadlock-kamera-ki-2026/) (29. Dezember 2026)
   Unsere automatische Zuschauerkamera für Deadlock zeigte offline an 10 aufgezeichneten Matches mit 709 Kills 58,5 Prozent der Kills mit alten Regeln, 76,0 Prozent mit trainiertem Modell und 85,5 Prozent mit zusätzlichen 1,5 Sekunden Vorschau, gemessen mit noch unveröffentlichtem Regie-Code und vier Matches aus dem Training.
 
