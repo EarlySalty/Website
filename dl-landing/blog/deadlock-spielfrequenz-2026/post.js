@@ -116,20 +116,20 @@ function renderFrequenz() {
  * Waagrechte Zeilen mit Balken von einem Bezugswert (50 % oder 0 Punkte) aus,
  * dazu der Unsicherheitsbereich als Strich.
  */
-function renderZeilen(name, rows, opts) {
-  const el = host(name)
-  if (!el) return
-  el.replaceChildren()
+function zeichneZeilen(el, breite, rows, opts) {
   // Breite folgt dem Platz, damit die Schrift auf dem Handy lesbar bleibt.
   // Unter 560 px steht die Beschriftung über dem Balken statt links daneben.
-  const W = Math.round(Math.max(300, Math.min(760, el.clientWidth || 760)))
+  const W = Math.round(Math.max(300, Math.min(760, breite || window.innerWidth)))
+  if (el.dataset.breite === String(W) && el.firstElementChild) return
+  el.dataset.breite = String(W)
+  el.replaceChildren()
   const eng = W < 560
   const rowH = eng ? 46 : 30
   const padL = eng ? 6 : (opts.padL || 232)
   const padR = 58
   const padT = 26
   const H = rows.length * rowH + padT + 26
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': el.dataset.aria, preserveAspectRatio: 'xMidYMid meet' })
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': el.dataset.aria, preserveAspectRatio: 'xMidYMid meet' })
   el.appendChild(svg)
   const plotW = W - padL - padR
   const { lo, hi, ref } = opts
@@ -162,6 +162,12 @@ function renderZeilen(name, rows, opts) {
     hit(svg, i, 0, top, W, rowH)
   })
   attachTooltip(el, svg, rows.map((r) => ({ key: escapeHtml(r.label), tip: r.tip })))
+}
+
+function renderZeilen(name, rows, opts) {
+  const el = host(name)
+  if (!el) return
+  new ResizeObserver(([entry]) => zeichneZeilen(el, entry.contentRect.width, rows, opts)).observe(el)
 }
 
 const wrRow = (label, r) => ({
@@ -226,15 +232,3 @@ renderFrequenz()
 renderRows()
 renderTables()
 wireToggles()
-
-// Zeilendiagramme passen ihre Breite an; bei einer neuen Breite neu zeichnen.
-let breite = window.innerWidth
-let warte = 0
-window.addEventListener('resize', () => {
-  cancelAnimationFrame(warte)
-  warte = requestAnimationFrame(() => {
-    if (window.innerWidth === breite) return
-    breite = window.innerWidth
-    renderRows()
-  })
-})
