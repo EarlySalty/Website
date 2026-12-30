@@ -22,7 +22,7 @@ use crate::{
         coach_profile,
         coaching::{
             request_of_coach, require_bot_token, session_coachee, session_completed,
-            session_of_coach, session_of_coachee,
+            session_of_coach, session_of_coachee, SESSION_FINISHED_STATUSES,
         },
     },
     rows,
@@ -201,11 +201,8 @@ pub async fn platform_sync(
             body.get("coach_username").and_then(Value::as_str),
         )
         .await?;
-        let completed = if matches!(session_status, "completed" | "cancelled") {
-            Some(Utc::now())
-        } else {
-            None
-        };
+        let finished = SESSION_FINISHED_STATUSES.contains(&session_status);
+        let completed = finished.then(Utc::now);
         let bot_session_id = body.get("bot_session_id").and_then(Value::as_str);
         let existing = find_session_by_references(
             &state,
@@ -213,6 +210,7 @@ pub async fn platform_sync(
             stored_bot_request_id,
             Some(&request_uid),
             bot_session_id,
+            finished,
         )
         .await?;
         if let Some(row) = existing {
@@ -222,8 +220,7 @@ pub async fn platform_sync(
                      bot_session_id=COALESCE($4, bot_session_id), coach_id=$5, \
                      coachee_id=$6, discord_user_id=$7, discord_username=$8, status=$9, \
                      completed_at=COALESCE($10, completed_at) \
-                 WHERE id=$11 \
-                   AND NOT ($9='active' AND COALESCE(status, '') IN ('completed', 'cancelled', 'aborted'))",
+                 WHERE id=$11 AND ($12 OR NOT COALESCE(status, '') = ANY($13))",
             )
             .bind(&request_uid)
             .bind(stored_bot_request_id)
@@ -236,6 +233,8 @@ pub async fn platform_sync(
             .bind(session_status)
             .bind(completed)
             .bind(rows::required_string(&row, "id"))
+            .bind(finished)
+            .bind(&SESSION_FINISHED_STATUSES[..])
             .execute(&state.pool)
             .await?;
         } else {
@@ -1408,14 +1407,18 @@ async fn find_session_by_references(
     bot_request_id: Option<i32>,
     request_uid: Option<&str>,
     bot_session_id: Option<&str>,
+    incoming_finished: bool,
 ) -> AppResult<Option<rows::DbRow>> {
     sqlx::query(
         "SELECT id \
          FROM coaching.sessions \
-         WHERE ($1::text IS NOT NULL AND website_request_id=$1) \
-            OR ($2::integer IS NOT NULL AND bot_request_id=$2) \
-            OR ($3::text IS NOT NULL AND request_uid=$3) \
-            OR ($4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4)) \
+         WHERE ($4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4)) \
+            OR ((($1::text IS NOT NULL AND website_request_id=$1) \
+                 OR ($2::integer IS NOT NULL AND bot_request_id=$2) \
+                 OR ($3::text IS NOT NULL AND request_uid=$3)) \
+                AND ($4::text IS NULL \
+                     OR (bot_session_id IS NULL \
+                         AND ($5 OR NOT COALESCE(status, '') = ANY($6))))) \
          ORDER BY CASE \
              WHEN $4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4) THEN 0 \
              ELSE 1 \
@@ -1426,6 +1429,8 @@ async fn find_session_by_references(
     .bind(bot_request_id)
     .bind(request_uid)
     .bind(bot_session_id)
+    .bind(incoming_finished)
+    .bind(&SESSION_FINISHED_STATUSES[..])
     .fetch_optional(&state.pool)
     .await
     .map_err(AppError::from)

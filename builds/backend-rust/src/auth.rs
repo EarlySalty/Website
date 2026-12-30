@@ -83,6 +83,15 @@ impl Auth {
     }
 
     pub fn create_pre_auth_jwt(&self, state_id: &str, next: &str) -> AppResult<String> {
+        self.create_pre_auth_jwt_for(state_id, next, self.cfg.pre_auth_ttl_seconds)
+    }
+
+    pub fn create_pre_auth_jwt_for(
+        &self,
+        state_id: &str,
+        next: &str,
+        ttl_seconds: i64,
+    ) -> AppResult<String> {
         self.create_jwt(Claims {
             sub: None,
             username: None,
@@ -92,7 +101,7 @@ impl Auth {
             iss: Some(self.cfg.session_issuer.clone()),
             aud: Some(Value::String(self.cfg.session_audience.clone())),
             iat: Utc::now().timestamp(),
-            exp: (Utc::now() + Duration::seconds(self.cfg.pre_auth_ttl_seconds)).timestamp(),
+            exp: (Utc::now() + Duration::seconds(ttl_seconds)).timestamp(),
             kind: Some("pre_auth".to_string()),
             state_id: Some(state_id.to_string()),
             next: Some(next.to_string()),

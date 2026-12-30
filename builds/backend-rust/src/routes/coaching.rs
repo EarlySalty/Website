@@ -57,6 +57,9 @@ macro_rules! session_completed {
     };
 }
 
+pub(crate) const SESSION_FINISHED_STATUSES: [&str; 4] =
+    ["completed", "survey_completed", "cancelled", "aborted"];
+
 macro_rules! request_of_coach {
     () => {
         "(r.assigned_coach_id = c.id OR r.assigned_coach_id = c.discord_user_id::text)"

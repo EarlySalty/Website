@@ -4881,6 +4881,150 @@ mod tests {
         format!("http://{addr}")
     }
 
+    async fn spawn_initiate_api(state_ttl_seconds: Option<i64>) -> String {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .expect("initiate api listener");
+        let addr = listener.local_addr().expect("initiate api addr");
+        let app = axum::Router::new().route(
+            "/internal/v1/discord/initiate",
+            axum::routing::post(move || async move {
+                let mut result = json!({
+                    "authorize_url": "https://discord.com/oauth2/authorize",
+                    "state_id": "browser-state"
+                });
+                if let Some(ttl) = state_ttl_seconds {
+                    result["state_ttl_seconds"] = json!(ttl);
+                }
+                axum::Json(result)
+            }),
+        );
+        tokio::spawn(async move {
+            axum::serve(listener, app)
+                .await
+                .expect("initiate api server");
+        });
+        format!("http://{addr}")
+    }
+
+    #[tokio::test]
+    async fn discord_login_cookie_lebt_so_lange_wie_der_broker_state() {
+        for (broker_ttl, expected) in [(None, 21_600), (Some(600), 21_600), (Some(43_200), 43_200)]
+        {
+            let broker = spawn_initiate_api(broker_ttl).await;
+            let (_db, state) = test_state_with(
+                |cfg| cfg.dashboard_internal_api_base = broker,
+                std::time::Duration::from_secs(10),
+            )
+            .await;
+            let auth_service = state.auth.clone();
+            let cookie_name = state.auth.pre_auth_cookie_name().to_string();
+            let mut req = Request::builder()
+                .method(Method::GET)
+                .uri("/api/auth/discord/login")
+                .header("Host", "deutsche-deadlock-community.de")
+                .body(Body::empty())
+                .expect("request");
+            req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                12345,
+            )));
+            let response = router(state).oneshot(req).await.expect("login response");
+            let cookie = response
+                .headers()
+                .get_all(axum::http::header::SET_COOKIE)
+                .iter()
+                .filter_map(|value| value.to_str().ok())
+                .find(|value| value.starts_with(&format!("{cookie_name}=")))
+                .expect("pre auth cookie")
+                .to_string();
+            assert!(
+                cookie.contains(&format!("Max-Age={expected}")),
+                "{broker_ttl:?}: {cookie}"
+            );
+            let token = cookie
+                .split(';')
+                .next()
+                .and_then(|pair| pair.split_once('='))
+                .map(|(_, token)| token.to_string())
+                .expect("token");
+            let claims = auth_service.decode_jwt(&token).expect("claims");
+            assert!(claims.exp >= Utc::now().timestamp() + expected - 60);
+        }
+    }
+
+    #[tokio::test]
+    async fn platform_sync_haelt_jede_beendete_session_beendet_und_zaehlt_sie_nur_einmal() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let app = router(state);
+
+        for (number, finished) in (0_i32..).zip(crate::routes::coaching::SESSION_FINISHED_STATUSES)
+        {
+            let bot_request_id = 7410 + number;
+            let old_id = format!("done-{number}");
+            sqlx::query(
+                "INSERT INTO coaching.sessions \
+                 (id, bot_request_id, discord_user_id, status, created_at) \
+                 VALUES ($1, $2, 820410, $3, now() - interval '1 hour')",
+            )
+            .bind(&old_id)
+            .bind(bot_request_id)
+            .bind(finished)
+            .execute(&pool)
+            .await
+            .expect("finished session");
+
+            let late_id = format!("late-{number}");
+            let new_id = format!("new-{number}");
+            for (session_status, bot_session_id, sessions) in [
+                ("active", None, 1_i64),
+                (finished, Some(late_id.as_str()), 1),
+                ("active", Some(new_id.as_str()), 2),
+            ] {
+                let response = app
+                    .clone()
+                    .oneshot(request(
+                        Method::POST,
+                        "/api/coaching/platform/sync",
+                        Some(json!({
+                            "bot_request_id": bot_request_id,
+                            "discord_user_id": 820410,
+                            "discord_username": "finished_user",
+                            "rank": "Archon",
+                            "subrank": "2",
+                            "status": "matched",
+                            "coach_discord_id": 830410,
+                            "coach_username": "finished_coach",
+                            "session_status": session_status,
+                            "bot_session_id": bot_session_id
+                        })),
+                    ))
+                    .await
+                    .expect("sync response");
+                assert_eq!(response.status(), StatusCode::OK);
+                let status: String =
+                    sqlx::query_scalar("SELECT status FROM coaching.sessions WHERE id=$1")
+                        .bind(&old_id)
+                        .fetch_one(&pool)
+                        .await
+                        .expect("old status");
+                assert_eq!(status, finished, "{session_status} {bot_session_id:?}");
+                let count: i64 = sqlx::query_scalar(
+                    "SELECT COUNT(*) FROM coaching.sessions WHERE bot_request_id=$1",
+                )
+                .bind(bot_request_id)
+                .fetch_one(&pool)
+                .await
+                .expect("session count");
+                assert_eq!(
+                    count, sessions,
+                    "{finished} {session_status} {bot_session_id:?}"
+                );
+            }
+        }
+    }
+
     #[tokio::test]
     async fn discord_callback_bindet_die_anmeldung_an_den_startenden_browser() {
         let broker = spawn_consume_result_api().await;

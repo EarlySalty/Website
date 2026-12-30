@@ -15,6 +15,8 @@ use crate::{
     http, upstream_log,
 };
 
+const MIN_DELEGATED_LOGIN_TTL_SECONDS: i64 = 6 * 60 * 60;
+
 #[derive(Deserialize)]
 pub struct LoginQuery {
     next: Option<String>,
@@ -62,7 +64,14 @@ pub async fn discord_login(
             AppError::service_unavailable("Central auth service returned incomplete data")
         })?;
 
-    let token = state.auth.create_pre_auth_jwt(state_id, &next_path)?;
+    let ttl_seconds = data
+        .get("state_ttl_seconds")
+        .and_then(Value::as_i64)
+        .unwrap_or_default()
+        .max(MIN_DELEGATED_LOGIN_TTL_SECONDS);
+    let token = state
+        .auth
+        .create_pre_auth_jwt_for(state_id, &next_path, ttl_seconds)?;
     let mut response_headers = HeaderMap::new();
     auth::append_cookie(
         &mut response_headers,
@@ -71,7 +80,7 @@ pub async fn discord_login(
             &headers,
             state.auth.pre_auth_cookie_name(),
             &token,
-            state.cfg.pre_auth_ttl_seconds,
+            ttl_seconds,
         ),
     );
     Ok(http::redirect(authorize_url, response_headers))
