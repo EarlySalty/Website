@@ -26,6 +26,9 @@ const ENTRIES = [
   { path: '/aktivitaet/',             src: resolve(REPO_ROOT, 'dl-activity/index.html') },
   { path: '/builds/',                 src: resolve(REPO_ROOT, 'dl-tierlist/index.html') },
   { path: '/transparenz/',            src: resolve(REPO_ROOT, 'dl-landing/transparenz/index.html') },
+  { path: '/updates/',               src: resolve(REPO_ROOT, 'deco-elevator-new/updates/index.html') },
+  { path: '/updates/city-never-sleeps/', src: resolve(REPO_ROOT, 'deco-elevator-new/updates/city-never-sleeps/index.html') },
+  { path: '/updates/old-gods-new-blood/', src: resolve(REPO_ROOT, 'deco-elevator-new/updates/old-gods-new-blood/index.html') },
   { path: '/blog/',                   src: resolve(REPO_ROOT, 'dl-landing/blog/index.html') },
   { path: '/blog/twitch-szene-2026/', src: resolve(REPO_ROOT, 'dl-landing/blog/twitch-szene-2026/index.html') },
 ]

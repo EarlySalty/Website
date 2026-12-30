@@ -45,6 +45,9 @@ def beacon_aktiv(text: str) -> bool:
 
 QUELLEN = [
     "deco-elevator-new/index.html",
+    "deco-elevator-new/updates/index.html",
+    "deco-elevator-new/updates/city-never-sleeps/index.html",
+    "deco-elevator-new/updates/old-gods-new-blood/index.html",
     "dl-landing/index.html",
     "dl-landing/mitspieler/index.html",
     "dl-landing/survey/index.html",

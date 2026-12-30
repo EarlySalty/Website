@@ -211,7 +211,7 @@ h4 {
   top: var(--header-height);
   z-index: 20;
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto auto auto;
+  grid-template-columns: minmax(220px, 1fr) auto auto;
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem;
@@ -273,6 +273,12 @@ h4 {
   border: 1px solid rgba(239, 212, 157, 0.1);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.035);
+}
+
+.patch-change-segment {
+  grid-column: 1 / -1;
+  order: 1;
+  flex-wrap: wrap;
 }
 
 .patch-filter-btn {
@@ -395,7 +401,7 @@ h4 {
   background: var(--danger);
 }
 
-.legend-dot.is-fix::before {
+.legend-dot.is-bugfix::before {
   background: var(--sky);
 }
 
@@ -465,7 +471,7 @@ h4 {
   background: var(--danger);
 }
 
-.timeline-stack.is-fix {
+.timeline-stack.is-bugfix {
   background: var(--sky);
 }
 
@@ -563,6 +569,11 @@ h4 {
   display: grid;
   min-width: 0;
   gap: 0.12rem;
+}
+
+.compact-event strong {
+  color: var(--text);
+  font-size: 0.84rem;
 }
 
 .entity-copy strong,
@@ -810,7 +821,23 @@ h4 {
   color: var(--danger);
 }
 
-.change-badge.is-fix {
+.change-badge.is-added {
+  border-color: rgba(102, 179, 155, 0.25);
+  color: var(--accent);
+}
+
+.change-badge.is-rename {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.change-badge.is-none,
+.change-badge.is-unknown {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.change-badge.is-bugfix {
   color: var(--sky);
   background: rgba(85, 151, 143, 0.14);
 }
@@ -949,6 +976,10 @@ h4 {
 }
 
 @media (max-width: 760px) {
+  .patch-change-segment {
+    flex-wrap: nowrap;
+  }
+
   .site-header .container {
     width: min(100% - 1rem, var(--max-width));
     margin: 0 auto;

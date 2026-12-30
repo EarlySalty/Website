@@ -10,7 +10,8 @@ to the central Postgres/TimescaleDB database:
 - public reverse proxy path: `/coaching/api/*`
 - local bind: `WEBSITE_BACKEND_HOST` / `WEBSITE_BACKEND_PORT`
 - database: `DEADLOCK_CENTRAL_DSN` is required
-- patch data: the public patch routes read `brain.patch_events` from the Brain
+- patch data: the public patch timeline routes read `serve.patch_page_version`
+  and `serve.patch_page_line_head` (Brain migration v150) from the Brain
   database over `BRAIN_PG_SOCKET_DIR` (default `/run/deadlock-brain-postgresql`)
   and `BRAIN_PG_PORT` (default 5446) as `BRAIN_PG_READONLY_USER` (default
   `brain_readonly`). `BRAIN_PG_READONLY_PASSWORD` comes from Infisical and is
@@ -141,19 +142,33 @@ not affected:
 ## Public patch timeline
 
 `GET /api/public/patch-timeline` returns the global `summary`, `patches` and
-`entities` overview, without an `events` array. Each application instance keeps
-one serialized overview. A read-only repeatable-read transaction checks the
-row count, highest ID and sum of per-row hashes of every read column before
-reusing it. Inserts,
-updates and deletes invalidate the overview; concurrent rebuilds are serialized.
+`entities` overview, without an `events` array. Both timeline routes answer from
+one copy of the published lines per application instance. Each request reads only
+`serve.patch_page_version`; the lines are read again, together with their version
+in one statement, when that version changed. Concurrent requests share one reload.
+If the version or the lines cannot be read, or the published table is empty, the
+last loaded lines stay in use and the backend logs a warning. Without loaded
+lines the routes answer with an error, never with an empty patch list, and the
+page falls back to the patch notes. A backend started before migration v150
+starts normally and answers these two routes with an error until v150 is live.
 
 `GET /api/public/patch-timeline/events` returns `events`, `has_more` and
-`next_offset`. Filters: `search` (literal, case-insensitive substring),
-`entity_type`, `change_type`, `source`, `entity` (exact displayed name), and
-`patch` (external patch ID). `limit` defaults to 20 and is clamped to 1–50;
-`offset` defaults to 0. Results are newest first with deterministic tie-breaks.
-Offset pagination applies to the current dataset, so concurrent ingestion can
-shift subsequent pages. Overview totals remain global when the feed is filtered.
+`next_offset`. Filters:
+
+- `search`: literal, case-insensitive substring
+- `entity_type`: `hero`, `item`, `ability`, `objective` or `general`. `hero`
+  includes the ability lines of the hero.
+- `entity`: exact name; ability lines match by hero and by ability name
+- `change_type`: `buff`, `nerf`, `changed`, `bugfix`, `added`, `removed`,
+  `rework`, `rename`, or `none` for lines without a type. The former names `fix`,
+  `mechanic_change`, `balance_delta` and `change` still work.
+- `source`: `forum`, `steam` or `other`, derived from the host of the patch URL
+- `patch`: patch ID, `patch_<id>` or the patch URL
+
+`limit` defaults to 20 and is clamped to 1–50; `offset` defaults to 0. Patches
+are newest first, their lines follow the order of the patch text. Offset
+pagination applies to the current dataset, so a new version can shift subsequent
+pages. Overview totals remain global when the feed is filtered.
 
 Before releasing the updated frontend, add `/api/public/patch-timeline/events`
 to the existing Caddy public-patch matcher that proxies to the website backend.

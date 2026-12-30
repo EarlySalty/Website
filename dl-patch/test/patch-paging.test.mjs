@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import vm from 'node:vm'
-import { sourceFromUrl } from '../src/source-from-url.mjs'
 
 const source = (await readFile(new URL('../src/patch.js', import.meta.url), 'utf8'))
   .replace(/^import .*$/gm, '')
@@ -10,7 +9,7 @@ const source = (await readFile(new URL('../src/patch.js', import.meta.url), 'utf
 function dashboard() {
   const pending = []
   const context = vm.createContext({
-    Intl, URL, URLSearchParams, AbortController, sourceFromUrl,
+    Intl, URL, URLSearchParams, AbortController,
     console: { warn() {}, error() {} },
     document: {
       documentElement: { classList: { add() {} } },
@@ -85,6 +84,45 @@ test('selection loads 20 events and appends the next 50 with the same filters', 
   assert.equal(run('state.nextOffset'), 70)
 })
 
+test('lines of the Brain read in German, with their hero and without raw type names', async () => {
+  const { pending, run } = dashboard()
+  run(`
+    window.feed = { innerHTML: '', setAttribute() {}, querySelector: () => null }
+    window.panel = { innerHTML: '' }
+    document.getElementById = (id) => ({ 'event-feed': window.feed, 'detail-panel': window.panel })[id] || null
+  `)
+  const loading = run('loadEvents()')
+  const line = { patch_id: '8', entity_type: 'hero', entity_name: 'Shiv', source_kind: 'other' }
+  pending[0].resolve({
+    events: [
+      { ...line, id: '8-1-1', entity_type: 'ability', ability_name: 'Bloodletting', change_type: 'changed', line_text: 'Bloodletting line' },
+      { ...line, id: '8-2-1', change_type: null, line_text: 'Line without type' },
+      { ...line, id: '8-3-1', change_type: 'toString', line_text: 'Line with an unknown type' },
+      { ...line, id: '8-4-1', entity_type: 'general', entity_name: 'General', change_type: 'rename', line_text: 'General line' },
+    ],
+    next_offset: null,
+  })
+  await loading
+  const feed = run('window.feed.innerHTML')
+  const panel = run('window.panel.innerHTML')
+  assert.match(feed, /<strong>Shiv · Bloodletting<\/strong>\s*<p>Bloodletting line<\/p>/)
+  assert.match(feed, /is-none">Ohne Einordnung</)
+  assert.match(feed, /is-unknown">Sonstiges</)
+  assert.match(feed, /is-rename">Umbenannt</)
+  assert.match(feed, /<strong>Allgemein<\/strong>/)
+  assert.match(feed, /<span>Andere<\/span>/)
+  assert.match(panel, /<strong>Bloodletting<\/strong>\s*<p>Bloodletting line<\/p>/)
+  assert.doesNotMatch(feed + panel, /undefined|null|Patch change/)
+})
+
+test('every filter button has a German label for its badge or entity', async () => {
+  const { run } = dashboard()
+  const page = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  const buttons = (name) => [...page.matchAll(new RegExp(`data-${name}-filter="([^"]+)"`, 'g'))].map((match) => match[1])
+  assert.deepEqual(buttons('change').sort(), [...run('Object.keys(CHANGE_LABELS)')].sort())
+  assert.deepEqual([...buttons('entity'), 'general'].sort(), [...run('Object.keys(ENTITY_LABELS)')].sort())
+})
+
 test('a changed selection cancels the old request and rejects its stale response', async () => {
   const { pending, run } = dashboard()
   const old = run('loadEvents()')
@@ -151,7 +189,7 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
     'event-feed': feedEl,
   }
   const context = vm.createContext({
-    Intl, URL, URLSearchParams, AbortController, sourceFromUrl,
+    Intl, URL, URLSearchParams, AbortController,
     console: { warn() {}, error() {} },
     document: {
       documentElement: { classList: { add() {} } },

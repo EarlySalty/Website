@@ -18,6 +18,7 @@ use crate::{
     db,
     discord_broker::{DynDiscordRoleBroker, ReqwestDiscordRoleBroker},
     discord_role_connection::{DynDiscordRoleConnectionClient, ReqwestDiscordRoleConnectionClient},
+    patch_book::PatchBookCache,
     routes,
 };
 
@@ -40,7 +41,7 @@ pub struct AppInner {
     pub twitch_pool: Option<PgPool>,
     pub brain_pool: PgPool,
     pub auth: Auth,
-    pub patch_timeline_cache: routes::public::PatchTimelineCache,
+    pub patch_book: PatchBookCache,
 }
 
 impl AppState {
@@ -71,7 +72,7 @@ impl AppState {
                 twitch_pool,
                 brain_pool,
                 auth,
-                patch_timeline_cache: routes::public::PatchTimelineCache::default(),
+                patch_book: PatchBookCache::default(),
             }),
         };
         // Nicht awaiten: der Pool ist lazy, eine nicht erreichbare Twitch-DB
@@ -116,7 +117,7 @@ impl AppState {
                 discord_role_connections,
                 twitch_pool: None,
                 auth,
-                patch_timeline_cache: routes::public::PatchTimelineCache::default(),
+                patch_book: PatchBookCache::default(),
             }),
         }
     }
@@ -162,7 +163,7 @@ impl AppState {
                 discord_role_connections,
                 twitch_pool,
                 auth,
-                patch_timeline_cache: routes::public::PatchTimelineCache::default(),
+                patch_book: PatchBookCache::default(),
             }),
         }
     }
@@ -1119,129 +1120,228 @@ mod tests {
         (db, state, token)
     }
 
-    #[tokio::test]
-    async fn patch_timeline_pages_filters_and_invalidates_overview() {
-        let (_db, state) = test_state().await;
-        sqlx::query(
-            "INSERT INTO brain.patch_events \
-             (legacy_patch_snapshot_id, patch_external_id, patch_title, source_kind, posted_at, \
-              line_index, entity_type, entity_name, change_type, raw_line, normalized_line, \
-              confidence, event_hash, created_at) \
-             SELECT 1, 'test-patch', 'Patch Test', 'forum', '2026-10-01'::timestamptz, \
-                    n, 'hero', 'Shiv', 'buff', 'Damage 10%', 'Damage 10%', 1, 'test-' || n, now() \
-             FROM generate_series(1, 75) n",
+    async fn publish_patch_book(pool: &PgPool) {
+        sqlx::raw_sql(
+            "CREATE SCHEMA serve; \
+             CREATE TABLE serve.patch_page_line_head ( \
+                 patch_id bigint NOT NULL, line_no integer NOT NULL, piece integer NOT NULL, \
+                 title text NOT NULL, url text NOT NULL, released_at timestamptz NOT NULL, \
+                 patch_kind text NOT NULL, section text NOT NULL, entity_type text NOT NULL, \
+                 entity_name text, ability_name text, change_type text, line_text text NOT NULL, \
+                 old_value text, new_value text, stat_name text, \
+                 PRIMARY KEY (patch_id, line_no, piece)); \
+             CREATE TABLE public.patch_version (version bigint NOT NULL); \
+             INSERT INTO public.patch_version VALUES (1); \
+             CREATE VIEW serve.patch_page_version AS SELECT version FROM public.patch_version; \
+             INSERT INTO serve.patch_page_line_head \
+             SELECT 7, n, 1, 'Patch Test', 'https://forums.playdeadlock.com/threads/7/', \
+                    '2026-10-01', 'update', 'Heroes', 'hero', 'Shiv', NULL, 'buff', \
+                    'Damage 10%', '9', '10', 'Damage' \
+             FROM generate_series(1, 75) n; \
+             INSERT INTO serve.patch_page_line_head VALUES \
+             (8, 1, 1, 'Patch Neu', 'https://store.steampowered.com/news/8', '2026-11-01', \
+              'update', 'Heroes', 'ability', 'Abrams', 'Siphon Life', 'changed', \
+              'Siphon Life reworked', NULL, NULL, NULL), \
+             (8, 2, 1, 'Patch Neu', 'https://store.steampowered.com/news/8', '2026-11-01', \
+              'update', 'Heroes', 'hero', 'Abrams', NULL, 'bugfix', \
+              'Fixed Abrams', NULL, NULL, NULL), \
+             (8, 2, 2, 'Patch Neu', 'https://store.steampowered.com/news/8', '2026-11-01', \
+              'update', 'Map', 'objective', 'Guardian', NULL, 'nerf', \
+              'Guardian weaker', NULL, NULL, NULL), \
+             (8, 3, 1, 'Patch Neu', 'https://store.steampowered.com/news/8', '2026-11-01', \
+              'update', 'General', 'general', NULL, NULL, NULL, \
+              'Various things', NULL, NULL, NULL)",
         )
-        .execute(&state.pool)
+        .execute(pool)
         .await
-        .expect("seed patch events");
+        .expect("published patch lines");
+    }
+
+    async fn change_patch_book(pool: &PgPool, change: &str) {
+        sqlx::raw_sql(change)
+            .execute(pool)
+            .await
+            .expect("change published patch lines");
+    }
+
+    async fn patch_page(app: &Router, path: &str) -> Value {
+        let uri = format!("/api/public/patch-timeline{path}");
+        let response = app
+            .clone()
+            .oneshot(request(Method::GET, &uri, None))
+            .await
+            .expect("patch page");
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        to_json(response).await
+    }
+
+    async fn patch_line_ids(app: &Router, query: &str) -> Vec<String> {
+        let page = patch_page(app, &format!("/events?{query}")).await;
+        page["events"]
+            .as_array()
+            .expect("events")
+            .iter()
+            .map(|event| event["id"].as_str().expect("id").to_owned())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn patch_timeline_pages_and_reloads_only_on_a_new_version() {
+        let (_db, state) = test_state().await;
+        publish_patch_book(&state.pool).await;
         let app = router(state.clone());
-        let overview = to_json(
-            app.clone()
-                .oneshot(request(Method::GET, "/api/public/patch-timeline", None))
-                .await
-                .expect("overview"),
-        )
-        .await;
+        let overview = patch_page(&app, "").await;
         assert!(overview.get("events").is_none());
-        assert_eq!(overview["summary"]["total_events"], 75);
-        let warm = to_json(
-            app.clone()
-                .oneshot(request(Method::GET, "/api/public/patch-timeline", None))
-                .await
-                .expect("warm overview"),
-        )
-        .await;
-        assert_eq!(warm, overview);
-        let first = to_json(
-            app.clone()
-                .oneshot(request(
-                    Method::GET,
-                    "/api/public/patch-timeline/events?entity=Shiv",
-                    None,
-                ))
-                .await
-                .expect("first page"),
-        )
-        .await;
+        assert_eq!(overview["summary"]["total_events"], 79);
+        assert_eq!(overview["summary"]["total_patches"], 2);
+        assert_eq!(overview["summary"]["change_types"]["none"], 1);
+        assert_eq!(overview["patches"][0]["patch_id"], "7");
+        assert_eq!(overview["patches"][1]["source_kind"], "steam");
+        assert_eq!(overview["patches"][1]["hero_events"], 2);
+        assert_eq!(overview["patches"][1]["objective_events"], 1);
+        let first = patch_page(&app, "/events?entity=Shiv").await;
         assert_eq!(first["events"].as_array().expect("events").len(), 20);
+        assert_eq!(first["events"][0]["id"], "7-1-1");
         assert_eq!(first["next_offset"], 20);
-        let second = to_json(
-            app.clone()
-                .oneshot(request(
-                    Method::GET,
-                    "/api/public/patch-timeline/events?entity=Shiv&offset=20&limit=999",
-                    None,
-                ))
-                .await
-                .expect("second page"),
-        )
-        .await;
+        let second = patch_page(&app, "/events?entity=Shiv&offset=20&limit=999").await;
         assert_eq!(second["events"].as_array().expect("events").len(), 50);
+        assert_eq!(second["events"][0]["id"], "7-21-1");
         assert_eq!(second["next_offset"], 70);
-        for event in second["events"].as_array().expect("events") {
-            assert!(!first["events"]
-                .as_array()
-                .expect("events")
-                .iter()
-                .any(|item| item["id"] == event["id"]));
-        }
-        let last = to_json(
-            app.clone()
-                .oneshot(request(
-                    Method::GET,
-                    "/api/public/patch-timeline/events?entity=Shiv&offset=70&limit=50",
-                    None,
-                ))
-                .await
-                .expect("last page"),
-        )
-        .await;
+        let last = patch_page(&app, "/events?entity=Shiv&offset=70&limit=50").await;
         assert_eq!(last["events"].as_array().expect("events").len(), 5);
         assert!(last["next_offset"].is_null());
-        let filtered = to_json(app.clone().oneshot(request(Method::GET, "/api/public/patch-timeline/events?search=10%25&entity_type=hero&change_type=buff&source=forum&entity=Shiv&patch=test-patch", None)).await.expect("filters")).await;
-        assert_eq!(filtered["events"].as_array().expect("events").len(), 20);
-        for query in [
-            "search=missing",
-            "entity_type=item",
-            "change_type=nerf",
-            "source=steam",
-            "entity=Abrams",
-            "patch=missing",
-            "search=%25%25",
+        assert_eq!(last["has_more"], false);
+        change_patch_book(
+            &state.pool,
+            "DELETE FROM serve.patch_page_line_head WHERE patch_id = 7 AND line_no = 1",
+        )
+        .await;
+        assert_eq!(patch_page(&app, "").await, overview);
+        change_patch_book(&state.pool, "UPDATE public.patch_version SET version = 2").await;
+        let reloaded = patch_page(&app, "").await;
+        assert_eq!(reloaded["summary"]["total_events"], 78);
+        assert_eq!(patch_line_ids(&app, "patch=7&limit=1").await, ["7-2-1"]);
+    }
+
+    #[tokio::test]
+    async fn patch_timeline_filters_follow_the_published_columns() {
+        let (_db, state) = test_state().await;
+        publish_patch_book(&state.pool).await;
+        let app = router(state.clone());
+        for (query, expected) in [
+            ("patch=8", vec!["8-1-1", "8-2-1", "8-2-2", "8-3-1"]),
+            ("patch=patch_8", vec!["8-1-1", "8-2-1", "8-2-2", "8-3-1"]),
+            (
+                "source=steam&entity_type=all&change_type=all",
+                vec!["8-1-1", "8-2-1", "8-2-2", "8-3-1"],
+            ),
+            ("entity_type=hero&entity=Abrams", vec!["8-1-1", "8-2-1"]),
+            ("entity_type=ability&entity=Siphon%20Life", vec!["8-1-1"]),
+            ("entity_type=ability", vec!["8-1-1"]),
+            ("entity_type=objective", vec!["8-2-2"]),
+            ("entity_type=general&entity=General", vec!["8-3-1"]),
+            ("change_type=none", vec!["8-3-1"]),
+            ("change_type=bugfix", vec!["8-2-1"]),
+            ("change_type=fix", vec!["8-2-1"]),
+            ("change_type=changed", vec!["8-1-1"]),
+            ("change_type=mechanic_change", vec!["8-1-1"]),
+            ("change_type=balance_delta", vec!["8-1-1"]),
+            ("change_type=change", vec!["8-1-1"]),
+            ("search=SIPHON", vec!["8-1-1"]),
+            (
+                "search=10%25&patch=7&source=forum&change_type=buff&limit=1",
+                vec!["7-1-1"],
+            ),
+            ("search=%25%25", vec![]),
+            ("entity_type=item", vec![]),
+            ("change_type=rename", vec![]),
+            ("source=other", vec![]),
+            ("entity=Haze", vec![]),
+            ("patch=missing", vec![]),
         ] {
-            let uri = format!("/api/public/patch-timeline/events?{query}");
-            let response = to_json(
-                app.clone()
-                    .oneshot(request(Method::GET, &uri, None))
-                    .await
-                    .expect("empty filter"),
-            )
-            .await;
-            assert!(response["events"].as_array().expect("events").is_empty());
+            assert_eq!(patch_line_ids(&app, query).await, expected, "{query}");
         }
-        sqlx::query("UPDATE brain.patch_events SET change_type = 'nerf' WHERE line_index = 1")
-            .execute(&state.pool)
-            .await
-            .expect("update existing event");
-        let updated = to_json(
-            app.clone()
-                .oneshot(request(Method::GET, "/api/public/patch-timeline", None))
+        let ability = &patch_page(&app, "/events?entity_type=ability").await["events"][0];
+        assert_eq!(ability["entity_name"], "Abrams");
+        assert_eq!(ability["ability_name"], "Siphon Life");
+        assert_eq!(ability["line_text"], "Siphon Life reworked");
+        let untyped = &patch_page(&app, "/events?change_type=none").await["events"][0];
+        assert!(untyped["change_type"].is_null());
+        assert_eq!(untyped["entity_name"], "General");
+    }
+
+    #[tokio::test]
+    async fn patch_timeline_never_answers_missing_data_with_an_empty_list() {
+        let (_db, state) = test_state().await;
+        let app = router(state.clone());
+        for path in ["", "/events"] {
+            let uri = format!("/api/public/patch-timeline{path}");
+            let response = app
+                .clone()
+                .oneshot(request(Method::GET, &uri, None))
                 .await
-                .expect("updated overview"),
+                .expect("missing serve objects");
+            assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        }
+        publish_patch_book(&state.pool).await;
+        change_patch_book(
+            &state.pool,
+            "ALTER TABLE serve.patch_page_line_head RENAME TO kept_lines; \
+             CREATE TABLE serve.patch_page_line_head (LIKE serve.kept_lines)",
         )
         .await;
-        assert_eq!(updated["summary"]["change_types"]["nerf"], 1);
-        sqlx::query("DELETE FROM brain.patch_events WHERE line_index = 1")
-            .execute(&state.pool)
+        let empty = app
+            .clone()
+            .oneshot(request(Method::GET, "/api/public/patch-timeline", None))
             .await
-            .expect("delete event");
-        let deleted = to_json(
-            app.oneshot(request(Method::GET, "/api/public/patch-timeline", None))
-                .await
-                .expect("deleted overview"),
+            .expect("empty head");
+        assert_eq!(empty.status(), StatusCode::SERVICE_UNAVAILABLE);
+        change_patch_book(
+            &state.pool,
+            "INSERT INTO serve.patch_page_line_head SELECT * FROM serve.kept_lines",
         )
         .await;
-        assert_eq!(deleted["summary"]["total_events"], 74);
+        let loaded = patch_page(&app, "").await;
+        change_patch_book(
+            &state.pool,
+            "UPDATE public.patch_version SET version = 2; \
+             DELETE FROM serve.patch_page_line_head",
+        )
+        .await;
+        assert_eq!(patch_page(&app, "").await, loaded);
+        change_patch_book(&state.pool, "DELETE FROM public.patch_version").await;
+        assert_eq!(patch_page(&app, "").await, loaded);
+        change_patch_book(&state.pool, "DROP VIEW serve.patch_page_version").await;
+        assert_eq!(patch_page(&app, "").await, loaded);
+        assert_eq!(
+            patch_line_ids(&app, "entity_type=objective").await,
+            ["8-2-2"]
+        );
+    }
+
+    #[tokio::test]
+    async fn concurrent_patch_requests_share_one_reload() {
+        let (_db, state) = test_state().await;
+        publish_patch_book(&state.pool).await;
+        let stale = state
+            .patch_book
+            .read(&state.brain_pool)
+            .await
+            .expect("first load");
+        change_patch_book(&state.pool, "UPDATE public.patch_version SET version = 2").await;
+        let mut readers = tokio::task::JoinSet::new();
+        for _ in 0..12 {
+            let state = state.clone();
+            readers.spawn(async move { state.patch_book.read(&state.brain_pool).await });
+        }
+        let books = readers
+            .join_all()
+            .await
+            .into_iter()
+            .map(|book| book.expect("reloaded book"))
+            .collect::<Vec<_>>();
+        assert!(!Arc::ptr_eq(&stale, &books[0]));
+        assert!(books.iter().all(|book| Arc::ptr_eq(book, &books[0])));
     }
 
     #[tokio::test]
@@ -5819,7 +5919,7 @@ mod tests {
                 twitch_pool: None,
                 brain_pool: db.pool().clone(),
                 auth,
-                patch_timeline_cache: routes::public::PatchTimelineCache::default(),
+                patch_book: PatchBookCache::default(),
             }),
         };
         (db, state)

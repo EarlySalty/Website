@@ -11,6 +11,7 @@ Website daher noch nicht.
 | Öffentlicher Pfad | Live-Ziel |
 |---|---|
 | `/` | `deco-elevator-new/index.html` |
+| `/updates/` | `deco-elevator-new/updates/` ohne Build, Bilder unter `/new/assets/updates/`; Route `handle @updates` in `EarlySalty/caddy-config`, `hosts/v50671/sites/ddc.caddy` |
 | `/patch/` | `dl-patch/dist` (bestehende Balance-Timeline) |
 | `/patchnotes/` | `/home/nathanael/Documents/Runtime/patchnotes-web` (vom Patchnotes-Bot erzeugt) |
 | `/aktivitaet/` | `dl-activity/dist` |
@@ -167,6 +168,8 @@ Die Routen stehen in `EarlySalty/caddy-config`, `hosts/v50671/Caddyfile`, Branch
 `tests/wrapped-routes.test.mjs` im Caddy-Repository prüft die adaptierten Routen. Wrapped steht bewusst nicht in `scripts/build-sitemap.mjs` und hat keinen Navigationseintrag.
 
 Reihenfolge: zuerst Backend-Deploy mit der neuen Migration und Prüfung von `/api/wrapped/me` (ohne Sitzung 401), dann `dl-wrapped/` in die Runtime übernehmen, danach Caddy-Branch zusammenführen, validieren und neu laden. Abschließend `/wrapped/` öffentlich abrufen und den Header `X-Robots-Tag` prüfen. Nachweise und Messwerte stehen in `.tasks/2026-12-10-deadlock-wrapped/PROOF.md`. Die Nachrichtenzahlen hängen nicht vom Discord-Nachrichten-Backfill ab, es gibt dafür keine Deploy-Reihenfolge: 2026 zählt immer über den Lebenszeitzähler wie auf main, jedes Jahr ab 2027 über die Ereignisse (Regel und Begründung in `docs/internal/wrapped.md`).
+
+Unbekannte Pfade unter `/updates/` beantwortet Caddy mit 404, `/updates` leitet auf `/updates/` weiter. Eine neue Seite dort braucht keine Caddy-Änderung, ein neuer Pfad außerhalb davon schon: erst Caddy, dann die Website.
 
 ## Suchindexierung und Trainingscrawler
 

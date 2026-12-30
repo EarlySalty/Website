@@ -113,13 +113,19 @@
               <button class="patch-filter-btn" data-entity-filter="hero" aria-pressed="false">Heroes</button>
               <button class="patch-filter-btn" data-entity-filter="item" aria-pressed="false">Items</button>
               <button class="patch-filter-btn" data-entity-filter="ability" aria-pressed="false">Abilities</button>
+              <button class="patch-filter-btn" data-entity-filter="objective" aria-pressed="false">Kartenziele</button>
             </div>
-            <div class="patch-segment" role="group" aria-label="Change Filter">
+            <div class="patch-segment patch-change-segment" role="group" aria-label="Art der Änderung">
               <button class="patch-filter-btn is-active" data-change-filter="all" aria-pressed="true">Alle</button>
               <button class="patch-filter-btn" data-change-filter="buff" aria-pressed="false">Buff</button>
               <button class="patch-filter-btn" data-change-filter="nerf" aria-pressed="false">Nerf</button>
-              <button class="patch-filter-btn" data-change-filter="mechanic_change" aria-pressed="false">Mechanik</button>
-              <button class="patch-filter-btn" data-change-filter="fix" aria-pressed="false">Fix</button>
+              <button class="patch-filter-btn" data-change-filter="changed" aria-pressed="false">Geändert</button>
+              <button class="patch-filter-btn" data-change-filter="bugfix" aria-pressed="false">Bugfix</button>
+              <button class="patch-filter-btn" data-change-filter="added" aria-pressed="false">Neu</button>
+              <button class="patch-filter-btn" data-change-filter="removed" aria-pressed="false">Entfernt</button>
+              <button class="patch-filter-btn" data-change-filter="rework" aria-pressed="false">Rework</button>
+              <button class="patch-filter-btn" data-change-filter="rename" aria-pressed="false">Umbenannt</button>
+              <button class="patch-filter-btn" data-change-filter="none" aria-pressed="false">Ohne Einordnung</button>
             </div>
             <label class="source-select-label">
               <span>Quelle</span>
@@ -127,7 +133,7 @@
                 <option value="all">Alle</option>
                 <option value="forum">Forum</option>
                 <option value="steam">Steam</option>
-                <option value="other">Other</option>
+                <option value="other">Andere</option>
               </select>
             </label>
           </div>
@@ -144,7 +150,7 @@
                 <span id="timeline-count">-</span>
                 <span class="legend-dot is-buff">Buff</span>
                 <span class="legend-dot is-nerf">Nerf</span>
-                <span class="legend-dot is-fix">Fix</span>
+                <span class="legend-dot is-bugfix">Bugfix</span>
               </div>
             </div>
             <p class="timeline-hint" id="timeline-hint" hidden>Seitlich scrollen für alle Patches →</p>
