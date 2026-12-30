@@ -429,3 +429,7 @@
 }
 .deadlock-world.world-devfeed .api-docs .api-section { background: none; }
 .deadlock-world.world-devfeed .devfeed-intro .source-note span, .deadlock-world.world-devfeed .section-head > p { color: #d4c5ae; }
+.deadlock-world.world-builds .world-head h1:last-child { margin-bottom: 0; }
+@media (max-width: 600px) {
+  .deadlock-world.world-builds .world-head .world-copy { padding-bottom: 30px; }
+}
