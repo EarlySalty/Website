@@ -29,6 +29,7 @@ const ENTRIES = [
   { path: '/updates/',               src: resolve(REPO_ROOT, 'deco-elevator-new/updates/index.html') },
   { path: '/updates/city-never-sleeps/', src: resolve(REPO_ROOT, 'deco-elevator-new/updates/city-never-sleeps/index.html') },
   { path: '/updates/old-gods-new-blood/', src: resolve(REPO_ROOT, 'deco-elevator-new/updates/old-gods-new-blood/index.html') },
+  { path: '/earlysalty/',             src: resolve(REPO_ROOT, 'earlysalty/index.html') },
   { path: '/blog/',                   src: resolve(REPO_ROOT, 'dl-landing/blog/index.html') },
   { path: '/blog/twitch-szene-2026/', src: resolve(REPO_ROOT, 'dl-landing/blog/twitch-szene-2026/index.html') },
 ]

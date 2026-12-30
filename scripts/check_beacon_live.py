@@ -51,6 +51,7 @@ ROUTEN = [
     "/twitch/faq",
     "/twitch/onboarding",
     "/new/",
+    "/earlysalty/",
 ]
 
 # Die Heldenseiten sind statische Dateien; ihre Liste steht im Repo, damit eine
