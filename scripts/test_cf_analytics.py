@@ -48,6 +48,7 @@ QUELLEN = [
     "deco-elevator-new/updates/index.html",
     "deco-elevator-new/updates/city-never-sleeps/index.html",
     "deco-elevator-new/updates/old-gods-new-blood/index.html",
+    "earlysalty/index.html",
     "dl-landing/index.html",
     "dl-landing/mitspieler/index.html",
     "dl-landing/survey/index.html",

@@ -1,0 +1,55 @@
+html { scroll-behavior: smooth; }
+.profile-page { overflow-x: hidden; }
+.profile-page section[id] { scroll-margin-top: 16px; }
+.profile-page .profile-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 700 1.5rem/1 "Skranji", "Barlow Condensed", sans-serif; }
+.profile-page .profile-avatar { display: block; width: 132px; height: 132px; margin-bottom: 20px; border-radius: 50%; box-shadow: 0 12px 28px #000a; }
+.profile-page h1 { text-transform: none; }
+.profile-page .profile-channels { padding: 72px 0 96px; }
+.profile-page .channel-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 20px; margin: 40px 0 0; padding: 0; list-style: none; }
+.profile-page .channel { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--channel, #293e49); border: 5px solid #c9bda7; box-shadow: 0 12px 24px #0007; text-decoration: none; transform: rotate(-2deg); transition: transform .2s ease; }
+.profile-page li:nth-child(even) .channel { transform: rotate(1.5deg) translateY(8px); }
+.profile-page .channel:hover, .profile-page li:nth-child(even) .channel:hover { transform: translateY(-6px); }
+.profile-page .channel img { display: block; width: 100%; height: 220px; object-fit: cover; object-position: center top; padding-top: 14px; }
+.profile-page .channel-copy { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 12px; align-items: center; align-content: start; flex: 1; padding: 14px; background: #101415; }
+.profile-page .channel-copy svg { width: 26px; height: 26px; color: var(--world-gold); }
+.profile-page .channel-copy strong { font: 700 1.35rem/1.2 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.profile-page .channel-copy span { grid-column: 1 / -1; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
+.profile-page .channel--twitch { --channel: #5b3a8c; }
+.profile-page .channel--youtube { --channel: #a8322a; }
+.profile-page .channel--tiktok { --channel: #1f6f73; }
+.profile-page .channel--instagram { --channel: #9c3a63; }
+.profile-page .channel--x { --channel: #8b959a; }
+.profile-page .channel--github { --channel: #3b4a55; }
+.profile-page .channel--kick { --channel: #2c6b2f; }
+.profile-page .channel--steam { --channel: #2a5878; }
+.profile-page .channel--discord { --channel: #4a54a8; }
+.profile-page .channel--mail { --channel: #ddac31; }
+.profile-page .world-editorial .world-framed { margin: 24px 0 0; transform: rotate(3deg); }
+.profile-page .world-collage + .world-collage { margin-top: 72px; }
+.profile-page .profile-lead { max-width: 62ch; margin: 0 0 28px; }
+.profile-page .world-index-links a { flex-direction: column; justify-content: flex-start; gap: 6px; }
+.profile-page .world-index-links a:hover strong { color: var(--world-gold); }
+.profile-page .profile-tech { display: flex; flex-wrap: wrap; gap: 10px; margin: 44px 0 0; padding: 0; list-style: none; }
+.profile-page .profile-tech li { padding: 8px 14px; border: 1px solid #e5bc7366; font-size: .85rem; }
+.profile-page .profile-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 48px; margin: 0; }
+.profile-page .profile-numbers div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.profile-page .profile-numbers dd { margin: 0 0 8px; font: 700 clamp(2.8rem, 5vw, 4.6rem)/1 "Skranji", "Barlow Condensed", sans-serif; }
+.profile-page .profile-numbers dt { max-width: 26ch; font-weight: 600; line-height: 1.5; }
+.profile-page .profile-asof { margin: 48px 0 0; font-size: .85rem; }
+.profile-page .world-scene .world-copy p + p { margin-top: 16px; }
+@media (max-width: 1100px) {
+  .profile-page .channel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .profile-page .profile-avatar { width: 96px; height: 96px; margin: -78px 0 16px; position: relative; z-index: 1; }
+  .profile-page .profile-channels { padding: 24px 0 64px; }
+  .profile-page .channel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; margin-top: 28px; }
+  .profile-page .channel img { height: 180px; }
+  .profile-page .channel-copy { padding: 12px 10px; gap: 2px 8px; }
+  .profile-page .world-collage + .world-collage { margin-top: 48px; }
+  .profile-page .profile-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
+  .profile-page .profile-numbers dd { font-size: 2.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
