@@ -288,7 +288,7 @@
   .deadlock-world.world-helden .hero-card-tagline { font-size: .78rem; }
 }
 
-.deadlock-world.world-page h2.bl-h2, .deadlock-world.world-page h2.tp-h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); line-height: 1.14; letter-spacing: 0; margin: 0 0 18px; }
+.deadlock-world.world-page h2.bl-h2, .deadlock-world.world-page h2.tp-h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); line-height: 1.14; letter-spacing: 0; margin: 0 0 18px; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 14; }
 .deadlock-world.world-page h2.br-card-title { font-family: var(--font-display, "Sora"), sans-serif; font-size: 1.15rem; line-height: 1.3; text-transform: none; margin-bottom: 6px; }
 .deadlock-world.world-page h3.bl-h3 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.3; }
 .deadlock-world.world-post .bl-hero--rest { padding: 34px 0 40px; }
