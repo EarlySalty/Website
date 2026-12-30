@@ -1,0 +1,163 @@
+{
+  "retrievedAt": "2026-10-03",
+  "sources": [
+    "https://www.playdeadlock.com/cityneversleeps",
+    "https://www.playdeadlock.com/oldgods"
+  ],
+  "assets": [
+    {
+      "path": "cityneversleeps/deadlock_city_never_sleeps_update.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/deadlock_city_never_sleeps_update.png",
+      "originalName": "deadlock_city_never_sleeps_update.png",
+      "bytes": 37580,
+      "dimensions": "800x450"
+    },
+    {
+      "path": "cityneversleeps/times_square_05.jpg",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/times_square_05.jpg",
+      "originalName": "times_square_05.jpg",
+      "bytes": 214429,
+      "dimensions": "1920x1080"
+    },
+    {
+      "path": "cityneversleeps/theater_03.jpg",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/theater_03.jpg",
+      "originalName": "theater_03.jpg",
+      "bytes": 120054,
+      "dimensions": "1920x1080"
+    },
+    {
+      "path": "cityneversleeps/chinatown_01.jpg",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/chinatown_01.jpg",
+      "originalName": "chinatown_01.jpg",
+      "bytes": 204704,
+      "dimensions": "1920x1080"
+    },
+    {
+      "path": "cityneversleeps/haunted_slums_01.jpg",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/haunted_slums_01.jpg",
+      "originalName": "haunted_slums_01.jpg",
+      "bytes": 206971,
+      "dimensions": "1920x1080"
+    },
+    {
+      "path": "cityneversleeps/fairfax_plaza_01.jpg",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/fairfax_plaza_01.jpg",
+      "originalName": "fairfax_plaza_01.jpg",
+      "bytes": 211007,
+      "dimensions": "1920x1080"
+    },
+    {
+      "path": "cityneversleeps/hero_deadman_danny.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_deadman_danny.webp",
+      "originalName": "hero_deadman_danny.webp",
+      "bytes": 233180,
+      "dimensions": "1745x1333"
+    },
+    {
+      "path": "cityneversleeps/hero_nurse_harrow.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_nurse_harrow.webp",
+      "originalName": "hero_nurse_harrow.webp",
+      "bytes": 156252,
+      "dimensions": "1663x1253"
+    },
+    {
+      "path": "cityneversleeps/hero_solomon.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_solomon.webp",
+      "originalName": "hero_solomon.webp",
+      "bytes": 175976,
+      "dimensions": "1883x1435"
+    },
+    {
+      "path": "cityneversleeps/hero_baba.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_baba.webp",
+      "originalName": "hero_baba.webp",
+      "bytes": 287802,
+      "dimensions": "1658x1346"
+    },
+    {
+      "path": "cityneversleeps/hero_violet.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_violet.webp",
+      "originalName": "hero_violet.webp",
+      "bytes": 267876,
+      "dimensions": "1767x1322"
+    },
+    {
+      "path": "cityneversleeps/hero_rat_king.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_rat_king.webp",
+      "originalName": "hero_rat_king.webp",
+      "bytes": 266108,
+      "dimensions": "1934x1431"
+    },
+    {
+      "path": "oldgods/deadlock_old_gods_update.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/deadlock_old_gods_update.png",
+      "originalName": "deadlock_old_gods_update.png",
+      "bytes": 36866,
+      "dimensions": "1200x630"
+    },
+    {
+      "path": "oldgods/brawl_primary.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/brawl_primary.png",
+      "originalName": "brawl_primary.png",
+      "bytes": 99088,
+      "dimensions": "1600x900"
+    },
+    {
+      "path": "oldgods/patron_hidden_king.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/patron_hidden_king.png",
+      "originalName": "patron_hidden_king.png",
+      "bytes": 69282,
+      "dimensions": "1600x1200"
+    },
+    {
+      "path": "oldgods/patron_archmother.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/patron_archmother.png",
+      "originalName": "patron_archmother.png",
+      "bytes": 40256,
+      "dimensions": "1600x1200"
+    },
+    {
+      "path": "oldgods/splash_silver.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/splash_silver.png",
+      "originalName": "splash_silver.png",
+      "bytes": 72550,
+      "dimensions": "932x932"
+    },
+    {
+      "path": "oldgods/splash_rem.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/splash_rem.png",
+      "originalName": "splash_rem.png",
+      "bytes": 63486,
+      "dimensions": "932x932"
+    },
+    {
+      "path": "oldgods/splash_graves.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/splash_graves.png",
+      "originalName": "splash_graves.png",
+      "bytes": 88000,
+      "dimensions": "932x932"
+    },
+    {
+      "path": "oldgods/splash_apollo.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/splash_apollo.png",
+      "originalName": "splash_apollo.png",
+      "bytes": 79352,
+      "dimensions": "932x932"
+    },
+    {
+      "path": "oldgods/splash_celeste.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/splash_celeste.png",
+      "originalName": "splash_celeste.png",
+      "bytes": 89114,
+      "dimensions": "932x932"
+    },
+    {
+      "path": "oldgods/splash_venator.webp",
+      "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/oldgods/splash_venator.png",
+      "originalName": "splash_venator.png",
+      "bytes": 66078,
+      "dimensions": "932x932"
+    }
+  ]
+}
