@@ -348,7 +348,8 @@ pub async fn create_coaching_request(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Json(body): Json<Value>,
 ) -> AppResult<Json<Value>> {
-    let (discord_user_id, discord_username) = if has_bot_token_header(&headers) {
+    let from_bot = has_bot_token_header(&headers);
+    let (discord_user_id, discord_username) = if from_bot {
         require_bot_token(&headers)?;
         let id = body
             .get("discord_user_id")
@@ -387,9 +388,13 @@ pub async fn create_coaching_request(
         (id, username)
     };
 
-    let provided_request_id = body_string(&body, "id").map(str::to_string);
-    let provided_website_request_id = body_string(&body, "website_request_id").map(str::to_string);
-    let bot_request_id = optional_i32_body(&body, "bot_request_id")?;
+    let bot_only = if from_bot { &body } else { &Value::Null };
+    let provided_request_id = body_string(bot_only, "id").map(str::to_string);
+    let provided_website_request_id =
+        body_string(bot_only, "website_request_id").map(str::to_string);
+    let bot_request_id = optional_i32_body(bot_only, "bot_request_id")?;
+    let ai_summary = bot_only.get("ai_summary").and_then(Value::as_str);
+    let ai_insights = json_body_value_opt(bot_only, &["ai_insights_json", "ai_insights"]);
     let website_request_id = provided_website_request_id
         .or(provided_request_id)
         .or_else(|| {
@@ -407,7 +412,7 @@ pub async fn create_coaching_request(
         .clone()
         .or_else(|| bot_request_id.map(|id| id.to_string()))
         .unwrap_or_else(|| request_uid.clone());
-    let choices = request_choices(&state, &body, !has_bot_token_header(&headers)).await?;
+    let choices = request_choices(&state, &body, !from_bot).await?;
     let games_played = choices.experience_label().or_else(|| {
         body.get("games_played")
             .and_then(Value::as_str)
@@ -445,11 +450,8 @@ pub async fn create_coaching_request(
     .bind(body.get("hours_played").and_then(Value::as_str))
     .bind(availability.as_deref())
     .bind(body.get("current_problems").and_then(Value::as_str))
-    .bind(body.get("ai_summary").and_then(Value::as_str))
-    .bind(json_body_value_opt(
-        &body,
-        &["ai_insights_json", "ai_insights"],
-    ))
+    .bind(ai_summary)
+    .bind(ai_insights)
     .bind(choices.preferred_coach_id.as_deref())
     .bind(choices.experience_key.as_deref())
     .bind(choices.time_keys.as_deref())
@@ -476,7 +478,7 @@ pub async fn create_coaching_request(
         "time_keys": choices.time_keys,
         "preferred_coach_id": choices.preferred_coach_id,
         "current_problems": body.get("current_problems").cloned().unwrap_or(Value::Null),
-        "ai_summary": body.get("ai_summary").cloned().unwrap_or(Value::Null),
+        "ai_summary": ai_summary,
         "status": "pending",
         "created_at": iso_now(),
     })))

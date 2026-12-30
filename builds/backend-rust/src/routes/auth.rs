@@ -93,17 +93,14 @@ pub async fn discord_callback(
         .unwrap_or(fallback);
 
     let mut response_headers = HeaderMap::new();
-    for cookie in auth::clear_cookie_variants(&state, &headers, state.auth.pre_auth_cookie_name()) {
-        auth::append_cookie(&mut response_headers, cookie);
-    }
-
-    let state_id = query
-        .state_id
-        .or_else(|| pre_auth.and_then(|claims| claims.state_id))
-        .unwrap_or_default();
-    if state_id.trim().is_empty() {
+    let state_id = query.state_id.unwrap_or_default().trim().to_string();
+    if state_id.is_empty() {
         return Ok(http::redirect(&next_path, response_headers));
     }
+    let Some(browser_state) = pre_auth.and_then(|claims| claims.state_id) else {
+        tracing::warn!("Discord-Login ohne Anmelde-Cookie dieses Browsers abgewiesen");
+        return Ok(http::redirect(&next_path, response_headers));
+    };
 
     let Ok(data) = call_dashboard_api(
         &state,
@@ -114,6 +111,18 @@ pub async fn discord_callback(
     else {
         return Ok(http::redirect(&next_path, response_headers));
     };
+
+    let origin_state_id = data
+        .get("origin_state_id")
+        .and_then(Value::as_str)
+        .unwrap_or(&state_id);
+    if origin_state_id != browser_state {
+        tracing::warn!("Discord-Login gehört nicht zu diesem Browser und wurde abgewiesen");
+        return Ok(http::redirect(&next_path, response_headers));
+    }
+    for cookie in auth::clear_cookie_variants(&state, &headers, state.auth.pre_auth_cookie_name()) {
+        auth::append_cookie(&mut response_headers, cookie);
+    }
 
     let discord_id = data
         .get("discord_id")

@@ -4196,7 +4196,6 @@ mod tests {
             "/api/coaching/requests",
             &token,
             Some(json!({
-                "id": "website-request-t8",
                 "rank": "Archon",
                 "subrank": "4",
                 "hero": "Haze",
@@ -4212,24 +4211,21 @@ mod tests {
             .expect("website request response");
         assert_eq!(response.status(), StatusCode::OK);
         let body = to_json(response).await;
-        assert_eq!(body["id"], "website-request-t8");
+        let request_id = body["id"].as_str().expect("request id").to_string();
 
         let row = sqlx::query(
             "SELECT request_uid, website_request_id, bot_request_id, discord_user_id, discord_username, \
                     experience_key, to_jsonb(time_keys) AS time_keys, games_played, availability \
              FROM coaching.requests WHERE website_request_id=$1",
         )
-        .bind("website-request-t8")
+        .bind(&request_id)
         .fetch_one(&pool)
         .await
         .expect("request row");
-        assert_eq!(
-            rows::required_string(&row, "request_uid"),
-            "website-request-t8"
-        );
+        assert_eq!(rows::required_string(&row, "request_uid"), request_id);
         assert_eq!(
             rows::required_string(&row, "website_request_id"),
-            "website-request-t8"
+            request_id
         );
         assert!(rows::i64(&row, "bot_request_id").is_none());
         assert_eq!(rows::i64(&row, "discord_user_id"), Some(940201));
@@ -4799,6 +4795,250 @@ mod tests {
         .await
         .expect("website row count");
         assert_eq!(website_count, 0);
+    }
+
+    #[tokio::test]
+    async fn website_anfrage_aus_der_sitzung_uebernimmt_keine_bot_felder() {
+        let ban_api = spawn_ban_api().await;
+        let (_db, state) = test_state_with(
+            |cfg| cfg.dashboard_internal_api_base = ban_api,
+            std::time::Duration::from_secs(10),
+        )
+        .await;
+        let pool = state.pool.clone();
+        let token = state
+            .auth
+            .create_session_jwt("940202", "session_user", "user", Some("Session User"), None)
+            .expect("session jwt");
+        let app = router(state);
+
+        let response = app
+            .oneshot(authenticated_request(
+                Method::POST,
+                "/api/coaching/requests",
+                &token,
+                Some(json!({
+                    "id": "chosen-id",
+                    "website_request_id": "chosen-website-id",
+                    "bot_request_id": i32::MAX,
+                    "ai_summary": "chosen summary",
+                    "ai_insights": { "chosen": true },
+                    "ai_insights_json": { "chosen": true },
+                    "rank": "Archon",
+                    "subrank": "4",
+                    "experience_key": "veteran",
+                    "time_keys": ["flexibel"]
+                })),
+            ))
+            .await
+            .expect("session request response");
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_json(response).await;
+        let request_id = body["id"].as_str().expect("request id").to_string();
+        assert_ne!(request_id, "chosen-id");
+        assert_ne!(request_id, "chosen-website-id");
+        assert!(body["ai_summary"].is_null());
+
+        let row = sqlx::query(
+            "SELECT request_uid, website_request_id, bot_request_id, ai_summary, \
+                    ai_insights_json::text AS ai_insights \
+             FROM coaching.requests WHERE discord_user_id=$1",
+        )
+        .bind(940202_i64)
+        .fetch_one(&pool)
+        .await
+        .expect("request row");
+        assert_eq!(rows::required_string(&row, "request_uid"), request_id);
+        assert_eq!(
+            rows::required_string(&row, "website_request_id"),
+            request_id
+        );
+        assert!(rows::i64(&row, "bot_request_id").is_none());
+        assert!(rows::string(&row, "ai_summary").is_none());
+        assert!(rows::string(&row, "ai_insights").is_none());
+    }
+
+    async fn spawn_consume_result_api() -> String {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .expect("consume api listener");
+        let addr = listener.local_addr().expect("consume api addr");
+        let app = axum::Router::new().route(
+            "/internal/v1/discord/consume-result",
+            axum::routing::post(|axum::Json(body): axum::Json<Value>| async move {
+                let mut result = json!({ "discord_id": "940301", "discord_name": "login_user" });
+                if body["state_id"] == "result-state" {
+                    result["origin_state_id"] = json!("browser-state");
+                }
+                axum::Json(result)
+            }),
+        );
+        tokio::spawn(async move {
+            axum::serve(listener, app)
+                .await
+                .expect("consume api server");
+        });
+        format!("http://{addr}")
+    }
+
+    #[tokio::test]
+    async fn discord_callback_bindet_die_anmeldung_an_den_startenden_browser() {
+        let broker = spawn_consume_result_api().await;
+        let (_db, state) = test_state_with(
+            |cfg| cfg.dashboard_internal_api_base = broker,
+            std::time::Duration::from_secs(10),
+        )
+        .await;
+        let pre_auth = |state_id: &str| {
+            format!(
+                "{}={}",
+                state.auth.pre_auth_cookie_name(),
+                state
+                    .auth
+                    .create_pre_auth_jwt(state_id, "/")
+                    .expect("pre auth jwt")
+            )
+        };
+        let own = pre_auth("browser-state");
+        let foreign = pre_auth("foreign-state");
+        let session_prefix = format!("{}=", state.auth.session_cookie_name());
+        let app = router(state);
+
+        for (query_state, cookie, signed_in) in [
+            ("result-state", None, false),
+            ("result-state", Some(&foreign), false),
+            ("result-state", Some(&own), true),
+            ("browser-state", Some(&own), true),
+            ("foreign-state", Some(&own), false),
+        ] {
+            let mut builder = Request::builder()
+                .method(Method::GET)
+                .uri(format!("/api/auth/discord/callback?state_id={query_state}"))
+                .header("Host", "deutsche-deadlock-community.de");
+            if let Some(cookie) = cookie {
+                builder = builder.header("Cookie", cookie);
+            }
+            let mut req = builder.body(Body::empty()).expect("request");
+            req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                12345,
+            )));
+            let response = app.clone().oneshot(req).await.expect("callback response");
+            assert!(response.status().is_redirection(), "{query_state}");
+            let has_session = response
+                .headers()
+                .get_all(axum::http::header::SET_COOKIE)
+                .iter()
+                .filter_map(|value| value.to_str().ok())
+                .filter_map(|value| value.strip_prefix(&session_prefix))
+                .any(|rest| !rest.starts_with(';'));
+            assert_eq!(has_session, signed_in, "{query_state} {cookie:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn platform_sync_belebt_bei_neuer_uebernahme_keine_beendete_session() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let app = router(state);
+        let sync = |coach: i64, session_status: &str, bot_session_id: Option<&str>| {
+            request(
+                Method::POST,
+                "/api/coaching/platform/sync",
+                Some(json!({
+                    "bot_request_id": 7401,
+                    "website_request_id": "web-reclaim",
+                    "discord_user_id": 820401,
+                    "discord_username": "reclaim_user",
+                    "rank": "Archon",
+                    "subrank": "2",
+                    "status": "matched",
+                    "coach_discord_id": coach,
+                    "coach_username": format!("coach_{coach}"),
+                    "session_status": session_status,
+                    "bot_session_id": bot_session_id
+                })),
+            )
+        };
+        let send = |req: Request<Body>| {
+            let app = app.clone();
+            async move {
+                let response = app.oneshot(req).await.expect("sync response");
+                assert_eq!(response.status(), StatusCode::OK);
+            }
+        };
+        let claim = |id: &'static str, age_minutes: i32| {
+            let pool = pool.clone();
+            async move {
+                sqlx::query(
+                    "INSERT INTO coaching.sessions \
+                     (id, bot_request_id, discord_user_id, status, created_at) \
+                     VALUES ($1, 7401, 820401, 'active', now() - make_interval(mins => $2))",
+                )
+                .bind(id)
+                .bind(age_minutes)
+                .execute(&pool)
+                .await
+                .expect("bot claim");
+            }
+        };
+        let close = |id: &'static str, status: &'static str| {
+            let pool = pool.clone();
+            async move {
+                sqlx::query("UPDATE coaching.sessions SET status=$2 WHERE id=$1")
+                    .bind(id)
+                    .bind(status)
+                    .execute(&pool)
+                    .await
+                    .expect("bot close");
+            }
+        };
+        let session = |id: &'static str| {
+            let pool = pool.clone();
+            async move {
+                let row = sqlx::query("SELECT status, coach_id FROM coaching.sessions WHERE id=$1")
+                    .bind(id)
+                    .fetch_one(&pool)
+                    .await
+                    .expect("session row");
+                (
+                    rows::required_string(&row, "status"),
+                    rows::string(&row, "coach_id"),
+                )
+            }
+        };
+
+        claim("claim-a", 60).await;
+        send(sync(830401, "active", None)).await;
+        let first = session("claim-a").await;
+        close("claim-a", "aborted").await;
+
+        claim("claim-b", 1).await;
+        send(sync(830402, "active", None)).await;
+        assert_eq!(
+            session("claim-a").await,
+            ("aborted".to_string(), first.1.clone())
+        );
+        let second = session("claim-b").await;
+        assert_eq!(second.0, "active");
+        assert!(second.1.is_some());
+        assert_ne!(second.1, first.1);
+
+        close("claim-b", "completed").await;
+        send(sync(830402, "completed", Some("claim-b"))).await;
+        send(sync(830402, "active", None)).await;
+        assert_eq!(
+            session("claim-a").await,
+            ("aborted".to_string(), first.1.clone())
+        );
+        assert_eq!(session("claim-b").await.0, "completed");
+
+        let session_count: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM coaching.sessions WHERE bot_request_id=7401")
+                .fetch_one(&pool)
+                .await
+                .expect("session count");
+        assert_eq!(session_count, 2);
     }
 
     #[tokio::test]

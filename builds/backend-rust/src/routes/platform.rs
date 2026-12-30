@@ -222,7 +222,8 @@ pub async fn platform_sync(
                      bot_session_id=COALESCE($4, bot_session_id), coach_id=$5, \
                      coachee_id=$6, discord_user_id=$7, discord_username=$8, status=$9, \
                      completed_at=COALESCE($10, completed_at) \
-                 WHERE id=$11",
+                 WHERE id=$11 \
+                   AND NOT ($9='active' AND COALESCE(status, '') IN ('completed', 'cancelled', 'aborted'))",
             )
             .bind(&request_uid)
             .bind(stored_bot_request_id)
@@ -1414,13 +1415,11 @@ async fn find_session_by_references(
          WHERE ($1::text IS NOT NULL AND website_request_id=$1) \
             OR ($2::integer IS NOT NULL AND bot_request_id=$2) \
             OR ($3::text IS NOT NULL AND request_uid=$3) \
-            OR ($4::text IS NOT NULL AND bot_session_id=$4) \
+            OR ($4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4)) \
          ORDER BY CASE \
-             WHEN $1::text IS NOT NULL AND website_request_id=$1 THEN 0 \
-             WHEN $2::integer IS NOT NULL AND bot_request_id=$2 THEN 1 \
-             WHEN $3::text IS NOT NULL AND request_uid=$3 THEN 2 \
-             ELSE 3 \
-         END \
+             WHEN $4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4) THEN 0 \
+             ELSE 1 \
+         END, created_at DESC NULLS LAST \
          LIMIT 1",
     )
     .bind(website_request_id)
