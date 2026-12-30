@@ -12,6 +12,7 @@ Website daher noch nicht.
 |---|---|
 | `/` | `deco-elevator-new/index.html` |
 | `/updates/` | `deco-elevator-new/updates/` ohne Build, Bilder unter `/new/assets/updates/`; Route `handle @updates` in `EarlySalty/caddy-config`, `hosts/v50671/sites/ddc.caddy` |
+| `/earlysalty/` | `earlysalty/` ohne Build, Profilseite von EarlySalty. Dieselben Dateien liefert `https://earlysalty.com/` aus (`hosts/v50671/sites/legacy-hops.caddy`, davor `conf/Caddyfile` auf dem IONOS-Host). Eigene Dateien relativ einbinden, `/brand/` absolut, Links zur Community mit vollem Host |
 | `/patch/` | `dl-patch/dist` (bestehende Balance-Timeline) |
 | `/patchnotes/` | `/home/nathanael/Documents/Runtime/patchnotes-web` (vom Patchnotes-Bot erzeugt) |
 | `/aktivitaet/` | `dl-activity/dist` |
