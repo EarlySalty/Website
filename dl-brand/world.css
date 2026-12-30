@@ -336,3 +336,43 @@
 @media (min-width: 601px) {
   .deadlock-world.world-wohin .world-head .world-copy, .deadlock-world.world-transparenz .world-head .world-copy, .deadlock-world.world-guide .world-head .world-copy { width: min(640px, 55%); }
 }
+
+.deadlock-world.world-builds { font-family: "Manrope", sans-serif; background: #101415; }
+.deadlock-world.world-builds::before { display: none; }
+.deadlock-world.world-builds .world-header .brand { width: auto; }
+.deadlock-world.world-builds .world-head { min-height: 360px; }
+.deadlock-world.world-builds .world-head .world-copy { padding: 44px 0 68px; }
+.deadlock-world.world-builds .world-head p:not(.world-invitation) { margin-top: 18px; }
+.deadlock-world.world-builds .tier-page, .deadlock-world.world-builds .history-page { padding-top: 0; }
+.deadlock-world.world-builds .page-stack { width: min(1240px, calc(100% - 152px)); margin-top: 14px; }
+.deadlock-world.world-builds .builds-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; padding-bottom: 20px; border-bottom: 2px dashed #e5bc7355; }
+.deadlock-world.world-builds .site-nav { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+.deadlock-world.world-builds .site-nav a { font-family: "Skranji", "Barlow Condensed", sans-serif; font-size: 1.1rem; padding: 10px 18px; border: 1px solid #e5bc7366; border-radius: 0; color: #f7e9d5; }
+.deadlock-world.world-builds .site-nav a.is-active { background: #e5bc73; color: #101415; transform: rotate(-1.5deg); }
+.deadlock-world.world-builds .tier-band { border-radius: 2px; border: 4px solid #c9bda7; background: #151a1c; box-shadow: 0 12px 24px #0007; }
+.deadlock-world.world-builds .tier-band__key { font-family: "Skranji", "Barlow Condensed", sans-serif; font-size: 2.4rem; letter-spacing: 0; text-shadow: 2px 3px 0 #101415; }
+.deadlock-world.world-builds .tier-band__header { text-shadow: 0 1px 2px #000a; }
+.deadlock-world.world-builds .snapshot-card { border-radius: 2px; border: 4px solid #c9bda7; background: #151a1c; }
+.deadlock-world.world-builds .snapshot-card h2 { font-size: 1.8rem; line-height: 1.2; margin: 0; }
+.deadlock-world.world-builds .hero-panel__copy h2 { margin: 0; line-height: 1.15; }
+.deadlock-world.world-builds .world-footer { margin-top: 0; }
+@media (max-width: 860px) {
+  .deadlock-world.world-builds .builds-bar .site-nav, .deadlock-world.world-builds .builds-bar .header-field { width: 100%; }
+}
+@media (max-width: 600px) {
+  .deadlock-world.world-builds .world-head { min-height: 260px; }
+  .deadlock-world.world-builds .world-head .world-copy { padding: 24px 0 52px; }
+  .deadlock-world.world-builds .page-stack { width: calc(100% - 30px); }
+  .deadlock-world.world-builds .site-nav a { font-size: .95rem; padding: 9px 12px; }
+}
+.deadlock-world.world-builds .toolbar { flex-wrap: wrap; }
+.deadlock-world.world-builds .toolbar__search { min-width: min(260px, 100%); }
+.deadlock-world.world-builds .world-head .world-invitation { max-width: none; }
+@media (max-width: 600px) {
+  .deadlock-world.world-builds .toolbar .view-toggle { width: 100%; }
+  .deadlock-world.world-builds .view-toggle__button { flex: 1; }
+  .deadlock-world.world-builds .world-head .world-invitation { font-size: .8rem !important; }
+}
+@media (max-width: 640px) {
+  .deadlock-world.world-builds .history-row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 10px; }
+}

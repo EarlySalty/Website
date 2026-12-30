@@ -30,21 +30,40 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/brand/tokens.css" />
     <link rel="stylesheet" href="/brand/nav.css" />
+    <link rel="stylesheet" href="/brand/world.css" />
     <script src="/brand/nav.js" defer></script>
     <script type="module" src="/src/history.js"></script>
   </head>
-  <body>
-    <header class="site-header">
-      <div class="container site-header__inner">
-        <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
-          <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
-          <span class="brand-copy">
-            <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
-            <span class="brand-subtitle">Tierlist-Verlauf</span>
-          </span>
-        </a>
+  <body class="deadlock-world world-page world-builds">
+    <header class="world-header">
+      <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+        <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+        <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+      </a>
+      <nav class="world-nav" aria-label="Community-Wege">
+        <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
+        <a class="world-button" href="/beitreten/">Beitreten</a>
+      </nav>
+    </header>
 
-        <nav class="site-nav" aria-label="Hauptnavigation">
+    <main class="history-page">
+      <section class="world-hero world-poster world-small-hero world-head">
+        <picture class="world-picture">
+          <source type="image/avif" srcset="/brand/world/shop-960.avif 960w, /brand/world/shop-1920.avif 1920w" sizes="100vw">
+          <img src="/brand/world/shop-1920.webp" srcset="/brand/world/shop-960.webp 960w, /brand/world/shop-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="">
+        </picture>
+        <div class="world-wrap">
+          <div class="world-copy">
+            <p class="world-invitation">Snapshot Timeline</p>
+            <h1>Tierlisten-Verlauf</h1>
+            <p>Die letzten 30 Snapshots mit Winrates und Tier-Zuordnung pro Hero.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="container page-stack">
+      <div class="builds-bar">
+        <nav class="site-nav" aria-label="Tierlisten-Bereiche">
           <a href="/builds/">Tierliste</a>
           <a href="/builds/history/" class="is-active" aria-current="page">Verlauf</a>
           <a href="/builds/admin/">Admin</a>
@@ -59,19 +78,7 @@
           </select>
         </label>
       </div>
-    </header>
 
-    <main class="history-page">
-      <div class="container page-stack">
-        <section class="hero-surface hero-surface--history">
-          <div class="hero-surface__copy">
-            <p class="eyebrow">Snapshot Timeline</p>
-            <h1>Tierlisten-Verlauf</h1>
-            <p class="hero-surface__text">
-              Die letzten 30 Snapshots mit Winrates und Tier-Zuordnung pro Hero.
-            </p>
-          </div>
-        </section>
 
         <div id="history-container" class="history-shell" aria-live="polite">
           <div class="loading-state">Lade Verlauf…</div>
@@ -81,8 +88,13 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <footer class="footer">
-      <div class="container">© <span id="year"></span> Deutsche Deadlock Community</div>
+    <footer class="world-footer">
+      <div class="world-footer-top">
+        <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+        <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+        <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+      </div>
+      <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung. © <span id="year"></span> Deutsche Deadlock Community</p>
     </footer>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
   </body>
