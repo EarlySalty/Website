@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-import struct
+import re
 import unittest
-import zlib
 from pathlib import Path
 
 from PIL import Image
@@ -22,16 +21,27 @@ class Phase4ContractTest(unittest.TestCase):
 
     def test_wordmark_rendered_larger(self) -> None:
         checks = [
-            ("dl-landing/src/site.css", "height: 54px"),
-            ("deco-elevator-new/styles.css", "height: 54px"),
-            ("dl-patch/src/patch.css", "height: 54px"),
-            ("dl-activity/src/main.css", "height: 54px"),
-            ("dl-tierlist/src/main.css", "height: 54px"),
-            ("dl-coaching/src/index.css", "height: 36px"),
+            ("dl-landing/src/site.css", ".brand-wordmark-img", "height: 54px"),
+            ("deco-elevator-new/styles.css", ".brand-wordmark-img", "height: 54px"),
+            ("dl-patch/src/patch.css", ".patch-brand .brand-wordmark-img", "height: 54px"),
+            ("dl-brand/world.css", ".deadlock-world .world-header .brand-wordmark-img", "height: 48px"),
+            ("dl-coaching/src/index.css", ".header-row .brand-wordmark-img", "height: 44px"),
         ]
-        for path, needle in checks:
+        for path, selector, declaration in checks:
             with self.subTest(path=path):
-                self.assertIn(needle, (ROOT / path).read_text())
+                css = (ROOT / path).read_text()
+                rule = re.search(rf"^{re.escape(selector)}\s*\{{([^}}]*)\}}", css, re.MULTILINE)
+                self.assertIsNotNone(rule, f"{selector} fehlt")
+                self.assertIn(declaration, rule.group(1))
+
+    def test_world_pages_use_the_shared_wordmark_rule(self) -> None:
+        for path in ("dl-activity/index.html", "dl-tierlist/index.html"):
+            with self.subTest(path=path):
+                page = (ROOT / path).read_text()
+                self.assertIn('href="/brand/world.css"', page)
+                self.assertRegex(page, r"<body[^>]*\bdeadlock-world\b")
+                header = page.split('class="world-header"', 1)[1].split("</header>", 1)[0]
+                self.assertIn('class="brand-wordmark-img"', header)
 
     def test_no_box_shadow_on_round_logo(self) -> None:
         css = (ROOT / "dl-landing/src/site.css").read_text()

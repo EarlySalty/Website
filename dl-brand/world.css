@@ -26,21 +26,20 @@
 }
 .deadlock-world *, .deadlock-world *::before, .deadlock-world *::after { box-sizing: border-box; }
 .deadlock-world ::selection { color: #101415; background: #e5bc73; }
-.deadlock-world a { color: inherit; text-underline-offset: .25em; }
+.deadlock-world:where(:not(.world-page)) a, :where(.world-page) a:not(html) { color: inherit; text-underline-offset: .25em; }
 .deadlock-world :focus-visible { outline: 3px solid #e5bc73; outline-offset: 5px; }
 .deadlock-world h1, .deadlock-world h2, .deadlock-world .world-title {
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: -.015em;
-  line-height: .94;
   text-wrap: balance;
-  color: inherit;
 }
-.deadlock-world h1 { font-size: clamp(3.4rem, 6.5vw, 6rem); margin: 0 0 26px; }
-.deadlock-world h2 { font-size: clamp(2.8rem, 5vw, 4.8rem); margin: 0 0 24px; }
-.deadlock-world h3 { font-size: 1.25rem; line-height: 1.35; }
-.deadlock-world p { line-height: 1.75; text-wrap: pretty; }
+.deadlock-world:where(:not(.world-page)) h1, :where(.world-page) h1:not(html), .deadlock-world:where(:not(.world-page)) h2, :where(.world-page) h2:not(html), .deadlock-world .world-title { line-height: .94; color: inherit; }
+.deadlock-world:where(:not(.world-page)) h1, :where(.world-page) h1:not(html) { font-size: clamp(3.4rem, 6.5vw, 6rem); margin: 0 0 26px; }
+.deadlock-world:where(:not(.world-page)) h2, :where(.world-page) h2:not(html) { font-size: clamp(2.8rem, 5vw, 4.8rem); margin: 0 0 24px; }
+.deadlock-world:where(:not(.world-page)) h3, :where(.world-page) h3:not(html) { font-size: 1.25rem; line-height: 1.35; }
+.deadlock-world:where(:not(.world-page)) p, :where(.world-page) p:not(html) { line-height: 1.75; text-wrap: pretty; }
 .deadlock-world .world-wrap { width: min(1240px, calc(100% - 152px)); margin-inline: auto; }
 .deadlock-world .world-header { position: relative; z-index: 60; background: #101415; border-bottom: 1px solid #e5bc7340; padding: 16px 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .deadlock-world .world-header .brand { display: flex; align-items: center; gap: 14px; }
@@ -206,12 +205,12 @@
   .deadlock-world .world-hero::before, .deadlock-world .world-scene::before { display: none; }
   .deadlock-world .world-hero::after, .deadlock-world .world-scene::after { display: none; }
   .deadlock-world .world-copy { width: 100%; padding: 30px 0 48px; }
-  .deadlock-world h1 { font-size: 3.5rem; }
+  .deadlock-world:where(:not(.world-page)) h1, :where(.world-page) h1:not(html) { font-size: 3.5rem; }
   .deadlock-world .world-small-hero h1 { font-size: 2.7rem; }
   .deadlock-world .brand-elevator-call { position: fixed; left: auto; right: 16px; top: auto; bottom: 16px; width: 88px; min-height: 48px; padding: 8px; transform: none; flex-direction: row; }
   .deadlock-world .brand-call-label { writing-mode: horizontal-tb; transform: none; }
   .deadlock-world .brand-call-arrow { display: none; }
-  .deadlock-world h2 { font-size: 3rem; }
+  .deadlock-world:where(:not(.world-page)) h2, :where(.world-page) h2:not(html) { font-size: 3rem; }
   .deadlock-world .world-copy p { font-size: .88rem; }
   .deadlock-world .world-invitation { font-size: 1.1rem !important; }
   .deadlock-world .world-actions { gap: 12px; margin-top: 22px; }
@@ -222,6 +221,7 @@
   .deadlock-world .world-index-links { grid-template-columns: 1fr; }
   .deadlock-world .world-index-links strong { font-size: 1.9rem; }
   .deadlock-world .world-footer { padding: 40px 20px 24px; }
+  .deadlock-world.world-page .world-footer { padding-bottom: 88px; }
   .deadlock-world .world-footer-top { gap: 24px; }
   .deadlock-world .hero--mitspieler .hero-bg { position: relative; height: auto; aspect-ratio: 16 / 10; }
   .deadlock-world .hero--mitspieler .hero-bg::after { display: none; }
