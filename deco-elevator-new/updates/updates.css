@@ -27,11 +27,15 @@
 .update-page .update-cover-copy { padding: 24px; }
 .update-page .update-cover-copy h2 { margin: 0 0 12px; font-size: 2.6rem; }
 .update-page .update-cover-copy .world-link { text-decoration: underline; }
+.update-page h1, .update-page h2, .update-page h3, .update-page figcaption { overflow-wrap: break-word; }
 @media (max-width: 800px) {
   .update-page .update-grid, .update-page .patch-split { grid-template-columns: minmax(0, 1fr); }
   .update-page .patch-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .update-page .patch-heroes img { height: 240px; }
   .update-page .patch-section { padding: 48px 0; }
+}
+@media (max-width: 600px) {
+  .deadlock-world.update-page h2 { font-size: clamp(1.9rem, 9.5vw, 3rem); }
 }
 @media (max-width: 480px) {
   .update-page .district-grid, .update-page .patch-details { grid-template-columns: minmax(0, 1fr); }
