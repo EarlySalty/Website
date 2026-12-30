@@ -22,7 +22,9 @@ Branch `earlysalty/patch-pages-brain-source`, based on `origin/main` 3a51a19. No
 | Production build (`npm run build` in `dl-patch`) | **not run**, see open points |
 | Rendered page, 1280 px and 390 px | checked with sample answers recorded from the real Rust code, served by a local mock through the Vite dev server |
 
-Browser check: list, hero panel for Shiv with its ability lines, a patch with 260 lines (20 rows, then 70 after "load more"), all entity filters, all change filters, a line without type, an unknown type, `objective`. No horizontal overflow at either width. The first version made the sticky filter bar 323 px high on a phone; the change filter now stays in one scrolling row and the bar is 247 px high (aee7231). The mock did not serve the shared images and hero styling, so those were not checked.
+Browser check at 390 px, each seen as an image: the sticky filter bar, the Shiv panel with its ability lines, a patch with 260 lines (20 rows, then 70 after "load more"), the Kartenziele feed, and every badge including "Ohne Einordnung" and "Sonstiges". At 1280 px the top of the dashboard was seen as an image; the hero panel, the long patch, all entity filters and all change filters were checked there by reading the page content and measuring. No horizontal overflow at either width. The first version made the sticky filter bar 323 px high on a phone; the change filter now stays in one scrolling row and the bar is 247 px high (aee7231).
+
+Console: no JavaScript errors. The messages came from the local setup: 404 for the shared `nav.js` and two fonts, a blocked analytics request, and 400 from the mock for filter combinations that were not recorded. The shared navigation, images, fonts and hero styling were therefore not checked.
 
 Four new backend tests cover paging and reload on a new version, the filters, missing data, and one reload for concurrent requests.
 
@@ -35,7 +37,7 @@ Not tested: the real v150 objects and the `brain_readonly` role. The tests creat
 | Version or reload fails, lines in memory | error 500, although an answer was cached | last lines, plus a warning in the log |
 | Version or reload fails, nothing in memory | error 500 | error; the page falls back to the patch note posts |
 | No version row, or zero lines | empty list | 503 "Die Patchdaten sind gerade nicht verfügbar.", or the last lines if there are any |
-| Backend starts before v150 is live | not applicable | starts; both routes return an error until v150 is there |
+| Backend starts before v150 is live | not applicable | starts; both routes return an error until v150 is there (covered by a backend test) |
 
 These routes never had an ETag, so there is none to follow the version. The answer held in memory follows it.
 
@@ -58,7 +60,7 @@ These routes never had an ETag, so there is none to follow the version. The answ
 | `stat_name` | search only | nothing directly |
 | unknown host | source filter | "Andere" |
 | empty head | failure state | patch note posts instead of an empty list |
-| old names `fix`, `mechanic_change`, `balance_delta`, `change` | backend | the lines of the matching new filter |
+| old names `fix`, `mechanic_change`, `balance_delta`, `change` | backend, for direct API calls only; the page keeps no filter in its URL or in storage | nothing on the page; an API call gets the lines of the matching new filter |
 
 ## Changed response fields
 
