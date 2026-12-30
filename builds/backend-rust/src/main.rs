@@ -10,6 +10,7 @@ mod discord_role_connection;
 mod error;
 mod http;
 mod ids;
+mod patch_book;
 mod read_only_session;
 mod route_access;
 mod routes;
