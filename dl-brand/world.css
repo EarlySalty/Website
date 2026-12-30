@@ -376,3 +376,31 @@
 @media (max-width: 640px) {
   .deadlock-world.world-builds .history-row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 10px; }
 }
+
+.deadlock-world.world-aktivitaet { background: #101415; }
+.deadlock-world.world-aktivitaet::before { display: none; }
+.deadlock-world.world-aktivitaet .world-head { min-height: 440px; }
+.deadlock-world.world-aktivitaet .world-head .world-copy { width: min(640px, 55%); padding: 48px 0 72px; }
+.deadlock-world.world-aktivitaet .world-head p:not(.world-invitation) { margin-top: 18px; }
+.deadlock-world.world-aktivitaet .world-head .auth-slot { margin-top: 24px; }
+.deadlock-world.world-aktivitaet .activity-page .container { width: min(1240px, calc(100% - 152px)); }
+.deadlock-world.world-aktivitaet .page-tabs { margin-top: 6px; }
+.deadlock-world.world-aktivitaet .page-tabs .container { border-radius: 2px; border: 0; border-bottom: 2px dashed #e5bc7355; background: #101415f2; box-shadow: none; }
+.deadlock-world.world-aktivitaet .page-tab { font-family: "Skranji", "Barlow Condensed", sans-serif; font-size: 1.05rem; border-radius: 0; }
+.deadlock-world.world-aktivitaet .tab-panel h2 { font-size: 1.45rem; text-transform: none; line-height: 1.25; letter-spacing: 0; margin: 0; }
+.deadlock-world.world-aktivitaet .tab-panel .gate-card h2 { font-size: 1.7rem; margin: 0 0 12px; }
+.deadlock-world.world-aktivitaet .tab-panel h3 { font-family: "Skranji", "Barlow Condensed", sans-serif; font-size: 1.2rem; line-height: 1.3; margin: 0; }
+.deadlock-world.world-aktivitaet .leaderboard-card, .deadlock-world.world-aktivitaet .insight-card-wide, .deadlock-world.world-aktivitaet .chart-card, .deadlock-world.world-aktivitaet .heatmap-card, .deadlock-world.world-aktivitaet .coplayer-card, .deadlock-world.world-aktivitaet .gate-card { border-radius: 2px; border: 3px solid #c9bda799; }
+.deadlock-world.world-aktivitaet .leaderboard-card::after, .deadlock-world.world-aktivitaet .insight-card-wide::after { display: none; }
+@media (max-width: 600px) {
+  .deadlock-world.world-aktivitaet .world-head .world-copy { width: 100%; padding: 24px 0 58px; }
+  .deadlock-world.world-aktivitaet .activity-page .container { width: calc(100% - 30px); }
+  .deadlock-world.world-aktivitaet .page-tab { font-size: .9rem; }
+}
+@media (max-width: 600px) {
+  .deadlock-world.world-aktivitaet .lb-table { width: 100%; font-size: .85rem; }
+  .deadlock-world.world-aktivitaet .lb-table th, .deadlock-world.world-aktivitaet .lb-table td { padding: .5rem .3rem; }
+  .deadlock-world.world-aktivitaet .lb-table td { overflow-wrap: anywhere; }
+  .deadlock-world.world-aktivitaet .lb-table td:first-child, .deadlock-world.world-aktivitaet .lb-table td.num { overflow-wrap: normal; }
+  .deadlock-world.world-aktivitaet .lb-table .avatar { width: 28px; height: 28px; flex: 0 0 28px; }
+}
