@@ -289,12 +289,14 @@
 }
 
 .deadlock-world.world-page h2.bl-h2, .deadlock-world.world-page h2.tp-h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); line-height: 1.14; letter-spacing: 0; margin: 0 0 18px; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 14; }
+.deadlock-world.world-page :is(h1, h2, h3) { overflow-wrap: break-word; }
 .deadlock-world.world-page h2.br-card-title { font-family: var(--font-display, "Sora"), sans-serif; font-size: 1.15rem; line-height: 1.3; text-transform: none; margin-bottom: 6px; }
 .deadlock-world.world-page h3.bl-h3 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.3; }
 .deadlock-world.world-post .bl-hero--rest { padding: 34px 0 40px; }
 .deadlock-world.world-post .bl-section + .bl-section, .deadlock-world.world-transparenz .tp-section + .tp-section { border-top: 2px dashed #e5bc7359; }
 
-.deadlock-world.world-blog .bl-hero--rest { padding: 0; }
+.deadlock-world.world-blog .bl-hero--rest { padding: 0; overflow: visible; }
+.deadlock-world.world-blog .bl-hero--rest::after { display: none; }
 .deadlock-world.world-blog .bl-main { padding-bottom: 90px; }
 .deadlock-world.world-blog .container { width: min(1240px, calc(100% - 152px)); max-width: none; margin-inline: auto; padding-inline: 0; }
 .deadlock-world.world-blog .bl-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; gap: 34px 30px; margin-top: 44px; }
@@ -426,6 +428,7 @@
 }
 @media (max-width: 600px) {
   .deadlock-world.world-devfeed .world-head.world-small-hero { min-height: 0; }
+  .deadlock-world.world-devfeed :is(.api-section, .section-head) h2 { hyphens: auto; hyphenate-limit-chars: 14; }
 }
 .deadlock-world.world-devfeed .api-docs .api-section { background: none; }
 .deadlock-world.world-devfeed .devfeed-intro .source-note span, .deadlock-world.world-devfeed .section-head > p { color: #d4c5ae; }
