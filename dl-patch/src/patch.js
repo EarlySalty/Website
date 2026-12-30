@@ -1,6 +1,5 @@
 import '@shared/site.css'
 import './patch.css'
-import { sourceFromUrl } from './source-from-url.mjs'
 
 const TIMELINE_API_URL = '/api/public/patch-timeline'
 const PATCH_NOTES_API_URL = '/api/public/patch-notes'
@@ -53,13 +52,15 @@ const NUMBER = new Intl.NumberFormat('de-DE')
 
 const CHANGE_LABELS = {
   all: 'Alle',
-  buff: 'Buffs',
-  nerf: 'Nerfs',
-  mechanic_change: 'Mechanik',
-  fix: 'Fixes',
+  buff: 'Buff',
+  nerf: 'Nerf',
+  changed: 'Geändert',
+  bugfix: 'Bugfix',
   added: 'Neu',
   removed: 'Entfernt',
-  rework: 'Reworks',
+  rework: 'Rework',
+  rename: 'Umbenannt',
+  none: 'Ohne Einordnung',
 }
 
 const ENTITY_LABELS = {
@@ -67,7 +68,25 @@ const ENTITY_LABELS = {
   hero: 'Heroes',
   item: 'Items',
   ability: 'Abilities',
+  objective: 'Kartenziele',
   general: 'Systeme',
+}
+
+const SOURCE_LABELS = {
+  forum: 'Forum',
+  steam: 'Steam',
+  other: 'Andere',
+}
+
+const UNKNOWN_LABEL = 'Sonstiges'
+const GENERAL_NAME = 'General'
+
+const labelOf = (labels, key) => (Object.hasOwn(labels, key) ? labels[key] : UNKNOWN_LABEL)
+const displayName = (name) => (name === GENERAL_NAME ? 'Allgemein' : name)
+
+function changeBadge(changeType) {
+  const style = Object.hasOwn(CHANGE_LABELS, changeType) ? changeType : 'unknown'
+  return `<span class="change-badge is-${style}">${escapeHtml(labelOf(CHANGE_LABELS, changeType))}</span>`
 }
 
 const HERO_DOCS = new Set([
@@ -327,7 +346,6 @@ function applyPatchNotesFallback(payload) {
       patch_id: String(patch.id ?? ''),
       title: String(patch.title ?? 'Patch Notes'),
       url: String(patch.url ?? ''),
-      source_kind: sourceFromUrl(patch.url),
       posted_at: normalizeDateValue(patch.posted_at),
       event_count: estimateChangeLines(patch.translated_content),
       hero_events: Number(patch.sections?.includes('helden') ? 1 : 0),
@@ -360,7 +378,6 @@ function normalizePatches(patches) {
       patch_id: String(patch.patch_id ?? patch.id ?? ''),
       title: String(patch.title ?? 'Patch Notes'),
       url: String(patch.url ?? ''),
-      source_kind: String(patch.source_kind ?? sourceFromUrl(patch.url) ?? 'other'),
       posted_at: normalizeDateValue(patch.posted_at),
       event_count: toNumber(patch.event_count),
       hero_events: toNumber(patch.hero_events),
@@ -409,18 +426,16 @@ function normalizeEvents(events) {
       patch_id: String(event.patch_id ?? ''),
       patch_title: String(event.patch_title ?? 'Patch Notes'),
       url: String(event.url ?? ''),
-      source_kind: String(event.source_kind ?? sourceFromUrl(event.url) ?? 'other'),
+      source_kind: String(event.source_kind ?? 'other'),
       posted_at: normalizeDateValue(event.posted_at),
-      line_index: toNumber(event.line_index),
       section: String(event.section ?? ''),
       entity_type: String(event.entity_type ?? 'general'),
-      entity_name: String(event.entity_name ?? event.subject ?? ''),
-      subject: String(event.subject ?? ''),
-      change_type: String(event.change_type ?? 'mechanic_change'),
-      normalized_line: String(event.normalized_line ?? ''),
+      entity_name: String(event.entity_name ?? ''),
+      ability_name: String(event.ability_name ?? ''),
+      change_type: String(event.change_type ?? 'none'),
+      line_text: String(event.line_text ?? ''),
       old_value: event.old_value == null ? '' : String(event.old_value),
       new_value: event.new_value == null ? '' : String(event.new_value),
-      confidence: Number(event.confidence ?? 0),
     }))
     .filter((event) => event.patch_id)
 }
@@ -725,7 +740,7 @@ function renderTimeline(patches) {
       const parts = [
         ['buff', patch.buff_events],
         ['nerf', patch.nerf_events],
-        ['fix', patch.fix_events],
+        ['bugfix', patch.fix_events],
         ['rework', patch.rework_events],
         ['other', Math.max(total - patch.buff_events - patch.nerf_events - patch.fix_events - patch.rework_events, 0)],
       ].filter((part) => part[1] > 0)
@@ -784,11 +799,11 @@ function renderEntityGrid(entities) {
       return `
         <button class="entity-tile ${selected ? 'is-selected' : ''}" data-entity-key="${escapeHtml(key)}">
           <span class="entity-avatar ${image ? 'has-image' : ''}">
-            ${image ? `<img src="${escapeHtml(image)}" alt="" loading="lazy" />` : `<span>${escapeHtml(initials(entity.entity_name))}</span>`}
+            ${image ? `<img src="${escapeHtml(image)}" alt="" loading="lazy" />` : `<span>${escapeHtml(initials(displayName(entity.entity_name)))}</span>`}
           </span>
           <span class="entity-copy">
-            <strong>${escapeHtml(entity.entity_name)}</strong>
-            <small>${escapeHtml(ENTITY_LABELS[entity.entity_type] || entity.entity_type)} · ${NUMBER.format(entity.event_count)} Events</small>
+            <strong>${escapeHtml(displayName(entity.entity_name))}</strong>
+            <small>${escapeHtml(labelOf(ENTITY_LABELS, entity.entity_type))} · ${NUMBER.format(entity.event_count)} Events</small>
           </span>
           <span class="entity-score ${movement > 0 ? 'is-up' : movement < 0 ? 'is-down' : ''}">${formatSigned(movement)}</span>
         </button>
@@ -821,10 +836,7 @@ function renderDetailPanel(entities, filteredEvents) {
   }
 
   const image = resolveEntityImage(selected)
-  const events = filteredEvents
-    .filter((event) => entityKey(event.entity_type, event.entity_name || 'General') === entityKey(selected.entity_type, selected.entity_name))
-    .sort((left, right) => dateMs(right.posted_at) - dateMs(left.posted_at) || right.line_index - left.line_index)
-    .slice(0, 10)
+  const events = filteredEvents.slice(0, 10)
 
   const total = Math.max(selected.event_count, 1)
   const buffShare = Math.round((selected.buff_events / total) * 100)
@@ -834,11 +846,11 @@ function renderDetailPanel(entities, filteredEvents) {
   panel.innerHTML = `
     <div class="detail-head">
       <span class="detail-avatar ${image ? 'has-image' : ''}">
-        ${image ? `<img src="${escapeHtml(image)}" alt="" />` : `<span>${escapeHtml(initials(selected.entity_name))}</span>`}
+        ${image ? `<img src="${escapeHtml(image)}" alt="" />` : `<span>${escapeHtml(initials(displayName(selected.entity_name)))}</span>`}
       </span>
       <div>
-        <span class="panel-kicker">${escapeHtml(ENTITY_LABELS[selected.entity_type] || selected.entity_type)}</span>
-        <h2>${escapeHtml(selected.entity_name)}</h2>
+        <span class="panel-kicker">${escapeHtml(labelOf(ENTITY_LABELS, selected.entity_type))}</span>
+        <h2>${escapeHtml(displayName(selected.entity_name))}</h2>
         <p>${NUMBER.format(selected.patch_count || 0)} Patches · ${NUMBER.format(selected.event_count)} Events · ${NUMBER.format(selected.value_events || 0)} Wert-Deltas</p>
         ${heroDocLink(selected)}
       </div>
@@ -846,7 +858,7 @@ function renderDetailPanel(entities, filteredEvents) {
     <div class="detail-bars">
       <div><span>Buff</span><strong>${NUMBER.format(selected.buff_events)}</strong><i style="--w:${buffShare}%"></i></div>
       <div><span>Nerf</span><strong>${NUMBER.format(selected.nerf_events)}</strong><i style="--w:${nerfShare}%"></i></div>
-      <div><span>Mechanik</span><strong>${NUMBER.format(selected.mechanic_events)}</strong><i style="--w:${mechanicShare}%"></i></div>
+      <div><span>Geändert</span><strong>${NUMBER.format(selected.mechanic_events)}</strong><i style="--w:${mechanicShare}%"></i></div>
     </div>
     <div class="detail-latest">
       ${events.length ? events.map(renderCompactEvent).join('') : `<div class="panel-empty">${state.eventsLoading ? 'Änderungen werden geladen.' : state.eventsError ? 'Einzelne Änderungen sind derzeit nicht verfügbar.' : 'Keine Events im aktuellen Filter.'}</div>`}
@@ -859,9 +871,10 @@ function renderCompactEvent(event) {
     <article class="compact-event">
       <div>
         <time datetime="${escapeHtml(event.posted_at || '')}">${escapeHtml(formatDate(event.posted_at))}</time>
-        <span class="change-badge is-${escapeHtml(event.change_type)}">${escapeHtml(CHANGE_LABELS[event.change_type] || event.change_type)}</span>
+        ${changeBadge(event.change_type)}
       </div>
-      <p>${escapeHtml(event.normalized_line || event.subject || 'Patch change')}</p>
+      ${event.ability_name ? `<strong>${escapeHtml(event.ability_name)}</strong>` : ''}
+      <p>${escapeHtml(event.line_text)}</p>
       ${event.url ? `<a href="${escapeHtml(sanitizeUrl(event.url))}" target="_blank" rel="noopener">Quelle</a>` : ''}
     </article>
   `
@@ -903,18 +916,18 @@ function renderEventRow(event) {
   const values = event.old_value || event.new_value
     ? `<span class="value-delta">${escapeHtml(event.old_value || '-')} → ${escapeHtml(event.new_value || '-')}</span>`
     : ''
-  const entity = event.entity_name || event.subject || event.section || 'General'
+  const entity = [displayName(event.entity_name || GENERAL_NAME), event.ability_name].filter(Boolean).join(' · ')
   const sourceUrl = sanitizeUrl(event.url)
   return `
     <article class="event-row">
       <div class="event-row-meta">
         <time datetime="${escapeHtml(event.posted_at || '')}">${escapeHtml(formatDate(event.posted_at))}</time>
-        <span class="change-badge is-${escapeHtml(event.change_type)}">${escapeHtml(CHANGE_LABELS[event.change_type] || event.change_type)}</span>
-        <span>${escapeHtml(event.source_kind)}</span>
+        ${changeBadge(event.change_type)}
+        <span>${escapeHtml(labelOf(SOURCE_LABELS, event.source_kind))}</span>
       </div>
       <div class="event-row-main">
         <strong>${escapeHtml(entity)}</strong>
-        <p>${escapeHtml(event.normalized_line || event.subject || 'Patch change')}</p>
+        <p>${escapeHtml(event.line_text)}</p>
       </div>
       <div class="event-row-side">
         ${values}
