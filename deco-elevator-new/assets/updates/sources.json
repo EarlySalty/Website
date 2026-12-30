@@ -48,7 +48,7 @@
       "dimensions": "1920x1080"
     },
     {
-      "path": "cityneversleeps/hero_deadman_danny.webp",
+      "path": "cityneversleeps/hero_rat_king.webp",
       "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_deadman_danny.webp",
       "originalName": "hero_deadman_danny.webp",
       "bytes": 233180,
@@ -62,14 +62,14 @@
       "dimensions": "1663x1253"
     },
     {
-      "path": "cityneversleeps/hero_solomon.webp",
+      "path": "cityneversleeps/hero_deadman_danny.webp",
       "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_solomon.webp",
       "originalName": "hero_solomon.webp",
       "bytes": 175976,
       "dimensions": "1883x1435"
     },
     {
-      "path": "cityneversleeps/hero_baba.webp",
+      "path": "cityneversleeps/hero_solomon.webp",
       "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_baba.webp",
       "originalName": "hero_baba.webp",
       "bytes": 287802,
@@ -83,7 +83,7 @@
       "dimensions": "1767x1322"
     },
     {
-      "path": "cityneversleeps/hero_rat_king.webp",
+      "path": "cityneversleeps/hero_baba.webp",
       "url": "https://cdn.fastly.steamstatic.com/apps/deadlock/images/react/cityneversleeps/hero_rat_king.webp",
       "originalName": "hero_rat_king.webp",
       "bytes": 266108,
