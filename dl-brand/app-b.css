@@ -138,14 +138,17 @@
   .app-strip__item:nth-child(n + 3) { border-top: 1px solid var(--app-line); }
   .app-table, .app-table tbody { display: block; }
   .app-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .app-table__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; margin-bottom: 8px; padding: 10px 14px 10px 13px; background: var(--app-surface); box-shadow: inset 3px 0 0 var(--app-tier); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+  .app-table__row { display: grid; grid-template-columns: minmax(0, 1fr) 36px 88px; gap: 2px 10px; align-items: center; min-height: 68px; margin-bottom: 8px; padding: 10px 14px 10px 74px; background: var(--app-surface); box-shadow: inset 3px 0 0 var(--app-tier); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
   .app-table__row.is-active { box-shadow: inset 3px 0 0 var(--app-tier); }
   .app-table .app-table__row td { padding: 0; border: 0; }
-  .app-table__row .is-name { grid-column: 1; grid-row: 1 / span 2; }
-  .app-table__row .is-tier { display: none; }
-  .app-table__row .is-rate { grid-column: 2; justify-self: end; font-size: 1.05rem; }
-  .app-table__row .is-number { font-size: .85rem; }
-  .app-table__row .is-quiet { grid-column: 1 / -1; padding-left: 62px; text-align: left; margin-top: -12px; }
+  .app-table__row .app-portrait { position: absolute; top: 10px; left: 13px; }
+  .app-table__row .app-table__open { min-height: 0; line-height: 1.25; }
+  .app-table__row .is-name { grid-area: 1 / 1; }
+  .app-table__row .is-tier { grid-area: 1 / 2 / span 2; }
+  .app-table__row .is-tier .app-badge { width: 36px; height: 30px; font-size: 1rem; }
+  .app-table__row .is-rate { grid-area: 1 / 3; justify-self: end; font-size: 1.05rem; }
+  .app-table__row .is-number { grid-area: 2 / 3; font-size: .85rem; }
+  .app-table__row .is-number.is-quiet { grid-area: 2 / 1; text-align: left; }
   .app-table__row .is-quiet::after { content: " Spiele"; }
   .app-table__row .app-meter { display: none; }
   .app-rate strong { min-width: 0; }

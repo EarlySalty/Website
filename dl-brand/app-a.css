@@ -123,7 +123,7 @@ select.app-input { min-width: 180px; padding-right: 38px; appearance: none; back
 @media (max-width: 760px) {
   .app-table, .app-table tbody { display: block; background: none; }
   .app-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .app-table__row { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; padding: 10px 14px 12px; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); }
+  .app-table__row { display: grid; grid-template-columns: 1fr 1.2fr .9fr; gap: 6px 12px; margin-bottom: 8px; padding: 10px 14px 12px; background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-radius); }
   .app-table .app-table__row td { padding: 0; border: 0; text-align: left; }
   .app-table__row td:first-child { grid-column: 1 / -1; }
   .app-table__row td[data-label]::before { content: attr(data-label); display: block; color: var(--app-muted); font-size: .8rem; font-weight: 500; }
