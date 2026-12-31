@@ -5,7 +5,7 @@ Dieses Dokument beschreibt die HTTP-Schnittstellen, die das Backend für die Tie
 ## Auth
 
 - Authentifizierung via `master_dash_session` Cookie (Discord OAuth2 Flow)
-- Login: `https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fbuilds%2Fadmin%2F`. Nach der Anmeldung geht es zurück auf `https://deutsche-deadlock-community.de/builds/admin/`. Quelle für Route und Rücksprungziel: `TIERLIST_ADMIN_URL` in Deadlock-Bots, `rust/crates/dl-dashboard/src/web.rs`. Live-Nachweis von Route, Rückweg und Caddy-Einträgen: `.tasks/2026-12-31-tierlist-admin-login/LOGIN-BEWEIS.md`.
+- Login: `/builds/auth/discord/login`. Caddy gibt `/builds/auth/*` ohne `/builds` an das Tierlisten-Backend weiter, dieses startet die Discord-Anmeldung. Danach geht es zurück auf `/builds/admin/`. Live-Nachweis: `.tasks/2026-12-31-tierlist-admin-login/LOGIN-BEWEIS.md`.
 - Session läuft über den bestehenden Deadlock-Bots Auth-Flow
 
 ---
