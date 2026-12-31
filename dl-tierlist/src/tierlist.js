@@ -18,7 +18,7 @@ import {
   syncBucketInUrl,
 } from './shared.js'
 
-const FALLBACK_TOAST = 'Backend offline — zeige zuletzt gespeicherte Tierliste'
+const FALLBACK_TOAST = 'Aktuelle Daten sind gerade nicht erreichbar. Es wird der zuletzt gespeicherte Stand angezeigt.'
 const BUILD_LINK_BASE = 'https://www.deadlock-api.com/builds/'
 
 const state = {
@@ -26,6 +26,8 @@ const state = {
   viewMode: getInitialViewMode(),
   search: '',
   tierlist: null,
+  status: 'loading',
+  loadId: 0,
   activeHeroId: null,
   activeTierKey: null,
   pendingVotes: new Set(),
@@ -238,7 +240,8 @@ async function copyBuildLink(buildId) {
   try {
     await navigator.clipboard.writeText(link)
     showToast(`Build-Link kopiert: ${buildId}`)
-  } catch {
+  } catch (error) {
+    console.error('Build-Link konnte nicht kopiert werden:', error)
     showToast('Build-Link konnte nicht kopiert werden', true)
   }
 }
@@ -261,8 +264,9 @@ async function submitVote(buildId, vote) {
     markVoted(buildId, vote)
     showToast(vote === 'up' ? 'Build positiv bewertet' : 'Build negativ bewertet')
   } catch (error) {
+    console.error('Bewertung konnte nicht gespeichert werden:', error)
     if (error?.status === 429) {
-      showToast('Vote-Limit erreicht — bitte kurz warten', true)
+      showToast('Zu viele Bewertungen in kurzer Zeit. Bitte warte einen Moment.', true)
     } else if (error?.status === 404) {
       showToast('Build nicht gefunden', true)
     } else {
@@ -501,6 +505,17 @@ function renderTierlist() {
   document.body.classList.toggle('is-list-mode', state.viewMode === 'list')
   document.body.classList.toggle('is-grid-mode', state.viewMode !== 'list')
 
+  if (state.status === 'loading') {
+    container.innerHTML = '<div class="loading-state">Lade Tierliste…</div>'
+    return
+  }
+
+  if (state.status === 'error') {
+    container.innerHTML =
+      '<div class="error-state">Tierliste konnte nicht geladen werden.</div>'
+    return
+  }
+
   if (!tiers.length) {
     container.innerHTML = '<div class="empty-state">Keine Tierdaten vorhanden.</div>'
     return
@@ -590,21 +605,33 @@ async function loadTierlistForBucket(bucket) {
   state.activeHeroId = null
   state.activeTierKey = null
 
-  const container = qs('tierlist-container')
-  container.innerHTML = '<div class="loading-state">Lade Tierliste…</div>'
+  state.status = 'loading'
+  state.loadId += 1
+  const loadId = state.loadId
+  renderTierlist()
 
   try {
     const result = await fetchTierlist(state.bucket)
+    if (loadId !== state.loadId) {
+      return
+    }
     state.tierlist = result.data
+    state.status = 'ready'
     renderSummary()
     renderTierlist()
 
     if (result.source !== 'live') {
-      showToast(FALLBACK_TOAST, result.source === 'static')
+      showToast(FALLBACK_TOAST)
     }
-  } catch {
-    container.innerHTML =
-      '<div class="error-state">Tierliste konnte nicht geladen werden.</div>'
+  } catch (error) {
+    console.error('Tierliste konnte nicht geladen werden:', error)
+    if (loadId !== state.loadId) {
+      return
+    }
+    state.tierlist = null
+    state.status = 'error'
+    renderSummary()
+    renderTierlist()
   }
 }
 

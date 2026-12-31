@@ -3,6 +3,7 @@ import './main.css'
 import {
   fetchHeroCatalog,
   fetchTierlistHistory,
+  formatPatchId,
   formatPercent,
   formatUnixDateTime,
   getInitialBucket,
@@ -12,35 +13,15 @@ import {
   syncBucketInUrl,
 } from './shared.js'
 
-const FALLBACK_TOAST = 'Live-API nicht erreichbar — zeige statische Snapshot-Daten'
-
 const state = {
   bucket: getInitialBucket(),
   snapshots: [],
   heroCatalog: new Map(),
-  toastTimer: 0,
+  loadId: 0,
 }
 
 function qs(id) {
   return document.getElementById(id)
-}
-
-function showToast(message, isError = false) {
-  const toast = qs('toast')
-  if (!toast) {
-    return
-  }
-
-  if (state.toastTimer) {
-    window.clearTimeout(state.toastTimer)
-  }
-
-  toast.textContent = message
-  toast.classList.toggle('is-error', isError)
-  toast.classList.add('is-visible')
-  state.toastTimer = window.setTimeout(() => {
-    toast.classList.remove('is-visible')
-  }, 3200)
 }
 
 function getHeroInitial(name) {
@@ -115,8 +96,9 @@ function renderHistory() {
     title.className = 'snapshot-card__title'
     title.innerHTML = `
       <h2>${formatUnixDateTime(snapshot.fetched_at)}</h2>
-      <p>Patch ${snapshot.patch_id ?? 'unbekannt'} · Snapshot #${snapshot.snapshot_id}</p>
+      <p></p>
     `
+    title.querySelector('p').textContent = `Patch ${formatPatchId(snapshot.patch_id)}`
 
     const meta = document.createElement('span')
     meta.className = 'snapshot-card__count'
@@ -134,7 +116,7 @@ function renderHistory() {
       snapshot.heroes.forEach((hero) => {
         const heroInfo =
           state.heroCatalog.get(String(hero.hero_id)) ?? {
-            name: `Hero #${hero.hero_id}`,
+            name: 'Unbekannter Held',
             image_url: '',
           }
         const olderTier = olderTierByHero.get(String(hero.hero_id))
@@ -150,10 +132,9 @@ function renderHistory() {
 
         const heroText = document.createElement('div')
         heroText.className = 'history-row__hero-copy'
-        heroText.innerHTML = `
-          <strong>${heroInfo.name}</strong>
-          <span>Hero ID ${hero.hero_id}</span>
-        `
+        const heroName = document.createElement('strong')
+        heroName.textContent = heroInfo.name
+        heroText.append(heroName)
         heroCell.append(heroText)
 
         const wr = document.createElement('span')
@@ -191,22 +172,27 @@ async function loadHistoryForBucket(bucket) {
   state.bucket = normalizeBucket(bucket)
   persistBucket(state.bucket)
   syncBucketInUrl(state.bucket)
+  state.loadId += 1
+  const loadId = state.loadId
   qs('history-container').innerHTML = '<div class="loading-state">Lade Verlauf…</div>'
 
   try {
-    const [historyResult, heroesResult] = await Promise.all([
+    const [history, heroes] = await Promise.all([
       fetchTierlistHistory(state.bucket),
       fetchHeroCatalog(),
     ])
-
-    state.snapshots = Array.isArray(historyResult.data?.snapshots) ? historyResult.data.snapshots : []
-    state.heroCatalog = resolveHeroCatalog(heroesResult.data)
-    renderHistory()
-
-    if (historyResult.source !== 'live' || heroesResult.source !== 'live') {
-      showToast(FALLBACK_TOAST, true)
+    if (loadId !== state.loadId) {
+      return
     }
-  } catch {
+
+    state.snapshots = Array.isArray(history?.snapshots) ? history.snapshots : []
+    state.heroCatalog = resolveHeroCatalog(heroes)
+    renderHistory()
+  } catch (error) {
+    console.error('Verlauf konnte nicht geladen werden:', error)
+    if (loadId !== state.loadId) {
+      return
+    }
     qs('history-container').innerHTML =
       '<div class="error-state">Verlauf konnte nicht geladen werden.</div>'
   }

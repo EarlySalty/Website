@@ -92,7 +92,11 @@ also nicht; der Rueckweg steht im Kopf der Migrationsdatei.
 ein veröffentlichtes Release; ein Wiederanlauf baut nichts und prüft keinen
 veränderlichen Arbeitsbaum. `scripts/deploy_builds_backend.sh` prüft dagegen
 zwingend vor und nach dem Build den sauberen, freigegebenen Remote-Stand und
-veröffentlicht ein neues Release, bevor es den Dienst neu startet. For the
+veröffentlicht ein neues Release, bevor es den Dienst neu startet. Der Build
+läuft ohne Deploy-Sperre als `website-backend:ddc-website-backend` über
+`cargo-slot`; ein neuerer Deploy-Build ersetzt einen älteren wartenden oder
+bauenden, auch aus einem anderen Checkout. Exit-Code 81 heißt: Der Stand steckt
+im neueren Deploy, hier wird nichts installiert und nichts neu gestartet. For the
 Rust backend, `DEADLOCK_CENTRAL_DSN` must be exported by Infisical; the wrapper
 fails fast when it is missing and never prints the value. There is no `DB_PATH`
 runtime mode for the Rust backend anymore.

@@ -24,6 +24,8 @@ run_check() {
 run_check "Frontend TypeScript" \
   bash -c "cd builds/frontend && npx tsc --noEmit"
 
+run_check "Seitenverträge" python3 scripts/contract-tests.py
+
 worktree_commit() {
   local index tree status
   index="$(mktemp)" || return 1

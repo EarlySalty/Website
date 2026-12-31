@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin | Deadlock Tierlist</title>
+    <title>Admin | Deadlock Tierliste</title>
     <meta name="robots" content="noindex,nofollow" />
     <meta
       name="description"
-      content="Adminbereich fuer die Deadlock Tierlist der Deutschen Deadlock Community."
+      content="Verwaltung der Deadlock Tierliste"
     />
-    <meta property="og:title" content="Admin | Deadlock Tierlist" />
-    <meta property="og:description" content="Adminbereich fuer die Deadlock Tierlist der Deutschen Deadlock Community." />
+    <meta property="og:title" content="Admin | Deadlock Tierliste" />
+    <meta property="og:description" content="Verwaltung der Deadlock Tierliste" />
     <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -20,257 +20,177 @@
     <meta name="tierlist-api-base" content="/builds" />
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/brand/tokens.css" />
-    <link rel="stylesheet" href="/brand/nav.css" />
-    <script src="/brand/nav.js" defer></script>
     <script type="module" src="/src/admin.js"></script>
   </head>
   <body>
-    <section id="login-screen" class="admin-login">
-      <div class="login-card">
-        <img
-          src="/logos/logo-community-bars.svg"
-          alt="Deutsche Deadlock Community"
-          class="login-logo"
-        />
-        <p class="eyebrow">Adminbereich</p>
-        <h1>Tierlist verwalten</h1>
-        <p class="login-copy">
-          Melde dich mit deinem Discord-Account an, um Heroes, Builds und globale
-          Tierlist-Einstellungen zu bearbeiten.
-        </p>
-        <a id="discord-login-btn" class="button button-discord" href="/builds/auth/discord/login?next=/builds/admin/">
+    <main id="loading-screen" class="gate">
+      <div class="loading-ring" role="status"><span class="sr-only">Wird geladen</span></div>
+    </main>
+
+    <main id="gate-screen" class="gate" hidden>
+      <div class="gate-card">
+        <h1 id="gate-title"></h1>
+        <p id="gate-message"></p>
+        <button id="gate-retry" class="button button-primary" type="button" hidden>Erneut versuchen</button>
+        <a id="gate-agent-exit" class="button button-ghost" href="https://deutsche-deadlock-community.de/agent-login" hidden>
+          Agenten-Sitzung beenden
+        </a>
+      </div>
+    </main>
+
+    <main id="login-screen" class="gate" hidden>
+      <div class="gate-card">
+        <img src="/brand/logo/logo-192.png" alt="Deutsche Deadlock Community" class="gate-logo" width="96" height="96" />
+        <h1 id="login-title">Tierliste verwalten</h1>
+        <p>Du meldest dich mit Discord an und landest danach wieder hier.</p>
+        <a
+          id="discord-login-btn"
+          class="button button-primary"
+          href="/builds/auth/discord/login"
+        >
           Mit Discord einloggen
         </a>
       </div>
-    </section>
+    </main>
 
     <div id="app-shell" class="admin-app" hidden>
-      <header class="admin-header">
-        <div class="header-inner">
-          <a class="brand" href="/builds/">
-            <img src="/logos/icon-community-bars.svg" alt="" class="brand-icon" />
-            <div>
-              <p class="eyebrow">Deadlock Tierlist</p>
-              <h1 class="brand-title">Admin Console</h1>
-            </div>
-          </a>
-          <div class="header-meta">
-            <a class="header-link" href="/builds/" target="_blank" rel="noreferrer">Frontend ansehen</a>
-            <div id="admin-user" class="user-chip"></div>
+      <aside class="rail">
+        <a class="rail-brand" href="/builds/admin/">
+          <img src="/brand/logo/logo-192.png" alt="" width="48" height="48" />
+          <span><strong>Deadlock</strong><small>Tierlisten-Admin</small></span>
+        </a>
+        <nav class="rail-group" aria-label="Verwaltung">
+          <p class="rail-label">Verwaltung</p>
+          <div class="rail-items">
+            <button class="tab-button" type="button" data-tab="overview">Übersicht</button>
+            <button class="tab-button" type="button" data-tab="heroes">Helden</button>
+            <button class="tab-button" type="button" data-tab="settings">Einstellungen</button>
           </div>
-        </div>
-      </header>
+        </nav>
+        <nav class="rail-group rail-public" aria-label="Öffentlich">
+          <p class="rail-label">Öffentlich</p>
+          <a href="/builds/">Tierliste</a>
+          <a href="/builds/history/">Verlauf</a>
+        </nav>
+      </aside>
 
-      <main class="admin-main">
-        <div class="tabs" role="tablist" aria-label="Admin-Bereiche">
-          <button
-            id="tab-button-heroes"
-            class="tab-button is-active"
-            type="button"
-            role="tab"
-            aria-selected="true"
-            aria-controls="tab-panel-heroes"
-            data-tab="heroes"
-          >
-            Heroes
-          </button>
-          <button
-            id="tab-button-settings"
-            class="tab-button"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="tab-panel-settings"
-            data-tab="settings"
-          >
-            Settings
-          </button>
-        </div>
+      <div class="content">
+        <header class="masthead">
+          <div id="admin-user" class="user-chip"></div>
+          <h1 id="page-title">Übersicht</h1>
+          <p id="page-subtitle"></p>
+        </header>
 
-        <section
-          id="tab-panel-heroes"
-          class="tab-panel is-active"
-          role="tabpanel"
-          aria-labelledby="tab-button-heroes"
-        >
-          <div class="heroes-layout">
-            <aside class="heroes-sidebar">
-              <div class="panel-heading">
-                <div>
-                  <p class="eyebrow">Hero-Auswahl</p>
-                  <h2>Alle Heroes</h2>
-                </div>
-                <span id="hero-count" class="panel-count"></span>
-              </div>
-
-              <label class="field">
-                <span class="field-label">Suchen</span>
-                <input
-                  id="hero-search"
-                  class="field-input"
-                  type="search"
-                  placeholder="Hero filtern"
-                  autocomplete="off"
-                />
-              </label>
-
-              <div id="hero-list" class="hero-list" aria-live="polite"></div>
-            </aside>
-
-            <section class="hero-editor-panel">
-              <div id="hero-editor" class="hero-editor"></div>
-            </section>
+        <main class="admin-main">
+          <div id="agent-banner" class="agent-banner" role="alert" hidden>
+            <p id="agent-message"></p>
+            <a class="button button-ghost" href="https://deutsche-deadlock-community.de/agent-login">Agenten-Sitzung beenden</a>
           </div>
-        </section>
 
-        <section
-          id="tab-panel-settings"
-          class="tab-panel"
-          role="tabpanel"
-          aria-labelledby="tab-button-settings"
-          hidden
-        >
-          <form id="settings-form" class="settings-form">
-            <div class="settings-grid">
-              <section class="surface">
+          <section id="tab-panel-overview" class="tab-panel" aria-label="Übersicht">
+            <div id="overview" class="overview"></div>
+          </section>
+
+          <section id="tab-panel-heroes" class="tab-panel" aria-label="Helden" hidden>
+            <div class="heroes-layout">
+              <aside class="heroes-sidebar surface">
                 <div class="panel-heading">
-                  <div>
-                    <p class="eyebrow">Tier-Schwellen</p>
-                    <h2>Einstufung</h2>
-                  </div>
+                  <h2>Alle Helden</h2>
+                  <span id="hero-count" class="panel-count"></span>
                 </div>
-                <div class="field-grid two-columns">
-                  <label class="field">
-                    <span class="field-label">S+ Minimum</span>
-                    <input
-                      id="settings-s-plus"
-                      class="field-input"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label class="field">
-                    <span class="field-label">S Minimum</span>
-                    <input
-                      id="settings-s"
-                      class="field-input"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label class="field">
-                    <span class="field-label">A Minimum</span>
-                    <input
-                      id="settings-a"
-                      class="field-input"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      inputmode="decimal"
-                    />
-                  </label>
-                  <label class="field">
-                    <span class="field-label">B Minimum</span>
-                    <input
-                      id="settings-b"
-                      class="field-input"
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      inputmode="decimal"
-                    />
-                  </label>
-                </div>
-                <p id="settings-threshold-error" class="inline-error" hidden></p>
-              </section>
-
-              <section class="surface">
-                <div class="panel-heading">
-                  <div>
-                    <p class="eyebrow">Refresh & Patch</p>
-                    <h2>Backend-Verhalten</h2>
-                  </div>
-                </div>
-                <div class="field-grid">
-                  <label class="field">
-                    <span class="field-label">Minimale Matches</span>
-                    <input
-                      id="settings-min-matches"
-                      class="field-input"
-                      type="number"
-                      min="0"
-                      step="1"
-                      inputmode="numeric"
-                    />
-                  </label>
-                  <label class="field">
-                    <span class="field-label">Refresh-Intervall (Sekunden)</span>
-                    <input
-                      id="settings-refresh-interval"
-                      class="field-input"
-                      type="number"
-                      min="1"
-                      step="1"
-                      inputmode="numeric"
-                    />
-                    <span class="field-hint">8h = 28800</span>
-                  </label>
-                </div>
-
-                <label class="toggle-row" for="settings-patch-auto">
-                  <span>
-                    <span class="toggle-title">Patch automatisch erkennen</span>
-                    <span class="field-hint">
-                      Wenn deaktiviert, wird der manuelle Patch-Zeitpunkt gespeichert.
-                    </span>
-                  </span>
-                  <input id="settings-patch-auto" type="checkbox" checked />
-                </label>
-
                 <label class="field">
-                  <span class="field-label">Patch-Override</span>
-                  <input id="settings-patch-date" class="field-input" type="date" disabled />
+                  <span class="field-label">Held suchen</span>
+                  <input id="hero-search" class="field-input" type="search" autocomplete="off" />
                 </label>
-                <p id="settings-patch-error" class="inline-error" hidden></p>
-              </section>
+                <div id="hero-list" class="hero-list"></div>
+              </aside>
+              <div id="hero-editor" class="hero-editor"></div>
             </div>
+          </section>
 
-            <section class="surface">
-              <div class="panel-heading">
-                <div>
-                  <p class="eyebrow">Frontend-Text</p>
-                  <h2>About-Text</h2>
-                </div>
+          <section id="tab-panel-settings" class="tab-panel" aria-label="Einstellungen" hidden>
+            <div id="settings-status" class="surface state-panel is-error" role="alert" hidden>
+              <p>Die Einstellungen konnten nicht geladen werden.</p>
+              <button id="settings-retry" class="button button-primary" type="button">Erneut versuchen</button>
+            </div>
+            <form id="settings-form" class="settings-form" novalidate hidden>
+              <div class="settings-grid">
+                <section class="surface">
+                  <h2>Stufen</h2>
+                  <p class="section-copy">Ab welcher Siegquote in Prozent ein Held in einer Stufe steht.</p>
+                  <div class="field-grid two-columns">
+                  <label class="field">
+                    <span class="field-label">S+ ab</span>
+                    <input id="settings-s-plus" class="field-input" type="number" min="0" step="0.1" inputmode="decimal" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">S ab</span>
+                    <input id="settings-s" class="field-input" type="number" min="0" step="0.1" inputmode="decimal" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">A ab</span>
+                    <input id="settings-a" class="field-input" type="number" min="0" step="0.1" inputmode="decimal" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">B ab</span>
+                    <input id="settings-b" class="field-input" type="number" min="0" step="0.1" inputmode="decimal" />
+                  </label>
+                  </div>
+                  <p id="settings-threshold-error" class="inline-error" role="alert" hidden></p>
+                </section>
+
+                <section class="surface">
+                  <h2>Daten und Patch</h2>
+                  <div class="field-grid">
+                  <label class="field">
+                    <span class="field-label">Mindestzahl an Spielen je Held</span>
+                    <input id="settings-min-matches" class="field-input" type="number" min="0" step="1" inputmode="numeric" />
+                  </label>
+                  <p id="settings-min-matches-error" class="inline-error" role="alert" hidden></p>
+                  <label class="field">
+                    <span class="field-label">Abstand der Aktualisierungen (Sekunden)</span>
+                    <input id="settings-refresh-interval" class="field-input" type="number" min="1" step="1" inputmode="numeric" />
+                    <span class="field-hint">8 Stunden sind 28800 Sekunden</span>
+                  </label>
+                  <p id="settings-refresh-error" class="inline-error" role="alert" hidden></p>
+                  </div>
+                  <label class="toggle-row" for="settings-patch-auto">
+                    <span>
+                      <span class="toggle-title">Patch automatisch erkennen</span>
+                      <span class="field-hint">Ohne Haken gilt das Datum, das du unten einträgst.</span>
+                    </span>
+                    <input id="settings-patch-auto" type="checkbox" checked />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Patch-Datum von Hand</span>
+                    <input id="settings-patch-date" class="field-input" type="date" disabled />
+                  </label>
+                  <p id="settings-patch-error" class="inline-error" role="alert" hidden></p>
+                </section>
               </div>
-              <label class="field">
-                <span class="field-label">Beschreibung der Tierliste</span>
-                <textarea
-                  id="settings-description"
-                  class="field-input field-textarea"
-                  rows="7"
-                  placeholder="Text fuer den oberen Bereich der Tierliste"
-                ></textarea>
-              </label>
-            </section>
 
-            <div class="actions">
-              <button id="settings-save-btn" class="button button-primary" type="submit">
-                Speichern
-              </button>
-              <button id="refresh-now-btn" class="button button-secondary" type="button">
-                <span class="spinner" aria-hidden="true"></span>
-                <span>Refresh jetzt</span>
-              </button>
-            </div>
-          </form>
-        </section>
-      </main>
+              <section class="surface">
+                <h2>Text über der Tierliste</h2>
+                <label class="field">
+                  <span class="field-label">Beschreibung der Tierliste</span>
+                  <textarea id="settings-description" class="field-input field-textarea" rows="7"></textarea>
+                </label>
+              </section>
+
+              <div class="actions">
+                <button id="settings-save-btn" class="button button-primary" type="submit">Speichern</button>
+                <button id="refresh-now-btn" class="button button-secondary" type="button">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>Jetzt aktualisieren</span>
+                </button>
+                <p id="settings-dirty" class="settings-dirty" hidden>Ungespeicherte Änderungen</p>
+              </div>
+            </form>
+          </section>
+        </main>
+      </div>
     </div>
 
-    <div id="toast" class="toast" hidden></div>
+    <div id="toast" class="toast" role="status" hidden></div>
   </body>
 </html>

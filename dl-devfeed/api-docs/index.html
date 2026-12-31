@@ -5,26 +5,51 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="index,follow">
   <title>DevFeed API · Deutsche Deadlock Community</title>
-  <meta name="description" content="Dokumentation der öffentlichen und authentifizierten DevFeed API.">
+  <meta name="description" content="Dokumentation der öffentlichen und authentifizierten DevFeed-API.">
   <link rel="canonical" href="https://deutsche-deadlock-community.de/devfeed/api-docs/">
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
   <link rel="stylesheet" href="/brand/tokens.css">
   <link rel="stylesheet" href="/brand/nav.css">
+  <link rel="stylesheet" href="/brand/world.css">
   <link rel="stylesheet" href="/devfeed/devfeed.css">
   <script src="/brand/nav.js" defer></script>
 </head>
-<body class="brand-body">
-  <main class="feed-section">
-    <div class="devfeed-shell">
-      <p class="eyebrow">DevFeed API</p>
-      <h1 style="font-size:clamp(2.7rem,7vw,5.7rem)">Adressierung und Zugriff.</h1>
-      <p class="hero-lead">Die Website und die API liegen unter derselben Domain. Caddy terminiert TLS und leitet ausschließlich den API Teil an den lokalen DevFeed Dienst weiter.</p>
+<body class="deadlock-world world-page world-devfeed">
+  <header class="world-header">
+    <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+      <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+      <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+    </a>
+    <nav class="world-nav" aria-label="Community-Wege">
+      <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
+      <a href="/devfeed/api-docs/">API-Anleitung</a>
+      <a class="world-button" href="/beitreten/">Beitreten</a>
+    </nav>
+  </header>
 
-      <section class="api-section" style="border-top:0;padding-top:3rem">
+  <main>
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture">
+        <source type="image/avif" srcset="/brand/world/square-960.avif 960w, /brand/world/square-1920.avif 1920w" sizes="100vw">
+        <source type="image/webp" srcset="/brand/world/square-960.webp 960w, /brand/world/square-1920.webp 1920w" sizes="100vw">
+        <img src="/brand/world/square-1920.webp" alt="" width="1920" height="1080" fetchpriority="high">
+      </picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <p class="world-invitation">DevFeed-API</p>
+          <h1>Adressierung und Zugriff.</h1>
+          <p>Öffentliche und authentifizierte HTTPS-Endpunkte für Bots, Tools und eigene Integrationen unter derselben Domain.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="devfeed-shell api-docs">
+
+      <section class="api-section">
         <div class="api-grid">
           <div>
             <h2>Öffentliche API</h2>
-            <p>Für Browser, Bots und Tools ohne Zugangsdaten. Sie enthält nur die bereinigte Lesesicht ohne Discord Rohpayload.</p>
+            <p>Für Browser, Bots und Tools ohne Zugangsdaten. Liefert die aktuellen Entwicklernachrichten mit Antwortkontext als JSON sowie die fertigen Kartenbilder als SVG.</p>
           </div>
           <div class="api-card">
             <span>Basis</span>
@@ -43,15 +68,15 @@
         <div class="api-grid">
           <div>
             <h2>Authentifizierte API</h2>
-            <p>Für Server-Integrationen mit höherem Limit und Cursor. Der Schlüssel gehört ausschließlich in einen Server-Prozess oder Secret Store.</p>
+            <p>Für Server-Integrationen mit höherem Limit und Cursor. Der API-Schlüssel gehört ausschließlich auf den eigenen Server und nie in den Browser.</p>
           </div>
           <div class="api-card">
             <span>Basis</span>
             <code>https://deutsche-deadlock-community.de/devfeed/api/v1</code>
             <span>Header</span>
-            <code>Authorization: Bearer &lt;API Schlüssel&gt;</code>
+            <code>Authorization: Bearer &lt;API-Schlüssel&gt;</code>
             <span>Alternative</span>
-            <code>X-API-Key: &lt;API Schlüssel&gt;</code>
+            <code>X-API-Key: &lt;API-Schlüssel&gt;</code>
             <span>Cursor</span>
             <code>GET /messages?after=&lt;timestamp:id&gt;&amp;limit=100</code>
             <p class="api-help">Für die nächste Seite den Wert <code>next_after</code> aus der vorigen Antwort unverändert als <code>after</code> senden. Er besteht aus Unix-Mikrosekunden und Message-ID, getrennt durch einen Doppelpunkt.</p>
@@ -63,7 +88,7 @@
         <div class="api-grid">
           <div>
             <h2>Datenmodell</h2>
-            <p>Ein Primäreintrag enthält die Entwickler Nachricht. <code>context</code> enthält nur bereinigte Nachrichten, die als Antwortkontext zu diesem Eintrag gespeichert wurden.</p>
+            <p>Jeder Eintrag enthält die Entwicklernachricht mit Zeitstempel, Autor und Link zur Originalnachricht. <code>context</code> enthält die zugehörigen Nachrichten aus dem Antwortverlauf.</p>
           </div>
           <div class="api-card">
             <code>{
@@ -83,12 +108,21 @@
 
       <section class="api-section">
         <div>
-          <h2>Sicherheitsgrenze</h2>
-          <p class="hero-lead">Der öffentliche Host erhält keinen Zugriff auf Deadlock Brain oder die Deadlock Bots Datenbank. Der DevFeed läuft in der eigenen Datenbank <code>deadlock_devfeed</code>. Der Ingest besitzt nur INSERT Rechte auf die private Tabelle. Der API Dienst besitzt nur SELECT Rechte auf eine bereinigte View. Das vollständige Discord Rohpayload ist für den API Benutzer nicht lesbar.</p>
+          <h2>Hinweise zur Nutzung</h2>
+          <p class="hero-lead">Beide Endpunkte bieten ausschließlich lesenden Zugriff per <code>GET</code>. Verwende für wiederkehrende Abfragen die Cursor-Pagination über <code>next_after</code>, statt dieselben Nachrichten mehrfach abzurufen.</p>
           <p><a class="feed-open" href="/devfeed/">Zurück zum DevFeed</a></p>
         </div>
       </section>
     </div>
   </main>
+
+  <footer class="world-footer">
+    <div class="world-footer-top">
+      <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+      <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+      <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord</a><a href="/">Start</a><a href="/devfeed/api-docs/">API</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+    </div>
+    <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung. © Deutsche Deadlock Community</p>
+  </footer>
 </body>
 </html>
