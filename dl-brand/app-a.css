@@ -15,13 +15,15 @@
   --app-radius: 3px;
   --app-heading: "Barlow Condensed", "Manrope", sans-serif;
   --app-poster: "Skranji", "Barlow Condensed", serif;
-  color: var(--app-text);
   line-height: 1.5;
 }
-.app :where(button, input, select) { font: inherit; color: inherit; }
-.app :where(button) { cursor: pointer; }
-.app :where(dl, dd, ul, h2, h3, p) { margin: 0; }
-.app :where(ul) { padding: 0; list-style: none; }
+:where(.app button, .app input, .app select) { font: inherit; }
+:where(.app p) { margin: 0; }
+.app-page, .app-toast { color: var(--app-text); }
+.app-page :where(button, input, select) { font: inherit; color: inherit; }
+.app-page :where(button) { cursor: pointer; }
+.app-page :where(dl, dd, ul, h2, h3, p) { margin: 0; }
+.app-page :where(ul) { padding: 0; list-style: none; }
 .app-page { width: min(1240px, calc(100% - 152px)); margin: 14px auto 0; padding-bottom: 96px; }
 .app-stack { display: grid; }
 .app-actions { display: flex; flex-wrap: wrap; gap: 8px; }

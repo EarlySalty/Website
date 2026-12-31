@@ -275,12 +275,14 @@ export async function submitVote(buildId, vote) {
   }
 }
 
-function renderSummary() {
-  const patchEl = qs('patch-date')
-  if (patchEl) patchEl.textContent = formatUnixDate(state.tierlist?.patch_unix)
+function renderDates(tierlist) {
+  qs('patch-date').textContent = formatUnixDate(tierlist?.patch_unix)
+  qs('last-updated-date').textContent = formatUnixDateTime(tierlist?.last_updated)
+}
 
-  const updatedEl = qs('last-updated-date')
-  if (updatedEl) updatedEl.textContent = formatUnixDateTime(state.tierlist?.last_updated)
+function renderSummary() {
+  const showDates = view.renderDates ?? renderDates
+  showDates(state.tierlist)
 
   const minMatchesEl = qs('min-matches')
   if (minMatchesEl) minMatchesEl.textContent = formatMatches(state.tierlist?.min_matches)

@@ -61,6 +61,8 @@ QUELLEN = [
     "dl-patch/index.html",
     "dl-tierlist/index.html",
     "dl-tierlist/history/index.html",
+    "dl-tierlist/look-a/index.html",
+    "dl-tierlist/look-b/index.html",
     "dl-activity/index.html",
     "dl-coaching/index.html",
     "builds/frontend/index.html",

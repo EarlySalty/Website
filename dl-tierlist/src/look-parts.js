@@ -1,4 +1,4 @@
-import { formatMatches } from './shared.js'
+import { formatMatches, formatUnixDate, formatUnixDateTime } from './shared.js'
 import {
   closePanel,
   copyBuildLink,
@@ -28,6 +28,7 @@ const STATUS_TEXT = {
 }
 
 const percentFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const rangeFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 })
 const deltaFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 let renderedHeroId = null
@@ -57,9 +58,9 @@ export function delta(value) {
 }
 
 export function tierRange({ min_wr: min, max_wr: max }) {
-  if (Number.isFinite(min) && Number.isFinite(max)) return `${min} bis ${max}\u00a0% Winrate`
-  if (Number.isFinite(min)) return `ab ${min}\u00a0% Winrate`
-  if (Number.isFinite(max)) return `unter ${max}\u00a0% Winrate`
+  if (Number.isFinite(min) && Number.isFinite(max)) return `${rangeFormat.format(min)} bis ${rangeFormat.format(max)}\u00a0% Winrate`
+  if (Number.isFinite(min)) return `ab ${rangeFormat.format(min)}\u00a0% Winrate`
+  if (Number.isFinite(max)) return `unter ${rangeFormat.format(max)}\u00a0% Winrate`
   return ''
 }
 
@@ -298,7 +299,18 @@ function bindBucketButtons() {
   })
 }
 
+function datesText(tierlist) {
+  const parts = []
+  if (Number.isFinite(tierlist?.patch_unix)) parts.push(`Patch ${formatUnixDate(tierlist.patch_unix)}`)
+  if (Number.isFinite(tierlist?.last_updated)) parts.push(`aktualisiert ${formatUnixDateTime(tierlist.last_updated)}`)
+  return parts.join(' · ') || 'Stand derzeit unbekannt'
+}
+
+function renderDates(tierlist) {
+  document.getElementById('tierlist-dates').textContent = datesText(tierlist)
+}
+
 export function startLook(renderLook) {
   bindBucketButtons()
-  void startTierlist({ renderStatus, syncControls, renderTiers: renderKeepingFocus(renderLook) })
+  void startTierlist({ renderStatus, renderDates, syncControls, renderTiers: renderKeepingFocus(renderLook) })
 }
