@@ -334,7 +334,8 @@ function stateSection(data) {
     isNumber(refresh.last_at) && isNumber(refresh.interval_seconds)
       ? refresh.last_at + refresh.interval_seconds
       : null
-  const patchSource = patch.manual ? 'Von Hand gesetzt' : 'Automatisch erkannt'
+  let patchSource = ''
+  if (isNumber(patch.unix)) patchSource = patch.manual ? 'Von Hand gesetzt' : 'Automatisch erkannt'
 
   return `
     <section aria-labelledby="state-title">
@@ -343,7 +344,6 @@ function stateSection(data) {
         ${statCard(
           'Patch',
           formatUnix(dayFormat, patch.unix),
-          patch.id ? `Patch ${escapeHtml(patch.id)}` : '',
           patchSource,
         )}
         ${statCard('Letzte Aktualisierung', formatUnix(dateTimeFormat, refresh.last_at))}
@@ -360,8 +360,8 @@ function stateSection(data) {
 }
 
 function appendSkippedPosts(root, posts) {
-  const card = root.querySelector('.stats dd')
-  if (!card || !Array.isArray(posts) || !posts.length) return
+  const stats = root.querySelector('.stats')
+  if (!stats || !Array.isArray(posts) || !posts.length) return
 
   const note = document.createElement('div')
   const intro = document.createElement('p')
@@ -379,7 +379,7 @@ function appendSkippedPosts(root, posts) {
   button.dataset.action = 'open-patch'
   button.textContent = 'Patch-Datum von Hand setzen'
   note.append(intro, list, button)
-  card.append(note)
+  stats.after(note)
 }
 
 function moverList(title, heroes, largest) {
