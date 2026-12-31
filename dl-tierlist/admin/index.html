@@ -146,11 +146,13 @@
                     <span class="field-label">Mindestzahl an Spielen je Held</span>
                     <input id="settings-min-matches" class="field-input" type="number" min="0" step="1" inputmode="numeric" />
                   </label>
+                  <p id="settings-min-matches-error" class="inline-error" role="alert" hidden></p>
                   <label class="field">
                     <span class="field-label">Abstand der Aktualisierungen (Sekunden)</span>
                     <input id="settings-refresh-interval" class="field-input" type="number" min="1" step="1" inputmode="numeric" />
                     <span class="field-hint">8 Stunden sind 28800 Sekunden</span>
                   </label>
+                  <p id="settings-refresh-error" class="inline-error" role="alert" hidden></p>
                   </div>
                   <label class="toggle-row" for="settings-patch-auto">
                     <span>
@@ -181,6 +183,7 @@
                   <span class="spinner" aria-hidden="true"></span>
                   <span>Jetzt aktualisieren</span>
                 </button>
+                <p id="settings-dirty" class="settings-dirty" hidden>Ungespeicherte Änderungen</p>
               </div>
             </form>
           </section>

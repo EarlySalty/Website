@@ -6,6 +6,17 @@ import { formatDateInput } from './shared.js'
 const SECTION_KEYS = ['description', 'streamers', 'builds']
 const SCREENS = ['loading-screen', 'gate-screen', 'login-screen', 'app-shell']
 const READ_TIMEOUT_MS = 15000
+const SETTINGS_FIELDS = {
+  s_plus_min: 'settings-s-plus',
+  s_min: 'settings-s',
+  a_min: 'settings-a',
+  b_min: 'settings-b',
+  min_matches: 'settings-min-matches',
+  refresh_interval_seconds: 'settings-refresh-interval',
+  auto_patch: 'settings-patch-auto',
+  patch_date: 'settings-patch-date',
+  description_text: 'settings-description',
+}
 const PAGES = {
   overview: { title: 'Übersicht', subtitle: 'Was gerade offen ist und wie sich die Helden entwickeln.' },
   heroes: { title: 'Helden', subtitle: 'Beschreibung, Builds und Streamer je Held.' },
@@ -41,7 +52,7 @@ const state = {
   wantedHeroId: null,
   overviewRequest: 0,
   settingsDraft: null,
-  isSavingHero: false,
+  settingsSaved: null,
   isSavingSettings: false,
   isRefreshing: false,
 }
@@ -260,6 +271,7 @@ function createHeroDraft(hero) {
     loaded: false,
     loading: null,
     loadError: false,
+    saving: false,
     dirty: {
       description: false,
       streamers: false,
@@ -569,9 +581,9 @@ function renderHeroEditor() {
         </div>
       </div>
       <button id="hero-save-btn" class="button button-primary" type="button" ${
-        state.isSavingHero ? 'disabled' : ''
+        draft.saving ? 'disabled' : ''
       }>
-        ${state.isSavingHero ? 'Speichert…' : 'Speichern'}
+        ${draft.saving ? 'Speichert…' : 'Speichern'}
       </button>
     </div>
 
@@ -633,8 +645,6 @@ function bindHeroEditorEvents(draft) {
   const previewToggle = document.getElementById('hero-preview-toggle')
   const saveButton = document.getElementById('hero-save-btn')
   const addStreamerButton = document.getElementById('add-streamer-btn')
-  const buildList = document.getElementById('build-list')
-  const streamerList = document.getElementById('streamer-list')
 
   description?.addEventListener('input', (event) => {
     draft.description = event.currentTarget.value
@@ -665,6 +675,13 @@ function bindHeroEditorEvents(draft) {
     renderHeroEditor()
   })
 
+  bindBuildEvents(draft)
+  bindStreamerEvents(draft)
+}
+
+function bindBuildEvents(draft) {
+  const buildList = document.getElementById('build-list')
+
   buildList?.querySelectorAll('.build-row').forEach((row) => {
     const index = Number(row.dataset.buildIndex)
     const build = draft.builds_meta[index]
@@ -685,7 +702,10 @@ function bindHeroEditorEvents(draft) {
       renderHeroList()
     })
   })
+}
 
+function bindStreamerEvents(draft) {
+  const streamerList = document.getElementById('streamer-list')
   let draggedIndex = null
 
   streamerList?.querySelectorAll('.streamer-row').forEach((row) => {
@@ -888,19 +908,17 @@ function dateInputToUnix(dateString) {
   return Math.floor(Date.UTC(year, month, day) / 1000)
 }
 
-function populateSettingsDraft(payload) {
-  state.settingsDraft = {
-    thresholds: {
-      s_plus_min: Number(payload?.thresholds?.s_plus_min ?? 52),
-      s_min: Number(payload?.thresholds?.s_min ?? 50),
-      a_min: Number(payload?.thresholds?.a_min ?? 48),
-      b_min: Number(payload?.thresholds?.b_min ?? 46),
-    },
-    min_matches: Number(payload?.min_matches ?? 500),
-    refresh_interval_seconds: Number(payload?.refresh_interval_seconds ?? 28800),
-    auto_patch: payload?.patch_override_unix == null,
-    patch_date: unixToDateInput(payload?.patch_override_unix),
-    description_text: String(payload?.description_text ?? ''),
+function settingsValues(payload) {
+  return {
+    s_plus_min: String(payload.thresholds.s_plus_min ?? ''),
+    s_min: String(payload.thresholds.s_min ?? ''),
+    a_min: String(payload.thresholds.a_min ?? ''),
+    b_min: String(payload.thresholds.b_min ?? ''),
+    min_matches: String(payload.min_matches ?? ''),
+    refresh_interval_seconds: String(payload.refresh_interval_seconds ?? ''),
+    auto_patch: payload.patch_override_unix == null,
+    patch_date: unixToDateInput(payload.patch_override_unix),
+    description_text: String(payload.description_text ?? ''),
   }
 }
 
@@ -927,13 +945,6 @@ function bindStaticEvents() {
     renderHeroList()
   })
 
-  document.getElementById('settings-patch-auto').addEventListener('change', (event) => {
-    const enabled = event.currentTarget.checked
-    state.settingsDraft.auto_patch = enabled
-    document.getElementById('settings-patch-date').disabled = enabled
-    validateSettings()
-  })
-
   document
     .getElementById('settings-form')
     .addEventListener('input', syncSettingsDraftFromForm)
@@ -948,82 +959,80 @@ function bindStaticEvents() {
   })
 }
 
+function readSettingsField(key) {
+  const element = document.getElementById(SETTINGS_FIELDS[key])
+  return element.type === 'checkbox' ? element.checked : element.value
+}
+
+function writeSettingsField(key, value) {
+  const element = document.getElementById(SETTINGS_FIELDS[key])
+  if (element.type === 'checkbox') element.checked = value
+  else if (element.value !== value) element.value = value
+}
+
 function syncSettingsDraftFromForm() {
   if (!state.settingsDraft) {
     return
   }
 
-  state.settingsDraft.thresholds.s_plus_min = Number(
-    document.getElementById('settings-s-plus').value,
-  )
-  state.settingsDraft.thresholds.s_min = Number(document.getElementById('settings-s').value)
-  state.settingsDraft.thresholds.a_min = Number(document.getElementById('settings-a').value)
-  state.settingsDraft.thresholds.b_min = Number(document.getElementById('settings-b').value)
-  state.settingsDraft.min_matches = Number(document.getElementById('settings-min-matches').value)
-  state.settingsDraft.refresh_interval_seconds = Number(
-    document.getElementById('settings-refresh-interval').value,
-  )
-  state.settingsDraft.patch_date = document.getElementById('settings-patch-date').value
-  state.settingsDraft.description_text = document.getElementById('settings-description').value
-
-  validateSettings()
+  Object.keys(SETTINGS_FIELDS).forEach((key) => {
+    state.settingsDraft[key] = readSettingsField(key)
+  })
+  renderSettingsState()
 }
 
 function renderSettings() {
-  if (!state.settingsDraft) {
-    return
-  }
+  Object.keys(SETTINGS_FIELDS).forEach((key) => writeSettingsField(key, state.settingsDraft[key]))
+  renderSettingsState()
+}
 
-  document.getElementById('settings-s-plus').value = state.settingsDraft.thresholds.s_plus_min
-  document.getElementById('settings-s').value = state.settingsDraft.thresholds.s_min
-  document.getElementById('settings-a').value = state.settingsDraft.thresholds.a_min
-  document.getElementById('settings-b').value = state.settingsDraft.thresholds.b_min
-  document.getElementById('settings-min-matches').value = state.settingsDraft.min_matches
-  document.getElementById('settings-refresh-interval').value =
-    state.settingsDraft.refresh_interval_seconds
-  document.getElementById('settings-patch-auto').checked = state.settingsDraft.auto_patch
+function renderSettingsState() {
   document.getElementById('settings-patch-date').disabled = state.settingsDraft.auto_patch
-  document.getElementById('settings-patch-date').value = state.settingsDraft.patch_date
-  document.getElementById('settings-description').value = state.settingsDraft.description_text
-
+  document.getElementById('settings-dirty').hidden = Object.keys(SETTINGS_FIELDS).every(
+    (key) => state.settingsDraft[key] === state.settingsSaved[key],
+  )
   validateSettings()
 }
 
+function showFieldError(id, message) {
+  const element = document.getElementById(id)
+  element.hidden = !message
+  element.textContent = message
+  return !message
+}
+
+function isWholeNumber(value, minimum) {
+  const number = Number(value)
+  return value.trim() !== '' && Number.isSafeInteger(number) && number >= minimum
+}
+
+function thresholdError({ s_plus_min, s_min, a_min, b_min }) {
+  const values = [s_plus_min, s_min, a_min, b_min]
+  if (values.some((value) => value.trim() === '')) {
+    return 'Bitte alle vier Grenzen eintragen.'
+  }
+  const descending = values.every((value, index) => index === 0 || Number(values[index - 1]) > Number(value))
+  return descending ? '' : 'Die Grenzen müssen absteigen: S+ ist höher als S, S höher als A, A höher als B.'
+}
+
 function validateSettings() {
-  const thresholdError = document.getElementById('settings-threshold-error')
-  const patchError = document.getElementById('settings-patch-error')
-
-  let isValid = true
-
-  const { s_plus_min, s_min, a_min, b_min } = state.settingsDraft.thresholds
-  const thresholdsValid = s_plus_min > s_min && s_min > a_min && a_min > b_min
-  thresholdError.hidden = thresholdsValid
-  thresholdError.textContent = thresholdsValid
-    ? ''
-    : 'Die Grenzen müssen absteigen: S+ ist höher als S, S höher als A, A höher als B.'
-  if (!thresholdsValid) {
-    isValid = false
-  }
-
-  const patchRequired = !state.settingsDraft.auto_patch
-  const patchValid = !patchRequired || Boolean(dateInputToUnix(state.settingsDraft.patch_date))
-  patchError.hidden = patchValid
-  patchError.textContent = patchValid ? '' : 'Bitte ein gültiges Patch-Datum eintragen.'
-  if (!patchValid) {
-    isValid = false
-  }
-
-  if (!Number.isFinite(state.settingsDraft.min_matches) || state.settingsDraft.min_matches < 0) {
-    isValid = false
-  }
-
-  if (
-    !Number.isFinite(state.settingsDraft.refresh_interval_seconds) ||
-    state.settingsDraft.refresh_interval_seconds <= 0
-  ) {
-    isValid = false
-  }
-
+  const draft = state.settingsDraft
+  const results = [
+    showFieldError('settings-threshold-error', thresholdError(draft)),
+    showFieldError(
+      'settings-patch-error',
+      draft.auto_patch || dateInputToUnix(draft.patch_date) !== null ? '' : 'Bitte ein gültiges Patch-Datum eintragen.',
+    ),
+    showFieldError(
+      'settings-min-matches-error',
+      isWholeNumber(draft.min_matches, 0) ? '' : 'Bitte eine ganze Zahl ab 0 eintragen.',
+    ),
+    showFieldError(
+      'settings-refresh-error',
+      isWholeNumber(draft.refresh_interval_seconds, 1) ? '' : 'Bitte ganze Sekunden ab 1 eintragen.',
+    ),
+  ]
+  const isValid = results.every(Boolean)
   updateSettingsButtons(isValid)
   return isValid
 }
@@ -1100,7 +1109,8 @@ async function loadSettings() {
     if (!payload.thresholds) {
       throw new ApiError(200, '', '')
     }
-    populateSettingsDraft(payload)
+    state.settingsSaved = settingsValues(payload)
+    state.settingsDraft = { ...state.settingsSaved }
   } catch (error) {
     status.hidden = false
     retry.disabled = false
@@ -1209,9 +1219,73 @@ function validateHeroBeforeSave(draft) {
   return true
 }
 
+function replaceList(listId, html) {
+  const list = document.getElementById(listId)
+  const focused = list.contains(document.activeElement) ? document.activeElement : null
+  const row = focused?.closest('article')
+  const rowIndex = row ? [...list.children].indexOf(row) : -1
+  const selector = focused ? `.${[...focused.classList].join('.')}` : ''
+  list.innerHTML = html
+  if (rowIndex >= 0) {
+    list.children[rowIndex]?.querySelector(selector)?.focus({ preventScroll: true })
+  }
+}
+
+function applyServerSection(draft, key, hero, isShown) {
+  if (key === 'description') {
+    const description = String(hero.description ?? '')
+    if (description === draft.description) return
+    draft.description = description
+    if (isShown) {
+      document.getElementById('hero-description').value = description
+      updatePreview()
+    }
+  } else if (key === 'streamers') {
+    const streamers = cloneStreamers(hero.streamers)
+    if (renderStreamerList(draft) === renderStreamerList({ streamers })) return
+    draft.streamers = streamers
+    if (isShown) {
+      replaceList('streamer-list', renderStreamerList(draft))
+      bindStreamerEvents(draft)
+    }
+  } else {
+    const builds = cloneBuildsMeta(hero.builds_meta)
+    if (renderBuildList(draft) === renderBuildList({ builds_meta: builds })) return
+    draft.builds_meta = builds
+    if (isShown) {
+      replaceList('build-list', renderBuildList(draft))
+      bindBuildEvents(draft)
+    }
+  }
+}
+
+function sectionValue(draft, key) {
+  return JSON.stringify(key === 'builds' ? draft.builds_meta : draft[key])
+}
+
+function applySaveResult(draft, sent, hero) {
+  const isShown = state.selectedHeroId === draft.hero_id
+  const complete = Array.isArray(hero?.streamers) && Array.isArray(hero?.builds_meta)
+
+  SECTION_KEYS.forEach((key) => {
+    const unchanged = key in sent ? sent[key] === sectionValue(draft, key) : !draft.dirty[key]
+    if (!unchanged) return
+    draft.dirty[key] = false
+    if (complete) applyServerSection(draft, key, hero, isShown)
+  })
+}
+
+function renderSaveState(draft) {
+  renderHeroList()
+  const button = document.getElementById('hero-save-btn')
+  if (!button || state.selectedHeroId !== draft.hero_id) return
+  button.disabled = draft.saving
+  button.textContent = draft.saving ? 'Speichert…' : 'Speichern'
+}
+
 async function saveCurrentHero() {
   const draft = currentHero()
-  if (!draft?.loaded || state.isSavingHero) {
+  if (!draft?.loaded || draft.saving) {
     return
   }
 
@@ -1225,31 +1299,28 @@ async function saveCurrentHero() {
     return
   }
 
-  state.isSavingHero = true
-  renderHeroEditor()
+  const sent = Object.fromEntries(
+    SECTION_KEYS.filter((key) => draft.dirty[key]).map((key) => [key, sectionValue(draft, key)]),
+  )
+  draft.saving = true
+  renderSaveState(draft)
 
   try {
     const result = await api(`/api/admin/hero/${encodeURIComponent(draft.hero_id)}`, {
       method: 'PUT',
       body: payload,
     })
-    if (result?.hero) {
-      applyHeroPayload(draft, result.hero)
-    } else {
-      SECTION_KEYS.forEach((key) => {
-        draft.dirty[key] = false
-      })
-    }
+    applySaveResult(draft, sent, result?.hero)
     showToast('Gespeichert')
     loadOverview()
   } catch (error) {
     if (!handleSessionError(error)) {
-      showToast('Speichern fehlgeschlagen', true)
+      const prefix = state.selectedHeroId === draft.hero_id ? '' : `${draft.name}: `
+      showToast(`${prefix}Speichern fehlgeschlagen`, true)
     }
   } finally {
-    state.isSavingHero = false
-    renderHeroList()
-    renderHeroEditor()
+    draft.saving = false
+    renderSaveState(draft)
   }
 }
 
@@ -1261,24 +1332,28 @@ async function saveSettings() {
   state.isSavingSettings = true
   updateSettingsButtons()
 
+  const sent = { ...state.settingsDraft }
   const payload = {
     thresholds: {
-      s_plus_min: state.settingsDraft.thresholds.s_plus_min,
-      s_min: state.settingsDraft.thresholds.s_min,
-      a_min: state.settingsDraft.thresholds.a_min,
-      b_min: state.settingsDraft.thresholds.b_min,
+      s_plus_min: Number(sent.s_plus_min),
+      s_min: Number(sent.s_min),
+      a_min: Number(sent.a_min),
+      b_min: Number(sent.b_min),
     },
-    min_matches: Number(state.settingsDraft.min_matches),
-    refresh_interval_seconds: Number(state.settingsDraft.refresh_interval_seconds),
-    patch_override_unix: state.settingsDraft.auto_patch
-      ? null
-      : dateInputToUnix(state.settingsDraft.patch_date),
-    description_text: state.settingsDraft.description_text,
+    min_matches: Number(sent.min_matches),
+    refresh_interval_seconds: Number(sent.refresh_interval_seconds),
+    patch_override_unix: sent.auto_patch ? null : dateInputToUnix(sent.patch_date),
+    description_text: sent.description_text,
   }
 
   try {
-    populateSettingsDraft(await api('/api/admin/settings', { method: 'PUT', body: payload }))
-    renderSettings()
+    const result = await api('/api/admin/settings', { method: 'PUT', body: payload })
+    state.settingsSaved = result?.thresholds ? settingsValues(result) : sent
+    Object.keys(SETTINGS_FIELDS).forEach((key) => {
+      if (state.settingsDraft[key] !== sent[key]) return
+      state.settingsDraft[key] = state.settingsSaved[key]
+      writeSettingsField(key, state.settingsSaved[key])
+    })
     showToast('Gespeichert')
     loadOverview()
   } catch (error) {
@@ -1287,7 +1362,7 @@ async function saveSettings() {
     }
   } finally {
     state.isSavingSettings = false
-    updateSettingsButtons()
+    renderSettingsState()
   }
 }
 

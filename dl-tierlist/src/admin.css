@@ -803,7 +803,8 @@ button:disabled {
   object-fit: cover;
 }
 
-.hero-summary-dirty {
+.hero-summary-dirty,
+.settings-dirty {
   font-weight: 700;
   text-decoration: underline wavy var(--tape);
   text-underline-offset: 3px;
