@@ -446,7 +446,6 @@ button:disabled {
 
 .stats {
   display: grid;
-  align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
 }
@@ -489,6 +488,10 @@ button:disabled {
 .field-hint,
 .hero-table small {
   font-size: 0.85rem;
+}
+
+.stats:has(.skipped-posts) {
+  align-items: start;
 }
 
 .skipped-posts {
