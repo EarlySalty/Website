@@ -275,14 +275,15 @@ export async function submitVote(buildId, vote) {
   }
 }
 
-function renderDates(tierlist) {
-  qs('patch-date').textContent = formatUnixDate(tierlist?.patch_unix)
-  qs('last-updated-date').textContent = formatUnixDateTime(tierlist?.last_updated)
+function datesText(tierlist) {
+  const parts = []
+  if (Number.isFinite(tierlist?.patch_unix)) parts.push(`Patch ${formatUnixDate(tierlist.patch_unix)}`)
+  if (Number.isFinite(tierlist?.last_updated)) parts.push(`aktualisiert ${formatUnixDateTime(tierlist.last_updated)}`)
+  return parts.join(' · ') || 'Stand derzeit unbekannt'
 }
 
 function renderSummary() {
-  const showDates = view.renderDates ?? renderDates
-  showDates(state.tierlist)
+  qs('tierlist-dates').textContent = datesText(state.tierlist)
 
   const minMatchesEl = qs('min-matches')
   if (minMatchesEl) minMatchesEl.textContent = formatMatches(state.tierlist?.min_matches)

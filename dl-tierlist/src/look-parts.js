@@ -1,4 +1,4 @@
-import { formatMatches, formatUnixDate, formatUnixDateTime } from './shared.js'
+import { formatMatches } from './shared.js'
 import {
   closePanel,
   copyBuildLink,
@@ -299,18 +299,7 @@ function bindBucketButtons() {
   })
 }
 
-function datesText(tierlist) {
-  const parts = []
-  if (Number.isFinite(tierlist?.patch_unix)) parts.push(`Patch ${formatUnixDate(tierlist.patch_unix)}`)
-  if (Number.isFinite(tierlist?.last_updated)) parts.push(`aktualisiert ${formatUnixDateTime(tierlist.last_updated)}`)
-  return parts.join(' · ') || 'Stand derzeit unbekannt'
-}
-
-function renderDates(tierlist) {
-  document.getElementById('tierlist-dates').textContent = datesText(tierlist)
-}
-
 export function startLook(renderLook) {
   bindBucketButtons()
-  void startTierlist({ renderStatus, renderDates, syncControls, renderTiers: renderKeepingFocus(renderLook) })
+  void startTierlist({ renderStatus, syncControls, renderTiers: renderKeepingFocus(renderLook) })
 }
