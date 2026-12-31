@@ -372,7 +372,7 @@ function syncDirtyMarker() {
 
 function renderCatalogFailure(container) {
   container.innerHTML = `
-    <div class="state-panel is-error" role="alert">
+    <div class="surface state-panel is-error" role="alert">
       <p>Die Heldenliste konnte nicht geladen werden.</p>
       <button id="heroes-retry" class="button button-primary" type="button">Erneut versuchen</button>
     </div>
