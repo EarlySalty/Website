@@ -1,23 +1,53 @@
 #!/usr/bin/env python3
 import re
+import struct
 import unittest
+import zlib
 from pathlib import Path
 
-from PIL import Image
-
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def paeth(left: int, up: int, corner: int) -> int:
+    guess = left + up - corner
+    return min((left, up, corner), key=lambda value: abs(guess - value))
+
+
+def png_alpha(path: Path) -> tuple[int, int, list[bytes]]:
+    data = path.read_bytes()
+    width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    if (depth, color, interlace) != (8, 6, 0):
+        raise AssertionError(f"{path} ist kein 8-Bit-RGBA-PNG")
+    packed, offset = b"", 8
+    while offset < len(data):
+        length, kind = struct.unpack(">I4s", data[offset:offset + 8])
+        if kind == b"IDAT":
+            packed += data[offset + 8:offset + 8 + length]
+        offset += length + 12
+    raw, stride = zlib.decompress(packed), width * 4
+    previous, rows = bytearray(stride), []
+    for y in range(height):
+        start = y * (stride + 1)
+        method, line = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            left = line[i - 4] if i >= 4 else 0
+            corner = previous[i - 4] if i >= 4 else 0
+            up = previous[i]
+            line[i] = (line[i] + (0, left, up, (left + up) // 2, paeth(left, up, corner))[method]) & 255
+        rows.append(bytes(line[3::4]))
+        previous = line
+    return width, height, rows
 
 
 class Phase4ContractTest(unittest.TestCase):
     def test_logos_are_round_with_transparent_corners(self) -> None:
         for name, size in (("favicon-64.png", 64), ("logo-192.png", 192)):
             with self.subTest(name=name):
-                im = Image.open(ROOT / "dl-brand/logo" / name)
-                self.assertEqual(im.size, (size, size))
-                self.assertEqual(im.mode, "RGBA")
+                width, height, alpha = png_alpha(ROOT / "dl-brand/logo" / name)
+                self.assertEqual((width, height), (size, size))
                 for p in [(0, 0), (size - 1, 0), (0, size - 1), (size - 1, size - 1)]:
-                    self.assertEqual(im.getpixel(p)[3], 0, f"Ecke {p} nicht transparent")
-                self.assertGreater(im.getpixel((size // 2, size // 2))[3], 0)
+                    self.assertEqual(alpha[p[1]][p[0]], 0, f"Ecke {p} nicht transparent")
+                self.assertGreater(alpha[size // 2][size // 2], 0)
 
     def test_wordmark_rendered_larger(self) -> None:
         checks = [
