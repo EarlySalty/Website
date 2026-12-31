@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="index,follow">
   <title>DevFeed API · Deutsche Deadlock Community</title>
-  <meta name="description" content="Dokumentation der öffentlichen und authentifizierten DevFeed API.">
+  <meta name="description" content="Dokumentation der öffentlichen und authentifizierten DevFeed-API.">
   <link rel="canonical" href="https://deutsche-deadlock-community.de/devfeed/api-docs/">
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
   <link rel="stylesheet" href="/brand/tokens.css">
@@ -22,7 +22,7 @@
     </a>
     <nav class="world-nav" aria-label="Community-Wege">
       <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
-      <a href="/devfeed/api-docs/">API Anleitung</a>
+      <a href="/devfeed/api-docs/">API-Anleitung</a>
       <a class="world-button" href="/beitreten/">Beitreten</a>
     </nav>
   </header>
@@ -36,9 +36,9 @@
       </picture>
       <div class="world-wrap">
         <div class="world-copy">
-          <p class="world-invitation">DevFeed API</p>
+          <p class="world-invitation">DevFeed-API</p>
           <h1>Adressierung und Zugriff.</h1>
-          <p>Die Website und die API liegen unter derselben Domain. Caddy terminiert TLS und leitet ausschließlich den API Teil an den lokalen DevFeed Dienst weiter.</p>
+          <p>Öffentliche und authentifizierte HTTPS-Endpunkte für Bots, Tools und eigene Integrationen unter derselben Domain.</p>
         </div>
       </div>
     </section>
@@ -49,7 +49,7 @@
         <div class="api-grid">
           <div>
             <h2>Öffentliche API</h2>
-            <p>Für Browser, Bots und Tools ohne Zugangsdaten. Sie enthält nur die bereinigte Lesesicht ohne Discord Rohpayload.</p>
+            <p>Für Browser, Bots und Tools ohne Zugangsdaten. Liefert die aktuellen Entwicklernachrichten mit Antwortkontext als JSON sowie die fertigen Kartenbilder als SVG.</p>
           </div>
           <div class="api-card">
             <span>Basis</span>
@@ -68,15 +68,15 @@
         <div class="api-grid">
           <div>
             <h2>Authentifizierte API</h2>
-            <p>Für Server-Integrationen mit höherem Limit und Cursor. Der Schlüssel gehört ausschließlich in einen Server-Prozess oder Secret Store.</p>
+            <p>Für Server-Integrationen mit höherem Limit und Cursor. Der API-Schlüssel gehört ausschließlich auf den eigenen Server und nie in den Browser.</p>
           </div>
           <div class="api-card">
             <span>Basis</span>
             <code>https://deutsche-deadlock-community.de/devfeed/api/v1</code>
             <span>Header</span>
-            <code>Authorization: Bearer &lt;API Schlüssel&gt;</code>
+            <code>Authorization: Bearer &lt;API-Schlüssel&gt;</code>
             <span>Alternative</span>
-            <code>X-API-Key: &lt;API Schlüssel&gt;</code>
+            <code>X-API-Key: &lt;API-Schlüssel&gt;</code>
             <span>Cursor</span>
             <code>GET /messages?after=&lt;timestamp:id&gt;&amp;limit=100</code>
             <p class="api-help">Für die nächste Seite den Wert <code>next_after</code> aus der vorigen Antwort unverändert als <code>after</code> senden. Er besteht aus Unix-Mikrosekunden und Message-ID, getrennt durch einen Doppelpunkt.</p>
@@ -88,7 +88,7 @@
         <div class="api-grid">
           <div>
             <h2>Datenmodell</h2>
-            <p>Ein Primäreintrag enthält die Entwickler Nachricht. <code>context</code> enthält nur bereinigte Nachrichten, die als Antwortkontext zu diesem Eintrag gespeichert wurden.</p>
+            <p>Jeder Eintrag enthält die Entwicklernachricht mit Zeitstempel, Autor und Link zur Originalnachricht. <code>context</code> enthält die zugehörigen Nachrichten aus dem Antwortverlauf.</p>
           </div>
           <div class="api-card">
             <code>{
@@ -108,8 +108,8 @@
 
       <section class="api-section">
         <div>
-          <h2>Sicherheitsgrenze</h2>
-          <p class="hero-lead">Der öffentliche Host erhält keinen Zugriff auf Deadlock Brain oder die Deadlock Bots Datenbank. Der DevFeed läuft in der eigenen Datenbank <code>deadlock_devfeed</code>. Der Ingest besitzt nur INSERT Rechte auf die private Tabelle. Der API Dienst besitzt nur SELECT Rechte auf eine bereinigte View. Das vollständige Discord Rohpayload ist für den API Benutzer nicht lesbar.</p>
+          <h2>Hinweise zur Nutzung</h2>
+          <p class="hero-lead">Beide Endpunkte bieten ausschließlich lesenden Zugriff per <code>GET</code>. Verwende für wiederkehrende Abfragen die Cursor-Pagination über <code>next_after</code>, statt dieselben Nachrichten mehrfach abzurufen.</p>
           <p><a class="feed-open" href="/devfeed/">Zurück zum DevFeed</a></p>
         </div>
       </section>

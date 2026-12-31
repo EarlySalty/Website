@@ -67,7 +67,7 @@ const itemListJson = {
     {
       '@type': 'CollectionPage',
       '@id': `${SITE}/helden/#webpage`,
-      name: 'Alle Deadlock Helden — Deutsche Übersicht',
+      name: 'Alle Deadlock-Helden: Deutsche Übersicht',
       url: `${SITE}/helden/`,
       description: `Komplette Liste aller ${heroes.length} Deadlock-Helden mit Lane-Zuordnung, Rolle und Einsteiger-Empfehlung. Auf Deutsch, sortierbar, ständig aktualisiert.`,
       inLanguage: 'de-DE',
@@ -119,7 +119,7 @@ const html = `<!doctype html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <title>Alle Deadlock Helden ( ${heroes.length} ) — Deutsche Übersicht | Deutsche Deadlock Community</title>
+  <title>Alle Deadlock-Helden (${heroes.length}) | Deutsche Deadlock Community</title>
   <meta name="description" content="Übersicht aller ${heroes.length} Deadlock-Helden auf Deutsch. Mit Lane-Zuordnung, Rolle und Einsteiger-Empfehlung. Filter für Anfänger, Carry, Mage, Tank und mehr." />
   <link rel="canonical" href="${SITE}/helden/" />
   <link rel="alternate" hreflang="de" href="${SITE}/helden/" />
@@ -133,7 +133,7 @@ const html = `<!doctype html>
   <meta property="og:image" content="${SITE}/images/og-logo.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Alle Deadlock Helden — Deutsche Deadlock Community" />
+  <meta property="og:image:alt" content="Alle Deadlock-Helden | Deutsche Deadlock Community" />
   <meta property="og:locale" content="de_DE" />
   <meta property="og:site_name" content="Deutsche Deadlock Community" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -175,7 +175,7 @@ ${JSON.stringify(itemListJson, null, 2)}
           <div class="world-copy">
             <p class="world-invitation">${heroes.length} Helden · auf Deutsch</p>
             <h1>Alle Deadlock Helden im Überblick</h1>
-            <p>Komplette Übersicht der ${heroes.length} spielbaren Charaktere mit Rolle, Lane-Zuordnung und Schwierigkeitsgrad. Such dir einen passenden Hero — dann komm in den Discord und lern ihn mit der Community.</p>
+            <p>Übersicht aller ${heroes.length} spielbaren Charaktere mit Rolle, Lane-Zuordnung und Schwierigkeitsgrad. Such dir einen passenden Hero aus und lerne ihn mit der Community im Discord.</p>
             <p class="header-live" aria-label="Aktuell online im Discord">
               <span class="header-live-dot" aria-hidden="true"></span>
               <span class="header-live-text"><span data-stat="online">—</span> online</span>
@@ -203,7 +203,7 @@ ${cardsHtml}
       <section class="world-chapter world-chapter--rust world-cta">
         <div class="world-wrap">
           <h2>Du willst einen Hero richtig lernen?</h2>
-          <p>Im Discord findest du Mitspieler für jede Lane — und Coaching für jeden Hero, kostenlos.</p>
+          <p>Im Discord findest du Mitspieler für jede Lane und kostenloses Coaching für jeden Hero.</p>
           <div class="world-actions">
             <a class="world-button world-button--ink" href="${INVITE}" target="_blank" rel="noopener noreferrer">Discord beitreten</a>
             <a class="world-button world-button--ink-outline" href="/coaching/">Zum Coaching</a>
