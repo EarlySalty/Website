@@ -31,13 +31,14 @@
       status.textContent = items.length ? 'Geladen' : 'Noch keine Einträge'
       count.textContent = items.length === 1 ? '1 Nachricht' : `${items.length} Nachrichten`
       error.hidden = true
-    } catch (_err) {
+    } catch (err) {
+      console.error('DevFeed konnte nicht geladen werden:', err)
       const keepLastMessages = manual && hasLoadedMessages
       if (!keepLastMessages) list.replaceChildren()
       list.setAttribute('aria-busy', 'false')
       refresh.disabled = false
       status.textContent = 'Vorübergehend nicht erreichbar'
-      if (!keepLastMessages) count.textContent = 'Die Originalquellen bleiben unverändert.'
+      if (!keepLastMessages) count.textContent = '–'
       error.textContent = keepLastMessages
         ? 'Der DevFeed konnte gerade nicht neu geladen werden. Die angezeigten Nachrichten sind der letzte geladene Stand.'
         : 'Der DevFeed konnte gerade nicht geladen werden. Bitte versuche es in Kürze erneut.'
@@ -58,7 +59,7 @@
     if (!items.length) {
       const empty = document.createElement('p')
       empty.className = 'feed-error'
-      empty.textContent = 'Noch keine freigegebenen Entwickler Nachrichten im Feed.'
+      empty.textContent = 'Noch keine freigegebenen Entwicklernachrichten im Feed.'
       fragment.appendChild(empty)
     }
 
@@ -82,7 +83,7 @@
     image.loading = 'lazy'
     image.decoding = 'async'
     image.src = `/devfeed/api/public/v1/messages/${encodeURIComponent(item.message_id)}/card.svg`
-    image.alt = `DevFeed Karte von ${safeText(item.author_name, 'Entwickler')}`
+    image.alt = `DevFeed-Karte von ${safeText(item.author_name, 'Entwickler')}`
     image.addEventListener('error', () => {
       visual.replaceChildren(renderTextFallback(item))
     })

@@ -359,7 +359,8 @@ async function loadLeaderboard(kind) {
     updated.textContent = data.updated_at ? formatRelative(data.updated_at) : '–'
     renderBoard(kind, data.entries || [])
   } catch (err) {
-    body.innerHTML = `<div class="state state-error">Leaderboard konnte nicht geladen werden (${escapeHtml(err.message || 'Fehler')}).</div>`
+    console.error('Leaderboard konnte nicht geladen werden:', kind, err)
+    body.innerHTML = '<div class="state state-error">Leaderboard konnte gerade nicht geladen werden.</div>'
   }
 }
 
@@ -375,7 +376,8 @@ async function loadTextLeaderboard() {
     if (updated) updated.textContent = data.updated_at ? formatRelative(data.updated_at) : '–'
     renderBoardInto(body, 'text', data.entries || [])
   } catch (err) {
-    body.innerHTML = `<div class="state state-error">Leaderboard konnte nicht geladen werden (${escapeHtml(err.message || 'Fehler')}).</div>`
+    console.error('Text-Leaderboard konnte nicht geladen werden:', err)
+    body.innerHTML = '<div class="state state-error">Text-Leaderboard konnte gerade nicht geladen werden.</div>'
   }
 }
 
@@ -468,8 +470,9 @@ async function loadRankLeaderboard() {
     const entries = Array.isArray(data) ? data : data?.entries || []
     state.rankLeaderboardEntries = entries
     renderRankLeaderboard(entries)
-  } catch {
-    body.innerHTML = '<div class="state state-error">Rang-Leaderboard konnte nicht geladen werden.</div>'
+  } catch (err) {
+    console.error('Rang-Leaderboard konnte nicht geladen werden:', err)
+    body.innerHTML = '<div class="state state-error">Rang-Leaderboard konnte gerade nicht geladen werden.</div>'
   }
 }
 
@@ -477,7 +480,7 @@ function renderRankLeaderboard(entries) {
   const body = document.getElementById('rank-leaderboard-body')
   if (!body) return
   if (!entries.length) {
-    body.innerHTML = '<div class="state">Noch niemand sichtbar — schalte deinen Verlauf auf Öffentlich, um hier aufzutauchen.</div>'
+    body.innerHTML = '<div class="state">Noch niemand sichtbar. Schalte deinen Verlauf auf „Öffentlich“, um hier aufzutauchen.</div>'
     return
   }
 
@@ -560,7 +563,8 @@ async function toggleRankLeaderboardDetail(row, userId) {
     const data = await r.json()
     if (state.rankLeaderboardExpanded !== userId || !detailRow.isConnected) return
     renderRankLeaderboardDetail(detailRow, data, userId)
-  } catch {
+  } catch (err) {
+    console.error('Rangverlauf konnte nicht geladen werden:', err)
     if (state.rankLeaderboardExpanded === userId) collapseRankLeaderboardDetail()
   }
 }
@@ -604,7 +608,8 @@ async function loadDistribution() {
     if (!data) throw new Error('Keine Daten')
     state.distributionData = data
     renderDistribution(data)
-  } catch {
+  } catch (err) {
+    console.error('Rangverteilung konnte nicht geladen werden:', err)
     document.getElementById('distribution-total').textContent = '–'
     document.getElementById('distribution-updated').textContent = 'Stand: derzeit nicht verfügbar'
     chipGrid.innerHTML = '<div class="state">Rangverteilung ist aktuell nicht erreichbar.</div>'
@@ -616,8 +621,8 @@ async function loadWeeklyTrend() {
     const data = await fetchJson(`${API_BASE}/api/rank-distribution?weeks=${state.weeklyWeeks}`)
     if (!data) throw new Error('Keine Daten')
     renderWeeklyChart(data)
-  } catch {
-    // Weekly-Chart bleibt leer
+  } catch (err) {
+    console.error('Wochentrend konnte nicht geladen werden:', err)
   }
 }
 
@@ -640,7 +645,8 @@ async function loadTimeline(metric) {
     } else {
       renderTimeline(data)
     }
-  } catch {
+  } catch (err) {
+    console.error('Aktivität nach Uhrzeit konnte nicht geladen werden:', err)
     legend.innerHTML = '<div class="state">Aktivität nach Uhrzeit ist aktuell nicht erreichbar.</div>'
   }
 }
@@ -939,7 +945,7 @@ async function loadPersonal() {
   } else if (stats?.text?.rank) {
     meta.textContent = `Text #${stats.text.rank}`
   } else {
-    meta.textContent = 'Noch keine Punkte — fang an zu grinden.'
+    meta.textContent = 'Noch keine Punkte. Fang einfach an zu spielen.'
   }
 }
 
@@ -971,9 +977,10 @@ async function loadPersonalRankHistory() {
     const data = await r.json()
     setRankVisibilitySelection(data?.visibility || 'private')
     renderPersonalRankHistory(data)
-  } catch {
+  } catch (err) {
+    console.error('Persönlicher Rangverlauf konnte nicht geladen werden:', err)
     setRankVisibilitySelection('private')
-    renderPersonalRankHistory(null)
+    body.innerHTML = '<div class="state state-error">Rangverlauf konnte gerade nicht geladen werden.</div>'
   }
 }
 
@@ -1027,7 +1034,8 @@ async function saveRankVisibility(visibility) {
     setRankVisibilitySelection(data?.visibility || visibility)
     if (feedback) feedback.textContent = 'Gespeichert.'
     loadRankLeaderboard()
-  } catch {
+  } catch (err) {
+    console.error('Sichtbarkeit konnte nicht gespeichert werden:', err)
     syncRankVisibilityButtons(previous)
     if (feedback) feedback.textContent = 'Speichern fehlgeschlagen.'
   } finally {
@@ -1152,7 +1160,7 @@ function createRankHistoryChart(canvas, data) {
     data: {
       labels,
       datasets: [{
-        label: 'badge_level',
+        label: 'Rangstufe',
         data: values,
         borderColor: stroke,
         segment: {
@@ -1240,7 +1248,7 @@ function renderHeatmap(data) {
       const intensity = max > 0 ? v / max : 0
       cell.style.background = heatmapColor(intensity)
       const mins = Math.round(v / 60)
-      cell.title = `${days[d]} ${String(h).padStart(2, '0')}:00 — ${mins} min`
+      cell.title = `${days[d]} ${String(h).padStart(2, '0')}:00: ${mins} min`
       container.appendChild(cell)
     }
   }

@@ -256,7 +256,7 @@ export function resolveHeroCatalog(source) {
     const imageUrl = resolveAssetUrl(String(item.image_url ?? item.image ?? '').trim())
     const hero = {
       hero_id: Number.isFinite(heroId) ? heroId : key,
-      name: String(item.name ?? 'Unknown Hero'),
+      name: String(item.name ?? 'Unbekannter Held'),
       slug,
       image_url: imageUrl,
     }

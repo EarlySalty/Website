@@ -12,7 +12,7 @@ import {
   syncBucketInUrl,
 } from './shared.js'
 
-const FALLBACK_TOAST = 'Live-API nicht erreichbar — zeige statische Snapshot-Daten'
+const FALLBACK_TOAST = 'Aktuelle Verlaufsdaten sind gerade nicht erreichbar. Es wird ein gespeicherter Stand angezeigt.'
 
 const state = {
   bucket: getInitialBucket(),
@@ -150,10 +150,9 @@ function renderHistory() {
 
         const heroText = document.createElement('div')
         heroText.className = 'history-row__hero-copy'
-        heroText.innerHTML = `
-          <strong>${heroInfo.name}</strong>
-          <span>Hero ID ${hero.hero_id}</span>
-        `
+        const heroName = document.createElement('strong')
+        heroName.textContent = heroInfo.name
+        heroText.append(heroName)
         heroCell.append(heroText)
 
         const wr = document.createElement('span')
@@ -206,7 +205,8 @@ async function loadHistoryForBucket(bucket) {
     if (historyResult.source !== 'live' || heroesResult.source !== 'live') {
       showToast(FALLBACK_TOAST, true)
     }
-  } catch {
+  } catch (error) {
+    console.error('Verlauf konnte nicht geladen werden:', error)
     qs('history-container').innerHTML =
       '<div class="error-state">Verlauf konnte nicht geladen werden.</div>'
   }
