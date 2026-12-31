@@ -50,6 +50,8 @@ pub struct Claims {
     pub exp: i64,
     pub kind: Option<String>,
     pub state_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub browser_token: Option<String>,
     pub next: Option<String>,
 }
 
@@ -78,6 +80,7 @@ impl Auth {
             exp: (Utc::now() + Duration::seconds(self.cfg.session_ttl_seconds)).timestamp(),
             kind: None,
             state_id: None,
+            browser_token: None,
             next: None,
         })
     }
@@ -104,6 +107,30 @@ impl Auth {
             exp: (Utc::now() + Duration::seconds(ttl_seconds)).timestamp(),
             kind: Some("pre_auth".to_string()),
             state_id: Some(state_id.to_string()),
+            browser_token: None,
+            next: Some(next.to_string()),
+        })
+    }
+
+    pub fn create_login_browser_jwt(
+        &self,
+        browser_token: &str,
+        next: &str,
+        ttl_seconds: i64,
+    ) -> AppResult<String> {
+        self.create_jwt(Claims {
+            sub: None,
+            username: None,
+            display_name: None,
+            avatar_url: None,
+            role: None,
+            iss: Some(self.cfg.session_issuer.clone()),
+            aud: Some(Value::String(self.cfg.session_audience.clone())),
+            iat: Utc::now().timestamp(),
+            exp: (Utc::now() + Duration::seconds(ttl_seconds)).timestamp(),
+            kind: Some("pre_auth".to_string()),
+            state_id: None,
+            browser_token: Some(browser_token.to_string()),
             next: Some(next.to_string()),
         })
     }
@@ -332,17 +359,30 @@ pub fn session_cookie_value(state: &AppState, headers: &HeaderMap) -> String {
     String::new()
 }
 
+pub fn is_browser_token(value: &str) -> bool {
+    value.len() == 43
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+pub fn cookies(headers: &HeaderMap, name: &str) -> Vec<String> {
+    headers
+        .get_all(COOKIE)
+        .iter()
+        .filter_map(|raw| raw.to_str().ok())
+        .flat_map(|raw| raw.split(';'))
+        .filter_map(|part| {
+            let mut pieces = part.trim().splitn(2, '=');
+            let key = pieces.next()?.trim();
+            let value = pieces.next().unwrap_or("").trim();
+            (key == name && !value.is_empty()).then(|| value.to_string())
+        })
+        .collect()
+}
+
 pub fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
-    let raw = headers.get(COOKIE)?.to_str().ok()?;
-    for part in raw.split(';') {
-        let mut pieces = part.trim().splitn(2, '=');
-        let key = pieces.next()?.trim();
-        let value = pieces.next().unwrap_or("").trim();
-        if key == name {
-            return Some(value.to_string());
-        }
-    }
-    None
+    cookies(headers, name).into_iter().next()
 }
 
 pub fn append_cookie(headers: &mut HeaderMap, value: String) {

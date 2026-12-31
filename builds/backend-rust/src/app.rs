@@ -4958,60 +4958,183 @@ mod tests {
         assert!(rows::string(&row, "ai_insights").is_none());
     }
 
-    async fn spawn_consume_result_api() -> String {
-        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-            .await
-            .expect("consume api listener");
-        let addr = listener.local_addr().expect("consume api addr");
-        let app = axum::Router::new().route(
-            "/internal/v1/discord/consume-result",
-            axum::routing::post(|axum::Json(body): axum::Json<Value>| async move {
-                let mut result = json!({ "discord_id": "940301", "discord_name": "login_user" });
-                if body["state_id"] == "result-state" {
-                    result["origin_state_id"] = json!("browser-state");
-                }
-                axum::Json(result)
-            }),
-        );
-        tokio::spawn(async move {
-            axum::serve(listener, app)
-                .await
-                .expect("consume api server");
-        });
-        format!("http://{addr}")
+    #[derive(Clone)]
+    struct MockBrokerEntry {
+        browser_token: Option<String>,
+        service: String,
+        next: Option<String>,
+        error: Option<String>,
+        consumed: bool,
     }
 
-    async fn spawn_initiate_api(state_ttl_seconds: Option<i64>) -> String {
+    async fn spawn_login_broker_api(
+        state_ttl_seconds: Option<i64>,
+    ) -> (
+        String,
+        Arc<std::sync::Mutex<std::collections::HashMap<String, MockBrokerEntry>>>,
+    ) {
+        let store: Arc<std::sync::Mutex<std::collections::HashMap<String, MockBrokerEntry>>> =
+            Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
+        let init_store = store.clone();
+        let consume_store = store.clone();
+        let seq = Arc::new(std::sync::Mutex::new(0_u64));
         let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
             .await
-            .expect("initiate api listener");
-        let addr = listener.local_addr().expect("initiate api addr");
-        let app = axum::Router::new().route(
-            "/internal/v1/discord/initiate",
-            axum::routing::post(move || async move {
-                let mut result = json!({
-                    "authorize_url": "https://discord.com/oauth2/authorize",
-                    "state_id": "browser-state"
-                });
-                if let Some(ttl) = state_ttl_seconds {
-                    result["state_ttl_seconds"] = json!(ttl);
-                }
-                axum::Json(result)
-            }),
-        );
+            .expect("broker listener");
+        let addr = listener.local_addr().expect("broker addr");
+        let app = axum::Router::new()
+            .route(
+                "/internal/v1/discord/initiate",
+                axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+                    let store = init_store.clone();
+                    let seq = seq.clone();
+                    async move {
+                        let id = {
+                            let mut guard = seq.lock().expect("seq");
+                            *guard += 1;
+                            *guard
+                        };
+                        let state_id = format!("origin-{id}");
+                        let result_id = format!("result-{id}");
+                        let browser_token = body
+                            .get("browser_token")
+                            .and_then(Value::as_str)
+                            .map(str::to_string);
+                        let next = body
+                            .get("metadata")
+                            .and_then(|meta| meta.get("next"))
+                            .and_then(Value::as_str)
+                            .map(str::to_string);
+                        let service = body
+                            .get("requesting_service")
+                            .and_then(Value::as_str)
+                            .unwrap_or("builds")
+                            .to_string();
+                        store.lock().expect("store").insert(
+                            result_id,
+                            MockBrokerEntry {
+                                browser_token,
+                                service,
+                                next,
+                                error: None,
+                                consumed: false,
+                            },
+                        );
+                        let mut result = json!({
+                            "authorize_url": format!("https://discord.com/oauth2/authorize?state={state_id}"),
+                            "state_id": state_id,
+                        });
+                        if let Some(ttl) = state_ttl_seconds {
+                            result["state_ttl_seconds"] = json!(ttl);
+                        }
+                        axum::Json(result)
+                    }
+                }),
+            )
+            .route(
+                "/internal/v1/discord/consume-result",
+                axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+                    let store = consume_store.clone();
+                    async move {
+                        let state_id = body
+                            .get("state_id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("");
+                        if state_id == "unbound-broker-reply" {
+                            return (
+                                StatusCode::OK,
+                                axum::Json(json!({
+                                    "discord_id": "940301",
+                                    "discord_name": "login_user",
+                                    "browser_bound": false,
+                                })),
+                            )
+                                .into_response();
+                        }
+                        let mut guard = store.lock().expect("store");
+                        let Some(entry) = guard.get_mut(state_id) else {
+                            return (
+                                StatusCode::NOT_FOUND,
+                                axum::Json(json!({ "error": "state_not_found_or_expired" })),
+                            )
+                                .into_response();
+                        };
+                        if entry.consumed {
+                            return (
+                                StatusCode::CONFLICT,
+                                axum::Json(json!({ "error": "state_already_consumed" })),
+                            )
+                                .into_response();
+                        }
+                        if let Some(service) =
+                            body.get("requesting_service").and_then(Value::as_str)
+                        {
+                            if service != entry.service {
+                                return (
+                                    StatusCode::FORBIDDEN,
+                                    axum::Json(json!({ "error": "service_mismatch" })),
+                                )
+                                    .into_response();
+                            }
+                        }
+                        let provided: Vec<&str> = body
+                            .get("browser_tokens")
+                            .and_then(Value::as_array)
+                            .map(|list| list.iter().filter_map(Value::as_str).collect())
+                            .unwrap_or_default();
+                        match entry.browser_token.as_deref() {
+                            Some(expected) if !provided.contains(&expected) => {
+                                return (
+                                    StatusCode::FORBIDDEN,
+                                    axum::Json(json!({ "error": "browser_mismatch" })),
+                                )
+                                    .into_response();
+                            }
+                            None if !provided.is_empty() => {
+                                return (
+                                    StatusCode::FORBIDDEN,
+                                    axum::Json(json!({ "error": "browser_mismatch" })),
+                                )
+                                    .into_response();
+                            }
+                            _ => {}
+                        }
+                        entry.consumed = true;
+                        if let Some(error) = &entry.error {
+                            return (
+                                StatusCode::BAD_REQUEST,
+                                axum::Json(json!({ "error": error })),
+                            )
+                                .into_response();
+                        }
+                        let mut service_metadata = serde_json::Map::new();
+                        if let Some(next) = &entry.next {
+                            service_metadata.insert("next".into(), json!(next));
+                        }
+                        (
+                            StatusCode::OK,
+                            axum::Json(json!({
+                                "discord_id": "940301",
+                                "discord_name": "login_user",
+                                "service_metadata": service_metadata,
+                                "browser_bound": entry.browser_token.is_some(),
+                            })),
+                        )
+                            .into_response()
+                    }
+                }),
+            );
         tokio::spawn(async move {
-            axum::serve(listener, app)
-                .await
-                .expect("initiate api server");
+            axum::serve(listener, app).await.expect("broker server");
         });
-        format!("http://{addr}")
+        (format!("http://{addr}"), store)
     }
 
     #[tokio::test]
     async fn discord_login_cookie_lebt_so_lange_wie_der_broker_state() {
         for (broker_ttl, expected) in [(None, 21_600), (Some(600), 21_600), (Some(43_200), 43_200)]
         {
-            let broker = spawn_initiate_api(broker_ttl).await;
+            let (broker, _store) = spawn_login_broker_api(broker_ttl).await;
             let (_db, state) = test_state_with(
                 |cfg| cfg.dashboard_internal_api_base = broker,
                 std::time::Duration::from_secs(10),
@@ -5050,6 +5173,10 @@ mod tests {
                 .expect("token");
             let claims = auth_service.decode_jwt(&token).expect("claims");
             assert!(claims.exp >= Utc::now().timestamp() + expected - 60);
+            assert!(claims
+                .browser_token
+                .as_deref()
+                .is_some_and(auth::is_browser_token));
         }
     }
 
@@ -5127,56 +5254,183 @@ mod tests {
 
     #[tokio::test]
     async fn discord_callback_bindet_die_anmeldung_an_den_startenden_browser() {
-        let broker = spawn_consume_result_api().await;
+        let (broker, store) = spawn_login_broker_api(None).await;
         let (_db, state) = test_state_with(
             |cfg| cfg.dashboard_internal_api_base = broker,
             std::time::Duration::from_secs(10),
         )
         .await;
-        let pre_auth = |state_id: &str| {
-            format!(
-                "{}={}",
-                state.auth.pre_auth_cookie_name(),
-                state
-                    .auth
-                    .create_pre_auth_jwt(state_id, "/")
-                    .expect("pre auth jwt")
-            )
-        };
-        let own = pre_auth("browser-state");
-        let foreign = pre_auth("foreign-state");
+        let pre_auth_name = state.auth.pre_auth_cookie_name().to_string();
         let session_prefix = format!("{}=", state.auth.session_cookie_name());
+        let foreign = format!(
+            "{pre_auth_name}={}",
+            state
+                .auth
+                .create_login_browser_jwt(&crate::ids::token_urlsafe(32), "/", 600)
+                .expect("foreign pre auth")
+        );
         let app = router(state);
-
-        for (query_state, cookie, signed_in) in [
-            ("result-state", None, false),
-            ("result-state", Some(&foreign), false),
-            ("result-state", Some(&own), true),
-            ("browser-state", Some(&own), true),
-            ("foreign-state", Some(&own), false),
-        ] {
-            let mut builder = Request::builder()
-                .method(Method::GET)
-                .uri(format!("/api/auth/discord/callback?state_id={query_state}"))
-                .header("Host", "deutsche-deadlock-community.de");
-            if let Some(cookie) = cookie {
-                builder = builder.header("Cookie", cookie);
+        let send = |uri: &str, cookie: Option<&str>| {
+            let app = app.clone();
+            let uri = uri.to_string();
+            let cookie = cookie.map(str::to_string);
+            async move {
+                let mut builder = Request::builder()
+                    .method(Method::GET)
+                    .uri(&uri)
+                    .header("Host", "deutsche-deadlock-community.de");
+                if let Some(cookie) = cookie {
+                    builder = builder.header("Cookie", cookie);
+                }
+                let mut req = builder.body(Body::empty()).expect("request");
+                req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+                    IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    12345,
+                )));
+                app.oneshot(req).await.expect("response")
             }
-            let mut req = builder.body(Body::empty()).expect("request");
-            req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
-                IpAddr::V4(Ipv4Addr::LOCALHOST),
-                12345,
-            )));
-            let response = app.clone().oneshot(req).await.expect("callback response");
-            assert!(response.status().is_redirection(), "{query_state}");
-            let has_session = response
+        };
+        let extract_cookie = |response: &axum::response::Response, name: &str| {
+            let prefix = format!("{name}=");
+            response
+                .headers()
+                .get_all(axum::http::header::SET_COOKIE)
+                .iter()
+                .filter_map(|value| value.to_str().ok())
+                .find(|value| value.starts_with(&prefix))
+                .and_then(|value| value.split(';').next())
+                .map(str::to_string)
+                .expect("cookie")
+        };
+        let has_session = |response: &axum::response::Response| {
+            response
                 .headers()
                 .get_all(axum::http::header::SET_COOKIE)
                 .iter()
                 .filter_map(|value| value.to_str().ok())
                 .filter_map(|value| value.strip_prefix(&session_prefix))
-                .any(|rest| !rest.starts_with(';'));
-            assert_eq!(has_session, signed_in, "{query_state} {cookie:?}");
+                .any(|rest| !rest.starts_with(';'))
+        };
+
+        let tab1 = send("/api/auth/discord/login?next=%2Fcoaching%2F", None).await;
+        assert_eq!(tab1.status(), StatusCode::FOUND);
+        let cookie1 = extract_cookie(&tab1, &pre_auth_name);
+
+        let tab2 = send("/api/auth/discord/login?next=%2Fwrapped", Some(&cookie1)).await;
+        assert_eq!(tab2.status(), StatusCode::FOUND);
+        let cookie2 = extract_cookie(&tab2, &pre_auth_name);
+
+        for cookie in [None, Some(foreign.as_str())] {
+            let denied = send("/api/auth/discord/callback?state_id=result-1", cookie).await;
+            assert_eq!(denied.status(), StatusCode::BAD_REQUEST);
+            assert!(!has_session(&denied));
+            let html = String::from_utf8(
+                axum::body::to_bytes(denied.into_body(), 64 * 1024)
+                    .await
+                    .expect("body")
+                    .to_vec(),
+            )
+            .expect("utf8");
+            assert!(html.contains("Erneut anmelden"), "{html}");
+            assert!(html.contains("/api/auth/discord/login?next="), "{html}");
+        }
+
+        let finish1 = send(
+            "/api/auth/discord/callback?state_id=result-1",
+            Some(&cookie2),
+        )
+        .await;
+        assert_eq!(finish1.status(), StatusCode::FOUND);
+        assert_eq!(
+            finish1
+                .headers()
+                .get(axum::http::header::LOCATION)
+                .and_then(|v| v.to_str().ok()),
+            Some("/coaching/")
+        );
+        assert!(has_session(&finish1));
+
+        let finish2 = send(
+            "/api/auth/discord/callback?state_id=result-2",
+            Some(&cookie2),
+        )
+        .await;
+        assert_eq!(finish2.status(), StatusCode::FOUND);
+        assert_eq!(
+            finish2
+                .headers()
+                .get(axum::http::header::LOCATION)
+                .and_then(|v| v.to_str().ok()),
+            Some("/wrapped")
+        );
+        assert!(has_session(&finish2));
+
+        let own_token = store
+            .lock()
+            .expect("store")
+            .get("result-1")
+            .and_then(|entry| entry.browser_token.clone())
+            .expect("own token");
+        store.lock().expect("store").insert(
+            "cancelled".to_string(),
+            MockBrokerEntry {
+                browser_token: Some(own_token.clone()),
+                service: "builds".to_string(),
+                next: Some("/coaching/".to_string()),
+                error: Some("access_denied".to_string()),
+                consumed: false,
+            },
+        );
+        store.lock().expect("store").insert(
+            "oauth-err".to_string(),
+            MockBrokerEntry {
+                browser_token: Some(own_token),
+                service: "builds".to_string(),
+                next: Some("/coaching/".to_string()),
+                error: Some("token_exchange_failed".to_string()),
+                consumed: false,
+            },
+        );
+
+        for (uri, expected_status, expected_text) in [
+            (
+                "/api/auth/discord/callback",
+                StatusCode::BAD_REQUEST,
+                "unvollständig",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=result-1",
+                StatusCode::BAD_REQUEST,
+                "abgelaufen",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=cancelled",
+                StatusCode::BAD_REQUEST,
+                "abgebrochen",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=oauth-err",
+                StatusCode::BAD_GATEWAY,
+                "nicht geklappt",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=unbound-broker-reply",
+                StatusCode::BAD_REQUEST,
+                "nicht sicher zugeordnet",
+            ),
+        ] {
+            let response = send(uri, Some(&cookie2)).await;
+            assert_eq!(response.status(), expected_status, "{uri}");
+            assert!(!has_session(&response), "{uri}");
+            let html = String::from_utf8(
+                axum::body::to_bytes(response.into_body(), 64 * 1024)
+                    .await
+                    .expect("body")
+                    .to_vec(),
+            )
+            .expect("utf8");
+            assert!(html.contains(expected_text), "{uri}: {html}");
+            assert!(html.contains("Erneut anmelden"), "{uri}: {html}");
         }
     }
 
