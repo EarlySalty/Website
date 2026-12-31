@@ -786,18 +786,8 @@ p {
 .loading-state,
 .empty-state,
 .error-state {
-  margin-inline: 48px;
   padding: 24px;
   text-align: center;
-}
-
-.tier-band__body > .panel-empty,
-.snapshot-list > .panel-empty {
-  margin-left: 32px;
-}
-
-.hero-surface--history:has(~ .history-shell > :is(.loading-state, .empty-state, .error-state)) {
-  padding-left: 48px;
 }
 
 .error-state {
