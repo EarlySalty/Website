@@ -1,31 +1,41 @@
 import './admin.css'
+import { createTableState, renderHeroTable, renderOverview, toggleSort, weekSummary } from './admin-overview.js'
+import { ASSET_BASE, escapeHtml, resolveAssetUrl } from './admin-util.js'
 
-const ASSET_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
-const LOGIN_URL = `${ASSET_BASE}/auth/discord/login?next=${ASSET_BASE}/admin/`
+const LOGIN_URL = 'https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fadmin'
 const STATIC_HEROES_URL = `${ASSET_BASE}/data/heroes.json`
-
-function resolveAssetUrl(url) {
-  if (!url) return ''
-  const value = String(url).trim()
-  if (!value) return ''
-  if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value
-  if (value.startsWith('/')) return `${ASSET_BASE}${value}`
-  return `${ASSET_BASE}/${value}`
-}
-const TIERLIST_BUCKET = 'all'
 const SECTION_KEYS = ['description', 'streamers', 'builds']
+const SCREENS = ['gate-screen', 'login-screen', 'app-shell']
+const PAGES = {
+  overview: { title: 'Übersicht', subtitle: 'Was gerade offen ist und wie sich die Helden entwickeln.' },
+  heroes: { title: 'Helden', subtitle: 'Beschreibung, Builds und Streamer je Held.' },
+  settings: { title: 'Einstellungen', subtitle: 'Stufen, Aktualisierung und Patch.' },
+}
+
+class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+
+  get isAgent() {
+    return this.code.startsWith('agent_')
+  }
+}
 
 const state = {
   apiBase: resolveApiBase(),
-  activeTab: 'heroes',
+  activeTab: 'overview',
+  overview: { status: 'loading', data: null },
+  table: createTableState(),
+  heroesFailed: false,
   user: null,
   heroSearch: '',
   heroPreviewEnabled: false,
   heroes: [],
   heroDrafts: new Map(),
   selectedHeroId: null,
-  adminHeroGetSupported: null,
-  loadingHeroId: null,
   settingsDraft: null,
   isSavingHero: false,
   isSavingSettings: false,
@@ -53,11 +63,27 @@ function apiUrl(path) {
   return `${state.apiBase}${normalizedPath}`
 }
 
-async function apiFetch(path, options = {}) {
-  return fetch(apiUrl(path), {
-    credentials: 'include',
-    ...options,
-  })
+async function api(path, { method = 'GET', body } = {}) {
+  let response
+  try {
+    response = await fetch(apiUrl(path), {
+      method,
+      credentials: 'include',
+      headers: method === 'GET' ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, '', '')
+  }
+
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new ApiError(response.status, String(payload?.error ?? ''), String(payload?.message ?? ''))
+  }
+  if (payload === null && method === 'GET') {
+    throw new ApiError(response.status, '', '')
+  }
+  return payload
 }
 
 function showToast(message, isError = false) {
@@ -86,29 +112,52 @@ function showToast(message, isError = false) {
   }, 3200)
 }
 
-function showLoginScreen() {
-  document.getElementById('login-screen').hidden = false
-  document.getElementById('app-shell').hidden = true
+function showScreen(id) {
+  SCREENS.forEach((screen) => {
+    document.getElementById(screen).hidden = screen !== id
+  })
 }
 
-function showAppShell() {
-  document.getElementById('login-screen').hidden = true
-  document.getElementById('app-shell').hidden = false
+function showGate(title, message, { agentExit = false, retry = false } = {}) {
+  document.getElementById('gate-title').textContent = title
+  document.getElementById('gate-message').textContent = message
+  document.getElementById('gate-agent-exit').hidden = !agentExit
+  document.getElementById('gate-retry').hidden = !retry
+  showScreen('gate-screen')
 }
 
-function handleSessionExpired() {
-  state.user = null
-  showLoginScreen()
-  showToast('Sitzung abgelaufen - neu einloggen', true)
+function showLogin(expired) {
+  document.getElementById('login-title').textContent = expired ? 'Sitzung abgelaufen' : 'Tierliste verwalten'
+  showScreen('login-screen')
 }
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
+function showAgentNotice(message) {
+  document.getElementById('agent-message').textContent = message
+  document.getElementById('agent-banner').hidden = false
+}
+
+function handleSessionError(error) {
+  if (!(error instanceof ApiError)) {
+    return false
+  }
+
+  if (error.isAgent) {
+    if (error.status === 401) {
+      showGate('Agenten-Sitzung ungültig', error.message, { agentExit: true })
+    } else {
+      showAgentNotice(error.message)
+      showToast(error.message, true)
+    }
+    return true
+  }
+
+  if (error.status === 401) {
+    state.user = null
+    showLogin(true)
+    return true
+  }
+
+  return false
 }
 
 function renderInlineMarkdown(text) {
@@ -195,11 +244,9 @@ function createHeroDraft(hero) {
     description: '',
     streamers: [],
     builds_meta: [],
-    loadedSections: {
-      description: false,
-      streamers: false,
-      builds: false,
-    },
+    loaded: false,
+    loading: false,
+    loadError: false,
     dirty: {
       description: false,
       streamers: false,
@@ -228,24 +275,15 @@ function cloneBuildsMeta(items) {
   }))
 }
 
-function markLoaded(draft, keys) {
-  keys.forEach((key) => {
-    draft.loadedSections[key] = true
+function applyHeroPayload(draft, payload) {
+  draft.name = payload.name ?? draft.name
+  draft.description = String(payload.description ?? '')
+  draft.streamers = cloneStreamers(payload.streamers ?? [])
+  draft.builds_meta = cloneBuildsMeta(payload.builds_meta ?? [])
+  draft.loaded = true
+  SECTION_KEYS.forEach((key) => {
     draft.dirty[key] = false
   })
-}
-
-function mergeHeroPayload(heroId, payload) {
-  const existing = state.heroDrafts.get(heroId)
-  if (!existing || !payload) {
-    return
-  }
-
-  existing.name = payload.name ?? existing.name
-  existing.description = String(payload.description ?? '')
-  existing.streamers = cloneStreamers(payload.streamers ?? [])
-  existing.builds_meta = cloneBuildsMeta(payload.builds_meta ?? payload.builds ?? [])
-  markLoaded(existing, SECTION_KEYS)
 }
 
 function normalizeHeroesPayload(payload) {
@@ -253,7 +291,7 @@ function normalizeHeroesPayload(payload) {
     hero_id: String(heroId),
     name: item?.name ?? `Hero ${heroId}`,
     slug: item?.slug ?? '',
-    image_url: resolveAssetUrl(item?.image_url ?? item?.image ?? ''),
+    image_url: item?.image_url ?? item?.image ?? '',
   }))
 
   items.sort((left, right) => left.name.localeCompare(right.name, 'de'))
@@ -265,35 +303,11 @@ function normalizeStaticHeroes(payload) {
     hero_id: String(item?.hero_id ?? item?.id ?? heroKey),
     name: item?.name ?? heroKey,
     slug: item?.slug ?? heroKey,
-    image_url: resolveAssetUrl(item?.image_url ?? item?.image ?? ''),
+    image_url: item?.image_url ?? item?.image ?? '',
   }))
 
   items.sort((left, right) => left.name.localeCompare(right.name, 'de'))
   return items
-}
-
-function flattenTierlistHeroes(payload) {
-  const tiers = Array.isArray(payload?.tiers)
-    ? payload.tiers
-    : Array.isArray(payload?.data?.tiers)
-      ? payload.data.tiers
-      : []
-  const heroes = []
-
-  tiers.forEach((tier) => {
-    const tierHeroes = Array.isArray(tier?.heroes) ? tier.heroes : []
-    tierHeroes.forEach((hero) => {
-      heroes.push({
-        hero_id: String(hero.hero_id),
-        name: hero.name ?? `Hero ${hero.hero_id}`,
-        description: String(hero.description ?? ''),
-        streamers: cloneStreamers(hero.streamers ?? []),
-        builds_meta: cloneBuildsMeta(hero.builds ?? []),
-      })
-    })
-  })
-
-  return heroes
 }
 
 function ensureSequentialStreamerSort(streamers) {
@@ -333,7 +347,14 @@ function updatePreview() {
   preview.innerHTML = renderMarkdown(textarea.value)
 }
 
+function syncDirtyMarker() {
+  const marker = document.querySelector('.hero-summary-dirty')
+  const draft = currentHero()
+  if (marker && draft) marker.hidden = !isHeroDirty(draft)
+}
+
 function renderHeroList() {
+  syncDirtyMarker()
   const container = document.getElementById('hero-list')
   const count = document.getElementById('hero-count')
   const heroes = filteredHeroes()
@@ -341,8 +362,13 @@ function renderHeroList() {
   count.textContent = `${heroes.length} / ${state.heroes.length}`
   container.innerHTML = ''
 
+  if (state.heroesFailed) {
+    container.innerHTML = '<p class="empty-state">Die Heldenliste konnte nicht geladen werden. Lade die Seite neu.</p>'
+    return
+  }
+
   if (!heroes.length) {
-    container.innerHTML = '<p class="empty-state">Keine Heroes gefunden.</p>'
+    container.innerHTML = `<p class="empty-state">${state.heroes.length ? 'Kein Held passt zur Suche.' : 'Noch keine Helden vorhanden.'}</p>`
     return
   }
 
@@ -354,6 +380,7 @@ function renderHeroList() {
     button.type = 'button'
     button.className = 'hero-list-item'
     button.classList.toggle('is-active', hero.hero_id === state.selectedHeroId)
+    button.setAttribute('aria-pressed', String(hero.hero_id === state.selectedHeroId))
     button.dataset.heroId = hero.hero_id
 
     const image = document.createElement('img')
@@ -375,13 +402,8 @@ function renderHeroList() {
 
     const meta = document.createElement('span')
     meta.className = 'hero-list-meta'
-    if (draft && isHeroDirty(draft)) {
-      meta.textContent = 'Ungespeicherte Änderungen'
-    } else if (draft?.loadedSections.builds || draft?.loadedSections.streamers || draft?.loadedSections.description) {
-      meta.textContent = 'Metadaten geladen'
-    } else {
-      meta.textContent = 'Nur Stammdaten geladen'
-    }
+    meta.textContent =
+      draft && isHeroDirty(draft) ? 'Ungespeicherte Änderungen' : weekSummary(state.overview.data, hero.hero_id)
 
     copy.append(name, meta)
     button.append(image, copy)
@@ -404,17 +426,8 @@ function renderHeroList() {
 }
 
 function renderBuildList(draft) {
-  if (!draft.loadedSections.builds && !draft.builds_meta.length) {
-    return `
-      <div class="surface-note">
-        Fuer diesen Hero wurden noch keine Build-Metadaten geladen. Ohne einen separaten
-        Admin-Load-Endpoint zeigt das Frontend hier nur Daten aus dem aktuellen Snapshot.
-      </div>
-    `
-  }
-
   if (!draft.builds_meta.length) {
-    return '<div class="surface-note">Keine Builds vorhanden.</div>'
+    return '<p class="surface-note">Keine Builds vorhanden.</p>'
   }
 
   return draft.builds_meta
@@ -434,7 +447,7 @@ function renderBuildList(draft) {
               <input type="checkbox" class="build-active-toggle" ${build.is_active ? 'checked' : ''} />
             </label>
             <label class="field compact-field">
-              <span class="field-label">Sort</span>
+              <span class="field-label">Reihenfolge</span>
               <input
                 class="field-input build-sort-input"
                 type="number"
@@ -452,24 +465,15 @@ function renderBuildList(draft) {
 }
 
 function renderStreamerList(draft) {
-  if (!draft.loadedSections.streamers && !draft.streamers.length) {
-    return `
-      <div class="surface-note">
-        Es wurden keine bestehenden Streamer-Daten geladen. Neue Eintraege koennen trotzdem
-        angelegt werden.
-      </div>
-    `
-  }
-
   if (!draft.streamers.length) {
-    return '<div class="surface-note">Noch keine Players to Watch hinterlegt.</div>'
+    return '<p class="surface-note">Noch keine Streamer hinterlegt.</p>'
   }
 
   return draft.streamers
     .map(
       (streamer, index) => `
         <article class="streamer-row" data-streamer-index="${index}" draggable="true">
-          <button class="drag-handle" type="button" aria-label="Reihenfolge verschieben">::</button>
+          <button class="drag-handle" type="button" aria-label="Zum Sortieren ziehen">≡</button>
           <div class="streamer-fields">
             <label class="field compact-field">
               <span class="field-label">Twitch-Login</span>
@@ -482,7 +486,7 @@ function renderStreamerList(draft) {
               />
             </label>
             <label class="field compact-field">
-              <span class="field-label">Display-Name</span>
+              <span class="field-label">Anzeigename</span>
               <input
                 class="field-input streamer-display-input"
                 type="text"
@@ -497,7 +501,7 @@ function renderStreamerList(draft) {
               <span>Aktiv</span>
               <input type="checkbox" class="streamer-active-toggle" ${streamer.is_active ? 'checked' : ''} />
             </label>
-            <button class="button button-ghost streamer-delete-btn" type="button">Loeschen</button>
+            <button class="button button-ghost streamer-delete-btn" type="button">Entfernen</button>
           </div>
         </article>
       `,
@@ -505,62 +509,71 @@ function renderStreamerList(draft) {
     .join('')
 }
 
+function heroPlaceholder(draft) {
+  if (draft.loadError) {
+    return `
+      <div class="surface state-panel is-error" role="alert">
+        <h2>${escapeHtml(draft.name)}</h2>
+        <p>Die Daten zu diesem Helden konnten nicht geladen werden. Bearbeiten ist erst danach möglich.</p>
+        <button id="hero-retry-btn" class="button button-primary" type="button">Erneut versuchen</button>
+      </div>
+    `
+  }
+
+  return `<div class="surface state-panel" role="status">${escapeHtml(draft.name)} wird geladen…</div>`
+}
+
 function renderHeroEditor() {
   const container = document.getElementById('hero-editor')
   const draft = currentHero()
 
   if (!draft) {
-    container.innerHTML = '<div class="empty-state">Kein Hero ausgewaehlt.</div>'
+    container.innerHTML = '<div class="surface empty-state">Kein Held ausgewählt.</div>'
     return
   }
 
-  const isDirty = isHeroDirty(draft)
-  const partialData =
-    !draft.loadedSections.description || !draft.loadedSections.streamers || !draft.loadedSections.builds
+  if (!draft.loaded) {
+    container.innerHTML = heroPlaceholder(draft)
+    document.getElementById('hero-retry-btn')?.addEventListener('click', () => {
+      selectHero(draft.hero_id)
+    })
+    return
+  }
+
+  const summary = weekSummary(state.overview.data, draft.hero_id)
 
   container.innerHTML = `
     <div class="surface hero-summary">
       <div class="hero-summary-main">
         <img class="hero-summary-image" src="${escapeHtml(draft.image_url || `${ASSET_BASE}/favicon.svg`)}" alt="" />
         <div>
-          <p class="eyebrow">Hero Editor</p>
-          <h2>${escapeHtml(draft.name)}</h2>
-          <p class="hero-summary-meta">
-            ${partialData ? 'Teildaten geladen' : 'Vollstaendige Metadaten geladen'}
-            ${isDirty ? ' · ungespeicherte Aenderungen' : ''}
-          </p>
+          <h2 id="hero-editor-title" tabindex="-1">${escapeHtml(draft.name)}</h2>
+          <p class="hero-summary-meta">${escapeHtml(summary)}</p>
+          <p class="hero-summary-dirty" ${isHeroDirty(draft) ? '' : 'hidden'}>Ungespeicherte Änderungen</p>
         </div>
       </div>
       <button id="hero-save-btn" class="button button-primary" type="button" ${
         state.isSavingHero ? 'disabled' : ''
       }>
-        ${state.isSavingHero ? 'Speichert...' : 'Speichern'}
+        ${state.isSavingHero ? 'Speichert…' : 'Speichern'}
       </button>
     </div>
 
     <section class="surface">
       <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Beschreibung</p>
-          <h3>Markdown</h3>
-        </div>
+        <h3>Beschreibung</h3>
         <button
           id="hero-preview-toggle"
           class="button button-ghost"
           type="button"
           aria-pressed="${state.heroPreviewEnabled ? 'true' : 'false'}"
         >
-          ${state.heroPreviewEnabled ? 'Preview ausblenden' : 'Live-Preview'}
+          ${state.heroPreviewEnabled ? 'Vorschau ausblenden' : 'Vorschau zeigen'}
         </button>
       </div>
       <label class="field">
-        <span class="field-label">Beschreibungstext</span>
-        <textarea
-          id="hero-description"
-          class="field-input field-textarea"
-          rows="8"
-          placeholder="Markdown fuer den Hero"
-        >${escapeHtml(draft.description)}</textarea>
+        <span class="field-label">Beschreibungstext (Markdown)</span>
+        <textarea id="hero-description" class="field-input field-textarea" rows="8">${escapeHtml(draft.description)}</textarea>
       </label>
       <div id="hero-description-preview" class="markdown-preview" ${
         state.heroPreviewEnabled ? '' : 'hidden'
@@ -569,28 +582,20 @@ function renderHeroEditor() {
 
     <section class="surface">
       <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Recommended Builds</p>
-          <h3>Builds</h3>
-        </div>
+        <h3>Builds</h3>
       </div>
       <p class="section-copy">
-        Builds werden im Build-Bot gepflegt - hier nur Sortierung und Aktiv-Status.
+        Neue Builds kommen aus dem Build-Bot. Hier legst du nur fest, welche sichtbar sind und in welcher Reihenfolge.
       </p>
       <div id="build-list" class="stack-list">${renderBuildList(draft)}</div>
     </section>
 
     <section class="surface">
       <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Players to Watch</p>
-          <h3>Streamer</h3>
-        </div>
-        <button id="add-streamer-btn" class="button button-secondary" type="button">
-          + Hinzufuegen
-        </button>
+        <h3>Streamer</h3>
+        <button id="add-streamer-btn" class="button button-secondary" type="button">Streamer hinzufügen</button>
       </div>
-      <p class="section-copy">Per Drag-and-Drop sortieren, dann Twitch-Login und Anzeige-Namen pflegen.</p>
+      <p class="section-copy">Zum Sortieren eine Zeile an die gewünschte Stelle ziehen.</p>
       <div id="streamer-list" class="stack-list">${renderStreamerList(draft)}</div>
     </section>
   `
@@ -598,6 +603,7 @@ function renderHeroEditor() {
   const image = container.querySelector('.hero-summary-image')
   if (image instanceof HTMLImageElement) {
     image.onerror = () => {
+      image.onerror = null
       image.src = `${ASSET_BASE}/favicon.svg`
     }
   }
@@ -745,13 +751,81 @@ function renderTabs() {
   document.querySelectorAll('.tab-button').forEach((button) => {
     const isActive = button.dataset.tab === state.activeTab
     button.classList.toggle('is-active', isActive)
-    button.setAttribute('aria-selected', isActive ? 'true' : 'false')
+    if (isActive) button.setAttribute('aria-current', 'page')
+    else button.removeAttribute('aria-current')
   })
 
   document.querySelectorAll('.tab-panel').forEach((panel) => {
-    const isActive = panel.id === `tab-panel-${state.activeTab}`
-    panel.classList.toggle('is-active', isActive)
-    panel.hidden = !isActive
+    panel.hidden = panel.id !== `tab-panel-${state.activeTab}`
+  })
+
+  const page = PAGES[state.activeTab]
+  document.getElementById('page-title').textContent = page.title
+  document.getElementById('page-subtitle').textContent = page.subtitle
+}
+
+function openTab(tab) {
+  state.activeTab = tab
+  renderTabs()
+  window.scrollTo({ top: 0 })
+}
+
+async function openHero(heroId) {
+  openTab('heroes')
+  state.heroSearch = ''
+  document.getElementById('hero-search').value = ''
+  if (state.heroes.length && !state.heroDrafts.has(heroId)) {
+    showToast('Dieser Held fehlt in der Heldenliste', true)
+    return
+  }
+  await selectHero(heroId)
+  document.getElementById('hero-editor-title')?.focus()
+}
+
+function renderOverviewPanel() {
+  renderOverview(document.getElementById('overview'), state.overview, state.table)
+}
+
+function bindOverviewEvents() {
+  const root = document.getElementById('overview')
+
+  root.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]')
+    if (!target) {
+      return
+    }
+
+    const { action } = target.dataset
+    if (action === 'open-hero') openHero(target.dataset.heroId)
+    else if (action === 'open-heroes') openTab('heroes')
+    else if (action === 'open-refresh') {
+      openTab('settings')
+      document.getElementById('refresh-now-btn').focus()
+    } else if (action === 'reload-overview') loadOverview()
+    else if (action === 'sort') {
+      toggleSort(state.table, target.dataset.key)
+      renderHeroTable(root, state.overview.data, state.table)
+      root.querySelector(`[data-action="sort"][data-key="${state.table.key}"]`)?.focus()
+    } else if (action === 'order') {
+      state.table.descending = !state.table.descending
+      renderHeroTable(root, state.overview.data, state.table)
+    }
+  })
+
+  root.addEventListener('input', (event) => {
+    if (event.target.id !== 'table-search') {
+      return
+    }
+    state.table.search = event.target.value
+    renderHeroTable(root, state.overview.data, state.table)
+  })
+
+  root.addEventListener('change', (event) => {
+    if (event.target.id !== 'table-sort') {
+      return
+    }
+    toggleSort(state.table, event.target.value)
+    renderHeroTable(root, state.overview.data, state.table)
   })
 }
 
@@ -805,12 +879,17 @@ function populateSettingsDraft(payload) {
 function bindStaticEvents() {
   document.getElementById('discord-login-btn').href = LOGIN_URL
 
+  document.getElementById('gate-retry').addEventListener('click', () => {
+    window.location.reload()
+  })
+
   document.querySelectorAll('.tab-button').forEach((button) => {
     button.addEventListener('click', () => {
-      state.activeTab = button.dataset.tab
-      renderTabs()
+      openTab(button.dataset.tab)
     })
   })
+
+  bindOverviewEvents()
 
   document.getElementById('hero-search').addEventListener('input', (event) => {
     state.heroSearch = event.currentTarget.value
@@ -877,7 +956,6 @@ function renderSettings() {
   document.getElementById('settings-description').value = state.settingsDraft.description_text
 
   validateSettings()
-  updateSettingsButtons()
 }
 
 function validateSettings() {
@@ -891,7 +969,7 @@ function validateSettings() {
   thresholdError.hidden = thresholdsValid
   thresholdError.textContent = thresholdsValid
     ? ''
-    : 'Die Schwellen muessen streng absteigend sein: S+ > S > A > B.'
+    : 'Die Grenzen müssen absteigen: S+ ist höher als S, S höher als A, A höher als B.'
   if (!thresholdsValid) {
     isValid = false
   }
@@ -899,7 +977,7 @@ function validateSettings() {
   const patchRequired = !state.settingsDraft.auto_patch
   const patchValid = !patchRequired || Boolean(dateInputToUnix(state.settingsDraft.patch_date))
   patchError.hidden = patchValid
-  patchError.textContent = patchValid ? '' : 'Bitte ein gueltiges Datum fuer den Patch-Override setzen.'
+  patchError.textContent = patchValid ? '' : 'Bitte ein gültiges Patch-Datum eintragen.'
   if (!patchValid) {
     isValid = false
   }
@@ -919,132 +997,122 @@ function validateSettings() {
   return isValid
 }
 
-function updateSettingsButtons(isValid = validateSettings()) {
+function updateSettingsButtons(isValid = state.settingsDraft ? validateSettings() : false) {
   const saveButton = document.getElementById('settings-save-btn')
   const refreshButton = document.getElementById('refresh-now-btn')
   const spinner = refreshButton.querySelector('.spinner')
 
   saveButton.disabled = state.isSavingSettings || !isValid
-  saveButton.textContent = state.isSavingSettings ? 'Speichert...' : 'Speichern'
+  saveButton.textContent = state.isSavingSettings ? 'Speichert…' : 'Speichern'
 
   refreshButton.disabled = state.isRefreshing
   spinner.classList.toggle('is-visible', state.isRefreshing)
 }
 
-async function fetchJsonOrThrow(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: 'include',
-    ...options,
-  })
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`)
-  }
-
-  return response.json()
-}
-
 async function loadHeroesCatalog() {
   try {
-    const payload = await fetchJsonOrThrow(apiUrl('/api/heroes'))
-    return normalizeHeroesPayload(payload)
+    return normalizeHeroesPayload(await api('/api/heroes'))
   } catch (error) {
-    const fallbackPayload = await fetchJsonOrThrow(STATIC_HEROES_URL)
-    return normalizeStaticHeroes(fallbackPayload)
+    const response = await fetch(STATIC_HEROES_URL)
+    if (!response.ok) {
+      throw error
+    }
+    return normalizeStaticHeroes(await response.json())
   }
 }
 
-async function loadTierlistMeta() {
-  const response = await apiFetch(`/api/tierlist?bucket=${encodeURIComponent(TIERLIST_BUCKET)}`)
-  if (!response.ok) {
-    throw new Error(`Tierlist request failed: ${response.status}`)
+async function loadOverview() {
+  if (!state.overview.data) {
+    state.overview = { status: 'loading', data: null }
+    renderOverviewPanel()
   }
 
-  return response.json()
+  try {
+    const data = await api('/api/admin/overview')
+    if (!Array.isArray(data.heroes)) {
+      throw new ApiError(200, '', '')
+    }
+    state.overview = { status: 'ready', data }
+    if (!data.week_available && state.table.key === 'week') {
+      state.table.key = 'patch'
+    }
+  } catch (error) {
+    state.overview = { status: 'failed', data: null }
+    handleSessionError(error)
+  }
+
+  renderOverviewPanel()
+  renderHeroList()
+  const summary = document.querySelector('.hero-summary-meta')
+  if (summary) summary.textContent = weekSummary(state.overview.data, state.selectedHeroId)
 }
 
-async function checkAuth() {
-  const response = await apiFetch('/api/admin/me')
-  if (response.status === 401) {
-    return null
+async function loadHeroes() {
+  try {
+    const heroes = await loadHeroesCatalog()
+    state.heroes = heroes
+    state.heroDrafts = new Map(heroes.map((hero) => [hero.hero_id, createHeroDraft(hero)]))
+  } catch (error) {
+    state.heroesFailed = true
+    handleSessionError(error)
+    renderHeroList()
+    renderHeroEditor()
+    return
   }
 
-  if (!response.ok) {
-    throw new Error(`Auth request failed: ${response.status}`)
+  if (!state.heroDrafts.has(state.selectedHeroId)) {
+    state.selectedHeroId = state.heroes[0]?.hero_id ?? null
   }
-
-  return response.json()
+  renderHeroList()
+  renderHeroEditor()
+  if (state.selectedHeroId) {
+    await selectHero(state.selectedHeroId)
+  }
 }
 
 async function loadSettings() {
-  const response = await apiFetch('/api/admin/settings')
-  if (response.status === 401) {
-    handleSessionExpired()
-    return null
-  }
-  if (!response.ok) {
-    throw new Error(`Settings request failed: ${response.status}`)
-  }
-  return response.json()
-}
+  const status = document.getElementById('settings-status')
+  const form = document.getElementById('settings-form')
 
-function primeHeroDrafts(heroes, tierlistPayload) {
-  state.heroes = heroes
-  state.heroDrafts = new Map(heroes.map((hero) => [hero.hero_id, createHeroDraft(hero)]))
-
-  flattenTierlistHeroes(tierlistPayload).forEach((hero) => {
-    const draft = state.heroDrafts.get(hero.hero_id)
-    if (!draft) {
-      return
-    }
-    mergeHeroPayload(hero.hero_id, hero)
-  })
-
-  if (!state.selectedHeroId && heroes.length) {
-    state.selectedHeroId = heroes[0].hero_id
-  }
-}
-
-async function ensureHeroAdminPayload(heroId) {
-  const draft = state.heroDrafts.get(heroId)
-  if (!draft) {
-    return
-  }
-
-  const fullyLoaded = SECTION_KEYS.every((key) => draft.loadedSections[key])
-  if (fullyLoaded || state.adminHeroGetSupported === false) {
-    return
-  }
-
-  state.loadingHeroId = heroId
   try {
-    const response = await apiFetch(`/api/admin/hero/${encodeURIComponent(heroId)}`)
-    if (response.status === 401) {
-      handleSessionExpired()
-      return
-    }
-
-    if (response.status === 404 || response.status === 405) {
-      state.adminHeroGetSupported = false
-      return
-    }
-
-    if (!response.ok) {
-      showToast('Hero-Daten konnten nicht vollstaendig geladen werden', true)
-      return
-    }
-
-    const payload = await response.json()
-    if (payload?.hero) {
-      mergeHeroPayload(heroId, payload.hero)
-      state.adminHeroGetSupported = true
-      renderHeroList()
-      renderHeroEditor()
-    }
+    populateSettingsDraft(await api('/api/admin/settings'))
   } catch (error) {
-    showToast('Hero-Daten konnten nicht geladen werden', true)
-  } finally {
-    state.loadingHeroId = null
+    status.textContent = 'Die Einstellungen konnten nicht geladen werden. Lade die Seite neu.'
+    handleSessionError(error)
+    return
+  }
+
+  status.hidden = true
+  form.hidden = false
+  renderSettings()
+}
+
+async function loadHeroDetails(heroId) {
+  const draft = state.heroDrafts.get(heroId)
+  if (!draft || draft.loaded || draft.loading) {
+    return
+  }
+
+  draft.loading = true
+  draft.loadError = false
+  renderHeroEditor()
+
+  try {
+    const payload = await api(`/api/admin/hero/${encodeURIComponent(heroId)}`)
+    const hero = payload.hero ?? payload
+    if (!Array.isArray(hero.streamers) || !Array.isArray(hero.builds_meta)) {
+      throw new ApiError(200, '', '')
+    }
+    applyHeroPayload(draft, hero)
+  } catch (error) {
+    draft.loadError = true
+    handleSessionError(error)
+  }
+
+  draft.loading = false
+  renderHeroList()
+  if (state.selectedHeroId === heroId) {
+    renderHeroEditor()
   }
 }
 
@@ -1052,17 +1120,17 @@ async function selectHero(heroId) {
   state.selectedHeroId = heroId
   renderHeroList()
   renderHeroEditor()
-  await ensureHeroAdminPayload(heroId)
+  await loadHeroDetails(heroId)
 }
 
 function buildHeroSavePayload(draft) {
   const payload = {}
 
-  if (draft.loadedSections.description || draft.dirty.description) {
+  if (draft.dirty.description) {
     payload.description = draft.description
   }
 
-  if (draft.loadedSections.streamers || draft.dirty.streamers) {
+  if (draft.dirty.streamers) {
     ensureSequentialStreamerSort(draft.streamers)
     payload.streamers = draft.streamers.map((item) => ({
       twitch_login: item.twitch_login,
@@ -1072,7 +1140,7 @@ function buildHeroSavePayload(draft) {
     }))
   }
 
-  if (draft.loadedSections.builds || draft.dirty.builds) {
+  if (draft.dirty.builds) {
     payload.builds_meta = draft.builds_meta.map((item) => ({
       build_id: Number(item.build_id),
       sort_order: Number(item.sort_order || 0),
@@ -1097,7 +1165,7 @@ function validateHeroBeforeSave(draft) {
 
 async function saveCurrentHero() {
   const draft = currentHero()
-  if (!draft || state.isSavingHero) {
+  if (!draft?.loaded || state.isSavingHero) {
     return
   }
 
@@ -1107,7 +1175,7 @@ async function saveCurrentHero() {
 
   const payload = buildHeroSavePayload(draft)
   if (!Object.keys(payload).length) {
-    showToast('Keine aenderbaren Daten geladen', true)
+    showToast('Es gibt nichts zu speichern')
     return
   }
 
@@ -1115,40 +1183,26 @@ async function saveCurrentHero() {
   renderHeroEditor()
 
   try {
-    const response = await apiFetch(`/api/admin/hero/${encodeURIComponent(draft.hero_id)}`, {
+    const result = await api(`/api/admin/hero/${encodeURIComponent(draft.hero_id)}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
+      body: payload,
     })
-
-    if (response.status === 401) {
-      handleSessionExpired()
-      return
-    }
-
-    if (!response.ok) {
-      showToast('Speichern fehlgeschlagen', true)
-      return
-    }
-
-    const result = await response.json()
     if (result?.hero) {
-      mergeHeroPayload(draft.hero_id, result.hero)
+      applyHeroPayload(draft, result.hero)
     } else {
       SECTION_KEYS.forEach((key) => {
-        draft.loadedSections[key] = draft.loadedSections[key] || draft.dirty[key]
         draft.dirty[key] = false
       })
     }
     showToast('Gespeichert')
-    renderHeroList()
-    renderHeroEditor()
+    loadOverview()
   } catch (error) {
-    showToast('Speichern fehlgeschlagen', true)
+    if (!handleSessionError(error)) {
+      showToast('Speichern fehlgeschlagen', true)
+    }
   } finally {
     state.isSavingHero = false
+    renderHeroList()
     renderHeroEditor()
   }
 }
@@ -1177,30 +1231,14 @@ async function saveSettings() {
   }
 
   try {
-    const response = await apiFetch('/api/admin/settings', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    })
-
-    if (response.status === 401) {
-      handleSessionExpired()
-      return
-    }
-
-    if (!response.ok) {
-      showToast('Speichern fehlgeschlagen', true)
-      return
-    }
-
-    const result = await response.json()
-    populateSettingsDraft(result)
+    populateSettingsDraft(await api('/api/admin/settings', { method: 'PUT', body: payload }))
     renderSettings()
     showToast('Gespeichert')
+    loadOverview()
   } catch (error) {
-    showToast('Speichern fehlgeschlagen', true)
+    if (!handleSessionError(error)) {
+      showToast('Speichern fehlgeschlagen', true)
+    }
   } finally {
     state.isSavingSettings = false
     updateSettingsButtons()
@@ -1216,77 +1254,46 @@ async function triggerRefresh() {
   updateSettingsButtons()
 
   try {
-    const response = await apiFetch('/api/admin/refresh', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (response.status === 401) {
-      handleSessionExpired()
-      return
-    }
-
-    if (!response.ok) {
-      showToast('Refresh fehlgeschlagen', true)
-      return
-    }
-
-    showToast('Refresh ausgeloest')
+    await api('/api/admin/refresh', { method: 'POST' })
+    showToast('Daten wurden aktualisiert')
+    loadOverview()
   } catch (error) {
-    showToast('Refresh fehlgeschlagen', true)
+    if (!handleSessionError(error)) {
+      showToast('Aktualisierung fehlgeschlagen', true)
+    }
   } finally {
     state.isRefreshing = false
     updateSettingsButtons()
   }
 }
 
-async function boot() {
+async function start() {
   bindStaticEvents()
-  showLoginScreen()
+  showGate('Einen Moment', 'Deine Anmeldung wird geprüft.')
 
   try {
-    state.user = await checkAuth()
+    state.user = await api('/api/admin/me')
   } catch (error) {
-    showToast('Admin-Authentifizierung konnte nicht geprueft werden', true)
+    if (error.isAgent) {
+      const expired = error.status === 401
+      showGate(expired ? 'Agenten-Sitzung ungültig' : 'Agenten-Sitzung nicht verfügbar', error.message, {
+        agentExit: true,
+        retry: !expired,
+      })
+    } else if (error.status === 401) {
+      showLogin(false)
+    } else {
+      showGate('Gerade nicht erreichbar', 'Die Anmeldung konnte nicht geprüft werden. Versuche es gleich noch einmal.', {
+        retry: true,
+      })
+    }
     return
   }
 
-  if (!state.user) {
-    return
-  }
-
-  showAppShell()
+  showScreen('app-shell')
   document.getElementById('admin-user').textContent = state.user.username || String(state.user.id)
-
-  try {
-    const [heroes, tierlistPayload, settings] = await Promise.all([
-      loadHeroesCatalog(),
-      loadTierlistMeta().catch(() => {
-        showToast('Tierlist-Metadaten konnten nicht geladen werden', true)
-        return { tiers: [] }
-      }),
-      loadSettings(),
-    ])
-
-    if (!settings) {
-      return
-    }
-
-    primeHeroDrafts(heroes, tierlistPayload)
-    populateSettingsDraft(settings)
-    renderTabs()
-    renderHeroList()
-    renderHeroEditor()
-    renderSettings()
-
-    if (state.selectedHeroId) {
-      await ensureHeroAdminPayload(state.selectedHeroId)
-    }
-  } catch (error) {
-    showToast('Admin-Daten konnten nicht geladen werden', true)
-  }
+  renderTabs()
+  await Promise.all([loadOverview(), loadHeroes(), loadSettings()])
 }
 
-boot()
+start()

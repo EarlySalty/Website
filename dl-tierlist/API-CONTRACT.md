@@ -5,8 +5,7 @@ Dieses Dokument beschreibt die HTTP-Schnittstellen, die das Backend für die Tie
 ## Auth
 
 - Authentifizierung via `master_dash_session` Cookie (Discord OAuth2 Flow)
-- Login-URL: `/auth/discord/login` (Discord-Bot-Auth-Endpoint)
-- Callback: `/auth/discord/callback`
+- Login: `https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fadmin` (Discord-Admin). Er kehrt in den Discord-Admin zurück; das Session-Cookie gilt für beide Hosts, die Tierlisten-Verwaltung wird danach neu geöffnet.
 - Session läuft über den bestehenden Deadlock-Bots Auth-Flow
 
 ---

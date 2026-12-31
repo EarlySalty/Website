@@ -1,0 +1,210 @@
+import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
+import { extname, join, normalize } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const brandRoot = fileURLToPath(new URL('../../dl-brand', import.meta.url))
+const titleCase = (slug) => slug.replace(/(^|_)(\w)/g, (_, gap, letter) => `${gap ? ' ' : ''}${letter.toUpperCase()}`)
+const catalog = Object.fromEntries(
+  readdirSync(join(root, 'public/heroes'))
+    .filter((file) => file.endsWith('.png'))
+    .sort()
+    .map((file, index) => {
+      const slug = file.slice(0, -'.png'.length)
+      return [String(index + 1), { name: titleCase(slug), slug, image_url: `/heroes/${file}` }]
+    }),
+)
+const TYPES = {
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
+}
+const NOW = () => Math.floor(Date.now() / 1000)
+const DAY = 86400
+
+const tierFor = (winrate, matches) => {
+  if (matches < 500) return null
+  if (winrate >= 52) return 'S+'
+  if (winrate >= 50) return 'S'
+  if (winrate >= 48) return 'A'
+  if (winrate >= 46) return 'B'
+  return 'C'
+}
+
+const round = (value) => Math.round(value * 100) / 100
+
+function overviewHero([id, hero], index, weekAvailable) {
+  const patchWinrate = round(44 + ((index * 37) % 101) / 10)
+  const patchMatches = index === 3 ? 180 : 4000 + ((index * 911) % 9000)
+  const weekMatches = index === 3 ? 90 : 900 + ((index * 577) % 3000)
+  const weekWinrate = round(patchWinrate + (((index * 13) % 17) - 8) / 4)
+  const previousWinrate = round(patchWinrate + (((index * 7) % 11) - 5) / 5)
+  return {
+    hero_id: Number(id),
+    name: hero.name,
+    slug: hero.slug,
+    image_url: hero.image_url,
+    patch_winrate: patchWinrate,
+    patch_matches: patchMatches,
+    patch_tier: tierFor(patchWinrate, patchMatches),
+    week_winrate: weekAvailable ? weekWinrate : null,
+    week_matches: weekAvailable ? weekMatches : null,
+    week_tier: weekAvailable ? tierFor(weekWinrate, weekMatches) : null,
+    previous_week_winrate: weekAvailable ? previousWinrate : null,
+    previous_week_matches: weekAvailable ? 1000 + ((index * 431) % 2800) : null,
+    builds_active: index % 11 === 2 ? 0 : 1 + (index % 4),
+    upvotes: (index * 5) % 23,
+    downvotes: (index * 3) % 7,
+    has_description: index % 3 !== 0,
+    streamers_active: index % 4 === 0 ? 0 : 1 + (index % 2),
+  }
+}
+
+function overview(scenario) {
+  const weekAvailable = scenario !== 'week-missing'
+  const entries = scenario === 'empty' ? [] : Object.entries(catalog)
+  return {
+    bucket: 'all',
+    generated_at: NOW(),
+    patch: { id: '2026-12-03', unix: NOW() - 28 * DAY, manual: false },
+    refresh: {
+      last_at: NOW() - (scenario === 'overdue' || scenario === 'ok' ? 3 * DAY : 3600),
+      interval_seconds: 28800,
+      overdue: scenario === 'overdue' || scenario === 'ok',
+    },
+    thresholds: { s_plus_min: 52, s_min: 50, a_min: 48, b_min: 46 },
+    min_matches: 500,
+    week: { from: NOW() - 7 * DAY, to: NOW() },
+    previous_week: { from: NOW() - 14 * DAY, to: NOW() - 7 * DAY },
+    week_available: weekAvailable,
+    heroes: entries.map((entry, index) => overviewHero(entry, index, weekAvailable)),
+  }
+}
+
+const heroDetails = new Map()
+
+function heroDetail(id) {
+  const hero = catalog[id]
+  if (!hero) return null
+  if (!heroDetails.has(id)) {
+    heroDetails.set(id, {
+      hero_id: Number(id),
+      name: hero.name,
+      description: 'Erfundener **Beispieltext** für die Vorschau.\n\n- erster Punkt\n- zweiter Punkt',
+      builds_meta: [
+        { build_id: 1001, build_name: 'Beispiel Frontline', author_name: 'Testautor', is_active: true, sort_order: 100 },
+        { build_id: 1002, build_name: 'Beispiel abgeschaltet', author_name: 'Testautorin', is_active: false, sort_order: 200 },
+      ],
+      streamers: [
+        { id: 1, twitch_login: 'beispiel_eins', display_name: 'Beispiel Eins', sort_order: 100, is_active: true },
+        { id: 2, twitch_login: 'beispiel_zwei', display_name: 'Beispiel Zwei', sort_order: 200, is_active: true },
+        { id: 3, twitch_login: 'beispiel_pause', display_name: 'Beispiel Pause', sort_order: 300, is_active: false },
+      ],
+    })
+  }
+  return heroDetails.get(id)
+}
+
+let settings = {
+  thresholds: { s_plus_min: 52, s_min: 50, a_min: 48, b_min: 46 },
+  min_matches: 500,
+  refresh_interval_seconds: 28800,
+  patch_override_unix: null,
+  description_text: 'Erfundener Text über der Tierliste.',
+}
+
+function send(response, status, body) {
+  response.statusCode = status
+  response.setHeader('Content-Type', 'application/json')
+  response.end(JSON.stringify(body))
+}
+
+const refusal = (response, status, error, message) => send(response, status, { error, message, detail: message })
+
+function readBody(request) {
+  return new Promise((resolve) => {
+    let raw = ''
+    request.on('data', (chunk) => {
+      raw += chunk
+    })
+    request.on('end', () => resolve(raw ? JSON.parse(raw) : null))
+  })
+}
+
+function serveBrand(path, response) {
+  const file = normalize(join(brandRoot, path))
+  if (!file.startsWith(brandRoot) || !existsSync(file) || !statSync(file).isFile()) return false
+  response.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
+  createReadStream(file).pipe(response)
+  return true
+}
+
+function scenarioOf(request) {
+  try {
+    return new URL(request.headers.referer).searchParams.get('fixture') ?? 'ok'
+  } catch {
+    return 'ok'
+  }
+}
+
+async function handleApi(request, response, path) {
+  const scenario = scenarioOf(request)
+  const write = request.method !== 'GET'
+  const body = write ? await readBody(request) : null
+  if (write) console.log(`[fixture] ${request.method} ${path} ${JSON.stringify(body)}`)
+
+  if (scenario === 'signed-out') return refusal(response, 401, 'unauthorized', 'Nicht angemeldet.')
+  if (scenario === 'agent-invalid') {
+    return refusal(response, 401, 'agent_session_invalid', 'Die Agenten-Sitzung ist abgelaufen oder ungültig.')
+  }
+  if (write && scenario === 'agent') {
+    return refusal(response, 403, 'agent_action_blocked', 'Diese Aktion ist in Agenten-Sitzungen gesperrt.')
+  }
+  if (write && scenario === 'expired') return refusal(response, 401, 'unauthorized', 'Nicht angemeldet.')
+
+  if (path === '/api/admin/me') return send(response, 200, { id: 1, username: 'Testkonto' })
+  if (path === '/api/heroes') return send(response, 200, scenario === 'empty' ? {} : catalog)
+  if (path === '/api/admin/overview') {
+    if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, 60000))
+    if (scenario === 'failed') return refusal(response, 500, 'internal_error', 'Interner Serverfehler.')
+    return send(response, 200, overview(scenario))
+  }
+  if (path === '/api/admin/settings') {
+    if (request.method === 'PUT') settings = { ...settings, ...body }
+    return send(response, 200, settings)
+  }
+  if (path === '/api/admin/refresh') return send(response, 200, { ok: true })
+
+  const heroId = /^\/api\/admin\/hero\/(\d+)$/.exec(path)?.[1]
+  const detail = heroId && heroDetail(heroId)
+  if (!detail) return refusal(response, 404, 'hero_not_found', 'Hero nicht gefunden.')
+  if (request.method === 'PUT') {
+    if ('description' in body) detail.description = body.description
+    if ('streamers' in body) detail.streamers = body.streamers.map((item, index) => ({ id: index + 1, ...item }))
+    for (const change of body.builds_meta ?? []) {
+      Object.assign(detail.builds_meta.find((build) => build.build_id === change.build_id) ?? {}, change)
+    }
+    return send(response, 200, { ok: true, hero: detail })
+  }
+  return send(response, 200, detail)
+}
+
+export function fixtureApi() {
+  return {
+    name: 'tierlist-fixtures',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = request.url.split('?')[0]
+        const brand = /^(?:\/builds)?\/brand\/(.+)$/.exec(path)?.[1]
+        if (brand && serveBrand(brand, response)) return
+        const api = /^\/builds(\/api\/(?:admin\/.*|heroes))$/.exec(path)?.[1]
+        if (!api) return next()
+        handleApi(request, response, api).catch(next)
+      })
+    },
+  }
+}
