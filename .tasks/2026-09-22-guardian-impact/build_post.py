@@ -376,8 +376,8 @@ d.paragraph('Dieser Text ergänzt den <a href="/blog/deadlock-objectives-2026/">
 
 lede = f'Du holst den ersten Guardian und verlierst trotzdem. Ein Blick auf {num(cohort["matches"])} Ranked-Matches zeigt: Das passiert oft, aber nicht öfter als der Sieg. Wie sich frühe und späte Guardians unterscheiden, was die Elo daran ändert und warum eine gewonnene Lane noch kein führendes Team ist.'
 source_index = (SITE/'blog/index.html').read_text()
-header = re.search(r'<header class="site-header">.*?</header>', source_index, re.S).group(0)
-footer = re.search(r'<footer class="footer">.*?</footer>', source_index, re.S).group(0)
+header = re.search(r'<header class="world-header">.*?</header>', source_index, re.S).group(0)
+footer = re.search(r'<footer class="world-footer">.*?</footer>', source_index, re.S).group(0)
 article_sections=[]
 for i,s in enumerate(d.sections,1):
     article_sections.append(f'<section class="bl-section" id="{s["id"]}"><div class="container"><div class="bl-narrow"><p class="bl-eyebrow">Kapitel {i}</p><h2 class="bl-h2">{html.escape(s["title"])}</h2></div>'+''.join(s['html'])+'</div></section>')
@@ -415,13 +415,26 @@ page=f'''<!doctype html>
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(TITLE,quote=True)}">
 <meta name="twitter:description" content="{html.escape(DESC,quote=True)}"><meta name="twitter:image" content="https://deutsche-deadlock-community.de/images/og-logo.png">
 <link rel="sitemap" type="application/xml" href="/sitemap.xml"><link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
-<link rel="stylesheet" href="/brand/tokens.css"><link rel="stylesheet" href="/brand/nav.css"><link rel="stylesheet" href="./post.css">
+<link rel="stylesheet" href="/brand/tokens.css"><link rel="stylesheet" href="/brand/nav.css">
+<link rel="stylesheet" href="/brand/world.css" /><link rel="stylesheet" href="./post.css">
 <script src="/brand/nav.js" defer></script><script type="application/ld+json">{json.dumps(jsonld,ensure_ascii=False)}</script>
-</head><body>
+</head><body class="deadlock-world world-page world-post">
 <a href="#main" class="sr-only">Zum Inhalt springen</a><div class="site-shell">{header}
 <main id="main" class="bl-main gi-report"><article>
-<section class="bl-hero"><div class="container"><p class="bl-eyebrow">Objectives · Daten-Report</p>
-<h1>Win lane, lose game? <em>Was ein früher Guardian über den Sieg verrät</em></h1>
+<section class="world-hero world-poster world-small-hero world-head">
+        <picture class="world-picture">
+          <source type="image/avif" srcset="/brand/world/uptown-960.avif 960w, /brand/world/uptown-1920.avif 1920w" sizes="100vw">
+          <img src="/brand/world/uptown-1920.webp" srcset="/brand/world/uptown-960.webp 960w, /brand/world/uptown-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="">
+        </picture>
+        <div class="world-wrap">
+          <div class="world-copy">
+            <p class="world-invitation">Objectives · Daten-Report</p>
+            <h1>Win lane, lose game? <em>Was ein früher Guardian über den Sieg verrät</em></h1>
+          </div>
+        </div>
+      </section>
+      <section class="bl-hero bl-hero--rest">
+        <div class="container">
 <p class="bl-hero-lede">{html.escape(lede)}</p>
 <p class="bl-stamp"><b>Stand: 28. Dezember 2026</b> · Matchstarts 16. bis 21. September · Deadlock-API, Ranked</p>
 <div class="bl-tiles">{tiles}</div>

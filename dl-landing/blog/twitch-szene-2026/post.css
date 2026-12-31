@@ -13,8 +13,6 @@
 /* ── Kapitel-Rhythmus ─────────────────────────────────────────── */
 .bl-section {
   padding: clamp(3rem, 7vw, 5.5rem) 0; position: relative;
-  /* Der Kopf der Seite steht fest, deshalb dürfen Sprungmarken nicht
-     bündig oben landen, sonst verschwindet die Überschrift darunter. */
   scroll-margin-top: calc(var(--header-height, 78px) + 16px);
 }
 .bl-section + .bl-section { border-top: 1px solid var(--line-soft); }

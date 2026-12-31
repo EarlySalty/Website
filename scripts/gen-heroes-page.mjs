@@ -21,6 +21,7 @@ const DATA_PATH = resolve(REPO_ROOT, 'scripts/data/heroes.json')
 const OUT_PATH = resolve(REPO_ROOT, 'dl-landing/helden/index.html')
 
 const SITE = 'https://deutsche-deadlock-community.de'
+const INVITE = 'https://discord.gg/FAjsMBByAD'
 
 const data = JSON.parse(readFileSync(DATA_PATH, 'utf8'))
 const heroes = data.heroes || []
@@ -66,7 +67,7 @@ const itemListJson = {
     {
       '@type': 'CollectionPage',
       '@id': `${SITE}/helden/#webpage`,
-      name: 'Alle Deadlock Helden — Deutsche Übersicht',
+      name: 'Alle Deadlock-Helden: Deutsche Übersicht',
       url: `${SITE}/helden/`,
       description: `Komplette Liste aller ${heroes.length} Deadlock-Helden mit Lane-Zuordnung, Rolle und Einsteiger-Empfehlung. Auf Deutsch, sortierbar, ständig aktualisiert.`,
       inLanguage: 'de-DE',
@@ -117,12 +118,13 @@ const html = `<!doctype html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alle Deadlock Helden ( ${heroes.length} ) — Deutsche Übersicht | Deutsche Deadlock Community</title>
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <title>Alle Deadlock-Helden (${heroes.length}) | Deutsche Deadlock Community</title>
   <meta name="description" content="Übersicht aller ${heroes.length} Deadlock-Helden auf Deutsch. Mit Lane-Zuordnung, Rolle und Einsteiger-Empfehlung. Filter für Anfänger, Carry, Mage, Tank und mehr." />
   <link rel="canonical" href="${SITE}/helden/" />
   <link rel="alternate" hreflang="de" href="${SITE}/helden/" />
   <link rel="alternate" hreflang="x-default" href="${SITE}/helden/" />
-  <meta name="theme-color" content="#07151d" />
+  <meta name="theme-color" content="#101415" />
   <meta name="keywords" content="Deadlock Helden, Deadlock Heroes, Deadlock Hero Liste, Deadlock Charaktere, Deadlock alle Helden, Deadlock Heroes deutsch, Deadlock Anfänger Helden, Deadlock einfache Helden" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${SITE}/helden/" />
@@ -131,82 +133,53 @@ const html = `<!doctype html>
   <meta property="og:image" content="${SITE}/images/og-logo.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Alle Deadlock-Helden | Deutsche Deadlock Community" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:site_name" content="Deutsche Deadlock Community" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Alle Deadlock Helden auf Deutsch" />
   <meta name="twitter:description" content="${heroes.length} Helden mit Lane, Rolle und Schwierigkeit. Filter für Einsteiger und mehr." />
   <meta name="twitter:image" content="${SITE}/images/og-logo.png" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
   <script type="application/ld+json">
 ${JSON.stringify(itemListJson, null, 2)}
   </script>
+  <link rel="stylesheet" href="/brand/tokens.css" />
+  <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="/brand/world.css" />
   <script type="module" src="/src/heroes.js"></script>
+  <script src="/brand/nav.js" defer></script>
 </head>
-<body>
+<body class="deadlock-world world-page world-helden">
   <a href="#main" class="sr-only">Zum Inhalt springen</a>
   <div class="site-shell">
-    <header class="site-header">
-      <div class="container">
-        <div class="header-row">
-          <div class="header-left">
-            <button class="menu-button" type="button" data-menu-toggle aria-expanded="false" aria-controls="nav-drawer" aria-label="Menü öffnen">
-              <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-              <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
-              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
-              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
-            </a>
-          </div>
-          <div class="header-actions">
-            <span class="header-live" aria-label="Aktuell online im Discord">
-              <span class="header-live-dot" aria-hidden="true"></span>
-              <span class="header-live-text"><span data-stat="online">—</span> online</span>
-            </span>
-            <a class="button button-primary" href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Beitreten</a>
-          </div>
-        </div>
-      </div>
+    <header class="world-header">
+      <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+        <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+        <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+      </a>
+      <nav class="world-nav" aria-label="Community-Wege">
+        <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
+        <a class="world-button" href="${INVITE}" target="_blank" rel="noopener noreferrer">Beitreten</a>
+      </nav>
     </header>
 
-    <div class="nav-drawer" id="nav-drawer" aria-hidden="true">
-      <div class="nav-drawer-backdrop" data-menu-close></div>
-      <nav class="nav-drawer-panel" aria-label="Hauptnavigation">
-        <button class="nav-drawer-close" type="button" data-menu-close aria-label="Menü schließen">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <div class="nav-drawer-section">
-          <a class="nav-drawer-link" href="/">Start</a>
-          <a class="nav-drawer-link" href="/helden/" data-nav-link>Helden</a>
-          <a class="nav-drawer-link" href="/mitspieler/" data-nav-link>Mitspieler</a>
-          <a class="nav-drawer-link" href="/coaching/" data-nav-link>Coaching</a>
-          <a class="nav-drawer-link" href="/patch/">Patchnotes</a>
-        </div>
-        <div class="nav-drawer-divider"></div>
-        <span class="nav-drawer-label">Streamer</span>
-        <div class="nav-drawer-section">
-          <a class="nav-drawer-link" href="/streamer/">Streamer-Netzwerk</a>
-          <a class="nav-drawer-link" href="/streamer/onboarding/">Onboarding</a>
-          <a class="nav-drawer-link" href="/streamer/faq/">FAQ</a>
-        </div>
-        <div class="nav-drawer-divider"></div>
-        <span class="nav-drawer-label">Plattformen</span>
-        <div class="nav-drawer-section">
-          <a class="nav-drawer-link" href="/turnier/">Turnierplattform</a>
-          <a class="nav-drawer-link" href="/aktivitaet/">Aktivitäts-Tracker</a>
-          <a class="nav-drawer-link" href="/builds/">Builds &amp; Items</a>
-        </div>
-        <div class="nav-drawer-divider"></div>
-        <a class="button button-primary nav-drawer-cta" href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord beitreten</a>
-      </nav>
-    </div>
-
     <main id="main">
-      <section class="heroes-hero">
-        <div class="container">
-          <div data-reveal>
-            <span class="heroes-eyebrow">${heroes.length} Helden · auf Deutsch</span>
+      <section class="world-hero world-poster world-small-hero world-head">
+        <picture class="world-picture">
+          <source type="image/avif" srcset="/brand/world/heroes-960.avif 960w, /brand/world/heroes-1920.avif 1920w" sizes="100vw">
+          <img src="/brand/world/heroes-1920.webp" srcset="/brand/world/heroes-960.webp 960w, /brand/world/heroes-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="">
+        </picture>
+        <div class="world-wrap">
+          <div class="world-copy">
+            <p class="world-invitation">${heroes.length} Helden · auf Deutsch</p>
             <h1>Alle Deadlock Helden im Überblick</h1>
-            <p>Komplette Übersicht der ${heroes.length} spielbaren Charaktere mit Rolle, Lane-Zuordnung und Schwierigkeitsgrad. Such dir einen passenden Hero — dann komm in den Discord und lern ihn mit der Community.</p>
+            <p>Übersicht aller ${heroes.length} spielbaren Charaktere mit Rolle, Lane-Zuordnung und Schwierigkeitsgrad. Such dir einen passenden Hero aus und lerne ihn mit der Community im Discord.</p>
+            <p class="header-live" aria-label="Aktuell online im Discord">
+              <span class="header-live-dot" aria-hidden="true"></span>
+              <span class="header-live-text"><span data-stat="online">—</span> online</span>
+            </p>
           </div>
         </div>
       </section>
@@ -227,58 +200,28 @@ ${cardsHtml}
         </div>
       </section>
 
-      <section class="section section--alt cta-section">
-        <div class="container" data-reveal>
+      <section class="world-chapter world-chapter--rust world-cta">
+        <div class="world-wrap">
           <h2>Du willst einen Hero richtig lernen?</h2>
-          <p>Im Discord findest du Mitspieler für jede Lane — und Coaching für jeden Hero, kostenlos.</p>
-          <div class="cta-actions">
-            <a class="button button-primary" href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord beitreten</a>
-            <a class="button button-secondary" href="/coaching/">Zum Coaching</a>
+          <p>Im Discord findest du Mitspieler für jede Lane und kostenloses Coaching für jeden Hero.</p>
+          <div class="world-actions">
+            <a class="world-button world-button--ink" href="${INVITE}" target="_blank" rel="noopener noreferrer">Discord beitreten</a>
+            <a class="world-button world-button--ink-outline" href="/coaching/">Zum Coaching</a>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-grid">
-          <section>
-            <h3>Deutsche Deadlock Community</h3>
-            <p class="mt-md">Die aktivste deutsche Community für Deadlock-Spieler, Coaches und Streamer.</p>
-            <p class="mt-lg muted" style="font-size: 0.82rem;">Betrieben von EarlySalty</p>
-          </section>
-          <section>
-            <h3>Navigation</h3>
-            <nav class="footer-links mt-md" aria-label="Footer-Navigation">
-              <a href="/">Start</a>
-              <a href="/helden/">Helden</a>
-              <a href="/mitspieler/">Mitspieler</a>
-              <a href="/coaching/">Coaching</a>
-              <a href="/streamer/">Streamer</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Plattformen</h3>
-            <nav class="footer-links mt-md" aria-label="Community-Plattformen">
-              <a href="/turnier/">Turnierplattform</a>
-              <a href="/aktivitaet/">Aktivitäts-Tracker</a>
-              <a href="/builds/">Builds &amp; Items</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Recht &amp; Links</h3>
-            <nav class="footer-links mt-md" aria-label="Rechtliches">
-              <a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord</a>
-              <a href="/twitch/impressum" target="_blank" rel="noopener noreferrer">Impressum</a>
-              <a href="/twitch/datenschutz" target="_blank" rel="noopener noreferrer">Datenschutz</a>
-              <a href="/twitch/agb" target="_blank" rel="noopener noreferrer">AGB</a>
-            </nav>
-          </section>
-        </div>
-        <div class="footer-bottom">© <span data-current-year></span> Deutsche Deadlock Community</div>
+    <footer class="world-footer">
+      <div class="world-footer-top">
+        <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+        <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+        <nav aria-label="Weitere Links"><a href="${INVITE}" target="_blank" rel="noopener noreferrer">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a><a href="/twitch/agb">AGB</a></nav>
       </div>
+      <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung.</p>
     </footer>
   </div>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
 `
