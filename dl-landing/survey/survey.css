@@ -1,256 +1,47 @@
-.survey-hero {
-  min-height: auto;
-  padding: 6.5rem 0 2.75rem;
-}
+.deadlock-world.survey-page { overflow-x: clip; }
+.deadlock-world.survey-page h2 { font-size: clamp(2.2rem, 4vw, 3.6rem); line-height: 1.06; margin: 0 0 18px; overflow-wrap: anywhere; }
+.deadlock-world.survey-page .world-paper { padding-block: 82px 100px; }
+.deadlock-world.survey-page .survey-shell { max-width: 860px; }
+.deadlock-world.survey-page .survey-card > p, .deadlock-world.survey-page .survey-intro p { max-width: 62ch; margin: 0; }
+.deadlock-world.survey-page .meta { display: inline-block; margin-bottom: 14px; font: 700 1.25rem/1.2 "Barlow Condensed", sans-serif; text-transform: uppercase; color: #8b3518; }
 
-.survey-hero-content {
-  max-width: 48rem;
-}
+.deadlock-world.survey-page .survey-form { display: grid; gap: 34px; }
+.deadlock-world.survey-page .survey-question-grid { display: grid; gap: 32px; padding-top: 34px; border-top: 2px dashed #10141566; }
+.deadlock-world.survey-page .form-field { display: grid; gap: 10px; min-width: 0; }
+.deadlock-world.survey-page .form-label { font: 700 1.5rem/1.25 "Barlow Condensed", sans-serif; color: #101415; }
+.deadlock-world.survey-page .form-hint { margin: 0; }
 
-.survey-hero-content p {
-  max-width: 40rem;
-}
+.deadlock-world.survey-page :is(.survey-textarea, .survey-file-input) { width: 100%; min-width: 0; border: 2px solid #101415; border-radius: 2px; background: #fffaf0; color: #101415; font: 400 1rem/1.6 "Manrope", sans-serif; }
+.deadlock-world.survey-page .survey-textarea { min-height: 9rem; padding: 14px 16px; resize: vertical; }
+.deadlock-world.survey-page .survey-textarea::placeholder { color: #6b6455; opacity: 1; }
+.deadlock-world.survey-page :is(.survey-textarea, .survey-file-input):focus-visible { outline: 3px solid #d95d2f; outline-offset: 2px; }
+.deadlock-world.survey-page .survey-file-input { padding: 12px; }
+.deadlock-world.survey-page .survey-file-input::file-selector-button { min-height: 44px; margin-right: 14px; padding: 8px 18px; border: 0; border-radius: 2px; background: #101415; color: #f7e9d5; font: 700 .9rem/1.2 "Manrope", sans-serif; cursor: pointer; }
 
-.survey-section {
-  padding-top: 0;
-}
+.deadlock-world.survey-page .survey-upload-panel { display: grid; gap: 16px; padding: 22px; border: 2px dashed #10141580; }
+.deadlock-world.survey-page .survey-upload-meta { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .9rem; font-weight: 700; }
+.deadlock-world.survey-page .survey-upload-feedback { font-size: .92rem; overflow-wrap: anywhere; }
+.deadlock-world.survey-page .survey-upload-feedback.is-error { font-weight: 700; color: #8b2414; }
+.deadlock-world.survey-page .survey-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 18px; }
+.deadlock-world.survey-page .survey-upload-empty { grid-column: 1 / -1; font-size: .92rem; }
+.deadlock-world.survey-page .survey-upload-thumb { min-width: 0; margin: 0; background: #101415; color: #f7e9d5; border: 5px solid #cfc0a5; box-shadow: 0 8px 16px #0004; transform: rotate(-1.4deg); }
+.deadlock-world.survey-page .survey-upload-thumb:nth-child(even) { transform: rotate(1.4deg); }
+.deadlock-world.survey-page .survey-upload-thumb img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.deadlock-world.survey-page .survey-upload-caption { display: block; padding: 8px 10px; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.survey-shell {
-  display: grid;
-  gap: 1.5rem;
-}
+.deadlock-world.survey-page .status-banner { padding: 16px 20px; background: #101415; color: #f7e9d5; border-left: 8px solid #e5bc73; }
+.deadlock-world.survey-page .status-banner.is-error { border-left-color: #d95d2f; }
 
-.survey-card {
-  position: relative;
-  overflow: hidden;
-  padding: clamp(1.4rem, 2vw, 2rem);
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(201, 168, 106, 0.16);
-  background: linear-gradient(180deg, rgba(18, 18, 17, 0.88), rgba(11, 11, 11, 0.96));
-  box-shadow: var(--shadow);
-}
+.deadlock-world.survey-page .survey-submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.deadlock-world.survey-page .survey-submit-note { margin: 0; font-size: .92rem; }
+.deadlock-world.survey-page .survey-button { font-family: "Manrope", sans-serif; cursor: pointer; }
+.deadlock-world.survey-page .survey-button[disabled] { opacity: .7; cursor: wait; transform: none; }
+.deadlock-world.survey-page .survey-state-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
 
-.survey-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 110% 70% at 50% 0%, rgba(201, 168, 106, 0.14), transparent 68%);
-}
-
-.survey-card > * {
-  position: relative;
-}
-
-.survey-card h2 {
-  font-size: clamp(1.8rem, 4vw, 2.7rem);
-}
-
-.survey-card p {
-  color: #f2eee6;
-}
-
-.survey-card--loading {
-  min-height: 16rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.8rem;
-}
-
-.survey-intro {
-  display: grid;
-  gap: 0.9rem;
-  margin-bottom: 1.8rem;
-}
-
-.survey-intro p {
-  max-width: 50rem;
-}
-
-.survey-form {
-  display: grid;
-  gap: 1.2rem;
-}
-
-.survey-question-grid {
-  display: grid;
-  gap: 1rem;
-}
-
-.form-field {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.form-label {
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.form-hint {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.survey-textarea,
-.survey-file-input {
-  width: 100%;
-  border: 1px solid rgba(201, 168, 106, 0.14);
-  border-radius: 18px;
-  background: rgba(20, 15, 9, 0.72);
-  color: var(--text);
-  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
-}
-
-.survey-textarea {
-  min-height: 8.5rem;
-  padding: 1rem 1.05rem;
-  resize: vertical;
-}
-
-.survey-file-input {
-  padding: 0.95rem 1rem;
-}
-
-.survey-textarea::placeholder {
-  color: #8a7d64;
-}
-
-.survey-textarea:focus,
-.survey-file-input:focus {
-  outline: none;
-  border-color: rgba(201, 168, 106, 0.72);
-  box-shadow: 0 0 0 4px rgba(201, 168, 106, 0.12);
-  background: rgba(20, 15, 9, 0.9);
-}
-
-.survey-upload-panel {
-  display: grid;
-  gap: 0.9rem;
-  padding: 1.1rem;
-  border-radius: 20px;
-  border: 1px dashed rgba(201, 168, 106, 0.22);
-  background: rgba(16, 12, 7, 0.45);
-}
-
-.survey-upload-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.survey-upload-feedback {
-  min-height: 1.4rem;
-  font-size: 0.92rem;
-  color: #f2eee6;
-}
-
-.survey-upload-feedback.is-error {
-  color: #ffb4b4;
-}
-
-.survey-upload-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 0.8rem;
-}
-
-.survey-upload-empty {
-  padding: 0.95rem 1rem;
-  border-radius: 16px;
-  background: rgba(20, 15, 9, 0.72);
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-.survey-upload-thumb {
-  overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid rgba(201, 168, 106, 0.14);
-  background: rgba(20, 15, 9, 0.82);
-}
-
-.survey-upload-thumb img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-}
-
-.survey-upload-caption {
-  display: block;
-  padding: 0.55rem 0.65rem 0.7rem;
-  color: var(--muted);
-  font-size: 0.78rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.status-banner {
-  padding: 0.9rem 1rem;
-  border-radius: 16px;
-  border: 1px solid rgba(201, 168, 106, 0.14);
-  background: rgba(20, 15, 9, 0.78);
-  color: #f2eee6;
-  font-size: 0.95rem;
-}
-
-.status-banner.is-error {
-  border-color: rgba(248, 113, 113, 0.42);
-  background: rgba(68, 17, 23, 0.5);
-}
-
-.status-banner.is-success {
-  border-color: rgba(102, 179, 155, 0.3);
-  background: rgba(8, 44, 31, 0.5);
-}
-
-.survey-submit-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.35rem;
-}
-
-.survey-submit-row .button {
-  min-width: 14rem;
-}
-
-.survey-submit-note {
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-.survey-button[disabled] {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.survey-state-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-  margin-top: 1.4rem;
-}
-
-@media (max-width: 720px) {
-  .survey-hero {
-    padding-top: 5.6rem;
-  }
-
-  .survey-card {
-    padding: 1.2rem;
-  }
-
-  .survey-submit-row .button {
-    width: 100%;
-    min-width: 0;
-  }
+@media (max-width: 600px) {
+  .deadlock-world.survey-page h2 { font-size: 2.05rem; }
+  .deadlock-world.survey-page .world-paper { padding-block: 52px 72px; }
+  .deadlock-world.survey-page .survey-upload-panel { padding: 16px 14px; }
+  .deadlock-world.survey-page .form-label { font-size: 1.35rem; }
+  .deadlock-world.survey-page .survey-submit-row .survey-button { width: 100%; }
 }

@@ -1,4 +1,3 @@
-import '../src/site.css'
 import './survey.css'
 
 const BUCKET_QUESTIONS = {
@@ -10,24 +9,24 @@ const BUCKET_QUESTIONS = {
     },
     {
       id: 'a2',
-      label: 'Was haettest du dir anders gewuenscht?',
-      placeholder: 'Was haette den Einstieg fuer dich leichter oder sinnvoller gemacht?',
+      label: 'Was hättest du dir anders gewünscht?',
+      placeholder: 'Was hätte den Einstieg für dich leichter oder sinnvoller gemacht?',
     },
   ],
   B: [
     {
       id: 'b1',
-      label: 'Was hat letztlich dazu gefuehrt, dass du gegangen bist?',
-      placeholder: 'Beschreibe gerne den Hauptgrund oder die Kombination aus mehreren Gruenden.',
+      label: 'Was hat letztlich dazu geführt, dass du gegangen bist?',
+      placeholder: 'Beschreibe gerne den Hauptgrund oder die Kombination aus mehreren Gründen.',
     },
     {
       id: 'b2',
-      label: 'Was haette dich gehalten?',
-      placeholder: 'Welche Aenderung, welches Angebot oder welches Verhalten haette fuer dich einen Unterschied gemacht?',
+      label: 'Was hätte dich gehalten?',
+      placeholder: 'Welche Änderung, welches Angebot oder welches Verhalten hätte für dich einen Unterschied gemacht?',
     },
     {
       id: 'b3',
-      label: 'Gab es einen konkreten Ausloeser?',
+      label: 'Gab es einen konkreten Auslöser?',
       placeholder: 'Wenn ja: was ist passiert, und in welchem Kontext?',
     },
   ],
@@ -35,12 +34,12 @@ const BUCKET_QUESTIONS = {
     {
       id: 'c1',
       label: 'Was hat dir auf dem Server gefehlt?',
-      placeholder: 'Zum Beispiel Inhalte, Leute, Struktur, Aktivitaet oder Orientierung.',
+      placeholder: 'Zum Beispiel Inhalte, Leute, Struktur, Aktivität oder Orientierung.',
     },
     {
       id: 'c2',
-      label: 'Was haette ihn fuer dich interessanter gemacht?',
-      placeholder: 'Welche Formate, Bereiche oder Verbesserungen haetten dir gefehlt?',
+      label: 'Was hätte ihn für dich interessanter gemacht?',
+      placeholder: 'Welche Formate, Bereiche oder Verbesserungen haben dir gefehlt?',
     },
   ],
 }
@@ -48,7 +47,7 @@ const BUCKET_QUESTIONS = {
 const EXTRA_QUESTION = {
   id: 'extra',
   label: 'Sonst noch etwas?',
-  placeholder: 'Alles, was du uns zusaetzlich mitgeben willst.',
+  placeholder: 'Alles, was du uns zusätzlich mitgeben willst.',
   required: false,
 }
 
@@ -56,47 +55,6 @@ const MAX_FILES = 5
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
 const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
-
-function syncYear() {
-  document.querySelectorAll('[data-current-year]').forEach((node) => {
-    node.textContent = String(new Date().getFullYear())
-  })
-}
-
-function setupNavDrawer() {
-  const toggle = document.querySelector('[data-menu-toggle]')
-  const drawer = document.getElementById('nav-drawer')
-  if (!toggle || !drawer) return
-
-  const iconMenu = toggle.querySelector('.icon-menu')
-  const iconClose = toggle.querySelector('.icon-close')
-
-  function setDrawerState(open) {
-    toggle.setAttribute('aria-expanded', String(open))
-    toggle.setAttribute('aria-label', open ? 'Menue schliessen' : 'Menue oeffnen')
-    drawer.classList.toggle('is-open', open)
-    drawer.setAttribute('aria-hidden', String(!open))
-    document.body.classList.toggle('menu-open', open)
-    if (iconMenu && iconClose) {
-      iconMenu.style.display = open ? 'none' : ''
-      iconClose.style.display = open ? '' : 'none'
-    }
-  }
-
-  toggle.addEventListener('click', () => {
-    setDrawerState(!drawer.classList.contains('is-open'))
-  })
-
-  drawer.querySelectorAll('[data-menu-close], .nav-drawer-link, .nav-drawer-cta').forEach((node) => {
-    node.addEventListener('click', () => setDrawerState(false))
-  })
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drawer.classList.contains('is-open')) {
-      setDrawerState(false)
-    }
-  })
-}
 
 function buildApiPath(token) {
   return `/api/leave-survey/${encodeURIComponent(token)}`
@@ -121,7 +79,7 @@ function createStateCard({ eyebrow, title, body, actions = [] }) {
 
   actions.forEach((action) => {
     const link = document.createElement('a')
-    link.className = `button ${action.variant === 'secondary' ? 'button-secondary' : 'button-primary'}`
+    link.className = `world-button world-button--${action.variant === 'secondary' ? 'ink-outline' : 'ink'}`
     link.href = action.href
     link.textContent = action.label
     actionsNode.appendChild(link)
@@ -137,6 +95,12 @@ function createStateCard({ eyebrow, title, body, actions = [] }) {
 
 function renderState(root, options) {
   root.replaceChildren(createStateCard(options))
+}
+
+function renderSubmitResult(options) {
+  const root = document.querySelector('[data-survey-root]')
+  renderState(root, options)
+  root.scrollIntoView({ block: 'center', behavior: 'instant' })
 }
 
 function renderLoading(root, title = 'Wir bereiten dein Formular vor.') {
@@ -208,7 +172,7 @@ function renderUploadPreview(previewRoot, files, urls) {
   if (files.length === 0) {
     const empty = document.createElement('div')
     empty.className = 'survey-upload-empty'
-    empty.textContent = 'Keine Bilder ausgewaehlt.'
+    empty.textContent = 'Keine Bilder ausgewählt.'
     previewRoot.appendChild(empty)
     return
   }
@@ -261,13 +225,13 @@ function createSurveyCard(token, data) {
 
   const eyebrow = document.createElement('span')
   eyebrow.className = 'meta'
-  eyebrow.textContent = 'Persoenliches Feedback'
+  eyebrow.textContent = 'Persönliches Feedback'
 
   const title = document.createElement('h2')
   title.textContent = `Hallo ${data.display_name || 'du'}`
 
   const description = document.createElement('p')
-  description.textContent = 'Danke, dass du dir noch kurz Zeit nimmst. Je konkreter dein Feedback ist, desto besser koennen wir daraus lernen.'
+  description.textContent = 'Danke, dass du dir noch kurz Zeit nimmst. Je konkreter dein Feedback ist, desto besser können wir daraus lernen.'
 
   intro.append(eyebrow, title, description)
 
@@ -328,7 +292,7 @@ function createSurveyCard(token, data) {
   submitRow.className = 'survey-submit-row'
 
   const submitButton = document.createElement('button')
-  submitButton.className = 'button button-primary survey-button'
+  submitButton.className = 'world-button world-button--ink survey-button'
   submitButton.type = 'submit'
   submitButton.textContent = 'Feedback absenden'
 
@@ -365,12 +329,12 @@ function createSurveyCard(token, data) {
       }
 
       if (!isAllowedImage(file)) {
-        messages.push(`"${file.name}" ist kein unterstuetztes Bildformat.`)
+        messages.push(`"${file.name}" ist kein unterstütztes Bildformat.`)
         return
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        messages.push(`"${file.name}" ist groesser als 5 MB.`)
+        messages.push(`"${file.name}" ist größer als 5 MB.`)
         return
       }
 
@@ -402,7 +366,7 @@ function createSurveyCard(token, data) {
 
     statusRoot.replaceChildren()
     submitButton.disabled = true
-    submitButton.textContent = 'Wird gesendet...'
+    submitButton.textContent = 'Wird gesendet …'
 
     try {
       const response = await fetch(buildApiPath(token), {
@@ -411,7 +375,7 @@ function createSurveyCard(token, data) {
       })
 
       if (response.ok) {
-        renderState(document.querySelector('[data-survey-root]'), {
+        renderSubmitResult({
           eyebrow: 'Vielen Dank',
           title: 'Dein Feedback ist angekommen.',
           body: 'Wir lesen alles intern und nutzen es, um den Server sinnvoll zu verbessern.',
@@ -423,9 +387,9 @@ function createSurveyCard(token, data) {
       }
 
       if (response.status === 404) {
-        renderState(document.querySelector('[data-survey-root]'), {
-          eyebrow: 'Link ungueltig',
-          title: 'Dieser Link ist ungueltig oder abgelaufen.',
+        renderSubmitResult({
+          eyebrow: 'Link ungültig',
+          title: 'Dieser Link ist ungültig oder abgelaufen.',
           body: 'Bitte nutze nur den aktuellen Link aus deiner Nachricht.',
           actions: [
             { href: '/', label: 'Zur Startseite', variant: 'secondary' },
@@ -435,10 +399,10 @@ function createSurveyCard(token, data) {
       }
 
       if (response.status === 409) {
-        renderState(document.querySelector('[data-survey-root]'), {
+        renderSubmitResult({
           eyebrow: 'Bereits abgeschickt',
           title: 'Danke, dein Feedback ist schon bei uns angekommen.',
-          body: 'Der persoenliche Link kann nur einmal verwendet werden.',
+          body: 'Der persönliche Link kann nur einmal verwendet werden.',
           actions: [
             { href: '/', label: 'Zur Startseite', variant: 'secondary' },
           ],
@@ -447,7 +411,7 @@ function createSurveyCard(token, data) {
       }
 
       if (response.status === 413) {
-        statusRoot.replaceChildren(createStatusBanner('error', 'Mindestens eine Datei ist zu gross. Erlaubt sind maximal 5 Bilder mit je 5 MB.'))
+        statusRoot.replaceChildren(createStatusBanner('error', 'Mindestens eine Datei ist zu groß. Erlaubt sind maximal 5 Bilder mit je 5 MB.'))
         return
       }
 
@@ -482,7 +446,7 @@ async function loadSurvey(root, token) {
   } catch {
     renderState(root, {
       eyebrow: 'Verbindung fehlgeschlagen',
-      title: 'Die Survey-Seite konnte nicht geladen werden.',
+      title: 'Dein Formular konnte nicht geladen werden.',
       body: 'Bitte versuche es in ein paar Minuten erneut.',
       actions: [
         { href: '/', label: 'Zur Startseite', variant: 'secondary' },
@@ -493,8 +457,8 @@ async function loadSurvey(root, token) {
 
   if (response.status === 404) {
     renderState(root, {
-      eyebrow: 'Link ungueltig',
-      title: 'Dieser Link ist ungueltig oder abgelaufen.',
+      eyebrow: 'Link ungültig',
+      title: 'Dieser Link ist ungültig oder abgelaufen.',
       body: 'Bitte nutze nur den aktuellen Link aus deiner Nachricht.',
       actions: [
         { href: '/', label: 'Zur Startseite', variant: 'secondary' },
@@ -507,7 +471,7 @@ async function loadSurvey(root, token) {
     renderState(root, {
       eyebrow: 'Fehler',
       title: 'Wir konnten dein Formular gerade nicht vorbereiten.',
-      body: 'Bitte versuche es spaeter erneut.',
+      body: 'Bitte versuche es später erneut.',
       actions: [
         { href: '/', label: 'Zur Startseite', variant: 'secondary' },
       ],
@@ -521,7 +485,7 @@ async function loadSurvey(root, token) {
     renderState(root, {
       eyebrow: 'Bereits abgeschickt',
       title: 'Danke, dein Feedback ist schon bei uns angekommen.',
-      body: 'Der persoenliche Link kann nur einmal verwendet werden.',
+      body: 'Der persönliche Link kann nur einmal verwendet werden.',
       actions: [
         { href: '/', label: 'Zur Startseite', variant: 'secondary' },
       ],
@@ -534,8 +498,6 @@ async function loadSurvey(root, token) {
 
 function boot() {
   document.documentElement.classList.add('js')
-  syncYear()
-  setupNavDrawer()
 
   const root = document.querySelector('[data-survey-root]')
   if (!root) return
@@ -543,9 +505,9 @@ function boot() {
   const token = new URLSearchParams(window.location.search).get('t')?.trim()
   if (!token) {
     renderState(root, {
-      eyebrow: 'Kein Token gefunden',
-      title: 'Dieser Link ist unvollstaendig.',
-      body: 'Bitte oeffne den persoenlichen Survey-Link direkt aus der Nachricht.',
+      eyebrow: 'Link unvollständig',
+      title: 'Hier fehlt ein Teil deines Links.',
+      body: 'Bitte öffne den persönlichen Link direkt aus deiner Nachricht.',
       actions: [
         { href: '/', label: 'Zur Startseite', variant: 'secondary' },
       ],

@@ -17,55 +17,65 @@
 <meta name="twitter:description" content="Movement Coach der Deutschen Deadlock Community.">
 <meta name="twitter:image" content="https://deutsche-deadlock-community.de/dato/avatar.png">
 <link rel="icon" href="/brand/logo/favicon-64.png" sizes="64x64">
+<link rel="stylesheet" href="/brand/tokens.css">
+<link rel="stylesheet" href="/brand/nav.css">
+<link rel="stylesheet" href="/brand/world.css">
 <link rel="stylesheet" href="style.css">
+<script src="/brand/nav.js" defer></script>
 </head>
-<body>
-<main class="wrap">
-  <div class="hero">
-    <img class="hero-banner" src="banner.png" alt="" aria-hidden="true">
-  </div>
-  <header class="head">
-    <img class="avatar" src="avatar.png" width="112" height="112" alt="Avatar von dato">
-    <h1 class="name">dato</h1>
-    <p class="role">Movement Coach der Deutschen Deadlock Community</p>
-    <p class="bio">Deadlock-Movement erklärt, von den Basics bis zum High-Rank-Kram.</p>
+<body class="deadlock-world world-page dato-page">
+  <a class="world-skip" href="#main">Zum Inhalt springen</a>
+  <header class="world-header">
+    <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+      <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+      <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+    </a>
+    <nav class="world-nav" aria-label="Community-Wege">
+      <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
+      <a class="world-button" href="/beitreten/">Beitreten</a>
+    </nav>
   </header>
-
-  <nav class="links" aria-label="Kanäle von dato">
-    <a class="card" href="https://www.youtube.com/@datoQT" target="_blank" rel="noopener">
-      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.5 15.5v-7l6.3 3.5-6.3 3.5z"/></svg></span>
-      <span class="label">YouTube<span>@datoQT</span></span>
-      <span class="chev" aria-hidden="true">&rsaquo;</span>
-    </a>
-    <a class="card" href="https://www.twitch.tv/datoqt" target="_blank" rel="noopener">
-      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.64 5.93h1.43v4.28h-1.43m3.93-4.28H17v4.28h-1.43M7 2 3.43 5.57v12.86h4.28V22l3.58-3.58h2.85L20.57 12V2H7zm12.14 9.29-2.85 2.85h-2.86l-2.5 2.5v-2.5H7.71V3.43h11.43z"/></svg></span>
-      <span class="label">Twitch<span>twitch.tv/datoqt</span></span>
-      <span class="chev" aria-hidden="true">&rsaquo;</span>
-    </a>
-    <a class="card" href="https://www.tiktok.com/@dato.deadlock" target="_blank" rel="noopener">
-      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 5.82a4.28 4.28 0 0 1-1.06-2.82h-3.1v12.86a2.59 2.59 0 1 1-1.85-2.48V10.2a5.68 5.68 0 1 0 4.94 5.64V9.9a7.35 7.35 0 0 0 4.3 1.38V8.17a4.28 4.28 0 0 1-3.23-2.35z"/></svg></span>
-      <span class="label">TikTok<span>@dato.deadlock</span></span>
-      <span class="chev" aria-hidden="true">&rsaquo;</span>
-    </a>
-    <a class="card" href="https://www.instagram.com/datoqt" target="_blank" rel="noopener">
-      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.42.56.22.96.48 1.38.9.42.42.68.82.9 1.38.17.42.37 1.06.42 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.42 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.17-1.06.37-2.23.42-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.42a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.17-.42-.37-1.06-.42-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.42-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.43-.17 1.06-.37 2.23-.42 1.27-.06 1.65-.07 4.85-.07M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.3-1.46.72-2.12 1.38C1.36 2.67.94 3.34.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.8.72 1.47 1.38 2.13.66.66 1.33 1.08 2.12 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.8-.3 1.47-.72 2.13-1.38.66-.66 1.08-1.33 1.38-2.13.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.9 5.9 0 0 0-1.38-2.12A5.9 5.9 0 0 0 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0z"/><path d="M12 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84M12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"/><circle cx="18.41" cy="5.59" r="1.44"/></svg></span>
-      <span class="label">Instagram<span>@datoqt</span></span>
-      <span class="chev" aria-hidden="true">&rsaquo;</span>
-    </a>
-    <a class="card" href="https://discord.gg/hPrNKDFQ9a" target="_blank" rel="noopener">
-      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.43 3c-.24.42-.46.86-.63 1.28a18.3 18.3 0 0 0-5.6 0A12.6 12.6 0 0 0 8.57 3a19.7 19.7 0 0 0-4.89 1.37C.57 9 .07 13.48.35 17.9a19.9 19.9 0 0 0 6 3.03c.48-.66.91-1.36 1.28-2.08-.7-.26-1.37-.59-2.02-.97l.5-.36a14.2 14.2 0 0 0 12.1 0l.5.36c-.65.38-1.32.71-2.03.97.37.72.8 1.42 1.28 2.08a19.8 19.8 0 0 0 6-3.03c.33-5.12-.56-9.56-3.42-13.53zM8.02 15.2c-1.18 0-2.15-1.08-2.15-2.4s.95-2.42 2.15-2.42 2.17 1.1 2.15 2.42c0 1.32-.95 2.4-2.15 2.4zm7.96 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.42 2.15-2.42 2.17 1.1 2.15 2.42c0 1.32-.94 2.4-2.15 2.4z"/></svg></span>
-      <span class="label">datos Discord<span>Tritt datos Server bei</span></span>
-      <span class="chev" aria-hidden="true">&rsaquo;</span>
-    </a>
-
-    <div class="divider">Community</div>
-
-    <a class="card discord" href="https://discord.gg/CyasfRYSbn" target="_blank" rel="noopener">
-      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.43 3c-.24.42-.46.86-.63 1.28a18.3 18.3 0 0 0-5.6 0A12.6 12.6 0 0 0 8.57 3a19.7 19.7 0 0 0-4.89 1.37C.57 9 .07 13.48.35 17.9a19.9 19.9 0 0 0 6 3.03c.48-.66.91-1.36 1.28-2.08-.7-.26-1.37-.59-2.02-.97l.5-.36a14.2 14.2 0 0 0 12.1 0l.5.36c-.65.38-1.32.71-2.03.97.37.72.8 1.42 1.28 2.08a19.8 19.8 0 0 0 6-3.03c.33-5.12-.56-9.56-3.42-13.53zM8.02 15.2c-1.18 0-2.15-1.08-2.15-2.4s.95-2.42 2.15-2.42 2.17 1.1 2.15 2.42c0 1.32-.95 2.4-2.15 2.4zm7.96 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.42 2.15-2.42 2.17 1.1 2.15 2.42c0 1.32-.94 2.4-2.15 2.4z"/></svg></span>
-      <span class="label">Deutsche Deadlock Community auf Discord<span>Tritt dem Server bei</span></span>
-      <span class="chev" aria-hidden="true">&rsaquo;</span>
-    </a>
-  </nav>
-</main>
+  <main id="main">
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture"><source type="image/avif" srcset="/brand/world/chinatown-960.avif 960w, /brand/world/chinatown-1920.avif 1920w" sizes="100vw"><img src="/brand/world/chinatown-1920.webp" srcset="/brand/world/chinatown-960.webp 960w, /brand/world/chinatown-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="Chinatown bei Nacht mit roten Neonschildern"></picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <img class="dato-avatar" src="avatar.webp" width="320" height="320" alt="Avatar von dato">
+          <p class="world-invitation">Movement Coach der Deutschen Deadlock Community</p>
+          <h1>dato</h1>
+          <p>Deadlock-Movement erklärt, von den Basics bis zum High-Rank-Kram.</p>
+        </div>
+      </div>
+    </section>
+    <section class="world-paper" aria-labelledby="kanaele-titel">
+      <div class="world-wrap">
+        <div class="dato-intro">
+          <h2 id="kanaele-titel">Hier findest du dato</h2>
+          <div class="world-framed"><img src="banner.webp" width="1024" height="361" alt="Banner von dato mit dem Schriftzug Hunt them all"></div>
+        </div>
+        <ul class="channel-grid" aria-label="Kanäle von dato">
+          <li><a class="channel channel--youtube" href="https://www.youtube.com/@datoQT" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.5 15.5v-7l6.3 3.5-6.3 3.5z"/></svg><span class="channel-copy"><strong>YouTube</strong><span>@datoQT</span></span></a></li>
+          <li><a class="channel channel--twitch" href="https://www.twitch.tv/datoqt" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M11.64 5.93h1.43v4.28h-1.43m3.93-4.28H17v4.28h-1.43M7 2 3.43 5.57v12.86h4.28V22l3.58-3.58h2.85L20.57 12V2H7zm12.14 9.29-2.85 2.85h-2.86l-2.5 2.5v-2.5H7.71V3.43h11.43z"/></svg><span class="channel-copy"><strong>Twitch</strong><span>twitch.tv/datoqt</span></span></a></li>
+          <li><a class="channel channel--tiktok" href="https://www.tiktok.com/@dato.deadlock" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 5.82a4.28 4.28 0 0 1-1.06-2.82h-3.1v12.86a2.59 2.59 0 1 1-1.85-2.48V10.2a5.68 5.68 0 1 0 4.94 5.64V9.9a7.35 7.35 0 0 0 4.3 1.38V8.17a4.28 4.28 0 0 1-3.23-2.35z"/></svg><span class="channel-copy"><strong>TikTok</strong><span>@dato.deadlock</span></span></a></li>
+          <li><a class="channel channel--instagram" href="https://www.instagram.com/datoqt" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.42.56.22.96.48 1.38.9.42.42.68.82.9 1.38.17.42.37 1.06.42 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.42 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.17-1.06.37-2.23.42-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.42a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.17-.42-.37-1.06-.42-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.42-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.43-.17 1.06-.37 2.23-.42 1.27-.06 1.65-.07 4.85-.07M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.3-1.46.72-2.12 1.38C1.36 2.67.94 3.34.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.8.72 1.47 1.38 2.13.66.66 1.33 1.08 2.12 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.8-.3 1.47-.72 2.13-1.38.66-.66 1.08-1.33 1.38-2.13.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.9 5.9 0 0 0-1.38-2.12A5.9 5.9 0 0 0 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0z"/><path d="M12 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84M12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4z"/><circle cx="18.41" cy="5.59" r="1.44"/></svg><span class="channel-copy"><strong>Instagram</strong><span>@datoqt</span></span></a></li>
+          <li><a class="channel channel--discord" href="https://discord.gg/hPrNKDFQ9a" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.43 3c-.24.42-.46.86-.63 1.28a18.3 18.3 0 0 0-5.6 0A12.6 12.6 0 0 0 8.57 3a19.7 19.7 0 0 0-4.89 1.37C.57 9 .07 13.48.35 17.9a19.9 19.9 0 0 0 6 3.03c.48-.66.91-1.36 1.28-2.08-.7-.26-1.37-.59-2.02-.97l.5-.36a14.2 14.2 0 0 0 12.1 0l.5.36c-.65.38-1.32.71-2.03.97.37.72.8 1.42 1.28 2.08a19.8 19.8 0 0 0 6-3.03c.33-5.12-.56-9.56-3.42-13.53zM8.02 15.2c-1.18 0-2.15-1.08-2.15-2.4s.95-2.42 2.15-2.42 2.17 1.1 2.15 2.42c0 1.32-.95 2.4-2.15 2.4zm7.96 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.42 2.15-2.42 2.17 1.1 2.15 2.42c0 1.32-.94 2.4-2.15 2.4z"/></svg><span class="channel-copy"><strong>datos Discord</strong><span>Tritt datos Server bei</span></span></a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="world-chapter world-chapter--blue">
+      <div class="world-wrap world-collage">
+        <div class="world-framed"><picture><source type="image/avif" srcset="/brand/world/club-960.avif 960w, /brand/world/club-1920.avif 1920w" sizes="(max-width: 800px) 100vw, 800px"><img src="/brand/world/club-1920.webp" srcset="/brand/world/club-960.webp 960w, /brand/world/club-1920.webp 1920w" sizes="(max-width: 800px) 100vw, 800px" width="1920" height="1080" loading="lazy" alt=""></picture></div>
+        <div class="world-collage-copy"><h2>Deutsche Deadlock Community</h2><p>Hier coacht dato. Auf unserem Discord findest du außerdem Mitspieler für die nächste Runde.</p><div class="world-actions"><a class="world-button" href="https://discord.gg/CyasfRYSbn" target="_blank" rel="noopener">Discord beitreten</a><a class="world-button world-button--outline" href="/">Zur Startseite</a></div></div>
+      </div>
+    </section>
+  </main>
+  <footer class="world-footer">
+    <div class="world-footer-top">
+      <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+      <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+      <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+    </div>
+    <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung.</p>
+  </footer>
 </body>
 </html>
