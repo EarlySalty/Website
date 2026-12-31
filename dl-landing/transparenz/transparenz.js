@@ -204,12 +204,12 @@ buildTable(
   // Leere Zellen bewusst neutral statt goldgetönt — sonst liest sich
   // "kein Monat gearbeitet" wie "ein bisschen gearbeitet".
   const stufen = [
-    { ab: 0, farbe: 'rgba(242,238,230,0.045)', text: 'keine Arbeit' },
-    { ab: 1, farbe: 'rgba(201,168,106,0.26)', text: 'bis 15 h' },
-    { ab: 16, farbe: 'rgba(201,168,106,0.45)', text: '16–40 h' },
-    { ab: 41, farbe: 'rgba(210,180,116,0.65)', text: '41–80 h' },
-    { ab: 81, farbe: 'rgba(224,197,138,0.85)', text: '81–130 h' },
-    { ab: 131, farbe: '#efd49d', text: 'über 130 h' },
+    { ab: 0, farbe: 'rgba(247,233,213,0.05)', text: 'keine Arbeit' },
+    { ab: 1, farbe: 'rgba(247,233,213,0.2)', text: 'bis 15 h' },
+    { ab: 16, farbe: 'rgba(247,233,213,0.36)', text: '16–40 h' },
+    { ab: 41, farbe: 'rgba(247,233,213,0.54)', text: '41–80 h' },
+    { ab: 81, farbe: 'rgba(247,233,213,0.74)', text: '81–130 h' },
+    { ab: 131, farbe: '#f7e9d5', text: 'über 130 h' },
   ];
   const stufeVon = (v) => stufen.filter((s) => v >= s.ab).pop();
 
