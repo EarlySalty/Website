@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FAVICON = '<link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">'
+FAVICON = r'<link rel="icon" type="image/png" href="/brand/logo/favicon-64\.png"\s*/?>'
 HTML_SOURCES = [
     ROOT / "deco-elevator-new/index.html",
     ROOT / "dl-landing/index.html",
@@ -34,7 +34,7 @@ class Phase0ContractTest(unittest.TestCase):
         for path in HTML_SOURCES:
             with self.subTest(path=path.relative_to(ROOT)):
                 html = path.read_text()
-                self.assertIn(FAVICON, html)
+                self.assertRegex(html, FAVICON)
                 self.assertNotRegex(html, r'href="(?:%BASE_URL%)?favicon\.svg|/new/assets/logos/favicon\.svg')
 
     def test_header_logos_use_optimized_variant(self) -> None:
@@ -79,7 +79,7 @@ class Phase0ContractTest(unittest.TestCase):
 
     def test_patch_renders_before_deferred_asset_catalog(self) -> None:
         source = (ROOT / "dl-patch/src/patch.js").read_text()
-        dashboard = re.search(r"async function loadDashboard\(\)\s*\{(.*?)\n\}", source, re.DOTALL).group(1)
+        dashboard = re.search(r"async function readDashboard\([^)]*\)\s*\{(.*?)\n\}", source, re.DOTALL).group(1)
         render_at = dashboard.index("render()")
         defer_at = dashboard.index("window.setTimeout")
         assets_at = dashboard.index("loadAssetCatalog()", defer_at)

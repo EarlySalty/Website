@@ -73,7 +73,8 @@ class DiscordBrief(unittest.TestCase):
 
     def test_robots_allow_fuer_trainingscrawler(self):
         robots = ROBOTS.read_text(encoding="utf-8")
-        self.assertGreaterEqual(robots.count("Allow: /wohin/"), 2)
+        self.assertIn("User-agent: *\nAllow: /\n", robots)
+        self.assertNotRegex(robots, r"(?m)^Disallow: /(?:wohin.*)?$")
 
     def test_alte_url_leitet_weiter(self):
         redir = REDIR.read_text(encoding="utf-8")

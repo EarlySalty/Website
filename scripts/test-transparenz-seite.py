@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "dl-landing" / "transparenz" / "index.html"
 DATA = ROOT / "dl-landing" / "transparenz" / "transparenz.js"
+CHARTS = ROOT / "dl-landing" / "src" / "charts.js"
 VITE = ROOT / "dl-landing" / "vite.config.js"
 SITEMAP = ROOT / "dl-landing" / "public" / "sitemap.xml"
 NAV = ROOT / "dl-brand" / "nav.js"
@@ -271,6 +272,8 @@ class TransparenzSeite(unittest.TestCase):
         laufzeit |= set(re.findall(r"className = '([^']+)'", self.data))
         # SVG-Elemente bekommen ihre Klasse über setAttribute im svgEl-Helfer
         laufzeit |= set(re.findall(r"class: '([^']+)'", self.data))
+        laufzeit |= set(re.findall(r"(?:mark|hit)Class: '([^']+)'", self.data))
+        laufzeit |= {f"tp-{name}" for name in re.findall(r"\$\{p\}-([a-z0-9-]+)", CHARTS.read_text(encoding="utf-8"))}
         definiert = set(re.findall(r"\.(tp-[a-z0-9-]+)", self.page))
         verwaist = sorted(definiert - benutzt - laufzeit)
         self.assertFalse(verwaist, f"CSS ohne Verwendung: {verwaist}")

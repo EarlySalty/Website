@@ -10,7 +10,7 @@ NAV = ROOT / "dl-brand" / "nav.js"
 CSS = ROOT / "dl-brand" / "nav.css"
 SPEC = ROOT / "dl-brand" / "speculation.json"
 SITEMAP = ROOT / "dl-landing" / "public" / "sitemap.xml"
-CADDY = Path("/home/nathanael/repos/Caddy/hosts/v50671/Caddyfile")
+CADDY = Path("/home/nathanael/Documents/Caddy/hosts/v50671/sites/ddc.caddy")
 
 
 class PreferredSourceContract(unittest.TestCase):
