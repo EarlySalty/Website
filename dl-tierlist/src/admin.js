@@ -270,7 +270,6 @@ function createHeroDraft(hero) {
     builds_meta: [],
     loaded: false,
     loading: null,
-    loadError: false,
     saving: false,
     dirty: {
       description: false,
@@ -1124,7 +1123,6 @@ async function loadSettings() {
 }
 
 async function fetchHeroDetails(draft) {
-  draft.loadError = false
   try {
     const payload = await api(`/api/admin/hero/${encodeURIComponent(draft.hero_id)}`)
     const hero = payload.hero ?? payload
@@ -1133,7 +1131,6 @@ async function fetchHeroDetails(draft) {
     }
     applyHeroPayload(draft, hero)
   } catch (error) {
-    draft.loadError = true
     handleSessionError(error)
   }
 }

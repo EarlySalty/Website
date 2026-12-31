@@ -5,7 +5,7 @@ Dieses Dokument beschreibt die HTTP-Schnittstellen, die das Backend für die Tie
 ## Auth
 
 - Authentifizierung via `master_dash_session` Cookie (Discord OAuth2 Flow)
-- Login: `https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fbuilds%2Fadmin%2F`. Nach der Anmeldung geht es zurück auf `https://deutsche-deadlock-community.de/builds/admin/`. Quelle für Route und Rücksprungziel: `TIERLIST_ADMIN_URL` in Deadlock-Bots, `rust/crates/dl-dashboard/src/web.rs`.
+- Login: `https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fbuilds%2Fadmin%2F`. Nach der Anmeldung geht es zurück auf `https://deutsche-deadlock-community.de/builds/admin/`. Quelle für Route und Rücksprungziel: `TIERLIST_ADMIN_URL` in Deadlock-Bots, `rust/crates/dl-dashboard/src/web.rs`. Live geprüft am 31.12.2026 mit Release `c6269bf3e`: Die Route leitet mit 302 zu Discord weiter, und der Rückweg `/callback/discord` behält das Ziel `/builds/admin/`.
 - Session läuft über den bestehenden Deadlock-Bots Auth-Flow
 
 ---
@@ -129,7 +129,7 @@ Gibt den aktuell eingeloggten Admin zurück. Wird vom Frontend zur Auth-Prüfung
 
 ### `GET /api/heroes`
 
-Gibt alle konfigurierten Heroes zurück. Optional – Frontend kann auch statisches `heroes.json` nutzen.
+Gibt alle konfigurierten Heroes zurück. Einen statischen Ersatz gibt es nicht.
 
 **Auth:** nicht erforderlich
 

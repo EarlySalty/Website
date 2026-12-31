@@ -17,6 +17,7 @@ const state = {
   bucket: getInitialBucket(),
   snapshots: [],
   heroCatalog: new Map(),
+  loadId: 0,
 }
 
 function qs(id) {
@@ -172,6 +173,8 @@ async function loadHistoryForBucket(bucket) {
   state.bucket = normalizeBucket(bucket)
   persistBucket(state.bucket)
   syncBucketInUrl(state.bucket)
+  state.loadId += 1
+  const loadId = state.loadId
   qs('history-container').innerHTML = '<div class="loading-state">Lade Verlauf…</div>'
 
   try {
@@ -179,12 +182,18 @@ async function loadHistoryForBucket(bucket) {
       fetchTierlistHistory(state.bucket),
       fetchHeroCatalog(),
     ])
+    if (loadId !== state.loadId) {
+      return
+    }
 
     state.snapshots = Array.isArray(history?.snapshots) ? history.snapshots : []
     state.heroCatalog = resolveHeroCatalog(heroes)
     renderHistory()
   } catch (error) {
     console.error('Verlauf konnte nicht geladen werden:', error)
+    if (loadId !== state.loadId) {
+      return
+    }
     qs('history-container').innerHTML =
       '<div class="error-state">Verlauf konnte nicht geladen werden.</div>'
   }
