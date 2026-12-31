@@ -44,406 +44,168 @@
   </script>
 
   <style>
-    /* ══════════════════════════════════════════════════════════════
-       Transparenz-Seite — eigene Bausteine.
-       Basis (Farben, Schriften, Header/Footer) kommt aus tokens.css
-       und site.css. Hier nur, was diese Seite zusätzlich braucht:
-       Kennzahl-Kacheln, Diagramme, Kapitel-Rhythmus.
-       Diagramm-Farben: Gold = Hauptserie, Teal = Vergleichsserie.
-       Nie mehr als zwei Serien pro Diagramm.
-       ══════════════════════════════════════════════════════════════ */
-
     .tp-main { padding-top: 0; }
+    .deadlock-world.world-page.world-transparenz .tp-hero--rest { padding: 56px 0 92px; background: #101415; color: #f7e9d5; --quiet: #d4c5ae; }
+    .deadlock-world.world-page.world-transparenz .tp-hero-lede { max-width: 72ch; margin: 0; color: inherit; font-size: 1.1rem; line-height: 1.75; }
+    .deadlock-world.world-page.world-transparenz .tp-stamp { max-width: 72ch; margin: 24px 0 0; color: var(--quiet); font-size: .92rem; line-height: 1.6; }
+    .deadlock-world.world-page.world-transparenz .tp-stamp b { color: #f7e9d5; }
 
-    /* ── Kapitel-Rhythmus ───────────────────────────────────────── */
-    .tp-section { padding: clamp(3.5rem, 8vw, 6.5rem) 0; position: relative; }
-    .tp-section + .tp-section { border-top: 1px solid var(--line-soft); }
-    .tp-section--tint { background: linear-gradient(180deg, rgba(201,168,106,0.035), transparent 70%); }
+    .deadlock-world.world-page.world-transparenz .tp-section { position: relative; padding: 92px 0 100px; border: 0; background: #101415; color: #f7e9d5; --quiet: #d4c5ae; --rule: #f7e9d533; scroll-margin-top: 80px; }
+    .deadlock-world.world-page.world-transparenz .tp-section.world-paper { background: #f7e9d5; color: #101415; --quiet: #4f483d; --rule: #10141540; }
+    .deadlock-world.world-page.world-transparenz .tp-section.world-chapter--blue { padding-bottom: 116px; background: #143740; }
+    .deadlock-world.world-page.world-transparenz .tp-head { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 72px; align-items: start; }
+    .deadlock-world.world-page.world-transparenz .tp-eyebrow { margin: 0 0 10px; color: var(--quiet); font-size: .95rem; line-height: 1.4; }
+    .deadlock-world.world-page.world-transparenz .tp-h2 { margin: 0; color: inherit; font-size: clamp(2.1rem, 3.3vw, 2.9rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
 
-    .tp-eyebrow {
-      display: inline-flex; align-items: center; gap: 0.55rem;
-      font-family: var(--font-body); font-size: 0.72rem; font-weight: 700;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      color: var(--gold); margin: 0 0 0.9rem;
-    }
-    .tp-eyebrow::before {
-      content: ''; width: 26px; height: 1px; background: var(--gold-border);
-    }
-    .tp-h2 {
-      font-family: var(--font-display); font-weight: 700;
-      font-size: clamp(1.65rem, 3.4vw, 2.5rem); line-height: 1.15;
-      margin: 0 0 0.7rem; color: var(--bone); letter-spacing: -0.01em;
-    }
-    .tp-lede {
-      max-width: 62ch; color: var(--bone-dim);
-      font-size: clamp(1rem, 1.5vw, 1.09rem); line-height: 1.7; margin: 0;
-    }
-    .tp-lede + .tp-lede { margin-top: 0.9rem; }
-    .tp-lede strong { color: var(--bone); font-weight: 600; }
+    .deadlock-world.world-page.world-transparenz .tp-figure { margin: 56px 0 0; padding: 28px 28px 24px; background: #151a1c; border: 1px solid #f7e9d526; color: #f7e9d5; --quiet: #d4c5ae; --rule: #f7e9d526; }
+    .deadlock-world.world-page.world-transparenz .tp-figure + .tp-figure { margin-top: 24px; }
+    .deadlock-world.world-page.world-transparenz .tp-figure-head { margin-bottom: 24px; }
+    .deadlock-world.world-page.world-transparenz .tp-figure-title { margin: 0 0 6px; color: inherit; font-family: "Barlow Condensed", sans-serif; font-size: 1.65rem; font-weight: 700; line-height: 1.15; text-transform: uppercase; }
+    .deadlock-world.world-page.world-transparenz .tp-figure-note { max-width: 72ch; margin: 0; color: var(--quiet); font-size: .9rem; line-height: 1.6; }
+    .deadlock-world.world-page.world-transparenz .tp-chart { position: relative; width: 100%; }
+    .deadlock-world.world-page.world-transparenz .tp-chart svg { display: block; width: 100%; height: auto !important; max-height: none !important; overflow: visible; }
+    .deadlock-world.world-page.world-transparenz .tp-chart text { font-family: "Manrope", sans-serif; fill: #d4c5ae; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-line { stroke: #f7e9d51f; stroke-width: 1; }
+    .deadlock-world.world-page.world-transparenz .tp-axis-label { font-size: 11px; }
+    .deadlock-world.world-page.world-transparenz [data-chart="joins"] .tp-axis-label:has(+ .tp-bar-hit[data-idx="21"]) { display: none; }
+    .deadlock-world.world-page.world-transparenz .tp-value-label { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-bar { fill: #c9bda7; transition: opacity .18s ease; }
+    .deadlock-world.world-page.world-transparenz .tp-bar-hit { fill: transparent; cursor: pointer; }
+    .deadlock-world.world-page.world-transparenz .tp-chart.is-hovering .tp-bar { opacity: .42; }
+    .deadlock-world.world-page.world-transparenz .tp-chart.is-hovering .tp-bar.is-active { opacity: 1; }
+    .deadlock-world.world-page.world-transparenz .tp-tooltip { position: absolute; z-index: 10; padding: 10px 14px; background: #f7e9d5; color: #101415; opacity: 0; pointer-events: none; transform: translate(-50%, -100%); transition: opacity .12s ease; white-space: nowrap; }
+    .deadlock-world.world-page.world-transparenz .tp-tooltip.is-visible { opacity: 1; }
+    .deadlock-world.world-page.world-transparenz .tp-tooltip-key { margin-bottom: 4px; font-size: .85rem; font-weight: 700; }
+    .deadlock-world.world-page.world-transparenz .tp-tooltip-row { display: flex; gap: 14px; font-size: .88rem; line-height: 1.5; }
+    .deadlock-world.world-page.world-transparenz .tp-tooltip-row i { display: none; }
+    .deadlock-world.world-page.world-transparenz .tp-tooltip-row b { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-table-toggle { min-height: 44px; margin-top: 14px; padding: 8px 0; border: 0; background: none; color: #f7e9d5; font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+    .deadlock-world.world-page.world-transparenz .tp-table-toggle:hover { text-decoration-thickness: 2px; }
+    .deadlock-world.world-page.world-transparenz .tp-table-wrap { display: none; margin-top: 12px; overflow-x: auto; }
+    .deadlock-world.world-page.world-transparenz .tp-table-wrap.is-open { display: block; }
+    .deadlock-world.world-page.world-transparenz .tp-table-wrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .deadlock-world.world-page.world-transparenz .tp-table-wrap th, .deadlock-world.world-page.world-transparenz .tp-table-wrap td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); color: var(--quiet); text-align: left; }
+    .deadlock-world.world-page.world-transparenz .tp-table-wrap th { color: inherit; font-weight: 700; white-space: nowrap; }
+    .deadlock-world.world-page.world-transparenz .tp-table-wrap :is(th, td):not(:first-child) { padding-inline: 12px 0; text-align: right; font-variant-numeric: tabular-nums; }
 
-    /* ── Hero ────────────────────────────────────────────────────── */
-    .tp-hero {
-      padding: clamp(5rem, 12vw, 8.5rem) 0 clamp(3rem, 6vw, 4.5rem);
-      position: relative; overflow: hidden;
-    }
-    .tp-hero.tp-hero--rest { padding: 34px 0 40px; background: none; }
-    .tp-hero::after {
-      content: ''; position: absolute; inset: auto 0 0 0; height: 1px;
-      background: linear-gradient(90deg, transparent, var(--gold-border), transparent);
-    }
-    .tp-hero h1 {
-      font-family: var(--font-display); font-weight: 800;
-      font-size: clamp(2.1rem, 6vw, 4rem); line-height: 1.05;
-      letter-spacing: -0.025em; margin: 0 0 1.1rem; max-width: 18ch;
-    }
-    .tp-hero h1 em {
-      font-style: normal; color: var(--gold);
-    }
-    .tp-hero-lede {
-      max-width: 60ch; font-size: clamp(1.02rem, 1.8vw, 1.18rem);
-      line-height: 1.72; color: var(--bone-dim); margin: 0;
-    }
-    .tp-stamp {
-      display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
-      margin-top: 1.8rem; padding: 0.55rem 0.95rem;
-      border: 1px solid var(--line-soft); border-radius: 999px;
-      background: rgba(22,22,22,0.6);
-      font-size: 0.79rem; color: var(--bone-faint);
-    }
-    .tp-stamp b { color: var(--bone-dim); font-weight: 600; }
+    .deadlock-world.world-page.world-transparenz .tp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 56px; }
+    .deadlock-world.world-page.world-transparenz .tp-tile { padding-top: 18px; border-top: 4px solid currentColor; }
+    .deadlock-world.world-page.world-transparenz .tp-tile-num { display: block; font-family: "Barlow Condensed", sans-serif; font-size: clamp(2.7rem, 4.4vw, 3.8rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-tile-label { display: block; margin-top: 10px; font-weight: 700; line-height: 1.4; }
+    .deadlock-world.world-page.world-transparenz .tp-tile-sub { display: block; margin-top: 4px; color: var(--quiet); font-size: .9rem; line-height: 1.5; }
 
-    /* ── Kennzahl-Kacheln ────────────────────────────────────────── */
-    .tp-tiles {
-      display: grid; gap: 1px; margin-top: clamp(2.5rem, 5vw, 3.5rem);
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      background: var(--line-soft);
-      border: 1px solid var(--line-soft); border-radius: 18px; overflow: hidden;
-    }
-    .tp-tile { background: var(--ink-soft); padding: 1.5rem 1.35rem; }
-    .tp-tile-num {
-      font-family: var(--font-display); font-weight: 800;
-      font-size: clamp(1.85rem, 4vw, 2.65rem); line-height: 1;
-      color: var(--gold-bright); letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums; display: block;
-    }
-    .tp-tile-num small {
-      font-size: 0.42em; font-weight: 700; color: var(--gold);
-      letter-spacing: 0.02em; margin-left: 0.2em;
-    }
-    .tp-tile-label {
-      display: block; margin-top: 0.6rem;
-      font-size: 0.88rem; font-weight: 600; color: var(--bone);
-    }
-    .tp-tile-sub {
-      display: block; margin-top: 0.22rem;
-      font-size: 0.79rem; color: var(--bone-faint); line-height: 1.5;
-    }
+    .deadlock-world.world-page.world-transparenz .tp-pull { max-width: 46rem; margin: 56px 0 0; padding: 22px 0 0; border-top: 4px solid currentColor; }
+    .deadlock-world.world-page.world-transparenz .tp-pull p { margin: 0; color: inherit; font-family: "Barlow Condensed", sans-serif; font-size: clamp(1.6rem, 2.6vw, 2.15rem); font-weight: 600; line-height: 1.25; }
+    .deadlock-world.world-page.world-transparenz #zeit { padding-top: 0; }
+    .deadlock-world.world-page.world-transparenz #zeit .tp-head { padding-top: 84px; border-top: 2px dashed var(--rule); }
+    .deadlock-world.world-page.world-transparenz .tp-lede { max-width: 68ch; margin: 0 0 20px; color: inherit; font-size: 1rem; line-height: 1.8; }
+    .deadlock-world.world-page.world-transparenz .tp-lede:last-child { margin-bottom: 0; }
+    .deadlock-world.world-page.world-transparenz .tp-lede--after { margin-top: 36px; }
+    .deadlock-world.world-page.world-transparenz .tp-pull cite { display: block; margin-top: 12px; color: var(--quiet); font-size: .92rem; font-style: normal; }
+    .deadlock-world.world-page.world-transparenz .tp-tile-num small, .deadlock-world.world-page.world-transparenz .tp-burden-num small { margin-left: .12em; font-size: .5em; }
 
-    /* ── Karten-Raster (Projekte) ────────────────────────────────── */
-    .tp-cards {
-      display: grid; gap: 1.1rem; margin-top: 2.6rem;
-      grid-template-columns: repeat(auto-fit, minmax(288px, 1fr));
-    }
-    .tp-card {
-      background: var(--panel); border: 1px solid var(--line-soft);
-      border-radius: 20px; padding: 1.5rem 1.45rem;
-      display: flex; flex-direction: column; gap: 0.9rem;
-      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
-    }
-    .tp-card:hover { border-color: var(--line); transform: translateY(-2px); }
-    .tp-card-head {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 0.8rem; flex-wrap: wrap;
-    }
-    .tp-card h3 {
-      font-family: var(--font-display); font-size: 1.09rem; font-weight: 700;
-      margin: 0; color: var(--bone);
-    }
-    .tp-card-tag {
-      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em;
-      text-transform: uppercase; color: var(--bone-faint);
-      border: 1px solid var(--line-soft); border-radius: 999px;
-      padding: 0.22rem 0.6rem; white-space: nowrap;
-    }
-    .tp-card-tag--live { color: var(--green); border-color: rgba(102,179,155,0.34); }
-    .tp-card-desc { font-size: 0.92rem; color: var(--bone-dim); line-height: 1.62; margin: 0; }
-    .tp-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-    .tp-facts li {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 1rem; padding: 0.45rem 0;
-      border-top: 1px solid rgba(201,168,106,0.09);
-      font-size: 0.87rem; color: var(--bone-dim);
-    }
-    .tp-facts li:first-child { border-top: 0; }
-    .tp-facts b {
-      font-family: var(--font-display); font-weight: 700; color: var(--gold-bright);
-      font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 1.02rem;
-    }
+    .deadlock-world.world-page.world-transparenz .tp-cards, .deadlock-world.world-page.world-transparenz .tp-help, .deadlock-world.world-page.world-transparenz .tp-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 72px; margin-top: 60px; }
+    .deadlock-world.world-page.world-transparenz .tp-card, .deadlock-world.world-page.world-transparenz .tp-help-card, .deadlock-world.world-page.world-transparenz .tp-role-card { padding-top: 20px; border-top: 1px solid var(--rule); }
+    .deadlock-world.world-page.world-transparenz .tp-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+    .deadlock-world.world-page.world-transparenz :is(.tp-card, .tp-help-card, .tp-role-card) h3 { margin: 0; color: inherit; font-family: "Barlow Condensed", sans-serif; font-size: 1.75rem; font-weight: 700; line-height: 1.15; text-transform: uppercase; }
+    .deadlock-world.world-page.world-transparenz .tp-card-tag { color: var(--quiet); font-size: .9rem; }
+    .deadlock-world.world-page.world-transparenz .tp-card-tag--live { color: #1f5c47; font-weight: 700; }
+    .deadlock-world.world-page.world-transparenz .tp-card-desc, .deadlock-world.world-page.world-transparenz .tp-help-card p, .deadlock-world.world-page.world-transparenz .tp-role-card p { margin: 0; max-width: 60ch; color: inherit; font-size: .98rem; line-height: 1.7; }
+    .deadlock-world.world-page.world-transparenz .tp-card-desc + .tp-card-desc, .deadlock-world.world-page.world-transparenz .tp-help-card p + p { margin-top: 12px; }
+    .deadlock-world.world-page.world-transparenz .tp-facts, .deadlock-world.world-page.world-transparenz .tp-role-list { list-style: none; margin: 18px 0 0; padding: 0; }
+    .deadlock-world.world-page.world-transparenz :is(.tp-facts, .tp-role-list) li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px dashed var(--rule); font-size: .95rem; line-height: 1.5; }
+    .deadlock-world.world-page.world-transparenz :is(.tp-facts, .tp-role-list) b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-help-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: baseline; }
+    .deadlock-world.world-page.world-transparenz .tp-help-card > * { grid-column: 2; }
+    .deadlock-world.world-page.world-transparenz .tp-help-num { grid-column: 1; grid-row: 1; color: var(--quiet); font-family: "Barlow Condensed", sans-serif; font-size: 1.4rem; font-weight: 600; }
+    .deadlock-world.world-page.world-transparenz .tp-help-card h3 { grid-row: 1; margin-bottom: 8px; }
+    .deadlock-world.world-page.world-transparenz .tp-role-count { display: block; margin-bottom: 8px; font-family: "Barlow Condensed", sans-serif; font-size: clamp(2.9rem, 4.4vw, 3.8rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-role-card h3 { margin-bottom: 8px; }
 
-    /* ── Diagramme ───────────────────────────────────────────────── */
-    .tp-figure {
-      margin: 2.4rem 0 0; padding: 1.5rem 1.4rem 1.2rem;
-      background: var(--panel); border: 1px solid var(--line-soft); border-radius: 20px;
-    }
-    .tp-figure-head {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.4rem;
-    }
-    .tp-figure-title {
-      font-family: var(--font-display); font-size: 1.02rem; font-weight: 700;
-      color: var(--bone); margin: 0 0 0.28rem;
-    }
-    .tp-figure-note { font-size: 0.81rem; color: var(--bone-faint); margin: 0; max-width: 56ch; line-height: 1.55; }
+    .deadlock-world.world-page.world-transparenz .tp-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; margin-top: 24px; }
+    .deadlock-world.world-page.world-transparenz .tp-split .tp-figure { margin: 0; }
+    .deadlock-world.world-page.world-transparenz .tp-ranks { display: grid; gap: 14px; }
+    .deadlock-world.world-page.world-transparenz .tp-rank { display: grid; grid-template-columns: minmax(96px, 132px) minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+    .deadlock-world.world-page.world-transparenz .tp-rank-name { color: var(--quiet); font-size: .92rem; }
+    .deadlock-world.world-page.world-transparenz .tp-rank-track { display: block; height: 14px; background: #f7e9d514; }
+    .deadlock-world.world-page.world-transparenz .tp-rank-fill { display: block; height: 100%; background: #c9bda7; transform: scaleX(0); transform-origin: left; transition: transform .85s cubic-bezier(.22, 1, .36, 1); }
+    .deadlock-world.world-page.world-transparenz .tp-rank.is-filled .tp-rank-fill { transform: scaleX(1); }
+    .deadlock-world.world-page.world-transparenz .tp-rank-val { min-width: 4.6ch; font-weight: 700; text-align: right; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-rank-val small { display: block; color: var(--quiet); font-size: .8rem; font-weight: 400; }
 
-    .tp-chart { position: relative; width: 100%; }
-    .tp-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-    .tp-chart text { font-family: var(--font-body); fill: var(--bone-faint); }
-    .tp-grid-line { stroke: rgba(201,168,106,0.11); stroke-width: 1; }
-    .tp-axis-label { font-size: 10px; fill: var(--bone-faint); }
-    .tp-bar { transition: opacity 0.18s ease; }
-    .tp-bar-hit { fill: transparent; cursor: pointer; }
-    .tp-chart.is-hovering .tp-bar { opacity: 0.42; }
-    .tp-chart.is-hovering .tp-bar.is-active { opacity: 1; }
-    .tp-value-label {
-      font-family: var(--font-display); font-size: 10.5px; font-weight: 700;
-      fill: var(--bone-dim); font-variant-numeric: tabular-nums;
+    .deadlock-world.world-page.world-transparenz .tp-grid-row { display: grid; grid-template-columns: 150px repeat(12, minmax(0, 1fr)); gap: 3px; align-items: center; margin-bottom: 3px; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-row--head { margin-bottom: 8px; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-col-label { color: var(--quiet); font-size: .78rem; text-align: center; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-row-label { padding-right: 10px; color: #f7e9d5; font-size: .92rem; line-height: 1.3; white-space: nowrap; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-row-label small { display: block; color: var(--quiet); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-cell { display: block; height: 44px; outline: 2px solid transparent; outline-offset: -2px; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-cell:hover { outline-color: #db683b; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 16px; color: var(--quiet); font-size: .85rem; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-legend i { display: block; width: 18px; height: 14px; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-legend span:first-child { margin-right: 4px; }
+    .deadlock-world.world-page.world-transparenz .tp-grid-legend span:last-child { margin-left: 4px; }
+
+    .deadlock-world.world-page.world-transparenz .tp-burden { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 64px; }
+    .deadlock-world.world-page.world-transparenz .tp-burden-cell { padding-top: 18px; border-top: 1px solid var(--rule); }
+    .deadlock-world.world-page.world-transparenz .tp-burden-num { display: block; font-family: "Barlow Condensed", sans-serif; font-size: clamp(2.7rem, 4.4vw, 3.8rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .deadlock-world.world-page.world-transparenz .tp-burden-cell p { margin: 10px 0 0; color: var(--quiet); font-size: .95rem; line-height: 1.6; }
+    .deadlock-world.world-page.world-transparenz .tp-burden-cell strong { color: #f7e9d5; }
+
+    .deadlock-world.world-page.world-transparenz .tp-cost { margin: 56px 0 0; }
+    .deadlock-world.world-page.world-transparenz .tp-cost-cell { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 72px; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--rule); }
+    .deadlock-world.world-page.world-transparenz .tp-cost-cell:last-child { border-bottom: 1px solid var(--rule); }
+    .deadlock-world.world-page.world-transparenz .tp-cost-cell dt { margin: 0; font-size: 1rem; line-height: 1.5; }
+    .deadlock-world.world-page.world-transparenz .tp-cost-cell dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; margin: 0; font-family: "Barlow Condensed", sans-serif; font-size: 2.1rem; font-weight: 700; line-height: 1.15; }
+    .deadlock-world.world-page.world-transparenz .tp-cost-cell dd small { color: var(--quiet); font-family: "Manrope", sans-serif; font-size: .95rem; font-weight: 400; line-height: 1.5; }
+    .deadlock-world.world-page.world-transparenz .tp-cost-cell--hot dd { color: #f08a5d; }
+
+    .deadlock-world.world-page.world-transparenz .tp-method { margin-top: 48px; padding: 24px 0 0; border-top: 1px solid var(--rule); }
+    .deadlock-world.world-page.world-transparenz .tp-method h3 { margin: 0 0 16px; color: inherit; font-family: "Barlow Condensed", sans-serif; font-size: 1.65rem; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
+    .deadlock-world.world-page.world-transparenz .tp-method ul { max-width: 86ch; margin: 0; padding-left: 20px; }
+    .deadlock-world.world-page.world-transparenz .tp-method li { margin-bottom: 10px; color: var(--quiet); font-size: .95rem; line-height: 1.7; }
+    .deadlock-world.world-page.world-transparenz .tp-method strong { color: inherit; }
+    .deadlock-world.world-page.world-transparenz .tp-method code { font: inherit; }
+
+    @media (max-width: 1000px) {
+      .deadlock-world.world-page.world-transparenz .tp-head { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+      .deadlock-world.world-page.world-transparenz .tp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
-    .tp-tooltip {
-      position: absolute; pointer-events: none; opacity: 0;
-      transform: translate(-50%, -100%); transition: opacity 0.12s ease;
-      background: #161616; border: 1px solid var(--line);
-      border-radius: 11px; padding: 0.6rem 0.75rem;
-      box-shadow: 0 14px 34px rgba(0,0,0,0.6); z-index: 10; white-space: nowrap;
-    }
-    .tp-tooltip.is-visible { opacity: 1; }
-    .tp-tooltip-key {
-      font-size: 0.72rem; color: var(--bone-faint); letter-spacing: 0.06em;
-      text-transform: uppercase; font-weight: 700; margin-bottom: 0.3rem;
-    }
-    .tp-tooltip-row {
-      display: flex; align-items: center; gap: 0.45rem;
-      font-size: 0.86rem; color: var(--bone);
-    }
-    .tp-tooltip-row + .tp-tooltip-row { margin-top: 0.22rem; }
-    .tp-tooltip-row i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
-    .tp-tooltip-row b {
-      font-family: var(--font-display); font-weight: 700;
-      font-variant-numeric: tabular-nums; margin-left: auto; padding-left: 0.6rem;
-    }
-
-    /* ── Rang-Balken (horizontal) ────────────────────────────────── */
-    .tp-ranks { display: grid; gap: 0.85rem; margin-top: 0.4rem; }
-    .tp-rank { display: grid; grid-template-columns: minmax(96px, 132px) 1fr auto; gap: 0.9rem; align-items: center; }
-    .tp-rank-name { font-size: 0.88rem; color: var(--bone-dim); }
-    .tp-rank-track {
-      display: block; height: 9px; background: rgba(201,168,106,0.08);
-      border-radius: 4px; overflow: hidden;
-    }
-    .tp-rank-fill {
-      display: block; height: 100%; border-radius: 4px; background: var(--gold);
-      transform-origin: left; transform: scaleX(0);
-      transition: transform 0.85s var(--ease);
-    }
-    .tp-rank.is-filled .tp-rank-fill { transform: scaleX(1); }
-    .tp-rank-val {
-      font-family: var(--font-display); font-weight: 700; font-size: 0.92rem;
-      color: var(--bone); font-variant-numeric: tabular-nums; min-width: 4.6ch; text-align: right;
-    }
-    .tp-rank-val small { display: block; font-size: 0.68rem; font-weight: 600; color: var(--bone-faint); }
-
-    /* ── Arbeitszeit-Raster (Projekt × Monat) ────────────────────── */
-    /* Breite gedeckelt: über die volle Containerbreite würden die Zellen
-       zu großen Kacheln und das Raster dominierte die halbe Seite. */
-    .tp-grid { margin-top: 0.4rem; max-width: 720px; }
-    .tp-grid-row {
-      display: grid; grid-template-columns: 128px repeat(12, 1fr);
-      gap: 3px; align-items: center; margin-bottom: 3px;
-    }
-    .tp-grid-row--head { margin-bottom: 7px; }
-    .tp-grid-col-label {
-      font-size: 0.64rem; color: var(--bone-faint); text-align: center;
-      letter-spacing: 0.02em;
-    }
-    .tp-grid-row-label {
-      font-size: 0.82rem; color: var(--bone-dim); padding-right: 0.6rem;
-      line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    .tp-grid-row-label small {
-      display: block; font-size: 0.7rem; color: var(--bone-faint);
-      font-variant-numeric: tabular-nums;
-    }
-    .tp-grid-cell {
-      display: block; aspect-ratio: 1 / 1; border-radius: 3px;
-      transition: outline-color 0.15s ease; outline: 2px solid transparent; outline-offset: 1px;
-    }
-    .tp-grid-cell:hover, .tp-grid-cell:focus-visible { outline-color: var(--gold-border); }
-    .tp-grid-legend {
-      display: flex; align-items: center; gap: 4px; justify-content: flex-end;
-      margin-top: 0.9rem; font-size: 0.72rem; color: var(--bone-faint);
-    }
-    .tp-grid-legend i { width: 13px; height: 13px; border-radius: 3px; display: block; }
-    .tp-grid-legend span:first-child { margin-right: 3px; }
-    .tp-grid-legend span:last-child { margin-left: 3px; }
-    @media (max-width: 780px) {
-      .tp-grid { overflow-x: auto; }
-      .tp-grid-row { grid-template-columns: 108px repeat(12, minmax(19px, 1fr)); min-width: 480px; }
+    @media (max-width: 600px) {
+      .deadlock-world.world-page.world-transparenz .tp-section, .deadlock-world.world-page.world-transparenz .tp-section.world-paper { padding: 54px 0 58px; }
+      .deadlock-world.world-page.world-transparenz .tp-section.world-chapter--blue { padding-bottom: 76px; }
+      .deadlock-world.world-page.world-transparenz .tp-figure { margin-top: 36px; padding: 20px 16px 16px; }
+      .deadlock-world.world-page.world-transparenz .tp-tiles { gap: 26px 20px; margin-top: 36px; }
+      .deadlock-world.world-page.world-transparenz .tp-tile-num { font-size: 2.3rem; }
+      .deadlock-world.world-page.world-transparenz .tp-chart .tp-axis-label, .deadlock-world.world-page.world-transparenz .tp-chart .tp-value-label { font-size: 23px; }
+      .deadlock-world.world-page.world-transparenz :is([data-chart="voice"], [data-chart="commits"], [data-chart="work"]) .tp-axis-label:has(+ .tp-bar-hit):not(:has(+ :is([data-idx="0"], [data-idx="3"], [data-idx="6"], [data-idx="9"]))) { display: none; }
+      .deadlock-world.world-page.world-transparenz .tp-pull { margin-top: 36px; }
+      .deadlock-world.world-page.world-transparenz #zeit { padding-top: 0; }
+      .deadlock-world.world-page.world-transparenz #zeit .tp-head { padding-top: 54px; }
+      .deadlock-world.world-page.world-transparenz .tp-hero--rest { padding: 34px 0 56px; }
+      .deadlock-world.world-page.world-transparenz .tp-hero-lede { font-size: 1.02rem; }
+      .deadlock-world.world-page.world-transparenz .tp-cards, .deadlock-world.world-page.world-transparenz .tp-help, .deadlock-world.world-page.world-transparenz .tp-roles { margin-top: 36px; }
+      .deadlock-world.world-page.world-transparenz .tp-help-card { grid-template-columns: 36px minmax(0, 1fr); }
+      .deadlock-world.world-page.world-transparenz .tp-rank { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+      .deadlock-world.world-page.world-transparenz .tp-rank-track { grid-column: 1 / -1; order: 3; }
+      .deadlock-world.world-page.world-transparenz .tp-burden { gap: 26px 20px; margin-top: 40px; }
+      .deadlock-world.world-page.world-transparenz .tp-burden-num { font-size: 2.3rem; }
+      .deadlock-world.world-page.world-transparenz .tp-method { margin-top: 36px; }
     }
 
-    /* ── Beteiligungs-Karten ─────────────────────────────────────── */
-    .tp-roles {
-      display: grid; gap: 1.1rem; margin-top: 2.6rem;
-      grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
-    }
-    .tp-role-card {
-      background: var(--panel); border: 1px solid var(--line-soft);
-      border-radius: 20px; padding: 1.5rem 1.4rem;
-      display: flex; flex-direction: column;
-    }
-    .tp-role-card--work { border-color: var(--gold-border); background: linear-gradient(165deg, rgba(201,168,106,0.1), var(--panel) 58%); }
-    .tp-role-card--support { border-color: rgba(102,179,155,0.3); background: linear-gradient(165deg, rgba(102,179,155,0.08), var(--panel) 58%); }
-    .tp-role-count {
-      font-family: var(--font-display); font-weight: 800; line-height: 1;
-      font-size: clamp(2rem, 4.2vw, 2.8rem); color: var(--gold-bright);
-      font-variant-numeric: tabular-nums;
-    }
-    .tp-role-card--support .tp-role-count { color: var(--green); }
-    .tp-role-card h3 {
-      font-family: var(--font-display); font-size: 1.02rem; font-weight: 700;
-      margin: 0.6rem 0 0.55rem; color: var(--bone);
-    }
-    .tp-role-card p { margin: 0; font-size: 0.89rem; line-height: 1.62; color: var(--bone-dim); }
-    .tp-role-card p strong { color: var(--bone); font-weight: 600; }
-    .tp-role-list { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 0.15rem; }
-    .tp-role-list li {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 0.9rem;
-      padding: 0.42rem 0; border-top: 1px solid rgba(201,168,106,0.1);
-      font-size: 0.85rem; color: var(--bone-dim);
-    }
-    .tp-role-list b {
-      font-family: var(--font-display); font-weight: 700; color: var(--bone);
-      font-variant-numeric: tabular-nums;
+    @media (max-width: 1000px) {
+      .deadlock-world.world-page.world-transparenz .tp-cards, .deadlock-world.world-page.world-transparenz .tp-help, .deadlock-world.world-page.world-transparenz .tp-roles, .deadlock-world.world-page.world-transparenz .tp-split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .deadlock-world.world-page.world-transparenz .tp-split { gap: 24px; }
+      .deadlock-world.world-page.world-transparenz .tp-burden { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .deadlock-world.world-page.world-transparenz .tp-cost-cell { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .deadlock-world.world-page.world-transparenz .tp-grid { overflow-x: auto; }
+      .deadlock-world.world-page.world-transparenz .tp-grid-row { grid-template-columns: 120px repeat(12, minmax(24px, 1fr)); min-width: 520px; }
+      .deadlock-world.world-page.world-transparenz .tp-grid-cell { height: 30px; }
     }
 
-    /* ── Belastungs-Kacheln (Zitat mit Zahl) ─────────────────────── */
-    .tp-burden {
-      display: grid; gap: 1px; margin-top: 2.4rem;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      background: var(--line-soft); border: 1px solid var(--line-soft);
-      border-radius: 18px; overflow: hidden;
-    }
-    .tp-burden-cell { background: var(--ink-soft); padding: 1.4rem 1.3rem; }
-    .tp-burden-num {
-      font-family: var(--font-display); font-weight: 800; line-height: 1;
-      font-size: clamp(1.7rem, 3.4vw, 2.3rem); color: var(--gold-bright);
-      font-variant-numeric: tabular-nums; display: block;
-    }
-    .tp-burden-num small { font-size: 0.44em; color: var(--gold); margin-left: 0.15em; }
-    .tp-burden-cell p {
-      margin: 0.65rem 0 0; font-size: 0.86rem; line-height: 1.55; color: var(--bone-dim);
-    }
-    .tp-burden-cell p strong { color: var(--bone); font-weight: 600; }
-
-
-    /* ── Zitat / Betonung ────────────────────────────────────────── */
-    .tp-pull {
-      margin: 2.4rem 0 0; padding: 1.5rem 1.6rem;
-      border-left: 2px solid var(--gold); border-radius: 0 16px 16px 0;
-      background: linear-gradient(90deg, rgba(201,168,106,0.07), transparent 78%);
-    }
-    .tp-pull p {
-      font-family: var(--font-display); font-size: clamp(1.05rem, 2.1vw, 1.32rem);
-      line-height: 1.5; color: var(--bone); margin: 0; font-weight: 600;
-    }
-    .tp-pull cite {
-      display: block; margin-top: 0.7rem; font-style: normal;
-      font-size: 0.83rem; color: var(--bone-faint); font-family: var(--font-body);
-    }
-
-    /* ── Split-Layout ────────────────────────────────────────────── */
-    .tp-split {
-      display: grid; gap: clamp(1.6rem, 4vw, 3rem); align-items: start;
-      grid-template-columns: minmax(0, 1fr);
-    }
-    @media (min-width: 900px) { .tp-split { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); } }
-
-    /* ── Kostenblock ─────────────────────────────────────────────── */
-    .tp-cost {
-      display: grid; gap: 1px; background: var(--line-soft);
-      border: 1px solid var(--line-soft); border-radius: 18px; overflow: hidden;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 2.2rem;
-    }
-    .tp-cost-cell { background: var(--ink-soft); padding: 1.35rem 1.25rem; }
-    .tp-cost-cell dt { font-size: 0.82rem; color: var(--bone-faint); margin: 0 0 0.45rem; }
-    .tp-cost-cell dd {
-      margin: 0; font-family: var(--font-display); font-weight: 800;
-      font-size: 1.55rem; color: var(--bone); font-variant-numeric: tabular-nums;
-    }
-    .tp-cost-cell dd small { display: block; font-size: 0.52em; font-weight: 600; color: var(--bone-faint); margin-top: 0.35rem; letter-spacing: 0; }
-    .tp-cost-cell--hot dd { color: var(--rust-bright); }
-
-    /* ── Hilfe-Boxen (CTA) ───────────────────────────────────────── */
-    .tp-help { display: grid; gap: 1.1rem; margin-top: 2.6rem; grid-template-columns: repeat(auto-fit, minmax(266px, 1fr)); }
-    .tp-help-card {
-      background: var(--panel); border: 1px solid var(--line-soft);
-      border-radius: 20px; padding: 1.5rem 1.4rem;
-      display: flex; flex-direction: column; gap: 0.65rem;
-    }
-    .tp-help-card--accent { border-color: var(--gold-border); background: linear-gradient(160deg, rgba(201,168,106,0.09), var(--panel) 60%); }
-    .tp-help-num {
-      font-family: var(--font-display); font-size: 0.78rem; font-weight: 800;
-      color: var(--gold); letter-spacing: 0.14em;
-    }
-    .tp-help-card h3 { font-family: var(--font-display); font-size: 1.06rem; margin: 0; color: var(--bone); }
-    .tp-help-card p { margin: 0; font-size: 0.9rem; line-height: 1.62; color: var(--bone-dim); }
-    .tp-help-card p + p { margin-top: 0.15rem; }
-
-    /* ── Methodik ────────────────────────────────────────────────── */
-    .tp-method {
-      margin-top: 2.4rem; padding: 1.4rem 1.5rem;
-      border: 1px dashed rgba(201,168,106,0.2); border-radius: 18px;
-      background: rgba(11,11,11,0.4);
-    }
-    .tp-method h3 {
-      font-family: var(--font-display); font-size: 0.94rem; margin: 0 0 0.7rem;
-      color: var(--bone-dim); letter-spacing: 0.02em;
-    }
-    .tp-method ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
-    .tp-method li { font-size: 0.84rem; color: var(--bone-faint); line-height: 1.6; }
-    .tp-method code {
-      font-family: var(--font-mono); font-size: 0.92em;
-      color: var(--bone-dim); background: rgba(201,168,106,0.08);
-      padding: 0.08em 0.4em; border-radius: 5px;
-    }
-
-    /* ── Tabellen-Ansicht (Zugänglichkeit) ───────────────────────── */
-    .tp-table-toggle {
-      margin-top: 1rem; background: none; border: 1px solid var(--line-soft);
-      color: var(--bone-dim); border-radius: 999px; padding: 0.42rem 0.95rem;
-      font-family: var(--font-body); font-size: 0.79rem; cursor: pointer;
-      transition: border-color 0.2s ease, color 0.2s ease;
-    }
-    .tp-table-toggle:hover { border-color: var(--line); color: var(--bone); }
-    .tp-table-wrap { display: none; margin-top: 1.1rem; overflow-x: auto; }
-    .tp-table-wrap.is-open { display: block; }
-    .tp-table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    .tp-table-wrap th, .tp-table-wrap td {
-      text-align: left; padding: 0.5rem 0.75rem;
-      border-bottom: 1px solid rgba(201,168,106,0.1); color: var(--bone-dim);
-    }
-    .tp-table-wrap th { color: var(--bone); font-weight: 600; white-space: nowrap; }
-    .tp-table-wrap td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
-
-    /* Einblenden beim Scrollen macht site.js über [data-reveal] + .is-visible —
-       hier nur die Balkenanimation vom Bewegungswunsch ausnehmen. */
     @media (prefers-reduced-motion: reduce) {
-      .tp-rank-fill { transition: none !important; transform: none !important; }
-    }
-
-    @media (max-width: 620px) {
-      .tp-rank { grid-template-columns: 1fr auto; }
-      .tp-rank-track { grid-column: 1 / -1; order: 3; }
-      .tp-figure { padding: 1.2rem 1rem 1rem; }
+      .deadlock-world.world-page.world-transparenz .tp-rank-fill { transition: none; transform: none; }
+      .deadlock-world.world-page.world-transparenz .tp-bar, .deadlock-world.world-page.world-transparenz .tp-tooltip { transition: none; }
     }
   </style>
 </head>
@@ -482,8 +244,8 @@
           </div>
         </div>
       </section>
-      <section class="tp-hero tp-hero--rest">
-        <div class="container">
+      <section class="tp-hero--rest">
+        <div class="world-wrap">
           
           
           <p class="tp-hero-lede">
@@ -525,12 +287,14 @@
       </section>
 
       <!-- ══ 1 — DIE COMMUNITY ═══════════════════════════════════ -->
-      <section class="tp-section" id="community">
-        <div class="container">
-          <div class="tp-split">
-            <div data-reveal>
+      <section class="tp-section world-paper" id="community">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
               <p class="tp-eyebrow">Kapitel 1</p>
               <h2 class="tp-h2">Die Community</h2>
+            </div>
+            <div>
               <p class="tp-lede">
                 Angefangen hat das im <strong>September 2024</strong> mit einer Handvoll Leuten.
                 Heute sind <strong>1.586 Menschen</strong> hier.
@@ -553,48 +317,52 @@
                 das sind 43 von hundert.
               </p>
             </div>
-
-            <figure class="tp-figure" data-reveal>
-              <div class="tp-figure-head">
-                <div>
-                  <h3 class="tp-figure-title">Beitritte pro Monat</h3>
-                  <p class="tp-figure-note">
-                    Mitglieder, die heute noch auf dem Server sind, nach Beitrittsmonat.
-                    Die Bot-Zuflüsse vom Oktober 2025, November 2025 und Februar 2026 sind
-                    herausgerechnet — ohne sie stünden hier 472, 142 und 608.
-                  </p>
-                </div>
-              </div>
-              <div class="tp-chart" data-chart="joins"></div>
-              <button class="tp-table-toggle" data-table-for="joins" aria-expanded="false">Als Tabelle anzeigen</button>
-              <div class="tp-table-wrap" data-table="joins"></div>
-            </figure>
           </div>
+
+          <figure class="tp-figure" data-reveal>
+            <div class="tp-figure-head">
+              <div>
+                <h3 class="tp-figure-title">Beitritte pro Monat</h3>
+                <p class="tp-figure-note">
+                  Mitglieder, die heute noch auf dem Server sind, nach Beitrittsmonat.
+                  Die Bot-Zuflüsse vom Oktober 2025, November 2025 und Februar 2026 sind
+                  herausgerechnet — ohne sie stünden hier 472, 142 und 608.
+                </p>
+              </div>
+            </div>
+            <div class="tp-chart" data-chart="joins"></div>
+            <button class="tp-table-toggle" data-table-for="joins" aria-expanded="false">Als Tabelle anzeigen</button>
+            <div class="tp-table-wrap" data-table="joins"></div>
+          </figure>
         </div>
       </section>
 
       <!-- ══ 2 — SPRACHKANÄLE ════════════════════════════════════ -->
-      <section class="tp-section tp-section--tint" id="voice">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 2</p>
-            <h2 class="tp-h2">Die Sprachkanäle sind das Herz</h2>
-            <p class="tp-lede">
-              Hier passiert die eigentliche Community. <strong>70.383 Sprach-Sitzungen</strong> wurden
-              seit Beginn der Messung aufgezeichnet, zusammen <strong>29.973 Stunden</strong>.
-              Das sind drei Jahre und fünf Monate ununterbrochenes Reden — in gut anderthalb Jahren realer Zeit.
-            </p>
-            <p class="tp-lede">
-              Kein einziger dieser Kanäle wurde von Hand angelegt. <strong>1.849 Kanäle</strong> hat
-              der Bot automatisch erstellt, benannt, sortiert und wieder aufgeräumt, sobald der letzte
-              raus war. Die meistgenutzten heißen "Lane 1", "Neue Spieler Lane" und "Initiate 1" —
-              also genau die Einstiegspunkte, die dafür gedacht waren.
-            </p>
-            <p class="tp-lede">
-              Nebenbei ist daraus eine Karte entstanden, wer mit wem spielt:
-              <strong>27.641 Mitspieler-Paarungen</strong>. Das ist die Grundlage dafür,
-              dass die Suche nach Mitspielern überhaupt funktionieren kann.
-            </p>
+      <section class="tp-section" id="voice">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 2</p>
+              <h2 class="tp-h2">Die Sprachkanäle sind das Herz</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Hier passiert die eigentliche Community. <strong>70.383 Sprach-Sitzungen</strong> wurden
+                seit Beginn der Messung aufgezeichnet, zusammen <strong>29.973 Stunden</strong>.
+                Das sind drei Jahre und fünf Monate ununterbrochenes Reden — in gut anderthalb Jahren realer Zeit.
+              </p>
+              <p class="tp-lede">
+                Kein einziger dieser Kanäle wurde von Hand angelegt. <strong>1.849 Kanäle</strong> hat
+                der Bot automatisch erstellt, benannt, sortiert und wieder aufgeräumt, sobald der letzte
+                raus war. Die meistgenutzten heißen "Lane 1", "Neue Spieler Lane" und "Initiate 1" —
+                also genau die Einstiegspunkte, die dafür gedacht waren.
+              </p>
+              <p class="tp-lede">
+                Nebenbei ist daraus eine Karte entstanden, wer mit wem spielt:
+                <strong>27.641 Mitspieler-Paarungen</strong>. Das ist die Grundlage dafür,
+                dass die Suche nach Mitspielern überhaupt funktionieren kann.
+              </p>
+            </div>
           </div>
 
           <figure class="tp-figure" data-reveal>
@@ -616,14 +384,18 @@
       </section>
 
       <!-- ══ 3 — WAS DIE BOTS TUN ════════════════════════════════ -->
-      <section class="tp-section" id="bots">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 3</p>
-            <h2 class="tp-h2">Sieben Projekte, die niemand sieht</h2>
-            <p class="tp-lede">
-              Kaum jemand weiß, was die Bots eigentlich tun — bis einer ausfällt. Dann liegen bei mir am nächsten Morgen die Direktnachrichten. Hier ist, was jedes Projekt bisher geleistet hat.
-            </p>
+      <section class="tp-section world-paper" id="bots">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 3</p>
+              <h2 class="tp-h2">Sieben Projekte, die niemand sieht</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Kaum jemand weiß, was die Bots eigentlich tun — bis einer ausfällt. Dann liegen bei mir am nächsten Morgen die Direktnachrichten. Hier ist, was jedes Projekt bisher geleistet hat.
+              </p>
+            </div>
           </div>
 
           <div class="tp-cards" data-reveal>
@@ -769,23 +541,27 @@
       </section>
 
       <!-- ══ 4 — DER CODE ════════════════════════════════════════ -->
-      <section class="tp-section tp-section--tint" id="code">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 4</p>
-            <h2 class="tp-h2">Der Code dahinter</h2>
-            <p class="tp-lede">
-              <strong>6.550 Code-Änderungen</strong> an <strong>288 Tagen</strong>. Das sind
-              rund <strong>912.000 Zeilen</strong> Code, abgesichert durch <strong>7.264 automatische Tests</strong>,
-              in <strong>159 Datenbank-Umbauten</strong> gewachsen und in <strong>950 Changelog-Einträgen</strong>
-              an euch weitergegeben. Zwölf Dienste laufen dafür dauerhaft auf dem Server.
-            </p>
-            <p class="tp-lede">
-              Der Juni und Juli 2026 sehen im Diagramm aus wie ein Ausbruch — sie sind einer.
-              In diesen zwei Monaten fielen <strong>3.813 der 6.550 Änderungen</strong> an, also
-              mehr als die Hälfte der gesamten Historie. Der Grund steht weiter unten
-              im Kostenkapitel: In diesen Monaten war Kapazität da, weil sie gekauft wurde.
-            </p>
+      <section class="tp-section" id="code">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 4</p>
+              <h2 class="tp-h2">Der Code dahinter</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                <strong>6.550 Code-Änderungen</strong> an <strong>288 Tagen</strong>. Das sind
+                rund <strong>912.000 Zeilen</strong> Code, abgesichert durch <strong>7.264 automatische Tests</strong>,
+                in <strong>159 Datenbank-Umbauten</strong> gewachsen und in <strong>950 Changelog-Einträgen</strong>
+                an euch weitergegeben. Zwölf Dienste laufen dafür dauerhaft auf dem Server.
+              </p>
+              <p class="tp-lede">
+                Der Juni und Juli 2026 sehen im Diagramm aus wie ein Ausbruch — sie sind einer.
+                In diesen zwei Monaten fielen <strong>3.813 der 6.550 Änderungen</strong> an, also
+                mehr als die Hälfte der gesamten Historie. Der Grund steht weiter unten
+                im Kostenkapitel: In diesen Monaten war Kapazität da, weil sie gekauft wurde.
+              </p>
+            </div>
           </div>
 
           <figure class="tp-figure" data-reveal>
@@ -803,8 +579,8 @@
             <div class="tp-table-wrap" data-table="commits"></div>
           </figure>
 
-          <div class="tp-split" style="margin-top: 2.4rem;">
-            <figure class="tp-figure" style="margin-top:0" data-reveal>
+          <div class="tp-split">
+            <figure class="tp-figure" data-reveal>
               <div class="tp-figure-head">
                 <div>
                   <h3 class="tp-figure-title">Verteilung auf die Projekte</h3>
@@ -814,12 +590,12 @@
               <div class="tp-ranks" data-ranks="repos"></div>
             </figure>
 
-            <figure class="tp-figure" style="margin-top:0" data-reveal>
+            <figure class="tp-figure" data-reveal>
               <div class="tp-figure-head">
                 <div>
                   <h3 class="tp-figure-title">Zu welcher Uhrzeit gearbeitet wird</h3>
                   <p class="tp-figure-note">
-                    Code-Änderungen nach Tageszeit. <strong style="color:var(--bone-dim)">30,9 %</strong>
+                    Code-Änderungen nach Tageszeit. <strong>30,9 %</strong>
                     entstehen zwischen Mitternacht und sechs Uhr morgens — das ist die Zeit,
                     die nach allem anderen übrig bleibt.
                   </p>
@@ -833,26 +609,30 @@
 
       <!-- ══ 5 — DIE ZEIT ════════════════════════════════════════ -->
       <section class="tp-section" id="zeit">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 5</p>
-            <h2 class="tp-h2">Was das an Zeit gekostet hat</h2>
-            <p class="tp-lede">
-              Commits zählen ist einfach. Interessanter ist, wie viel Lebenszeit dahintersteckt.
-              Aus den Zeitstempeln lässt sich das rekonstruieren: Aufeinanderfolgende Commits
-              gehören zu einer Sitzung, eine Pause über zwei Stunden beendet sie. Aufaddiert
-              ergibt das <strong>1.377 Stunden</strong> in elf Monaten.
-            </p>
-            <p class="tp-lede">
-              Das sind <strong>172 volle Arbeitstage</strong> oder <strong>8,6 Monate Vollzeit</strong> —
-              in elf Kalendermonaten. Neben allem anderen. Unbezahlt.
-            </p>
-            <p class="tp-lede">
-              Und die Schätzung ist die vorsichtige Variante: Alles, was keinen Commit erzeugt,
-              fehlt darin. Nachdenken, Lesen, Testen, Deployen, Fehlersuche um drei Uhr nachts,
-              Support in Direktnachrichten, Moderation, Absprachen. Realistisch ist die echte Zahl
-              deutlich höher — sie ist nur nicht belegbar, deshalb steht sie hier nicht.
-            </p>
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 5</p>
+              <h2 class="tp-h2">Was das an Zeit gekostet hat</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Commits zählen ist einfach. Interessanter ist, wie viel Lebenszeit dahintersteckt.
+                Aus den Zeitstempeln lässt sich das rekonstruieren: Aufeinanderfolgende Commits
+                gehören zu einer Sitzung, eine Pause über zwei Stunden beendet sie. Aufaddiert
+                ergibt das <strong>1.377 Stunden</strong> in elf Monaten.
+              </p>
+              <p class="tp-lede">
+                Das sind <strong>172 volle Arbeitstage</strong> oder <strong>8,6 Monate Vollzeit</strong> —
+                in elf Kalendermonaten. Neben allem anderen. Unbezahlt.
+              </p>
+              <p class="tp-lede">
+                Und die Schätzung ist die vorsichtige Variante: Alles, was keinen Commit erzeugt,
+                fehlt darin. Nachdenken, Lesen, Testen, Deployen, Fehlersuche um drei Uhr nachts,
+                Support in Direktnachrichten, Moderation, Absprachen. Realistisch ist die echte Zahl
+                deutlich höher — sie ist nur nicht belegbar, deshalb steht sie hier nicht.
+              </p>
+            </div>
           </div>
 
           <figure class="tp-figure" data-reveal>
@@ -916,25 +696,29 @@
       </section>
 
       <!-- ══ 6 — WER DAS BAUT ════════════════════════════════════ -->
-      <section class="tp-section" id="wer">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 6</p>
-            <h2 class="tp-h2">Wer das eigentlich baut</h2>
-            <p class="tp-lede">
-              Das hier ist der unangenehme Teil, aber er gehört dazu, wenn ich schon von Transparenz rede.
-            </p>
-            <p class="tp-lede">
-              Von den 6.550 Code-Änderungen stammen <strong>13 von anderen Menschen</strong>.
-              Dreizehn. Das sind <strong>0,2 Prozent</strong>. Der Rest kommt von mir,
-              teils direkt, teils über KI-Werkzeuge — die muss man aber anleiten und ihre
-              Ergebnisse prüfen, das ist auch Arbeit, nur eine andere.
-            </p>
-            <p class="tp-lede">
-              Das ist ausdrücklich kein Vorwurf an irgendwen. Es zeigt nur, wie fragil die Sache ist:
-              Falle ich aus, steht hier alles still. Kein Rang wird mehr vergeben, keine
-              Patchnotes kommen an, keine Sprachkanäle werden mehr aufgeräumt.
-            </p>
+      <section class="tp-section world-paper" id="wer">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 6</p>
+              <h2 class="tp-h2">Wer das eigentlich baut</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Das hier ist der unangenehme Teil, aber er gehört dazu, wenn ich schon von Transparenz rede.
+              </p>
+              <p class="tp-lede">
+                Von den 6.550 Code-Änderungen stammen <strong>13 von anderen Menschen</strong>.
+                Dreizehn. Das sind <strong>0,2 Prozent</strong>. Der Rest kommt von mir,
+                teils direkt, teils über KI-Werkzeuge — die muss man aber anleiten und ihre
+                Ergebnisse prüfen, das ist auch Arbeit, nur eine andere.
+              </p>
+              <p class="tp-lede">
+                Das ist ausdrücklich kein Vorwurf an irgendwen. Es zeigt nur, wie fragil die Sache ist:
+                Falle ich aus, steht hier alles still. Kein Rang wird mehr vergeben, keine
+                Patchnotes kommen an, keine Sprachkanäle werden mehr aufgeräumt.
+              </p>
+            </div>
           </div>
 
           <div class="tp-pull" data-reveal>
@@ -945,7 +729,7 @@
             <cite>EarlySalty</cite>
           </div>
 
-          <div class="tp-tiles" data-reveal style="margin-top: 2.4rem;">
+          <div class="tp-tiles" data-reveal>
             <div class="tp-tile">
               <span class="tp-tile-num">13</span>
               <span class="tp-tile-label">Beiträge von anderen</span>
@@ -971,34 +755,38 @@
       </section>
 
       <!-- ══ 6 — KOSTEN ══════════════════════════════════════════ -->
-      <section class="tp-section tp-section--tint" id="kosten">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 7</p>
-            <h2 class="tp-h2">Was das kostet</h2>
-            <p class="tp-lede">
-              Ich bezahle das komplett privat. Server, Domains, Werkzeuge — im normalen Monat
-              sind das <strong>50 bis 100 €</strong>. Niemand verdient hier Geld, es fließt nur in eine Richtung.
-            </p>
-            <p class="tp-lede">
-              Im Juli 2026 waren es <strong>über 400 €</strong>: zwei aufgestockte Entwicklungs-Abos,
-              Geld, das ich eigentlich nicht hatte, aber ich wollte endlich einmal wirklich
-              modernisieren statt nur zu flicken. Das Diagramm
-              oben zeigt genau diesen Monat als höchsten Balken der gesamten Historie.
-              So sieht der Zusammenhang zwischen Budget und Fortschritt konkret aus — und deshalb
-              ist er auch nicht wiederholbar.
-            </p>
-            <p class="tp-lede">
-              Der naheliegende Ausweg wäre, dauerhaft aufzustocken. Dann wäre ich bei
-              <strong>230 bis 250 € im Monat</strong>, allein für diesen Server. Das kann ich mir nicht leisten.
-            </p>
-            <p class="tp-lede">
-              Bleibt die Frage, was die eigentliche Arbeit wert ist. Die 1.377 Stunden aus
-              Kapitel 5 zu einem üblichen Satz für Entwicklungsarbeit gerechnet — 60 bis 80 €
-              die Stunde — ergeben <strong>83.000 bis 110.000 €</strong>. So viel hätte es gekostet, das hier zu beauftragen statt selbst zu machen. Diese Summe
-              ist nie geflossen; sie steht hier nur, damit die Größenordnung klar ist. Ich habe
-              sie in Feierabenden und Wochenenden bezahlt.
-            </p>
+      <section class="tp-section" id="kosten">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 7</p>
+              <h2 class="tp-h2">Was das kostet</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Ich bezahle das komplett privat. Server, Domains, Werkzeuge — im normalen Monat
+                sind das <strong>50 bis 100 €</strong>. Niemand verdient hier Geld, es fließt nur in eine Richtung.
+              </p>
+              <p class="tp-lede">
+                Im Juli 2026 waren es <strong>über 400 €</strong>: zwei aufgestockte Entwicklungs-Abos,
+                Geld, das ich eigentlich nicht hatte, aber ich wollte endlich einmal wirklich
+                modernisieren statt nur zu flicken. Das Diagramm
+                oben zeigt genau diesen Monat als höchsten Balken der gesamten Historie.
+                So sieht der Zusammenhang zwischen Budget und Fortschritt konkret aus — und deshalb
+                ist er auch nicht wiederholbar.
+              </p>
+              <p class="tp-lede">
+                Der naheliegende Ausweg wäre, dauerhaft aufzustocken. Dann wäre ich bei
+                <strong>230 bis 250 € im Monat</strong>, allein für diesen Server. Das kann ich mir nicht leisten.
+              </p>
+              <p class="tp-lede">
+                Bleibt die Frage, was die eigentliche Arbeit wert ist. Die 1.377 Stunden aus
+                Kapitel 5 zu einem üblichen Satz für Entwicklungsarbeit gerechnet — 60 bis 80 €
+                die Stunde — ergeben <strong>83.000 bis 110.000 €</strong>. So viel hätte es gekostet, das hier zu beauftragen statt selbst zu machen. Diese Summe
+                ist nie geflossen; sie steht hier nur, damit die Größenordnung klar ist. Ich habe
+                sie in Feierabenden und Wochenenden bezahlt.
+              </p>
+            </div>
           </div>
 
           <dl class="tp-cost" data-reveal>
@@ -1027,21 +815,25 @@
       </section>
 
       <!-- ══ 8 — WER SICH BETEILIGT ══════════════════════════════ -->
-      <section class="tp-section" id="beteiligung">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 8</p>
-            <h2 class="tp-h2">Wer sich beteiligt</h2>
-            <p class="tp-lede">
-              Ein Server ist kein Selbstläufer. Ein paar Leute halten ihn am Laufen, viele
-              nutzen ihn — und beides ist völlig in Ordnung, genau dafür ist eine Community da.
-              Ich zeige die Verteilung trotzdem, weil sie erklärt, warum an manchen Stellen
-              nichts vorangeht.
-            </p>
+      <section class="tp-section world-paper" id="beteiligung">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 8</p>
+              <h2 class="tp-h2">Wer sich beteiligt</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Ein Server ist kein Selbstläufer. Ein paar Leute halten ihn am Laufen, viele
+                nutzen ihn — und beides ist völlig in Ordnung, genau dafür ist eine Community da.
+                Ich zeige die Verteilung trotzdem, weil sie erklärt, warum an manchen Stellen
+                nichts vorangeht.
+              </p>
+            </div>
           </div>
 
           <div class="tp-roles" data-reveal>
-            <div class="tp-role-card tp-role-card--work">
+            <div class="tp-role-card">
               <span class="tp-role-count">19</span>
               <h3>tragen eine Aufgabe</h3>
               <p>
@@ -1074,7 +866,7 @@
               </p>
             </div>
 
-            <div class="tp-role-card tp-role-card--support">
+            <div class="tp-role-card">
               <span class="tp-role-count">7</span>
               <h3>unterstützen finanziell</h3>
               <p>
@@ -1091,14 +883,14 @@
             </p>
           </div>
 
-          <p class="tp-lede" data-reveal style="margin-top:1.8rem">
+          <p class="tp-lede tp-lede--after" data-reveal>
             Die übrigen <strong>1.512</strong> spielen, reden, holen sich Coaching und lesen
             Patchnotes. Das ist kein Vorwurf — genau dafür ist der Server da, und ich will
             niemanden dazu drängen, hier Arbeit zu übernehmen. Es erklärt nur, warum ein
             Ausfall an einer einzigen Stelle sofort alles anhält.
           </p>
 
-          <div class="tp-method" data-reveal style="margin-top:2.4rem">
+          <div class="tp-method" data-reveal>
             <h3>Wer haftet — und zwar allein</h3>
             <ul>
               <li>Impressumspflicht, Datenschutzerklärung und Auskunftsanfragen nach DSGVO für Server, Bots, Websites und Datenbanken.</li>
@@ -1106,7 +898,7 @@
               <li>Verträge und Zahlungen: Server, Domains, Werkzeuge, Dienste — alle auf eine Privatperson.</li>
               <li>Betriebssicherheit: Zugangsdaten, Backups, Sicherheitslücken, Ausfälle.</li>
             </ul>
-            <ul style="margin-top:0.7rem">
+            <ul>
               <li><strong>Anzahl der Personen, die diese Verantwortung tragen: eine.</strong> Moderation und Coaching helfen im Alltag — die Haftung teilt das nicht.</li>
             </ul>
           </div>
@@ -1114,24 +906,28 @@
       </section>
 
       <!-- ══ 9 — WAS ICH BAUEN WÜRDE ═════════════════════════════ -->
-      <section class="tp-section tp-section--tint" id="vision">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 9</p>
-            <h2 class="tp-h2">Was ich bauen würde, wenn Zeit und Geld da wären</h2>
-            <p class="tp-lede">
-              Der Teil, der mich am meisten frustriert: Das meiste, was ich mache, ist Reparatur.
-              Etwas geht kaputt, ich fixe es, weiter. Für echte Weiterentwicklung bleibt fast nichts
-              übrig — und genau die hätte ich am liebsten.
-            </p>
-            <p class="tp-lede">
-              Im Juni und Juli 2026 ging es einmal anders, weil ich zwei aufgestockte Abos gekauft
-              habe. In diesen zwei Monaten sind mehr als die Hälfte aller Code-Änderungen der
-              gesamten Historie entstanden. So sieht der Unterschied aus. Das ist keine Theorie.
-            </p>
-            <p class="tp-lede">
-              Das hier liegt bereit und wartet nur auf Kapazität:
-            </p>
+      <section class="tp-section" id="vision">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 9</p>
+              <h2 class="tp-h2">Was ich bauen würde, wenn Zeit und Geld da wären</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Der Teil, der mich am meisten frustriert: Das meiste, was ich mache, ist Reparatur.
+                Etwas geht kaputt, ich fixe es, weiter. Für echte Weiterentwicklung bleibt fast nichts
+                übrig — und genau die hätte ich am liebsten.
+              </p>
+              <p class="tp-lede">
+                Im Juni und Juli 2026 ging es einmal anders, weil ich zwei aufgestockte Abos gekauft
+                habe. In diesen zwei Monaten sind mehr als die Hälfte aller Code-Änderungen der
+                gesamten Historie entstanden. So sieht der Unterschied aus. Das ist keine Theorie.
+              </p>
+              <p class="tp-lede">
+                Das hier liegt bereit und wartet nur auf Kapazität:
+              </p>
+            </div>
           </div>
 
           <div class="tp-cards" data-reveal>
@@ -1203,21 +999,25 @@
       </section>
 
       <!-- ══ 10 — WAS WIR BRAUCHEN ═══════════════════════════════ -->
-      <section class="tp-section" id="hilfe">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kapitel 10</p>
-            <h2 class="tp-h2">Wobei ihr helfen könnt</h2>
-            <p class="tp-lede">
-              Woran es hier scheitert, ist nie die Idee. Es sind immer dieselben zwei Dinge:
-              Zeit und Geld. Alles hier drunter ist etwas, das ich alleine nicht schaffe —
-              und wo ein einziger Mensch, der es zuverlässig übernimmt, sofort einen
-              Unterschied macht.
-            </p>
+      <section class="tp-section world-chapter world-chapter--blue" id="hilfe">
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kapitel 10</p>
+              <h2 class="tp-h2">Wobei ihr helfen könnt</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Woran es hier scheitert, ist nie die Idee. Es sind immer dieselben zwei Dinge:
+                Zeit und Geld. Alles hier drunter ist etwas, das ich alleine nicht schaffe —
+                und wo ein einziger Mensch, der es zuverlässig übernimmt, sofort einen
+                Unterschied macht.
+              </p>
+            </div>
           </div>
 
           <div class="tp-help" data-reveal>
-            <article class="tp-help-card tp-help-card--accent">
+            <article class="tp-help-card">
               <span class="tp-help-num">01</span>
               <h3>Programmieren</h3>
               <p>
@@ -1228,7 +1028,7 @@
               <p>Wichtig ist mir nur eines: verbindlich. Lieber eine kleine Sache, die wirklich fertig wird.</p>
             </article>
 
-            <article class="tp-help-card tp-help-card--accent">
+            <article class="tp-help-card">
               <span class="tp-help-num">02</span>
               <h3>Spenden</h3>
               <p>
@@ -1276,7 +1076,7 @@
               <p>
                 Wir binden deutschsprachige Deadlock-Streamer als Partner ein: Der Bot meldet
                 ihre Live-Gänge im Discord, schickt ihnen Raids und bringt sie auf die
-                <a href="/streamer/" style="color:var(--gold)">Streamer-Seite</a>. Für die
+                <a href="/streamer/">Streamer-Seite</a>. Für die
                 Streamer kostet das nichts und bringt Zuschauer.
               </p>
               <p>
@@ -1306,29 +1106,33 @@
             </article>
           </div>
 
-          <div class="tp-pull" data-reveal style="margin-top:2.4rem">
+          <div class="tp-pull" data-reveal>
             <p>
               Wo wir keine Unterstützung brauchen: Discord-Moderation. Da läuft alles.
             </p>
           </div>
 
-          <div style="margin-top:2.6rem; display:flex; gap:0.9rem; flex-wrap:wrap;" data-reveal>
-            <a class="button button-primary" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Auf Discord melden</a>
-            <a class="button button-secondary" href="/coaching/">Coaching ansehen</a>
+          <div class="world-actions" data-reveal>
+            <a class="world-button" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Auf Discord melden</a>
+            <a class="world-button world-button--outline" href="/coaching/">Coaching ansehen</a>
           </div>
         </div>
       </section>
 
       <!-- ══ METHODIK ════════════════════════════════════════════ -->
       <section class="tp-section" id="methodik">
-        <div class="container">
-          <div data-reveal>
-            <p class="tp-eyebrow">Kleingedrucktes</p>
-            <h2 class="tp-h2">Wie die Zahlen entstanden sind</h2>
-            <p class="tp-lede">
-              Transparenz heißt auch offenlegen, wie gemessen wurde — sonst ist es nur eine
-              schönere Behauptung.
-            </p>
+        <div class="world-wrap">
+          <div class="tp-head" data-reveal>
+            <div>
+              <p class="tp-eyebrow">Kleingedrucktes</p>
+              <h2 class="tp-h2">Wie die Zahlen entstanden sind</h2>
+            </div>
+            <div>
+              <p class="tp-lede">
+                Transparenz heißt auch offenlegen, wie gemessen wurde — sonst ist es nur eine
+                schönere Behauptung.
+              </p>
+            </div>
           </div>
 
           <div class="tp-method" data-reveal>
@@ -1351,7 +1155,7 @@
             </ul>
           </div>
 
-          <div class="tp-method" data-reveal style="margin-top:1.2rem">
+          <div class="tp-method" data-reveal>
             <h3>Was hier bewusst nicht steht</h3>
             <ul>
               <li>Keine Angaben zu einzelnen Personen — weder wer wie lange in Voice war, noch wer wie viel schreibt.</li>

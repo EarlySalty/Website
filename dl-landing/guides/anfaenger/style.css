@@ -1,0 +1,49 @@
+.deadlock-world.world-guide .guide-intro { padding: 56px 0 88px; background: #101415; }
+.deadlock-world.world-guide .guide-intro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 72px; align-items: start; }
+.deadlock-world.world-guide .guide-lede { margin: 0; max-width: 56ch; font-size: 1.12rem; line-height: 1.75; color: #f7e9d5; }
+.deadlock-world.world-guide .guide-facts { list-style: none; margin: 30px 0 0; padding: 0; color: #d4c5ae; font-size: .95rem; line-height: 1.5; }
+.deadlock-world.world-guide .guide-facts li { padding: 10px 0; border-top: 1px solid #f7e9d533; }
+.deadlock-world.world-guide .guide-facts li:last-child { border-bottom: 1px solid #f7e9d533; }
+.deadlock-world.world-guide .guide-index { background: #151a1c; padding: 28px 32px 30px; }
+.deadlock-world.world-guide .guide-index-title { margin: 0 0 10px; font-family: "Barlow Condensed", sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1.2; text-transform: uppercase; color: #f7e9d5; }
+.deadlock-world.world-guide .guide-index ol { columns: 2; column-gap: 40px; margin: 0; padding: 0; list-style-position: inside; }
+.deadlock-world.world-guide .guide-index li { break-inside: avoid; border-bottom: 1px solid #f7e9d526; color: #d4c5ae; font-size: .95rem; line-height: 1.4; display: flex; counter-increment: guide; }
+.deadlock-world.world-guide .guide-index li::before { content: counter(guide); flex: 0 0 30px; padding: 12px 0; font-variant-numeric: tabular-nums; }
+.deadlock-world.world-guide .guide-index a { flex: 1; padding: 12px 0; color: #f7e9d5; text-decoration: none; }
+.deadlock-world.world-guide .guide-index a:hover { text-decoration: underline; }
+
+.deadlock-world.world-guide .guide-body { padding: 0; }
+.deadlock-world.world-guide .guide-band { padding-block: 88px; }
+.deadlock-world.world-guide .guide-band.world-chapter { padding-bottom: 106px; }
+.deadlock-world.world-guide .guide-band--ink { background: #101415; color: #f7e9d5; }
+.deadlock-world.world-guide .guide-chapter { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 72px; align-items: start; scroll-margin-top: 90px; }
+.deadlock-world.world-guide .guide-chapter + .guide-chapter { margin-top: 64px; padding-top: 64px; border-top: 2px dashed currentColor; border-top-color: color-mix(in srgb, currentColor 28%, transparent); }
+.deadlock-world.world-page.world-guide .guide-chapter h2 { margin: 0; font-size: clamp(2.1rem, 3.3vw, 2.9rem); line-height: 1.1; color: inherit; overflow-wrap: break-word; hyphens: auto; }
+.deadlock-world.world-guide .guide-text { max-width: 68ch; }
+.deadlock-world.world-guide .guide-text > :first-child { margin-top: 0; }
+.deadlock-world.world-guide .guide-text > :last-child { margin-bottom: 0; }
+.deadlock-world.world-guide .guide-text p, .deadlock-world.world-guide .guide-text ul, .deadlock-world.world-guide .guide-text ol { margin: 0 0 20px; color: inherit; font-size: 1rem; line-height: 1.75; }
+.deadlock-world.world-guide .guide-text ul, .deadlock-world.world-guide .guide-text ol { padding-left: 22px; }
+.deadlock-world.world-guide .guide-text li { margin-bottom: 12px; padding-left: 6px; }
+.deadlock-world.world-guide .guide-text strong { color: inherit; font-weight: 700; }
+.deadlock-world.world-guide .guide-text a { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.deadlock-world.world-guide .guide-text a:hover { text-decoration-thickness: 3px; }
+.deadlock-world.world-page.world-guide .guide-text h3 { margin: 34px 0 8px; color: inherit; font-family: "Barlow Condensed", sans-serif; font-size: 1.65rem; line-height: 1.2; text-transform: uppercase; letter-spacing: 0; }
+.deadlock-world.world-page.world-guide .guide-text h3:first-child { margin-top: 0; }
+.deadlock-world.world-guide .guide-callout { margin: 28px 0 0; padding: 20px 24px; border: 0; border-radius: 0; background: #151a1c; color: #f7e9d5; line-height: 1.7; }
+
+@media (max-width: 1000px) {
+  .deadlock-world.world-guide .guide-intro-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .deadlock-world.world-guide .guide-chapter { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+
+@media (max-width: 600px) {
+  .deadlock-world.world-guide .guide-intro { padding: 34px 0 52px; }
+  .deadlock-world.world-guide .guide-lede { font-size: 1.02rem; }
+  .deadlock-world.world-guide .guide-index { padding: 22px 20px; }
+  .deadlock-world.world-guide .guide-index ol { columns: 1; }
+  .deadlock-world.world-guide .guide-band { padding-block: 54px; }
+  .deadlock-world.world-guide .guide-band.world-chapter { padding-bottom: 72px; }
+  .deadlock-world.world-guide .guide-chapter + .guide-chapter { margin-top: 44px; padding-top: 44px; }
+  .deadlock-world.world-guide .guide-callout { padding: 18px; }
+}

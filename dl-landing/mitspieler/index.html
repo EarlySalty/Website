@@ -54,10 +54,92 @@
   </script>
   <link rel="stylesheet" href="/brand/tokens.css" />
   <link rel="stylesheet" href="/brand/nav.css" />
+  <style>
+    .deadlock-world.world-mitspieler .world-steps { margin: 0; }
+    .deadlock-world.world-mitspieler .world-steps li::marker { font-family: "Skranji", sans-serif; font-size: 1.5rem; }
+    .deadlock-world.world-mitspieler .world-steps h3 { font-family: "Barlow Condensed", sans-serif; font-size: 1.85rem; line-height: 1.15; text-transform: uppercase; }
+    .deadlock-world.world-mitspieler .world-steps li:last-child { margin-bottom: 0; }
+
+    .deadlock-world.world-mitspieler .tower-section { position: relative; padding: 92px 0 100px; background: #101415; }
+    .deadlock-world.world-mitspieler .tower-section::before { content: none; }
+    .deadlock-world.world-mitspieler .tower-heading { display: grid; grid-template-columns: 1.1fr 1fr; gap: 80px; align-items: end; }
+    .deadlock-world.world-mitspieler .tower-heading h2 { margin: 0; }
+    .deadlock-world.world-mitspieler .tower-intro { margin: 0; color: #f7e9d5; }
+    .deadlock-world.world-mitspieler .tower-wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0; align-items: stretch; margin-top: 56px; background: #151a1c; border: 4px solid #c9bda7; }
+    .deadlock-world.world-mitspieler .tower-visual { position: static; max-width: none; margin: 0; padding: 28px 28px 0; display: flex; align-items: end; justify-content: center; background: #0c1012; }
+    .deadlock-world.world-mitspieler .tower-svg { max-width: 420px; }
+    .deadlock-world.world-mitspieler .tw-shell { stroke: #101415; }
+    .deadlock-world.world-mitspieler .tw-floor:hover .tw-shell { stroke: #c9bda7; }
+    .deadlock-world.world-mitspieler .tw-floor.is-selected .tw-shell { fill: #7d3a22; stroke: #f7e9d5; }
+    .deadlock-world.world-mitspieler .tower-panel { display: flex; flex-direction: column; min-width: 0; }
+    .deadlock-world.world-mitspieler .tower-buttons { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+    .deadlock-world.world-mitspieler .tower-btn { gap: 18px; min-height: 54px; padding: 10px 28px; border: 0; border-bottom: 1px solid #f7e9d526; border-radius: 0; color: #d4c5ae; }
+    .deadlock-world.world-mitspieler .tower-btn:hover { background: #1f272a; color: #f7e9d5; }
+    .deadlock-world.world-mitspieler .tower-btn.is-active { background: #f7e9d5; color: #101415; }
+    .deadlock-world.world-mitspieler .tower-btn:focus-visible { outline: 3px solid #db683b; outline-offset: -3px; }
+    .deadlock-world.world-mitspieler .tower-btn-num { width: 22px; height: auto; border: 0; border-radius: 0; background: none; color: inherit; font-family: "Skranji", sans-serif; font-size: 1.25rem; font-weight: 400; }
+    .deadlock-world.world-mitspieler .tower-btn.is-active .tower-btn-num { background: none; color: inherit; box-shadow: none; }
+    .deadlock-world.world-mitspieler .tower-btn-name { font-family: "Barlow Condensed", sans-serif; font-size: 1.35rem; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
+    .deadlock-world.world-mitspieler .tower-btn-live, .deadlock-world.world-mitspieler .tower-detail-live, .deadlock-world.world-mitspieler .lane-count.is-active { color: #8fd0b8; }
+    .deadlock-world.world-mitspieler .tower-btn.is-active .tower-btn-live { color: #1f5c47; }
+    .deadlock-world.world-mitspieler .tower-details { flex: 1; margin: 0; min-height: 370px; }
+    .deadlock-world.world-mitspieler .tower-detail { padding: 30px 28px 34px; border: 0; border-radius: 0; background: none; }
+    .deadlock-world.world-mitspieler .tower-detail-eyebrow { color: #d4c5ae; font-size: .9rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .deadlock-world.world-mitspieler .tower-detail h3 { margin: 2px 0 0; font-family: "Skranji", "Barlow Condensed", sans-serif; font-size: 2rem; line-height: 1.15; text-transform: uppercase; color: #f7e9d5; }
+    .deadlock-world.world-mitspieler .tower-detail p:not(.tower-detail-live) { max-width: 62ch; color: #f7e9d5; }
+    .deadlock-world.world-mitspieler .tower-detail .feature-list-compact { list-style: disc; padding-left: 20px; display: block; color: #d4c5ae; }
+    .deadlock-world.world-mitspieler .tower-detail .feature-list-compact li { display: list-item; margin: 0 0 6px; padding: 0; border: 0; background: none; color: inherit; line-height: 1.6; }
+    .deadlock-world.world-mitspieler .tower-detail .feature-list-compact li::before { content: none; }
+    .deadlock-world.world-mitspieler .tower-detail-link { padding: 10px 0; color: #f7e9d5; font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+    .deadlock-world.world-mitspieler .tower-detail-link:hover { transform: none; text-decoration-thickness: 2px; }
+
+    .deadlock-world.world-mitspieler .tower-live { gap: 0; margin-top: 28px; border: 0; background: #151a1c; }
+    .deadlock-world.world-mitspieler .tower-live-col { min-width: 0; padding: 26px 28px 30px; border: 0; border-radius: 0; background: none; }
+    .deadlock-world.world-mitspieler .tower-live-col + .tower-live-col { border-left: 1px solid #f7e9d526; }
+    .deadlock-world.world-mitspieler .tower-live-head { flex-wrap: wrap; gap: 6px 16px; }
+    .deadlock-world.world-mitspieler .live-card-eyebrow { color: #f7e9d5; font-family: "Barlow Condensed", sans-serif; font-size: 1.4rem; font-weight: 700; letter-spacing: 0; }
+    .deadlock-world.world-mitspieler .live-card-meta { color: #d4c5ae; }
+    .deadlock-world.world-mitspieler .live-dot { border-radius: 0; animation: none; box-shadow: none; background: #8fd0b8; }
+    .deadlock-world.world-mitspieler .lane-list { gap: 0; }
+    .deadlock-world.world-mitspieler .lane-list .lane { padding: 12px 0; border: 0; border-top: 1px solid #f7e9d526; border-radius: 0; background: none; }
+    .deadlock-world.world-mitspieler .lane-name { color: #f7e9d5; }
+    .deadlock-world.world-mitspieler .lane-count { color: #d4c5ae; }
+    .deadlock-world.world-mitspieler .lane-empty { padding: 12px 0; text-align: left; color: #d4c5ae; }
+    .deadlock-world.world-mitspieler .lane-skeleton { margin-bottom: 8px; border-radius: 0; animation: none; background: #1f272a; }
+    .deadlock-world.world-mitspieler .presence-grid { gap: 8px; }
+    .deadlock-world.world-mitspieler .presence-grid img, .deadlock-world.world-mitspieler .presence-skeleton, .deadlock-world.world-mitspieler .presence-overflow { border: 0; border-radius: 0; background: #1f272a; animation: none; }
+    .deadlock-world.world-mitspieler .presence-overflow { color: #f7e9d5; }
+
+    .deadlock-world.world-mitspieler .world-scene h2 { font-size: clamp(2.2rem, 3.6vw, 3.3rem); line-height: 1.05; margin: 0 0 14px; }
+    .deadlock-world.world-mitspieler .world-scene .mit-second { margin-top: 44px; }
+
+    @media (max-width: 980px) {
+      .deadlock-world.world-mitspieler .world-paper .world-editorial { display: block; }
+      .deadlock-world.world-mitspieler .world-steps { margin-top: 34px; }
+      .deadlock-world.world-mitspieler .tower-heading { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+      .deadlock-world.world-mitspieler .tower-wrap { grid-template-columns: minmax(0, 1fr); }
+      .deadlock-world.world-mitspieler .tower-svg { max-width: 300px; }
+      .deadlock-world.world-mitspieler .tower-live-col + .tower-live-col { border-left: 0; border-top: 1px solid #f7e9d526; }
+    }
+
+    @media (max-width: 640px) {
+      .deadlock-world.world-mitspieler .tower-section { padding: 56px 0 60px; }
+      .deadlock-world.world-mitspieler .tower-heading h2 { font-size: 2.5rem; }
+      .deadlock-world.world-mitspieler .world-stamp { font-size: 2.35rem; }
+      .deadlock-world.world-mitspieler .tower-wrap { margin-top: 32px; border-width: 3px; }
+      .deadlock-world.world-mitspieler .tower-visual { padding: 18px 18px 0; }
+      .deadlock-world.world-mitspieler .tower-btn { padding-inline: 18px; }
+      .deadlock-world.world-mitspieler .tower-detail { padding: 24px 18px 28px; }
+      .deadlock-world.world-mitspieler .tower-detail h3 { font-size: 1.7rem; }
+      .deadlock-world.world-mitspieler .tower-details { min-height: 0; }
+      .deadlock-world.world-mitspieler .tower-live-col { padding: 22px 18px; }
+      .deadlock-world.world-mitspieler .world-footer { padding-bottom: 88px; }
+    }
+  </style>
   <script type="module" src="/src/site.js"></script>
   <script src="/brand/nav.js" defer></script>
 </head>
-<body class="deadlock-world">
+<body class="deadlock-world world-mitspieler">
   <a href="#main" class="sr-only">Zum Inhalt springen</a>
   <div class="site-shell">
     <!-- HEADER -->
@@ -89,34 +171,31 @@
       </section>
 
       <!-- SO FUNKTIONIERT'S -->
-      <section class="section section--glow">
-        <div class="container">
-          <div class="section-heading" data-reveal>
-            <h2>So funktioniert's</h2>
-          </div>
-          <div class="steps-grid steps-grid--deco" data-reveal>
-            <div class="step-card">
+      <section class="world-paper">
+        <div class="world-wrap world-editorial">
+          <h2><span class="world-stamp">So funktioniert's</span></h2>
+          <ol class="world-steps">
+            <li>
               <h3>Komm auf den Server</h3>
               <p>Beitreten, Regeln akzeptieren, fertig. Kein Bewerbungsprozess.</p>
-            </div>
-            <div class="step-card">
+            </li>
+            <li>
               <h3>Wähle deine Lane</h3>
               <p>Chill für entspannte Runden, Ranked für Competitive, Neue Spieler für den Einstieg.</p>
-            </div>
-            <div class="step-card">
+            </li>
+            <li>
               <h3>Spiel los</h3>
               <p>Voice öffnen oder einer Gruppe beitreten. Wer gerade da ist, siehst du weiter unten.</p>
-            </div>
-          </div>
+            </li>
+          </ol>
         </div>
       </section>
 
       <!-- DER SERVER ALS GEBÄUDE -->
-      <section class="section section--dark tower-section" id="server">
-        <div class="container">
-          <div class="section-heading" data-reveal>
-            <span class="meta">Der Server</span>
-            <h2 class="mt-sm">Ein Haus voller Mitspieler.</h2>
+      <section class="tower-section" id="server">
+        <div class="world-wrap">
+          <div class="tower-heading">
+            <h2>Ein Haus voller Mitspieler.</h2>
             <p class="tower-intro">Unser Discord ist wie ein Haus gebaut. Unten kommst du an, in der Mitte wird gespielt, oben wird gesendet. Klick dich durch die Etagen. Die beleuchteten Fenster zeigen dir live, wo gerade etwas los ist.</p>
           </div>
 
@@ -124,40 +203,6 @@
             <div class="tower-visual">
               <svg class="tower-svg" viewBox="0 0 420 680" role="img" aria-labelledby="towerTitle" xmlns="http://www.w3.org/2000/svg">
                 <title id="towerTitle">Der Discord-Server als Art-Deco-Hochhaus mit sechs Etagen</title>
-                <defs>
-                  <linearGradient id="twFacade" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#161616" />
-                    <stop offset="1" stop-color="#0b0b0b" />
-                  </linearGradient>
-                  <linearGradient id="twFacadeHi" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#4a3b26" />
-                    <stop offset="1" stop-color="#121211" />
-                  </linearGradient>
-                  <linearGradient id="twGold" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#efd49d" />
-                    <stop offset="1" stop-color="#806534" />
-                  </linearGradient>
-                  <radialGradient id="twSky" cx="0.5" cy="0.12" r="0.95">
-                    <stop offset="0" stop-color="rgba(201, 168, 106, 0.16)" />
-                    <stop offset="1" stop-color="rgba(201, 168, 106, 0)" />
-                  </radialGradient>
-                  <filter id="twBlur" x="-60%" y="-60%" width="220%" height="220%">
-                    <feGaussianBlur stdDeviation="10" />
-                  </filter>
-                  <linearGradient id="twShade" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stop-color="rgba(255, 236, 200, 0.07)" />
-                    <stop offset="0.14" stop-color="rgba(255, 236, 200, 0)" />
-                    <stop offset="0.7" stop-color="rgba(0, 0, 0, 0)" />
-                    <stop offset="1" stop-color="rgba(0, 0, 0, 0.4)" />
-                  </linearGradient>
-                  <radialGradient id="twGroundGlow" cx="0.5" cy="0.5" r="0.5">
-                    <stop offset="0" stop-color="rgba(239, 212, 157, 0.28)" />
-                    <stop offset="1" stop-color="rgba(239, 212, 157, 0)" />
-                  </radialGradient>
-                </defs>
-
-                <!-- Himmel + Nachbarhäuser -->
-                <rect x="0" y="0" width="420" height="680" fill="url(#twSky)" />
 
                 <!-- Sternenhimmel: wenige Sterne zwinkern sehr langsam -->
                 <g class="tw-stars" fill="#f2eee6">
@@ -174,14 +219,14 @@
                 </g>
 
                 <!-- Ferne Skyline (hinterste Ebene) -->
-                <g fill="#1b150c">
+                <g fill="#131a1d">
                   <rect x="0" y="560" width="46" height="88" />
                   <rect x="52" y="528" width="34" height="120" />
                   <rect x="330" y="540" width="30" height="108" />
                   <rect x="380" y="512" width="40" height="136" />
                 </g>
                 <!-- Nachbarhäuser (vordere Ebene) -->
-                <g fill="#201910">
+                <g fill="#192226">
                   <rect x="10" y="470" width="54" height="178" />
                   <rect x="356" y="430" width="54" height="218" />
                 </g>
@@ -193,8 +238,7 @@
                 </g>
 
                 <!-- Spitze + Leuchtfeuer -->
-                <rect x="207" y="58" width="6" height="48" fill="url(#twGold)" />
-                <circle class="tw-beacon-halo" cx="210" cy="54" r="11" fill="#efd49d" opacity="0.3" filter="url(#twBlur)" />
+                <rect x="207" y="58" width="6" height="48" fill="#c9bda7" />
                 <circle class="tw-beacon" cx="210" cy="54" r="3.5" fill="#efd49d" />
                 <g class="tw-waves" fill="none" stroke="#efd49d" stroke-width="2" stroke-linecap="round">
                   <path class="tw-wave" d="M 192 46 A 22 22 0 0 1 228 46" />
@@ -202,68 +246,61 @@
                 </g>
 
                 <!-- Krone (Setbacks + Deco-Strahlen) -->
-                <g stroke="rgba(201, 168, 106, 0.45)">
-                  <rect x="192" y="104" width="36" height="22" fill="url(#twFacadeHi)" />
-                  <rect x="170" y="126" width="80" height="24" fill="url(#twFacadeHi)" />
-                  <rect x="150" y="150" width="120" height="26" fill="url(#twFacade)" />
+                <g stroke="#101415">
+                  <rect x="192" y="104" width="36" height="22" fill="#293e49" />
+                  <rect x="170" y="126" width="80" height="24" fill="#293e49" />
+                  <rect x="150" y="150" width="120" height="26" fill="#1d2a31" />
                 </g>
-                <g stroke="rgba(239, 212, 157, 0.5)" stroke-width="1.5">
+                <g stroke="#c9bda7" stroke-width="1.5">
                   <line x1="210" y1="172" x2="180" y2="154" /><line x1="210" y1="172" x2="195" y2="150" />
                   <line x1="210" y1="172" x2="210" y2="148" /><line x1="210" y1="172" x2="225" y2="150" />
                   <line x1="210" y1="172" x2="240" y2="154" />
                 </g>
-                <rect x="124" y="176" width="172" height="5" fill="url(#twGold)" />
+                <rect x="124" y="176" width="172" height="5" fill="#c9bda7" />
 
                 <!-- DACH · Streamer-Studio -->
                 <g class="tw-floor" data-floor="dach" data-lit="0">
-                  <rect class="tw-floorglow" x="124" y="178" width="172" height="78" fill="#c8a86b" opacity="0" filter="url(#twBlur)" />
-                  <rect class="tw-shell" x="130" y="182" width="160" height="70" fill="url(#twFacadeHi)" />
+                  <rect class="tw-shell" x="130" y="182" width="160" height="70" fill="#293e49" />
                   <g class="tw-wins">
                     <rect x="142" y="200" width="40" height="30" />
                     <rect x="192" y="200" width="40" height="30" />
                     <rect x="242" y="200" width="40" height="30" />
                   </g>
-                  <rect class="tw-shade" x="130" y="182" width="160" height="70" fill="url(#twShade)" />
                   <rect class="tw-hit" x="126" y="178" width="168" height="76" fill="transparent" />
                 </g>
-                <rect x="94" y="252" width="232" height="5" fill="url(#twGold)" />
+                <rect x="94" y="252" width="232" height="5" fill="#c9bda7" />
 
                 <!-- 4F · Wettkampf -->
                 <g class="tw-floor" data-floor="4f" data-lit="0">
-                  <rect class="tw-floorglow" x="94" y="254" width="232" height="70" fill="#c8a86b" opacity="0" filter="url(#twBlur)" />
-                  <rect class="tw-shell" x="100" y="258" width="220" height="62" fill="url(#twFacade)" />
+                  <rect class="tw-shell" x="100" y="258" width="220" height="62" fill="#1d2a31" />
                   <g class="tw-wins">
                     <rect x="116" y="268" width="26" height="15" /><rect x="166" y="268" width="26" height="15" />
                     <rect x="216" y="268" width="26" height="15" /><rect x="266" y="268" width="26" height="15" />
                     <rect x="116" y="292" width="26" height="15" /><rect x="166" y="292" width="26" height="15" />
                     <rect x="216" y="292" width="26" height="15" /><rect x="266" y="292" width="26" height="15" />
                   </g>
-                  <rect class="tw-shade" x="100" y="258" width="220" height="62" fill="url(#twShade)" />
                   <rect class="tw-hit" x="96" y="254" width="228" height="68" fill="transparent" />
                 </g>
-                <rect x="94" y="320" width="232" height="5" fill="url(#twGold)" />
+                <rect x="94" y="320" width="232" height="5" fill="#c9bda7" />
 
                 <!-- 3F · Coaching -->
                 <g class="tw-floor" data-floor="3f" data-lit="0">
-                  <rect class="tw-floorglow" x="94" y="322" width="232" height="68" fill="#c8a86b" opacity="0" filter="url(#twBlur)" />
-                  <rect class="tw-shell" x="100" y="326" width="220" height="60" fill="url(#twFacade)" />
+                  <rect class="tw-shell" x="100" y="326" width="220" height="60" fill="#1d2a31" />
                   <g class="tw-wins">
                     <rect x="116" y="336" width="26" height="15" /><rect x="166" y="336" width="26" height="15" />
                     <rect x="216" y="336" width="26" height="15" /><rect x="266" y="336" width="26" height="15" />
                     <rect x="116" y="358" width="26" height="15" /><rect x="166" y="358" width="26" height="15" />
                     <rect x="216" y="358" width="26" height="15" /><rect x="266" y="358" width="26" height="15" />
                   </g>
-                  <rect class="tw-shade" x="100" y="326" width="220" height="60" fill="url(#twShade)" />
                   <rect class="tw-hit" x="96" y="322" width="228" height="66" fill="transparent" />
                 </g>
-                <rect x="88" y="384" width="244" height="5" fill="url(#twGold)" />
+                <rect x="88" y="384" width="244" height="5" fill="#c9bda7" />
 
                 <!-- 2F · Voice-Lanes -->
                 <g class="tw-floor" data-floor="2f" data-lit="0">
-                  <rect class="tw-floorglow" x="74" y="386" width="272" height="100" fill="#c8a86b" opacity="0" filter="url(#twBlur)" />
-                  <rect class="tw-shell" x="80" y="390" width="260" height="92" fill="url(#twFacadeHi)" />
-                  <line x1="92" y1="396" x2="92" y2="476" stroke="rgba(201, 168, 106, 0.3)" />
-                  <line x1="328" y1="396" x2="328" y2="476" stroke="rgba(201, 168, 106, 0.3)" />
+                  <rect class="tw-shell" x="80" y="390" width="260" height="92" fill="#293e49" />
+                  <line x1="92" y1="396" x2="92" y2="476" stroke="#101415" />
+                  <line x1="328" y1="396" x2="328" y2="476" stroke="#101415" />
                   <g class="tw-wins">
                     <rect x="104" y="402" width="22" height="15" /><rect x="142" y="402" width="22" height="15" />
                     <rect x="180" y="402" width="22" height="15" /><rect x="218" y="402" width="22" height="15" />
@@ -275,15 +312,13 @@
                     <rect x="180" y="454" width="22" height="15" /><rect x="218" y="454" width="22" height="15" />
                     <rect x="256" y="454" width="22" height="15" /><rect x="294" y="454" width="22" height="15" />
                   </g>
-                  <rect class="tw-shade" x="80" y="390" width="260" height="92" fill="url(#twShade)" />
                   <rect class="tw-hit" x="76" y="386" width="268" height="98" fill="transparent" />
                 </g>
-                <rect x="74" y="480" width="272" height="5" fill="url(#twGold)" />
+                <rect x="74" y="480" width="272" height="5" fill="#c9bda7" />
 
                 <!-- 1F · Community -->
                 <g class="tw-floor" data-floor="1f" data-lit="0">
-                  <rect class="tw-floorglow" x="74" y="482" width="272" height="66" fill="#c8a86b" opacity="0" filter="url(#twBlur)" />
-                  <rect class="tw-shell" x="80" y="486" width="260" height="58" fill="url(#twFacade)" />
+                  <rect class="tw-shell" x="80" y="486" width="260" height="58" fill="#1d2a31" />
                   <g class="tw-wins">
                     <rect x="108" y="496" width="24" height="14" /><rect x="154" y="496" width="24" height="14" />
                     <rect x="200" y="496" width="24" height="14" /><rect x="246" y="496" width="24" height="14" />
@@ -292,34 +327,30 @@
                     <rect x="200" y="518" width="24" height="14" /><rect x="246" y="518" width="24" height="14" />
                     <rect x="292" y="518" width="24" height="14" />
                   </g>
-                  <rect class="tw-shade" x="80" y="486" width="260" height="58" fill="url(#twShade)" />
                   <rect class="tw-hit" x="76" y="482" width="268" height="64" fill="transparent" />
                 </g>
-                <rect x="66" y="544" width="288" height="5" fill="url(#twGold)" />
+                <rect x="66" y="544" width="288" height="5" fill="#c9bda7" />
 
                 <!-- EG · Lobby (Licht brennt immer) -->
                 <g class="tw-floor tw-floor--lobby" data-floor="eg" data-lit="0">
-                  <rect class="tw-floorglow" x="54" y="546" width="312" height="104" fill="#c8a86b" opacity="0" filter="url(#twBlur)" />
-                  <rect class="tw-shell" x="60" y="550" width="300" height="98" fill="url(#twFacadeHi)" />
+                  <rect class="tw-shell" x="60" y="550" width="300" height="98" fill="#293e49" />
                   <g class="tw-wins tw-wins--warm">
                     <rect x="84" y="578" width="30" height="44" /><rect x="134" y="578" width="30" height="44" />
                     <rect x="256" y="578" width="30" height="44" /><rect x="306" y="578" width="30" height="44" />
                   </g>
-                  <g stroke="rgba(239, 212, 157, 0.55)" stroke-width="1.5" fill="none">
+                  <g stroke="#c9bda7" stroke-width="1.5" fill="none">
                     <line x1="210" y1="592" x2="188" y2="576" /><line x1="210" y1="592" x2="199" y2="572" />
                     <line x1="210" y1="592" x2="210" y2="570" /><line x1="210" y1="592" x2="221" y2="572" />
                     <line x1="210" y1="592" x2="232" y2="576" />
                   </g>
-                  <rect x="184" y="588" width="52" height="5" fill="url(#twGold)" />
-                  <rect class="tw-door" x="192" y="596" width="36" height="52" fill="rgba(239, 212, 157, 0.3)" stroke="rgba(201, 168, 106, 0.6)" />
+                  <rect x="184" y="588" width="52" height="5" fill="#c9bda7" />
+                  <rect class="tw-door" x="192" y="596" width="36" height="52" fill="rgba(239, 212, 157, 0.3)" stroke="#c9bda7" />
                   <line x1="210" y1="596" x2="210" y2="648" stroke="rgba(11, 11, 11, 0.8)" />
-                  <rect class="tw-shade" x="60" y="550" width="300" height="98" fill="url(#twShade)" />
                   <rect class="tw-hit" x="56" y="546" width="308" height="102" fill="transparent" />
                 </g>
 
-                <!-- Boden mit warmem Lichtschein vor dem Eingang -->
-                <ellipse cx="210" cy="650" rx="190" ry="16" fill="url(#twGroundGlow)" />
-                <line x1="0" y1="648" x2="420" y2="648" stroke="rgba(201, 168, 106, 0.4)" stroke-width="2" />
+                <!-- Boden -->
+                <line x1="0" y1="648" x2="420" y2="648" stroke="#c9bda7" stroke-width="2" />
               </svg>
             </div>
 
@@ -469,83 +500,40 @@
       </section>
 
       <!-- USP -->
-      <section class="section section--glow">
-        <div class="container">
-          <div class="usp-grid" data-reveal>
-            <div class="usp-card">
-              <h3>
-                <span class="usp-icon card-icon--accent">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                </span>
-                Gemeinsam in den Voice
-              </h3>
-              <p>Stimmt euch im Match ab und sucht eine Gruppe, die zu deinem Spielstil passt.</p>
-            </div>
-            <div class="usp-card">
-              <h3>
-                <span class="usp-icon card-icon--primary">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                </span>
-                Für jedes Level
-              </h3>
-              <p>Ob du gerade angefangen hast oder Eternus bist. Es gibt Lanes und Leute für dich.</p>
-            </div>
+      <section class="world-scene world-scene--club">
+        <picture class="world-picture">
+          <source type="image/avif" srcset="/brand/world/club-960.avif 960w, /brand/world/club-1920.avif 1920w" sizes="100vw">
+          <img src="/brand/world/club-1920.webp" srcset="/brand/world/club-960.webp 960w, /brand/world/club-1920.webp 1920w" sizes="100vw" width="1920" height="1080" loading="lazy" alt="">
+        </picture>
+        <div class="world-wrap">
+          <div class="world-copy">
+            <h2>Gemeinsam in den Voice</h2>
+            <p>Stimmt euch im Match ab und sucht eine Gruppe, die zu deinem Spielstil passt.</p>
+            <h2 class="mit-second">Für jedes Level</h2>
+            <p>Ob du gerade angefangen hast oder Eternus bist. Es gibt Lanes und Leute für dich.</p>
           </div>
         </div>
       </section>
 
       <!-- CTA -->
-      <section class="section section--alt cta-section cta-section--deco">
-        <img class="cta-section-bg" src="/new/assets/deco/fight-posters.png" alt="" width="777" height="416" loading="lazy" />
-        <div class="container" data-reveal>
+      <section class="world-chapter world-chapter--rust world-cta">
+        <div class="world-wrap">
           <h2>Willst du heute noch eine Runde spielen?</h2>
           <p>Komm ins Haus und steig in eine Voice-Lane ein.</p>
-          <div class="cta-actions">
-            <a class="button button-primary" href="https://discord.gg/GrdVBQtf2y" target="_blank" rel="noopener noreferrer">Jetzt beitreten</a>
+          <div class="world-actions">
+            <a class="world-button world-button--ink" href="https://discord.gg/GrdVBQtf2y" target="_blank" rel="noopener noreferrer">Jetzt beitreten</a>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-grid">
-          <section>
-            <h3>Deutsche Deadlock Community</h3>
-            <p class="mt-md">
-              Deutschsprachige Mitspieler, Coaches und Streamer. Inoffizielles Community-Projekt, nicht mit Valve verbunden.
-            </p>
-            <p class="mt-lg muted" style="font-size: 0.82rem;">Betrieben von EarlySalty</p>
-          </section>
-          <section>
-            <h3>Navigation</h3>
-            <nav class="footer-links mt-md" aria-label="Footer-Navigation">
-              <a href="/">Start</a>
-              <a href="/mitspieler/">Mitspieler</a>
-              <a href="/coaching/">Coaching</a>
-              <a href="/streamer/">Streamer</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Plattformen</h3>
-            <nav class="footer-links mt-md" aria-label="Community-Plattformen">
-              <a href="/turnier/">Turnierplattform</a>
-              <a href="/aktivitaet/">Aktivitäts-Tracker</a>
-              <a href="/builds/">Builds &amp; Items</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Recht &amp; Links</h3>
-            <nav class="footer-links mt-md" aria-label="Rechtliches">
-              <a href="https://discord.gg/GrdVBQtf2y" target="_blank" rel="noopener noreferrer">Discord</a>
-              <a href="/twitch/impressum" target="_blank" rel="noopener noreferrer">Impressum</a>
-              <a href="/twitch/datenschutz" target="_blank" rel="noopener noreferrer">Datenschutz</a>
-              <a href="/twitch/agb" target="_blank" rel="noopener noreferrer">AGB</a>
-            </nav>
-          </section>
-        </div>
-        <div class="footer-bottom">© <span data-current-year></span> EarlySalty</div>
+    <footer class="world-footer">
+      <div class="world-footer-top">
+        <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+        <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+        <nav aria-label="Weitere Links"><a href="https://discord.gg/GrdVBQtf2y" target="_blank" rel="noopener noreferrer">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a><a href="/twitch/agb">AGB</a></nav>
       </div>
+      <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung. © <span data-current-year></span> EarlySalty.</p>
     </footer>
   </div>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
