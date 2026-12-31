@@ -879,6 +879,10 @@ p {
   margin-left: 32px;
 }
 
+.hero-surface--history:has(~ .history-shell > :is(.loading-state, .empty-state, .error-state)) {
+  padding-left: 48px;
+}
+
 .error-state {
   color: #fecdd3;
 }
