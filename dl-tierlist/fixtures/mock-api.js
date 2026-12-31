@@ -137,12 +137,18 @@ function send(response, status, body) {
 const refusal = (response, status, error, message) => send(response, status, { error, message, detail: message })
 
 function readBody(request) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let raw = ''
     request.on('data', (chunk) => {
       raw += chunk
     })
-    request.on('end', () => resolve(raw ? JSON.parse(raw) : null))
+    request.on('end', () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : null)
+      } catch (error) {
+        reject(error)
+      }
+    })
   })
 }
 

@@ -1016,9 +1016,19 @@ input[type='checkbox'] {
     border-bottom: 1px solid var(--line);
   }
 
-  .rail-label,
-  .rail-public {
+  .rail-label {
     display: none;
+  }
+
+  .rail-public {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+  }
+
+  .rail-public a {
+    font-size: 1rem;
+    color: var(--muted);
   }
 
   .rail-items {

@@ -5,7 +5,7 @@ Dieses Dokument beschreibt die HTTP-Schnittstellen, die das Backend für die Tie
 ## Auth
 
 - Authentifizierung via `master_dash_session` Cookie (Discord OAuth2 Flow)
-- Login: `https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fadmin` (Discord-Admin). Er kehrt in den Discord-Admin zurück; das Session-Cookie gilt für beide Hosts, die Tierlisten-Verwaltung wird danach neu geöffnet.
+- Login: `https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fbuilds%2Fadmin%2F`. Nach der Anmeldung geht es zurück auf `https://deutsche-deadlock-community.de/builds/admin/`. Quelle für Route und Rücksprungziel: `TIERLIST_ADMIN_URL` in Deadlock-Bots, `rust/crates/dl-dashboard/src/web.rs`.
 - Session läuft über den bestehenden Deadlock-Bots Auth-Flow
 
 ---
@@ -140,6 +140,67 @@ Gibt alle konfigurierten Heroes zurück. Optional – Frontend kann auch statisc
   "haze": { "id": "haze", "name": "Haze", "image": "/heroes/haze.png", "type": "Carry" }
 }
 ```
+
+---
+
+### `GET /api/admin/overview`
+
+Zahlen für die Übersicht der Verwaltung. Query `bucket` wie bei `/api/tierlist` (`all`, `phantom_plus`, `eternus`), Standard `all`. Öffentlicher Pfad: `/builds/api/admin/overview`.
+
+**Auth:** erforderlich (`master_dash_session` Cookie oder Agenten-Sitzung mit Leserecht)
+
+Alle Zeiten in Unix-Sekunden, Siegquoten in Prozent mit zwei Nachkommastellen. Unbekannte Werte sind `null`, nie `0`.
+
+**Response `200`:**
+```json
+{
+  "bucket": "all",
+  "generated_at": 0,
+  "patch": {"id": "...", "unix": 0, "manual": false, "skipped": [{"title": "...", "unix": 0}]},
+  "refresh": {"last_at": 0, "interval_seconds": 28800, "overdue": false},
+  "thresholds": {"s_plus_min": 0, "s_min": 0, "a_min": 0, "b_min": 0},
+  "min_matches": 500,
+  "week": {"from": 0, "to": 0},
+  "previous_week": {"from": 0, "to": 0},
+  "week_available": true,
+  "heroes": [{
+    "hero_id": 1, "name": "...", "slug": "...", "image_url": "/heroes/x.png",
+    "patch_winrate": 0, "patch_matches": 0, "patch_tier": "S",
+    "week_winrate": 0, "week_matches": 0, "week_tier": "S",
+    "previous_week_winrate": 0, "previous_week_matches": 0,
+    "builds_active": 0, "upvotes": 0, "downvotes": 0,
+    "has_description": false, "streamers_active": 0
+  }]
+}
+```
+
+- `patch.skipped`: neuere Beiträge im Patch-Feed, die nicht als Spielpatch zählen; `[]` ohne solche, `null`, solange seit dem Start keine Aktualisierung lief.
+- `week_available: false`: die Werte der letzten 7 Tage fehlen, alle `week_*`- und `previous_week_*`-Felder sind `null`.
+
+**Response `400`:** unbekannter Bucket (`invalid_bucket`). **`401`:** nicht angemeldet.
+
+---
+
+### `GET /api/admin/hero/{hero_id}`
+
+Liefert die bearbeitbaren Daten eines Helden, auch abgeschaltete Builds und Streamer.
+
+**Auth:** wie `GET /api/admin/overview`
+
+**Response `200`:**
+```json
+{
+  "hero_id": 1,
+  "name": "...",
+  "description": "...",
+  "builds_meta": [{"build_id": 1, "build_name": "...", "author_name": "...", "is_active": true, "sort_order": 100}],
+  "streamers": [{"id": 1, "twitch_login": "...", "display_name": "...", "sort_order": 100, "is_active": true}]
+}
+```
+
+`PUT` auf denselben Pfad antwortet mit `{"ok": true, "hero": {...}}` in derselben Form.
+
+**Response `400`:** ungültige ID. **`404`:** `hero_not_found`. **`401`:** nicht angemeldet.
 
 ---
 

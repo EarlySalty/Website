@@ -1,4 +1,5 @@
 import { escapeHtml, resolveAssetUrl } from './admin-util.js'
+import { createDateFormat } from './shared.js'
 
 const NO_DATA = 'keine Daten'
 const MOVER_COUNT = 5
@@ -14,19 +15,18 @@ const COLUMNS = [
 
 const countFormat = new Intl.NumberFormat('de-DE')
 const rateFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
+const dateTimeFormat = createDateFormat({
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 })
-const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' })
-const dayFormat = new Intl.DateTimeFormat('de-DE', {
+const timeFormat = createDateFormat({ hour: '2-digit', minute: '2-digit' })
+const dayFormat = createDateFormat({
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
-  timeZone: 'UTC',
 })
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
@@ -44,7 +44,9 @@ function formatSigned(value, format) {
 function formatInterval(seconds) {
   if (!isNumber(seconds) || seconds <= 0) return ''
   if (seconds % 3600 === 0) return seconds === 3600 ? 'jede Stunde' : `alle ${seconds / 3600} Stunden`
-  return `alle ${countFormat.format(Math.round(seconds / 60))} Minuten`
+  if (seconds < 60) return seconds === 1 ? 'jede Sekunde' : `alle ${seconds} Sekunden`
+  const minutes = Math.round(seconds / 60)
+  return minutes === 1 ? 'jede Minute' : `alle ${countFormat.format(minutes)} Minuten`
 }
 
 function winrateChange(hero) {

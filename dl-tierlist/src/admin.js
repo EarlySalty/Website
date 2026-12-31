@@ -1,9 +1,8 @@
 import './admin.css'
 import { createTableState, renderHeroTable, renderOverview, toggleSort, weekSummary } from './admin-overview.js'
 import { ASSET_BASE, escapeHtml, resolveAssetUrl } from './admin-util.js'
+import { formatDateInput } from './shared.js'
 
-const LOGIN_URL = 'https://admin.deutsche-deadlock-community.de/auth/discord/login?next=%2Fadmin'
-const STATIC_HEROES_URL = `${ASSET_BASE}/data/heroes.json`
 const SECTION_KEYS = ['description', 'streamers', 'builds']
 const SCREENS = ['gate-screen', 'login-screen', 'app-shell']
 const PAGES = {
@@ -291,18 +290,6 @@ function normalizeHeroesPayload(payload) {
     hero_id: String(heroId),
     name: item?.name ?? `Hero ${heroId}`,
     slug: item?.slug ?? '',
-    image_url: item?.image_url ?? item?.image ?? '',
-  }))
-
-  items.sort((left, right) => left.name.localeCompare(right.name, 'de'))
-  return items
-}
-
-function normalizeStaticHeroes(payload) {
-  const items = Object.entries(payload ?? {}).map(([heroKey, item]) => ({
-    hero_id: String(item?.hero_id ?? item?.id ?? heroKey),
-    name: item?.name ?? heroKey,
-    slug: item?.slug ?? heroKey,
     image_url: item?.image_url ?? item?.image ?? '',
   }))
 
@@ -839,18 +826,7 @@ function bindOverviewEvents() {
 }
 
 function unixToDateInput(unixSeconds) {
-  if (!unixSeconds) {
-    return ''
-  }
-  const date = new Date(Number(unixSeconds) * 1000)
-  if (Number.isNaN(date.getTime())) {
-    return ''
-  }
-
-  const year = date.getUTCFullYear()
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(date.getUTCDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return unixSeconds ? formatDateInput(Number(unixSeconds)) : ''
 }
 
 function dateInputToUnix(dateString) {
@@ -886,8 +862,6 @@ function populateSettingsDraft(payload) {
 }
 
 function bindStaticEvents() {
-  document.getElementById('discord-login-btn').href = LOGIN_URL
-
   document.getElementById('gate-retry').addEventListener('click', () => {
     window.location.reload()
   })
@@ -1018,18 +992,6 @@ function updateSettingsButtons(isValid = state.settingsDraft ? validateSettings(
   spinner.classList.toggle('is-visible', state.isRefreshing)
 }
 
-async function loadHeroesCatalog() {
-  try {
-    return normalizeHeroesPayload(await api('/api/heroes'))
-  } catch (error) {
-    const response = await fetch(STATIC_HEROES_URL)
-    if (!response.ok) {
-      throw error
-    }
-    return normalizeStaticHeroes(await response.json())
-  }
-}
-
 async function loadOverview() {
   if (!state.overview.data) {
     state.overview = { status: 'loading', data: null }
@@ -1058,7 +1020,7 @@ async function loadOverview() {
 
 async function loadHeroes() {
   try {
-    const heroes = await loadHeroesCatalog()
+    const heroes = normalizeHeroesPayload(await api('/api/heroes'))
     state.heroes = heroes
     state.heroDrafts = new Map(heroes.map((hero) => [hero.hero_id, createHeroDraft(hero)]))
   } catch (error) {

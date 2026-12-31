@@ -10,19 +10,40 @@ export const BUCKET_STORAGE_KEY = 'tierlist_bucket'
 export const VIEW_MODE_STORAGE_KEY = 'tierlist_view_mode'
 const CACHE_PREFIX = 'tierlist_cache_'
 
-const DATE_FORMAT = new Intl.DateTimeFormat('de-DE', {
+const DISPLAY_TIME_ZONE = 'Europe/Berlin'
+
+export function createDateFormat(options) {
+  return new Intl.DateTimeFormat('de-DE', { ...options, timeZone: DISPLAY_TIME_ZONE })
+}
+
+const DATE_FORMAT = createDateFormat({
   day: '2-digit',
   month: 'short',
   year: 'numeric',
 })
 
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat('de-DE', {
+const DATE_TIME_FORMAT = createDateFormat({
   day: '2-digit',
   month: 'short',
   year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 })
+
+const DATE_INPUT_FORMAT = createDateFormat({
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+export function formatDateInput(unixSeconds) {
+  const date = new Date(unixSeconds * 1000)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  const parts = Object.fromEntries(DATE_INPUT_FORMAT.formatToParts(date).map(({ type, value }) => [type, value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
 
 function readMetaContent(name) {
   return document.querySelector(`meta[name="${name}"]`)?.content?.trim() ?? ''
