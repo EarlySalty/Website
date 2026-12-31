@@ -18,10 +18,10 @@
 .deadlock-world.dato-page .channel-copy strong { font: 700 1.45rem/1.2 "Barlow Condensed", sans-serif; text-transform: uppercase; }
 .deadlock-world.dato-page .channel-copy span { font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
 .deadlock-world.dato-page .channel--youtube { --channel: #a8322a; }
-.deadlock-world.dato-page .channel--twitch { --channel: #5b3a8c; }
+.deadlock-world.dato-page .channel--twitch { --channel: #482a24; }
 .deadlock-world.dato-page .channel--tiktok { --channel: #1f6f73; }
-.deadlock-world.dato-page .channel--instagram { --channel: #9c3a63; }
-.deadlock-world.dato-page .channel--discord { --channel: #4a54a8; }
+.deadlock-world.dato-page .channel--instagram { --channel: #3b4932; }
+.deadlock-world.dato-page .channel--discord { --channel: #143740; }
 
 .deadlock-world.dato-page .world-collage-copy h2 { font-size: clamp(2rem, 3.1vw, 3rem); margin-bottom: 18px; }
 
