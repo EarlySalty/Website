@@ -208,9 +208,6 @@
   .deadlock-world .world-copy { width: 100%; padding: 30px 0 48px; }
   .deadlock-world:where(:not(.world-page)) h1, :where(.world-page) h1:not(html) { font-size: 3.5rem; }
   .deadlock-world .world-small-hero h1 { font-size: 2.7rem; }
-  .deadlock-world .brand-elevator-call { position: fixed; left: auto; right: 16px; top: auto; bottom: 16px; width: 88px; min-height: 48px; padding: 8px; transform: none; flex-direction: row; }
-  .deadlock-world .brand-call-label { writing-mode: horizontal-tb; transform: none; }
-  .deadlock-world .brand-call-arrow { display: none; }
   .deadlock-world:where(:not(.world-page)) h2, :where(.world-page) h2:not(html) { font-size: 3rem; }
   .deadlock-world .world-copy p { font-size: .88rem; }
   .deadlock-world .world-invitation { font-size: 1.1rem !important; }
@@ -222,7 +219,6 @@
   .deadlock-world .world-index-links { grid-template-columns: 1fr; }
   .deadlock-world .world-index-links strong { font-size: 1.9rem; }
   .deadlock-world .world-footer { padding: 40px 20px 24px; }
-  .deadlock-world.world-page .world-footer { padding-bottom: 88px; }
   .deadlock-world .world-footer-top { gap: 24px; }
   .deadlock-world .hero--mitspieler .hero-bg { position: relative; height: auto; aspect-ratio: 16 / 10; }
   .deadlock-world .hero--mitspieler .hero-bg::after { display: none; }
@@ -231,6 +227,12 @@
   .deadlock-world .coaching-world .coach-row { grid-template-columns: 58px 1fr; }
   .deadlock-world .coaching-world .coach-row-side { grid-column: 2; }
   .deadlock-world .coaching-world .world-hero { margin-bottom: 40px; }
+}
+@media (max-width: 640px) {
+  .deadlock-world .brand-elevator-call { position: fixed; left: auto; right: 16px; top: auto; bottom: 16px; width: 88px; min-height: 48px; padding: 8px; transform: none; flex-direction: row; }
+  .deadlock-world .brand-call-label { writing-mode: horizontal-tb; transform: none; }
+  .deadlock-world .brand-call-arrow { display: none; }
+  .deadlock-world.world-page .world-footer { padding-bottom: 88px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .deadlock-world *, .deadlock-world *::before, .deadlock-world *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
