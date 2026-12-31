@@ -674,10 +674,7 @@ pub async fn submit_survey(
     .bind(would_recommend)
     .execute(&state.pool)
     .await?;
-    sqlx::query("UPDATE coaching.sessions SET status='completed', completed_at=now() WHERE id=$1")
-        .bind(&session_id)
-        .execute(&state.pool)
-        .await?;
+    complete_session(&state, &session_id).await?;
     let stats = sqlx::query(concat!(
         "SELECT AVG(rating)::float8 AS avg, COUNT(*)::bigint AS cnt \
          FROM coaching.surveys \
@@ -774,16 +771,30 @@ async fn session_coach_id(state: &AppState, session_id: &str) -> AppResult<Optio
     Ok(coach_id)
 }
 
+async fn complete_session(state: &AppState, session_id: &str) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE coaching.sessions \
+         SET completed_at=CASE \
+                 WHEN status = ANY($2) THEN COALESCE(completed_at, now()) \
+                 ELSE now() \
+             END, \
+             status='completed' \
+         WHERE id=$1",
+    )
+    .bind(session_id)
+    .bind(&SESSION_FINISHED_STATUSES[..])
+    .execute(&state.pool)
+    .await?;
+    Ok(())
+}
+
 pub async fn end_session(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(session_id): Path<String>,
 ) -> AppResult<Json<Value>> {
     require_bot_token(&headers)?;
-    sqlx::query("UPDATE coaching.sessions SET status='completed', completed_at=now() WHERE id=$1")
-        .bind(session_id)
-        .execute(&state.pool)
-        .await?;
+    complete_session(&state, &session_id).await?;
     Ok(Json(json!({ "status": "completed" })))
 }
 

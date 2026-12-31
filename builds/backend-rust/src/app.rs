@@ -5266,6 +5266,107 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn abschlusszeit_einer_beendeten_session_bleibt_bei_spaeteren_meldungen_stehen() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let app = router(state);
+        let send = |uri: String, body: serde_json::Value| {
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(request(Method::POST, &uri, Some(body)))
+                    .await
+                    .expect("response");
+                assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            }
+        };
+        let sync = |status: &str, id: &str, number: i32| {
+            json!({
+                "bot_request_id": number,
+                "discord_user_id": 820420,
+                "discord_username": "zeit_user",
+                "rank": "Archon",
+                "subrank": "2",
+                "status": "matched",
+                "coach_discord_id": 830420,
+                "coach_username": "zeit_coach",
+                "session_status": status,
+                "bot_session_id": id
+            })
+        };
+        let age_days = |id: String| {
+            let pool = pool.clone();
+            async move {
+                sqlx::query_scalar::<_, Option<i32>>(
+                    "SELECT EXTRACT(DAY FROM now() - completed_at)::int \
+                     FROM coaching.sessions WHERE id=$1",
+                )
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .expect("completed_at")
+            }
+        };
+
+        let mut number = 7430_i32;
+        for (stored, stored_age, incoming, expected) in [
+            ("completed", Some(40), "survey_completed", Some(40)),
+            ("completed", Some(40), "completed", Some(40)),
+            ("completed", Some(40), "aborted", Some(40)),
+            ("survey_completed", Some(40), "survey_completed", Some(40)),
+            ("survey_completed", None, "survey_completed", None),
+            ("aborted", None, "completed", Some(0)),
+            ("active", Some(40), "completed", Some(0)),
+            ("active", None, "aborted", Some(0)),
+            ("active", None, "active", None),
+        ] {
+            for path in ["sync", "end", "survey"] {
+                if path != "sync" && incoming != "completed" {
+                    continue;
+                }
+                number += 1;
+                let id = format!("zeit-{number}");
+                sqlx::query(
+                    "INSERT INTO coaching.sessions \
+                     (id, bot_request_id, bot_session_id, coach_id, discord_user_id, status, \
+                      completed_at, created_at) \
+                     VALUES ($1, $2, $1, 'zeit-coach', 820420, $3, \
+                             now() - make_interval(days => $4), now() - interval '50 days')",
+                )
+                .bind(&id)
+                .bind(number)
+                .bind(stored)
+                .bind(stored_age)
+                .execute(&pool)
+                .await
+                .expect("session");
+                match path {
+                    "sync" => {
+                        send(
+                            "/api/coaching/platform/sync".into(),
+                            sync(incoming, &id, number),
+                        )
+                        .await
+                    }
+                    "end" => send(format!("/api/coaching/sessions/{id}/end"), json!({})).await,
+                    _ => {
+                        send(
+                            "/api/coaching/surveys".into(),
+                            json!({"session_id": id, "rating": 5}),
+                        )
+                        .await
+                    }
+                }
+                assert_eq!(
+                    age_days(id).await,
+                    expected,
+                    "{stored} {stored_age:?} {incoming} {path}"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn discord_callback_bindet_die_anmeldung_an_den_startenden_browser() {
         let (broker, store) = spawn_login_broker_api(None).await;
         let (_db, state) = test_state_with(

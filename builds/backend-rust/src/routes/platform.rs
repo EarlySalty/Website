@@ -219,7 +219,11 @@ pub async fn platform_sync(
                  SET request_uid=$1, bot_request_id=$2, website_request_id=$3, \
                      bot_session_id=COALESCE($4, bot_session_id), coach_id=$5, \
                      coachee_id=$6, discord_user_id=$7, discord_username=$8, status=$9, \
-                     completed_at=COALESCE($10, completed_at) \
+                     completed_at=CASE \
+                         WHEN status=$9 THEN completed_at \
+                         WHEN status = ANY($13) THEN COALESCE(completed_at, $10) \
+                         ELSE COALESCE($10, completed_at) \
+                     END \
                  WHERE id=$11 AND ($12 OR NOT COALESCE(status, '') = ANY($13))",
             )
             .bind(&request_uid)
