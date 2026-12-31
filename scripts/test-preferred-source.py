@@ -56,6 +56,7 @@ class PreferredSourceContract(unittest.TestCase):
         self.assertNotIn("https://deutsche-deadlock-community.de/faq/", xml)
         self.assertGreaterEqual(xml.count("<url>"), 20)
 
+    @unittest.skipUnless(CADDY.is_file(), "Caddy-Checkout fehlt")
     def test_caddy_allows_google_on_public_html_not_dashboards(self) -> None:
         text = CADDY.read_text(encoding="utf-8")
         self.assertIn('Speculation-Rules `"/brand/speculation.json"`', text)

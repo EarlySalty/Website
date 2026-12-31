@@ -64,9 +64,9 @@ QUELLEN = [
     "dl-activity/index.html",
     "dl-coaching/index.html",
     "builds/frontend/index.html",
-    # Der Analytics-Workflow baut dieses ignorierte Live-Artefakt ausdrücklich.
-    "builds/frontend/dist-ddl/index.html",
 ]
+
+LIVE_ARTEFAKT = REPO / "builds/frontend/dist-ddl/index.html"
 
 DIST_GLOBS = [
     "dl-landing/dist/**/*.html",
@@ -100,6 +100,11 @@ def test_build_artefakte_haben_snippet(muster):
         if not beacon_aktiv(p.read_text(encoding="utf-8"))
     ]
     assert not fehlend, f"Beacon fehlt in: {fehlend}"
+
+
+@pytest.mark.skipif(not LIVE_ARTEFAKT.exists(), reason="builds/frontend ist nicht gebaut")
+def test_live_artefakt_hat_snippet():
+    assert beacon_aktiv(LIVE_ARTEFAKT.read_text(encoding="utf-8"))
 
 
 def test_hero_seiten_haben_snippet():

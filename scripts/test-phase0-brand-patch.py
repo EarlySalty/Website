@@ -80,9 +80,9 @@ class Phase0ContractTest(unittest.TestCase):
     def test_patch_renders_before_deferred_asset_catalog(self) -> None:
         source = (ROOT / "dl-patch/src/patch.js").read_text()
         dashboard = re.search(r"async function readDashboard\([^)]*\)\s*\{(.*?)\n\}", source, re.DOTALL).group(1)
-        render_at = dashboard.index("render()")
+        render_at = dashboard.index("\n  render()\n")
         defer_at = dashboard.index("window.setTimeout")
-        assets_at = dashboard.index("loadAssetCatalog()", defer_at)
+        assets_at = dashboard.index("loadAssetCatalog()")
         self.assertLess(render_at, defer_at)
         self.assertLess(defer_at, assets_at)
 

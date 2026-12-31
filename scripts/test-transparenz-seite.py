@@ -273,7 +273,8 @@ class TransparenzSeite(unittest.TestCase):
         # SVG-Elemente bekommen ihre Klasse über setAttribute im svgEl-Helfer
         laufzeit |= set(re.findall(r"class: '([^']+)'", self.data))
         laufzeit |= set(re.findall(r"(?:mark|hit)Class: '([^']+)'", self.data))
-        laufzeit |= {f"tp-{name}" for name in re.findall(r"\$\{p\}-([a-z0-9-]+)", CHARTS.read_text(encoding="utf-8"))}
+        balken = CHARTS.read_text(encoding="utf-8").split("function renderGroupedBars", 1)[0]
+        laufzeit |= {f"tp-{name}" for name in re.findall(r"\$\{p\}-([a-z0-9-]+)", balken)}
         definiert = set(re.findall(r"\.(tp-[a-z0-9-]+)", self.page))
         verwaist = sorted(definiert - benutzt - laufzeit)
         self.assertFalse(verwaist, f"CSS ohne Verwendung: {verwaist}")
