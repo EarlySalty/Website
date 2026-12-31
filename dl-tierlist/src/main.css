@@ -869,8 +869,14 @@ p {
 .loading-state,
 .empty-state,
 .error-state {
+  margin-inline: 48px;
   padding: 24px;
   text-align: center;
+}
+
+.tier-band__body > .panel-empty,
+.snapshot-list > .panel-empty {
+  margin-left: 32px;
 }
 
 .error-state {
