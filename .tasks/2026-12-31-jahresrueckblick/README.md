@@ -52,3 +52,8 @@ Liebe Grüße, Nani 💜
 
 @everyone
 ```
+
+## Gate round 1 (BLOCK) and sweep
+
+- Class "page missing from the visual check catalog": pattern `git diff --name-only origin/main...HEAD -- dl-landing`, 6 UI files. The five files of the new page are covered by the new `blog-jahresrueckblick` entry (claude-config branch `feat/sichtpruefung-jahresrueckblick`), `blog/index.html` was covered before. Page walk at 390 and 1280 px: OK, 0 missing.
+- Timeline and October wording: the timeline names the day raids and chat protection were presented to all streamers; the October figure says it counts joins including people who left later.
