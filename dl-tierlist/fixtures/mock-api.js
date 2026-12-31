@@ -187,17 +187,52 @@ function failsNow(scenario, path) {
   return true
 }
 
-function handlePublic(response, path, scenario, next) {
+const PATCH_ID = new Date(day(10, 30) * 1000).toISOString()
+
+function publicHistory() {
+  const heroes = Object.keys(catalog).slice(0, 12)
+  return {
+    bucket: 'all',
+    snapshots: [0, 1, 2].map((age) => ({
+      snapshot_id: 30 - age,
+      fetched_at: NOW() - age * DAY,
+      patch_id: age === 2 ? null : PATCH_ID,
+      heroes: heroes.map((id, index) => {
+        const wr = 54 - index - (index % 5 === 0 ? age : 0)
+        return { hero_id: Number(id), wr, tier: tierFor(wr, 1000) }
+      }),
+    })),
+  }
+}
+
+function publicTierlist() {
+  const heroes = Object.entries(catalog).map(([id, hero], index) => {
+    const wr = round(44 + ((index * 37) % 101) / 10)
+    return { ...hero, hero_id: Number(id), wr, wr_change: 0.4, matches: 4000, tier: tierFor(wr, 4000), description: '', builds: [], streamers: [] }
+  })
+  return {
+    bucket: 'all',
+    patch_id: PATCH_ID,
+    patch_unix: day(10, 30),
+    last_updated: NOW() - 3600,
+    description: '',
+    thresholds: { s_plus_min: 52, s_min: 50, a_min: 48, b_min: 46 },
+    min_matches: 500,
+    tiers: ['S+', 'S', 'A', 'B', 'C'].map((key) => ({ key, heroes: heroes.filter((hero) => hero.tier === key) })),
+  }
+}
+
+function handlePublic(response, path, scenario) {
   const history = path.endsWith('/history')
   if (scenario === 'public-failed') return refusal(response, 400, 'invalid_bucket', 'Ungültiger Bucket.')
   if (scenario === 'public-slow') return wait(8000).then(() => refusal(response, 404, 'not_found', 'Nicht gefunden.'))
-  if (scenario === 'public-demo') return refusal(response, 404, 'not_found', 'Nicht gefunden.')
+  if (scenario === 'public-offline') return refusal(response, 503, 'unavailable', 'Nicht erreichbar.')
   if (scenario === 'public-empty') return send(response, 200, history ? { snapshots: [] } : { tiers: [] })
   if (scenario === 'public-bare') {
     const tiers = ['S+', 'S', 'A', 'B', 'C'].map((key) => ({ key, heroes: [] }))
-    return send(response, 200, history ? { snapshots: [{ patch_id: 'x', snapshot_at: NOW(), heroes: [] }] } : { tiers })
+    return send(response, 200, history ? { snapshots: [{ patch_id: 'x', snapshot_id: 1, fetched_at: NOW(), heroes: [] }] } : { tiers })
   }
-  return next()
+  return send(response, 200, history ? publicHistory() : publicTierlist())
 }
 
 async function handleApi(request, response, path) {
@@ -256,7 +291,7 @@ export function fixtureApi() {
         const brand = /^(?:\/builds)?\/brand\/(.+)$/.exec(path)?.[1]
         if (brand && serveBrand(brand, response)) return
         const open = /^\/builds(\/api\/tierlist(?:\/history)?)$/.exec(path)?.[1]
-        if (open) return handlePublic(response, open, scenarioOf(request), next)
+        if (open) return handlePublic(response, open, scenarioOf(request))
         const api = /^\/builds(\/api\/(?:admin\/.*|heroes))$/.exec(path)?.[1]
         if (!api) return next()
         handleApi(request, response, api).catch(next)
