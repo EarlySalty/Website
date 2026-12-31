@@ -359,6 +359,29 @@ function stateSection(data) {
   `
 }
 
+function appendSkippedPosts(root, posts) {
+  const card = root.querySelector('.stats dd')
+  if (!card || !Array.isArray(posts) || !posts.length) return
+
+  const note = document.createElement('div')
+  const intro = document.createElement('p')
+  const list = document.createElement('ul')
+  const button = document.createElement('button')
+  note.className = 'skipped-posts'
+  intro.textContent = 'Neuere Beiträge, die nicht als Spielpatch zählen:'
+  for (const post of posts) {
+    const item = document.createElement('li')
+    item.textContent = `${post.title} (${formatUnix(dayFormat, post.unix)})`
+    list.append(item)
+  }
+  button.type = 'button'
+  button.className = 'link-button'
+  button.dataset.action = 'open-patch'
+  button.textContent = 'Patch-Datum von Hand setzen'
+  note.append(intro, list, button)
+  card.append(note)
+}
+
 function moverList(title, heroes, largest) {
   const rows = heroes
     .map(({ hero, change }) => {
@@ -467,5 +490,6 @@ export function renderOverview(root, view, table) {
 
   const { data } = view
   root.innerHTML = [attentionSection(data), stateSection(data), moverSection(data), tableSection(table)].join('')
+  appendSkippedPosts(root, data.patch?.skipped)
   renderHeroTable(root, data, table)
 }

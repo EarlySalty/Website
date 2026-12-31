@@ -770,6 +770,14 @@ function openTab(tab) {
   window.scrollTo({ top: 0 })
 }
 
+function openPatchSetting() {
+  openTab('settings')
+  const date = document.getElementById('settings-patch-date')
+  const field = date.disabled ? document.getElementById('settings-patch-auto') : date
+  field.scrollIntoView({ block: 'center' })
+  field.focus({ preventScroll: true })
+}
+
 async function openHero(heroId) {
   openTab('heroes')
   state.heroSearch = ''
@@ -801,7 +809,8 @@ function bindOverviewEvents() {
     else if (action === 'open-refresh') {
       openTab('settings')
       document.getElementById('refresh-now-btn').focus()
-    } else if (action === 'reload-overview') loadOverview()
+    } else if (action === 'open-patch') openPatchSetting()
+    else if (action === 'reload-overview') loadOverview()
     else if (action === 'sort') {
       toggleSort(state.table, target.dataset.key)
       renderHeroTable(root, state.overview.data, state.table)

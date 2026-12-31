@@ -64,13 +64,24 @@ function overviewHero([id, hero], index, weekAvailable) {
   }
 }
 
+const day = (month, date) => Date.UTC(2026, month, date, 18) / 1000
+
+function skippedPosts(scenario) {
+  if (scenario === 'skipped-none') return []
+  if (scenario === 'skipped-unknown') return null
+  return [
+    { title: 'Erfundenes <b>Street Brawl</b> Wochenende', unix: day(11, 18) },
+    { title: 'Erfundenes Winterereignis mit einem sehr langen Titel zum Testen des Umbruchs', unix: day(11, 4) },
+  ]
+}
+
 function overview(scenario) {
   const weekAvailable = scenario !== 'week-missing'
   const entries = scenario === 'empty' ? [] : Object.entries(catalog)
   return {
     bucket: 'all',
     generated_at: NOW(),
-    patch: { id: '2026-12-03', unix: NOW() - 28 * DAY, manual: false },
+    patch: { id: '2026-11-30', unix: day(10, 30), manual: false, skipped: skippedPosts(scenario) },
     refresh: {
       last_at: NOW() - (scenario === 'overdue' || scenario === 'ok' ? 3 * DAY : 3600),
       interval_seconds: 28800,
