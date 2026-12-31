@@ -2,13 +2,27 @@
 
 .jr-weg { list-style: none; margin: 1.6rem 0 0; padding: 0; max-width: 72ch; }
 .jr-weg li {
-  display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem;
+  display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem;
   padding: 0.75rem 0; border-top: 1px solid rgba(201, 168, 106, 0.18);
   color: var(--bone-dim); line-height: 1.55;
 }
 .jr-weg time { color: var(--gold); font-weight: 700; }
 .jr-weg b { color: var(--bone); }
+.bl-figure + p { margin-top: 1.6rem; }
 
 @media (max-width: 520px) {
   .jr-weg li { grid-template-columns: 1fr; gap: 0.15rem; }
+}
+
+@media (max-width: 620px) {
+  .bl-figure { padding-inline: 0.85rem; }
+  .bl-chart .bl-axis-label { font-size: 23px; }
+  .bl-chart .bl-value-label { font-size: 24px; }
+  .bl-chart .bl-axis-label[text-anchor="middle"] { translate: 0 6px; }
+  .bl-chart .bl-axis-label[text-anchor="end"] { translate: 0 -6px; }
+  .bl-stamp { display: block; border-radius: 14px; }
+  .bl-hbar { row-gap: 0.35rem; }
+  .bl-hbar-val { grid-row: 1; grid-column: 2; }
+  .bl-table-wrap th { white-space: normal; vertical-align: bottom; }
+  .bl-table-wrap th, .bl-table-wrap td { padding-inline: 0.35rem; }
 }
