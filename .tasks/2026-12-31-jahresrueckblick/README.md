@@ -56,4 +56,9 @@ Liebe Grüße, Nani 💜
 ## Gate round 1 (BLOCK) and sweep
 
 - Class "page missing from the visual check catalog": pattern `git diff --name-only origin/main...HEAD -- dl-landing`, 6 UI files. The five files of the new page are covered by the new `blog-jahresrueckblick` entry (claude-config branch `feat/sichtpruefung-jahresrueckblick`), `blog/index.html` was covered before. Page walk at 390 and 1280 px: OK, 0 missing.
-- Timeline and October wording: the timeline names the day raids and chat protection were presented to all streamers; the October figure says it counts joins including people who left later.
+- Timeline and October wording: the timeline names the day raids and chat protection were presented to all streamers; the October sentence was replaced in round 2.
+
+## Gate round 2 (BLOCK) and sweep
+
+- Class "sentence explains a count differently from the data": the round 1 fix claimed the curve leaves out people who left later. The curve shows month-end values, so they are included until they left. October: 1,019 joins minus 284 leaves is the rise of 735 (1,833 to 2,568).
+- Pattern: `git diff origin/main...HEAD | grep -niE "oktober|kurve|austritt|beitritt|noch da"`. Members: lede (fixed), chart note, Methodik card, "neu_geblieben" sentence, `llms-full.txt` (all consistent with month-end values and with people who joined in 2026 and are still here).
