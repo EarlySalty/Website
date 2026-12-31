@@ -1161,12 +1161,3 @@ input[type='checkbox'] {
     transition: none !important;
   }
 }
-
-@media (max-width: 640px) {
-  .toast {
-    right: 16px;
-    bottom: max(1.2rem, var(--brand-nav-bottom-clearance, 80px));
-    min-width: min(240px, calc(100vw - 32px));
-    max-width: min(calc(100vw - 32px), 420px);
-  }
-}
