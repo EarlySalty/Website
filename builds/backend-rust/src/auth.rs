@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::net::{IpAddr, SocketAddr};
 
 use axum::http::{
@@ -8,8 +9,8 @@ use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use sqlx::Row;
-use url::Url;
 
 use crate::{
     agent,
@@ -19,6 +20,9 @@ use crate::{
 };
 
 const LEGACY_SESSION_COOKIE_NAMES: [&str; 1] = ["auth_token"];
+pub const MAX_BROWSER_TOKENS: usize = 50;
+const ATTEMPT_COOKIE_SUFFIX_HEX_LEN: usize = 16;
+const MAX_PERCENT_DECODE_PASSES: usize = 5;
 
 #[derive(Clone)]
 pub struct Auth {
@@ -50,6 +54,8 @@ pub struct Claims {
     pub exp: i64,
     pub kind: Option<String>,
     pub state_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub browser_token: Option<String>,
     pub next: Option<String>,
 }
 
@@ -78,6 +84,7 @@ impl Auth {
             exp: (Utc::now() + Duration::seconds(self.cfg.session_ttl_seconds)).timestamp(),
             kind: None,
             state_id: None,
+            browser_token: None,
             next: None,
         })
     }
@@ -95,6 +102,31 @@ impl Auth {
             exp: (Utc::now() + Duration::seconds(self.cfg.pre_auth_ttl_seconds)).timestamp(),
             kind: Some("pre_auth".to_string()),
             state_id: Some(state_id.to_string()),
+            browser_token: None,
+            next: Some(next.to_string()),
+        })
+    }
+
+    pub fn create_login_browser_jwt(
+        &self,
+        state_id: &str,
+        browser_token: &str,
+        next: &str,
+        ttl_seconds: i64,
+    ) -> AppResult<String> {
+        self.create_jwt(Claims {
+            sub: None,
+            username: None,
+            display_name: None,
+            avatar_url: None,
+            role: None,
+            iss: Some(self.cfg.session_issuer.clone()),
+            aud: Some(Value::String(self.cfg.session_audience.clone())),
+            iat: Utc::now().timestamp(),
+            exp: (Utc::now() + Duration::seconds(ttl_seconds)).timestamp(),
+            kind: Some("pre_auth".to_string()),
+            state_id: Some(state_id.to_string()),
+            browser_token: Some(browser_token.to_string()),
             next: Some(next.to_string()),
         })
     }
@@ -323,17 +355,64 @@ pub fn session_cookie_value(state: &AppState, headers: &HeaderMap) -> String {
     String::new()
 }
 
-pub fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
-    let raw = headers.get(COOKIE)?.to_str().ok()?;
-    for part in raw.split(';') {
-        let mut pieces = part.trim().splitn(2, '=');
-        let key = pieces.next()?.trim();
-        let value = pieces.next().unwrap_or("").trim();
-        if key == name {
-            return Some(value.to_string());
-        }
+pub fn is_browser_token(value: &str) -> bool {
+    value.len() == 43
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+pub fn state_cookie_suffix(state_id: &str) -> String {
+    let digest = Sha256::digest(state_id.as_bytes());
+    let mut out = String::with_capacity(ATTEMPT_COOKIE_SUFFIX_HEX_LEN);
+    for byte in &digest[..ATTEMPT_COOKIE_SUFFIX_HEX_LEN / 2] {
+        let _ = write!(&mut out, "{byte:02x}");
     }
-    None
+    out
+}
+
+pub fn attempt_cookie_name(prefix: &str, state_id: &str) -> String {
+    format!("{prefix}_{}", state_cookie_suffix(state_id))
+}
+
+pub fn is_attempt_cookie_name(name: &str, prefix: &str) -> bool {
+    let Some(rest) = name.strip_prefix(prefix) else {
+        return false;
+    };
+    let Some(suffix) = rest.strip_prefix('_') else {
+        return false;
+    };
+    suffix.len() == ATTEMPT_COOKIE_SUFFIX_HEX_LEN
+        && suffix
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+pub fn cookie_pairs(headers: &HeaderMap) -> Vec<(String, String)> {
+    headers
+        .get_all(COOKIE)
+        .iter()
+        .filter_map(|raw| raw.to_str().ok())
+        .flat_map(|raw| raw.split(';'))
+        .filter_map(|part| {
+            let mut pieces = part.trim().splitn(2, '=');
+            let key = pieces.next()?.trim();
+            let value = pieces.next().unwrap_or("").trim();
+            (!key.is_empty() && !value.is_empty()).then(|| (key.to_string(), value.to_string()))
+        })
+        .collect()
+}
+
+pub fn cookies(headers: &HeaderMap, name: &str) -> Vec<String> {
+    cookie_pairs(headers)
+        .into_iter()
+        .filter(|(key, _)| key == name)
+        .map(|(_, value)| value)
+        .collect()
+}
+
+pub fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
+    cookies(headers, name).into_iter().next()
 }
 
 pub fn append_cookie(headers: &mut HeaderMap, value: String) {
@@ -431,33 +510,83 @@ pub fn build_callback_url(state: &AppState, headers: &HeaderMap) -> AppResult<St
 }
 
 pub fn normalize_redirect_path(value: Option<&str>, fallback: &str) -> String {
-    let raw = value.unwrap_or("").trim();
-    if raw.is_empty() || raw.chars().any(|ch| matches!(ch, '\r' | '\n' | '\0')) {
-        return fallback.to_string();
-    }
-    if raw.starts_with("//") || !raw.starts_with('/') {
-        return fallback.to_string();
-    }
-    let parsed = match Url::parse(&format!("http://local{raw}")) {
-        Ok(parsed) => parsed,
-        Err(_) => return fallback.to_string(),
-    };
-    if parsed
-        .path_segments()
-        .is_some_and(|mut s| s.any(|p| p == ".."))
+    value
+        .and_then(safe_local_redirect)
+        .unwrap_or_else(|| fallback.to_string())
+}
+
+fn safe_local_redirect(value: &str) -> Option<String> {
+    if value.bytes().any(|byte| byte < 0x20 || byte == 0x7f) || value.chars().any(char::is_control)
     {
-        return fallback.to_string();
+        return None;
     }
-    let mut normalized = parsed.path().to_string();
-    if let Some(query) = parsed.query() {
-        normalized.push('?');
-        normalized.push_str(query);
+    let trimmed = value.trim_matches(' ');
+    if !is_valid_local_path_bytes(trimmed.as_bytes()) {
+        return None;
     }
-    if let Some(fragment) = parsed.fragment() {
-        normalized.push('#');
-        normalized.push_str(fragment);
+    let mut current = trimmed.as_bytes().to_vec();
+    for _ in 0..MAX_PERCENT_DECODE_PASSES {
+        let next = percent_decode_once(&current);
+        if !is_valid_local_path_bytes(&next) {
+            return None;
+        }
+        if next == current {
+            return Some(trimmed.to_string());
+        }
+        current = next;
     }
-    normalized
+    None
+}
+
+fn is_valid_local_path_bytes(bytes: &[u8]) -> bool {
+    if bytes.is_empty() || bytes[0] != b'/' {
+        return false;
+    }
+    if bytes.get(1).is_some_and(|&b| b == b'/' || b == b'\\') {
+        return false;
+    }
+    if bytes
+        .iter()
+        .any(|&byte| byte == b'\\' || byte < 0x20 || byte == 0x7f)
+    {
+        return false;
+    }
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        if text.chars().any(char::is_control) {
+            return false;
+        }
+        let path_only = text.split(['?', '#']).next().unwrap_or(text);
+        if path_only.split('/').any(|segment| segment == "..") {
+            return false;
+        }
+    }
+    true
+}
+
+fn percent_decode_once(input: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(input.len());
+    let mut i = 0;
+    while i < input.len() {
+        if input[i] == b'%' && i + 2 < input.len() {
+            if let (Some(hi), Some(lo)) = (hex_value(input[i + 1]), hex_value(input[i + 2])) {
+                out.push((hi << 4) | lo);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(input[i]);
+        i += 1;
+    }
+    out
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
 }
 
 pub fn default_redirect_path(headers: &HeaderMap) -> String {
@@ -614,5 +743,69 @@ mod tests {
 
         cfg.auth_session_secret = Some("wrong-secret".into());
         assert!(Auth::new(cfg).decode_jwt(&token).is_none());
+    }
+
+    #[test]
+    fn normalize_redirect_path_enforces_allow_list() {
+        let fallback = "/coaching/";
+        for valid in [
+            "/",
+            "/wrapped",
+            "/coaching/anfragen/neu?hero=infernus&tab=open#form",
+            "/api/auth/discord/login?next=%2Fwrapped",
+            "/coaching/?q=100%25&filter=a%20b",
+        ] {
+            assert_eq!(
+                normalize_redirect_path(Some(valid), fallback),
+                valid,
+                "{valid}"
+            );
+        }
+
+        for rejected in [
+            "",
+            "   ",
+            "relativ",
+            "https://evil.example",
+            "javascript:alert(1)",
+            "//evil.example",
+            "/\\evil.example",
+            "/%5Cevil.example",
+            "/%5cevil.example",
+            "/\t/evil.example",
+            "/%09/evil.example",
+            "/%2Fevil.example",
+            "/%2fevil.example",
+            "/%255Cevil.example",
+            "/%252Fevil.example",
+            "/%2509/evil.example",
+            "/%2525252525255Cevil.example",
+            "/coaching/../admin",
+            "/coaching/%2e%2e/admin",
+            "/x\r\nSet-Cookie: a=b",
+            "/stats\0",
+            "/stats\x7f",
+            "\t/coaching/",
+        ] {
+            assert_eq!(
+                normalize_redirect_path(Some(rejected), fallback),
+                fallback,
+                "{rejected:?}"
+            );
+        }
+        assert_eq!(normalize_redirect_path(None, fallback), fallback);
+    }
+
+    #[test]
+    fn attempt_cookie_name_matches_expected_format() {
+        let name = attempt_cookie_name("ddc_pre_auth", "origin-1");
+        assert!(name.starts_with("ddc_pre_auth_"));
+        assert!(is_attempt_cookie_name(&name, "ddc_pre_auth"));
+        assert!(!is_attempt_cookie_name("ddc_pre_auth", "ddc_pre_auth"));
+        assert!(!is_attempt_cookie_name(
+            "ddc_pre_auth_ZZZZZZZZZZZZZZZZ",
+            "ddc_pre_auth"
+        ));
+        assert!(!is_attempt_cookie_name(&name, "dl_pre_auth"));
     }
 }

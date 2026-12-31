@@ -22,7 +22,7 @@ use crate::{
         coach_profile,
         coaching::{
             request_of_coach, require_bot_token, session_coachee, session_completed,
-            session_of_coach, session_of_coachee,
+            session_of_coach, session_of_coachee, SESSION_FINISHED_STATUSES,
         },
     },
     rows,
@@ -201,11 +201,7 @@ pub async fn platform_sync(
             body.get("coach_username").and_then(Value::as_str),
         )
         .await?;
-        let completed = if matches!(session_status, "completed" | "cancelled") {
-            Some(Utc::now())
-        } else {
-            None
-        };
+        let finished = SESSION_FINISHED_STATUSES.contains(&session_status);
         let bot_session_id = body.get("bot_session_id").and_then(Value::as_str);
         let existing = find_session_by_references(
             &state,
@@ -213,6 +209,7 @@ pub async fn platform_sync(
             stored_bot_request_id,
             Some(&request_uid),
             bot_session_id,
+            finished,
         )
         .await?;
         if let Some(row) = existing {
@@ -221,8 +218,12 @@ pub async fn platform_sync(
                  SET request_uid=$1, bot_request_id=$2, website_request_id=$3, \
                      bot_session_id=COALESCE($4, bot_session_id), coach_id=$5, \
                      coachee_id=$6, discord_user_id=$7, discord_username=$8, status=$9, \
-                     completed_at=COALESCE($10, completed_at) \
-                 WHERE id=$11",
+                     completed_at=CASE \
+                         WHEN NOT $11 THEN completed_at \
+                         WHEN status = ANY($12) THEN COALESCE(completed_at, now()) \
+                         ELSE now() \
+                     END \
+                 WHERE id=$10 AND ($11 OR NOT COALESCE(status, '') = ANY($12))",
             )
             .bind(&request_uid)
             .bind(stored_bot_request_id)
@@ -233,11 +234,13 @@ pub async fn platform_sync(
             .bind(discord_user_id)
             .bind(discord_username)
             .bind(session_status)
-            .bind(completed)
             .bind(rows::required_string(&row, "id"))
+            .bind(finished)
+            .bind(&SESSION_FINISHED_STATUSES[..])
             .execute(&state.pool)
             .await?;
         } else {
+            let completed = finished.then(Utc::now);
             sqlx::query(
                 "INSERT INTO coaching.sessions \
                  (id, request_uid, bot_request_id, website_request_id, bot_session_id, coach_id, \
@@ -541,14 +544,13 @@ pub async fn update_goal(
     if values.is_empty() {
         return Ok(Json(json!({ "ok": true })));
     }
-    values.push(UpdateAssignment::datetime(
-        UpdateColumn::CompletedAt,
-        if body.get("status").and_then(Value::as_str) == Some("done") {
-            Some(Utc::now())
-        } else {
-            None
-        },
-    ));
+    if let Some(status) = body.get("status").filter(|v| !v.is_null()) {
+        values.push(UpdateAssignment::completion_time(
+            UpdateColumn::CompletedAt,
+            CompletionState::GoalDone,
+            status.as_str() == Some("done"),
+        ));
+    }
     values.push(UpdateAssignment::now(UpdateColumn::UpdatedAt));
     run_update(
         &state,
@@ -632,9 +634,10 @@ pub async fn update_milestone(
             UpdateColumn::Achieved,
             json!(achieved),
         ));
-        values.push(UpdateAssignment::datetime(
+        values.push(UpdateAssignment::completion_time(
             UpdateColumn::AchievedAt,
-            if achieved { Some(Utc::now()) } else { None },
+            CompletionState::MilestoneAchieved,
+            achieved,
         ));
     }
     if values.is_empty() {
@@ -1407,26 +1410,30 @@ async fn find_session_by_references(
     bot_request_id: Option<i32>,
     request_uid: Option<&str>,
     bot_session_id: Option<&str>,
+    incoming_finished: bool,
 ) -> AppResult<Option<rows::DbRow>> {
     sqlx::query(
         "SELECT id \
          FROM coaching.sessions \
-         WHERE ($1::text IS NOT NULL AND website_request_id=$1) \
-            OR ($2::integer IS NOT NULL AND bot_request_id=$2) \
-            OR ($3::text IS NOT NULL AND request_uid=$3) \
-            OR ($4::text IS NOT NULL AND bot_session_id=$4) \
+         WHERE ($4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4)) \
+            OR ((($1::text IS NOT NULL AND website_request_id=$1) \
+                 OR ($2::integer IS NOT NULL AND bot_request_id=$2) \
+                 OR ($3::text IS NOT NULL AND request_uid=$3)) \
+                AND ($4::text IS NULL \
+                     OR (bot_session_id IS NULL \
+                         AND ($5 OR NOT COALESCE(status, '') = ANY($6))))) \
          ORDER BY CASE \
-             WHEN $1::text IS NOT NULL AND website_request_id=$1 THEN 0 \
-             WHEN $2::integer IS NOT NULL AND bot_request_id=$2 THEN 1 \
-             WHEN $3::text IS NOT NULL AND request_uid=$3 THEN 2 \
-             ELSE 3 \
-         END \
+             WHEN $4::text IS NOT NULL AND (id=$4 OR bot_session_id=$4) THEN 0 \
+             ELSE 1 \
+         END, created_at DESC NULLS LAST \
          LIMIT 1",
     )
     .bind(website_request_id)
     .bind(bot_request_id)
     .bind(request_uid)
     .bind(bot_session_id)
+    .bind(incoming_finished)
+    .bind(&SESSION_FINISHED_STATUSES[..])
     .fetch_optional(&state.pool)
     .await
     .map_err(AppError::from)
@@ -2069,12 +2076,38 @@ impl UpdateAssignment {
             value: UpdateValue::Now,
         }
     }
+
+    fn completion_time(column: UpdateColumn, state: CompletionState, finished: bool) -> Self {
+        Self {
+            column,
+            value: UpdateValue::CompletionTime { state, finished },
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum CompletionState {
+    GoalDone,
+    MilestoneAchieved,
+}
+
+impl CompletionState {
+    fn stored_is_finished_sql(self) -> &'static str {
+        match self {
+            Self::GoalDone => "status='done'",
+            Self::MilestoneAchieved => "achieved IS TRUE",
+        }
+    }
 }
 
 enum UpdateValue {
     Body(Value),
     DateTime(Option<DateTime<Utc>>),
     Now,
+    CompletionTime {
+        state: CompletionState,
+        finished: bool,
+    },
 }
 
 fn body_string<'a>(body: &'a Value, key: &str) -> Option<&'a str> {
@@ -2165,6 +2198,18 @@ fn bind_update_value(
         }
         UpdateValue::DateTime(value) => {
             query.push_bind(value);
+        }
+        UpdateValue::CompletionTime { state, finished } => {
+            if finished {
+                query
+                    .push("CASE WHEN ")
+                    .push(state.stored_is_finished_sql())
+                    .push(" THEN COALESCE(")
+                    .push(assignment.column.sql())
+                    .push(", now()) ELSE now() END");
+            } else {
+                query.push("NULL");
+            }
         }
         UpdateValue::Body(value) => match assignment.column {
             UpdateColumn::MainHeroesJson | UpdateColumn::SpecialtiesJson => {

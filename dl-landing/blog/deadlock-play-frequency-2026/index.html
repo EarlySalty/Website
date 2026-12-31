@@ -34,6 +34,7 @@
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png" />
   <link rel="stylesheet" href="/brand/tokens.css" />
   <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="/brand/world.css" />
   <link rel="stylesheet" href="../deadlock-spielfrequenz-2026/post.css" />
   <script src="/brand/nav.js" defer></script>
   <script type="application/ld+json">
@@ -78,33 +79,40 @@
   <noscript><style>.bl-table-toggle { display: none !important; }</style></noscript>
 </head>
 
-<body>
+<body class="deadlock-world world-page world-post">
   <a href="#main" class="sr-only">Skip to content</a>
   <div class="site-shell">
 
-    <header class="site-header">
-      <div class="container">
-        <div class="header-row">
-          <div class="header-left">
-            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
-              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
-              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
-            </a>
-          </div>
-          <div class="header-actions">
-            <a class="button button-primary" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Join</a>
-          </div>
-        </div>
-      </div>
+    <header class="world-header">
+      <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+        <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+        <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+      </a>
+      <nav class="world-nav" aria-label="Community links">
+        <a href="/mitspieler/">Teammates</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch history</a>
+        <a class="world-button" href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Join</a>
+      </nav>
     </header>
 
     <main id="main" class="bl-main">
       <article>
 
-        <section class="bl-hero">
-          <div class="container">
-            <p class="bl-eyebrow">Data report</p>
+        <section class="world-hero world-poster world-small-hero world-head">
+        <picture class="world-picture">
+          <source type="image/avif" srcset="/brand/world/uptown-960.avif 960w, /brand/world/uptown-1920.avif 1920w" sizes="100vw">
+          <img src="/brand/world/uptown-1920.webp" srcset="/brand/world/uptown-960.webp 960w, /brand/world/uptown-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="">
+        </picture>
+        <div class="world-wrap">
+          <div class="world-copy">
+            <p class="world-invitation">Data report</p>
             <h1>Play less, win more? <em>1.3 million</em> games, counted</h1>
+          </div>
+        </div>
+      </section>
+      <section class="bl-hero bl-hero--rest">
+        <div class="container">
+            
+            
             <p class="bl-hero-lede">
               Someone in our Discord asked: do players who only play one match a day win more often than people who grind all evening?
               We counted, across <span data-fill="einsaetze">1,333,992</span> player games from <span data-fill="matches-eval">111,166</span> ranked matches at Phantom 3 and above.
@@ -136,8 +144,8 @@
                 <li><a href="#method">How we measured</a></li>
               </ol>
             </nav>
-          </div>
-        </section>
+        </div>
+      </section>
 
         <section id="answer" class="bl-section bl-section--tint">
           <div class="container">
@@ -399,47 +407,13 @@ from 100 matches on that hero. So it is not just that good players tend to stick
       </article>
     </main>
 
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-grid">
-          <section>
-            <h3>Deutsche Deadlock Community</h3>
-            <p class="mt-md">
-              The most active German community for Deadlock players, coaches and streamers.
-            </p>
-            <p class="mt-lg muted" style="font-size: 0.82rem;">Run by EarlySalty · Unofficial community, not affiliated with Valve.</p>
-          </section>
-          <section>
-            <h3>Navigation</h3>
-            <nav class="footer-links mt-md" aria-label="Footer navigation">
-              <a href="/">Home</a>
-              <a href="/blog/">Blog</a>
-              <a href="/streamer/">Streamers</a>
-              <a href="/coaching/">Coaching</a>
-              <a href="/wohin/">Where to</a>
-              <a href="/transparenz/">Transparency</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Platforms</h3>
-            <nav class="footer-links mt-md" aria-label="Community platforms">
-              <a href="/turnier/">Tournaments</a>
-              <a href="/aktivitaet/">Activity tracker</a>
-              <a href="/builds/">Builds &amp; items</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Legal &amp; links</h3>
-            <nav class="footer-links mt-md" aria-label="Legal">
-              <a href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Discord</a>
-              <a href="/twitch/impressum" target="_blank" rel="noopener noreferrer">Imprint</a>
-              <a href="/twitch/datenschutz" target="_blank" rel="noopener noreferrer">Privacy</a>
-              <a href="/twitch/agb" target="_blank" rel="noopener noreferrer">Terms</a>
-            </nav>
-          </section>
-        </div>
-        <div class="footer-bottom">© <span data-current-year></span> EarlySalty</div>
+    <footer class="world-footer">
+      <div class="world-footer-top">
+        <div><strong>Deutsche Deadlock Community</strong><p>The most active German community for Deadlock players, coaches and streamers. Run by EarlySalty.</p></div>
+        <nav aria-label="Footer navigation"><a href="/mitspieler/">Teammates</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Activity &amp; ranks</a><a href="/patchnotes/">Patch notes</a><a href="/helden/">Heroes</a><a href="/streamer/">Streamers</a><a href="/twitch/dashboard">Partner dashboard</a><a href="/beitreten/">Join</a><a href="/builds/">Builds</a><a href="/turnier/">Tournaments</a></nav>
+        <nav aria-label="Legal and links"><a href="https://discord.gg/Jkzsnfsstg" target="_blank" rel="noopener noreferrer">Discord</a><a href="/patch/">Patch history</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Imprint</a><a href="/twitch/datenschutz">Privacy</a><a href="/wohin/">Where to</a><a href="/transparenz/">Transparency</a><a href="/twitch/agb">Terms</a></nav>
       </div>
+      <p class="world-footer-note">Run by Nathanael Golla. Unofficial community project, not affiliated with Valve. Deadlock and the game images belong to Valve. Information about the YouTube connection and Google data is in the privacy policy. © <span data-current-year></span> EarlySalty.</p>
     </footer>
   </div>
 

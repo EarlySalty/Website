@@ -61,8 +61,9 @@ class Phase2WordmarkContractTest(unittest.TestCase):
         brand = re.search(r'<Link to="/" className="brand-wordmark".*?</Link>', coaching, re.DOTALL).group(0)
         self.assertIn('aria-label="Deutsche Deadlock Community"', brand)
         self.assertIn('src="/brand/logo/logo-192.png"', brand)
-        self.assertIn('src="/brand/logo/wordmark.svg"', brand)
-        self.assertIn("Coaching-Etage", brand)
+        self.assertIn("import communityWordmark from '@/assets/brand/community-wordmark.svg'", coaching)
+        self.assertIn("src={communityWordmark}", brand)
+        self.assertTrue((ROOT / "dl-coaching/src/assets/brand/community-wordmark.svg").is_file())
 
     def test_brand_logos_are_not_circle_clipped(self) -> None:
         css = (ROOT / "dl-coaching/src/index.css").read_text()

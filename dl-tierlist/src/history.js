@@ -132,10 +132,9 @@ function renderHistory() {
 
         const heroText = document.createElement('div')
         heroText.className = 'history-row__hero-copy'
-        heroText.innerHTML = `
-          <strong>${heroInfo.name}</strong>
-          <span>Hero ID ${hero.hero_id}</span>
-        `
+        const heroName = document.createElement('strong')
+        heroName.textContent = heroInfo.name
+        heroText.append(heroName)
         heroCell.append(heroText)
 
         const wr = document.createElement('span')
@@ -184,7 +183,8 @@ async function loadHistoryForBucket(bucket) {
     state.snapshots = Array.isArray(history?.snapshots) ? history.snapshots : []
     state.heroCatalog = resolveHeroCatalog(heroes)
     renderHistory()
-  } catch {
+  } catch (error) {
+    console.error('Verlauf konnte nicht geladen werden:', error)
     qs('history-container').innerHTML =
       '<div class="error-state">Verlauf konnte nicht geladen werden.</div>'
   }

@@ -56,11 +56,10 @@
   --success: #4ade80;
   --danger: #fb7185;
   --neutral: #cbd5e1;
-  --twitch: #a970ff;
   --tier-splus: #ef4444;
   --tier-s: #f97316;
   --tier-a: #22c55e;
-  --tier-b: #3b82f6;
+  --tier-b: #b8892f;
   --tier-c: #6b7280;
   --radius-xl: 28px;
   --radius-lg: 22px;
@@ -141,67 +140,13 @@ p {
 }
 
 ::selection {
-  background: rgba(255, 79, 136, 0.32);
+  background: rgba(229, 188, 115, 0.4);
   color: #fff;
 }
 
 .container {
   width: min(100% - 32px, var(--max-width));
   margin: 0 auto;
-}
-
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  backdrop-filter: blur(18px);
-  background: rgba(4, 8, 16, 0.82);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.site-header__inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 84px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  text-decoration: none;
-}
-
-.brand-logo {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-}
-
-.brand-copy {
-  display: grid;
-  gap: 2px;
-}
-
-.brand-wordmark-img {
-  display: block;
-  width: auto;
-  height: 54px;
-  object-fit: contain;
-}
-
-.brand-subtitle {
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.brand-subtitle span {
-  color: var(--text);
-  font-weight: 700;
 }
 
 .site-nav {
@@ -260,8 +205,8 @@ p {
 
 .select-control:focus,
 .text-control:focus {
-  border-color: rgba(255, 79, 136, 0.42);
-  box-shadow: 0 0 0 4px rgba(255, 79, 136, 0.12);
+  border-color: #e5bc73;
+  box-shadow: 0 0 0 4px rgba(229, 188, 115, 0.2);
 }
 
 .tier-page,
@@ -274,7 +219,6 @@ p {
   gap: 20px;
 }
 
-.hero-surface,
 .toolbar-card,
 .summary-card,
 .snapshot-card,
@@ -287,33 +231,6 @@ p {
     linear-gradient(145deg, rgba(255, 255, 255, 0.05), transparent 34%),
     var(--surface);
   box-shadow: var(--shadow);
-}
-
-.hero-surface {
-  display: grid;
-  gap: 24px;
-  padding: 26px;
-}
-
-.hero-surface--history {
-  padding-bottom: 22px;
-}
-
-.hero-surface h1 {
-  font-size: clamp(2.35rem, 4.5vw, 4rem);
-}
-
-.hero-surface__text {
-  max-width: 720px;
-  margin-top: 14px;
-  color: #d1dbeb;
-  font-size: 1.02rem;
-}
-
-.hero-surface__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 
 .meta-chip {
@@ -387,8 +304,8 @@ p {
 
 .view-toggle__button:hover,
 .view-toggle__button.is-active {
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(59, 130, 246, 0.22));
-  color: var(--text);
+  background: #e5bc73;
+  color: #101415;
 }
 
 .summary-card {
@@ -665,7 +582,7 @@ p {
 }
 
 .markdown-content a {
-  color: #ffb9d3;
+  color: #e5bc73;
   font-weight: 700;
   text-decoration-thickness: 2px;
 }
@@ -701,7 +618,7 @@ p {
 }
 
 .build-card__name:hover {
-  color: #ffd7e4;
+  color: #e5bc73;
 }
 
 .build-card__votes {
@@ -755,9 +672,9 @@ p {
 }
 
 .streamer-button {
-  background: linear-gradient(135deg, rgba(169, 112, 255, 0.24), rgba(128, 79, 255, 0.44));
-  border-color: rgba(169, 112, 255, 0.28);
-  color: #f5edff;
+  background: transparent;
+  border-color: #e5bc7380;
+  color: #f7e9d5;
 }
 
 .snapshot-card {
@@ -799,8 +716,8 @@ p {
 }
 
 .history-row--changed {
-  border-color: rgba(255, 185, 211, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(255, 185, 211, 0.08);
+  border-color: rgba(229, 188, 115, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(229, 188, 115, 0.08);
 }
 
 .history-row__hero {
@@ -894,7 +811,7 @@ p {
   transform: translate(-50%, 18px);
   min-width: min(92vw, 380px);
   padding: 14px 18px;
-  border: 1px solid rgba(255, 185, 211, 0.26);
+  border: 1px solid rgba(229, 188, 115, 0.26);
   border-radius: 16px;
   background: rgba(4, 8, 16, 0.94);
   color: var(--text);
@@ -1071,12 +988,6 @@ p {
 }
 
 @media (max-width: 860px) {
-  .site-header__inner {
-    min-height: auto;
-    padding: 14px 0;
-    flex-wrap: wrap;
-  }
-
   .site-nav,
   .header-field {
     width: 100%;
@@ -1105,10 +1016,6 @@ p {
 @media (max-width: 640px) {
   .container {
     width: min(100% - 20px, var(--max-width));
-  }
-
-  .brand {
-    width: 100%;
   }
 
   .site-nav {
@@ -1164,8 +1071,7 @@ p {
 }
 
 @media (max-width: 420px) {
-  .hero-surface,
-  .toolbar-card,
+    .toolbar-card,
   .summary-card,
   .snapshot-card {
     padding-inline: 16px;

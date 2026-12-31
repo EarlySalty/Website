@@ -5,46 +5,56 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <title>DevFeed · Deutsche Deadlock Community</title>
-  <meta name="description" content="Öffentlicher Feed mit Nachrichten von Deadlock Entwicklern aus dem offiziellen Discord, inklusive Antwortkontext und Originalquelle.">
+  <meta name="description" content="Öffentlicher Feed mit Nachrichten von Deadlock-Entwicklern aus dem offiziellen Discord, inklusive Antwortkontext und Originalquelle.">
   <link rel="canonical" href="https://deutsche-deadlock-community.de/devfeed/">
   <meta name="theme-color" content="#0b0b0b">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://deutsche-deadlock-community.de/devfeed/">
-  <meta property="og:title" content="DevFeed · Deadlock Entwickler Nachrichten">
-  <meta property="og:description" content="Nachrichten ausgewählter Deadlock Entwickler mit Quelle und Antwortkontext.">
+  <meta property="og:title" content="DevFeed · Deadlock-Entwicklernachrichten">
+  <meta property="og:description" content="Nachrichten ausgewählter Deadlock-Entwickler mit Quelle und Antwortkontext.">
   <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png">
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
   <link rel="stylesheet" href="/brand/tokens.css">
   <link rel="stylesheet" href="/brand/nav.css">
+  <link rel="stylesheet" href="/brand/world.css">
   <link rel="stylesheet" href="/devfeed/devfeed.css">
   <script src="/brand/nav.js" defer></script>
   <script src="/devfeed/devfeed.js" defer></script>
 </head>
-<body class="brand-body">
-  <div class="brand-grain" aria-hidden="true"></div>
-  <div class="brand-vignette" aria-hidden="true"></div>
-
-  <header class="site-header">
-    <div class="devfeed-shell header-row">
-      <a class="brand-link" href="/" aria-label="Deutsche Deadlock Community">
-        <img src="/brand/logo/logo-192.png" alt="" class="brand-logo">
-        <img src="/brand/logo/wordmark.svg" alt="Deutsche Deadlock Community" class="brand-wordmark">
-      </a>
-      <a class="header-link" href="/devfeed/api-docs/">API Anleitung</a>
-    </div>
+<body class="deadlock-world world-page world-devfeed">
+  <header class="world-header">
+    <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+      <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+      <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+    </a>
+    <nav class="world-nav" aria-label="Community-Wege">
+      <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
+      <a href="/devfeed/api-docs/">API-Anleitung</a>
+      <a class="world-button" href="/beitreten/">Beitreten</a>
+    </nav>
   </header>
 
   <main>
-    <section class="devfeed-hero">
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture">
+        <source type="image/avif" srcset="/brand/world/square-960.avif 960w, /brand/world/square-1920.avif 1920w" sizes="100vw">
+        <source type="image/webp" srcset="/brand/world/square-960.webp 960w, /brand/world/square-1920.webp 1920w" sizes="100vw">
+        <img src="/brand/world/square-1920.webp" alt="" width="1920" height="1080" fetchpriority="high">
+      </picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <p class="world-invitation">Deadlock DevFeed</p>
+          <h1>Direkt aus dem Entwickler-Chat.</h1>
+          <p>Öffentliche Nachrichten ausgewählter Deadlock-Entwickler aus dem offiziellen Discord. Wenn auf eine Nutzernachricht geantwortet wurde, zeigt die Karte den gespeicherten Gesprächskontext direkt mit an.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="devfeed-intro" aria-label="Quelle und Status">
       <div class="devfeed-shell hero-grid">
-        <div>
-          <p class="eyebrow">Deadlock DevFeed</p>
-          <h1>Direkt aus dem Entwickler Chat.</h1>
-          <p class="hero-lead">Öffentliche Nachrichten ausgewählter Deadlock Entwickler aus dem offiziellen Discord. Wenn auf eine Nutzer Nachricht geantwortet wurde, zeigt die Karte den gespeicherten Gesprächskontext direkt mit an.</p>
-          <div class="source-note">
-            <strong>Quelle, nicht Redaktion.</strong>
-            <span>Jeder Eintrag führt zur Discord Originalnachricht. Der DevFeed ist kein offizieller Valve Newsfeed und keine automatische Patchnote.</span>
-          </div>
+        <div class="source-note">
+          <strong>Quelle, nicht Redaktion.</strong>
+          <span>Jeder Eintrag führt zur Originalnachricht auf Discord. Der DevFeed ist kein offizieller Valve-Newsfeed und keine automatische Patchnote.</span>
         </div>
         <aside class="feed-status-card" aria-label="DevFeed Status">
           <span class="status-label">Feed</span>
@@ -62,7 +72,7 @@
             <p class="eyebrow">Original und Kontext</p>
             <h2 id="feed-title">Neueste Nachrichten</h2>
           </div>
-          <p>Die sichtbaren Karten werden serverseitig als Bild erzeugt. Der Browser erhält weder Discord Token noch Datenbank Zugang noch API Schlüssel.</p>
+          <p>Die neuesten Entwicklerbeiträge in zeitlicher Reihenfolge, jeweils mit Antwortkontext und direktem Link zur Originalnachricht auf Discord.</p>
         </div>
 
         <div id="feed-error" class="feed-error" role="alert" hidden></div>
@@ -79,7 +89,7 @@
         <div>
           <p class="eyebrow">Für Bots und Tools</p>
           <h2 id="api-title">Öffentlich lesen. Integrationen authentifizieren.</h2>
-          <p>Die Website nutzt nur die begrenzte öffentliche Leseschnittstelle. Für Bots, Server und weitere Integrationen steht zusätzlich ein API Schlüssel geschützter Endpunkt bereit.</p>
+          <p>Die öffentliche Schnittstelle ist ohne Anmeldung lesbar. Für eigene Bots und Tools steht zusätzlich eine Schnittstelle mit API-Schlüssel bereit.</p>
         </div>
         <div class="api-card">
           <span>Öffentliche Liste</span>
@@ -87,22 +97,20 @@
           <span>Authentifizierte Liste</span>
           <code>GET /devfeed/api/v1/messages</code>
           <span>Authentifizierung</span>
-          <code>Authorization: Bearer &lt;API Schlüssel&gt;</code>
-          <a href="/devfeed/api-docs/">Vollständige API Anleitung</a>
+          <code>Authorization: Bearer &lt;API-Schlüssel&gt;</code>
+          <a href="/devfeed/api-docs/">Vollständige API-Anleitung</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="devfeed-footer">
-    <div class="devfeed-shell footer-row">
-      <span>Deutsche Deadlock Community</span>
-      <nav aria-label="DevFeed Footer">
-        <a href="/">Start</a>
-        <a href="/patchnotes/">Patchnotes</a>
-        <a href="/devfeed/api-docs/">API</a>
-      </nav>
+  <footer class="world-footer">
+    <div class="world-footer-top">
+      <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+      <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+      <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord</a><a href="/">Start</a><a href="/devfeed/api-docs/">API</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
     </div>
+    <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung. © Deutsche Deadlock Community</p>
   </footer>
 </body>
 </html>

@@ -39,7 +39,6 @@
   --radius-lg: 8px;
   --radius-md: 8px;
   --radius-sm: 6px;
-  --header-height: 78px;
 }
 
 *,
@@ -108,45 +107,10 @@ a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border
   }
 }
 
-/* ── Header ── */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  backdrop-filter: blur(14px) saturate(130%);
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border);
-}
-.site-header .container {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  min-height: var(--header-height);
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  text-decoration: none;
-}
-
-.brand-logo {
-  display: block;
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-}
-.brand-wordmark-img {
-  display: block;
-  width: auto;
-  height: 54px;
-  object-fit: contain;
-}
 .auth-slot {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-left: auto;
 }
 .auth-placeholder {
   color: var(--muted);
@@ -196,31 +160,6 @@ a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border
   box-shadow: var(--edge-lit), 0 6px 18px rgba(0, 0, 0, 0.4), var(--gold-glow-soft);
 }
 .button-discord .btn-icon { flex: 0 0 auto; }
-
-/* ── Hero ── */
-.hero { padding: 4rem 0 2.5rem; }
-.hero-eyebrow {
-  font-family: var(--font-display, 'Sora', sans-serif);
-  color: var(--primary);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  font-size: 0.8rem;
-  margin: 0 0 0.75rem;
-}
-.hero-title {
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  letter-spacing: 0;
-  background: linear-gradient(120deg, var(--bone, #f2eee6) 0%, var(--gold-bright, #efd49d) 52%, var(--bone-dim, #b5aea2) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.hero-subtitle {
-  max-width: 62ch;
-  color: var(--muted);
-  font-size: 1.05rem;
-  margin-top: 1rem;
-}
 
 /* ── Sections ── */
 .section { padding: 2.5rem 0; }
@@ -292,7 +231,7 @@ a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border
    ist der Container — der ist per Definition so breit wie das Leaderboard darunter. */
 .page-tabs {
   position: sticky;
-  top: calc(var(--header-height) + 0.5rem);
+  top: 0.5rem;
   z-index: 20;
   padding-block: 0.5rem;
   background: none;
@@ -1079,11 +1018,8 @@ a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border
 }
 
 @media (max-width: 640px) {
-  .site-header .container { flex-wrap: wrap; row-gap: 0.5rem; }
-  .auth-slot { margin-left: auto; }
   .lb-table th, .lb-table td { padding: 0.55rem 0.7rem; }
   .lb-table th.hide-mobile, .lb-table td.hide-mobile { display: none; }
-  .hero { padding: 2.5rem 0 1.5rem; }
   .chart-wrapper { height: 220px; }
   .chart-wrapper-lg { height: 240px; }
   .chart-wrapper-xl { height: 280px; }
@@ -1125,24 +1061,6 @@ body::after {
   opacity: 0.045;
   mix-blend-mode: screen;
   background-image: var(--surface-grain);
-}
-
-/* Hero: Eyebrow als Pill, Titel mit Glanzlicht */
-.hero-eyebrow {
-  display: inline-block;
-  color: var(--gold-bright, #efd49d);
-  background: linear-gradient(120deg, rgba(201, 168, 106, 0.18), rgba(173, 73, 50, 0.14));
-  border: 1px solid rgba(201, 168, 106, 0.32);
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
-  text-shadow: 0 0 18px rgba(201, 168, 106, 0.3);
-}
-.hero-title {
-  background: var(--gold-sheen);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 4px 30px rgba(201, 168, 106, 0.22));
 }
 
 /* ── Ueberschriften aus poliertem Gold ──

@@ -18,7 +18,7 @@ import {
   syncBucketInUrl,
 } from './shared.js'
 
-const FALLBACK_TOAST = 'Keine Verbindung. Du siehst die zuletzt geladene Tierliste.'
+const FALLBACK_TOAST = 'Aktuelle Daten sind gerade nicht erreichbar. Es wird der zuletzt gespeicherte Stand angezeigt.'
 const BUILD_LINK_BASE = 'https://www.deadlock-api.com/builds/'
 
 const state = {
@@ -238,7 +238,8 @@ async function copyBuildLink(buildId) {
   try {
     await navigator.clipboard.writeText(link)
     showToast(`Build-Link kopiert: ${buildId}`)
-  } catch {
+  } catch (error) {
+    console.error('Build-Link konnte nicht kopiert werden:', error)
     showToast('Build-Link konnte nicht kopiert werden', true)
   }
 }
@@ -261,8 +262,9 @@ async function submitVote(buildId, vote) {
     markVoted(buildId, vote)
     showToast(vote === 'up' ? 'Build positiv bewertet' : 'Build negativ bewertet')
   } catch (error) {
+    console.error('Bewertung konnte nicht gespeichert werden:', error)
     if (error?.status === 429) {
-      showToast('Vote-Limit erreicht — bitte kurz warten', true)
+      showToast('Zu viele Bewertungen in kurzer Zeit. Bitte warte einen Moment.', true)
     } else if (error?.status === 404) {
       showToast('Build nicht gefunden', true)
     } else {
@@ -602,7 +604,8 @@ async function loadTierlistForBucket(bucket) {
     if (result.source !== 'live') {
       showToast(FALLBACK_TOAST)
     }
-  } catch {
+  } catch (error) {
+    console.error('Tierliste konnte nicht geladen werden:', error)
     container.innerHTML =
       '<div class="error-state">Tierliste konnte nicht geladen werden.</div>'
   }
