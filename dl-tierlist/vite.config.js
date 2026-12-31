@@ -13,6 +13,8 @@ export default defineConfig({
         home: 'index.html',
         history: 'history/index.html',
         admin: 'admin/index.html',
+        'look-a': 'look-a/index.html',
+        'look-b': 'look-b/index.html',
       },
     },
   },
