@@ -67,6 +67,7 @@
     .deadlock-world.world-page.world-transparenz .tp-chart text { font-family: "Manrope", sans-serif; fill: #d4c5ae; }
     .deadlock-world.world-page.world-transparenz .tp-grid-line { stroke: #f7e9d51f; stroke-width: 1; }
     .deadlock-world.world-page.world-transparenz .tp-axis-label { font-size: 11px; }
+    .deadlock-world.world-page.world-transparenz [data-chart="joins"] .tp-axis-label:has(+ .tp-bar-hit[data-idx="21"]) { display: none; }
     .deadlock-world.world-page.world-transparenz .tp-value-label { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .deadlock-world.world-page.world-transparenz .tp-bar { fill: #c9bda7; transition: opacity .18s ease; }
     .deadlock-world.world-page.world-transparenz .tp-bar-hit { fill: transparent; cursor: pointer; }
@@ -165,7 +166,7 @@
     .deadlock-world.world-page.world-transparenz .tp-method strong { color: inherit; }
     .deadlock-world.world-page.world-transparenz .tp-method code { font: inherit; }
 
-    @media (max-width: 900px) {
+    @media (max-width: 1000px) {
       .deadlock-world.world-page.world-transparenz .tp-head { grid-template-columns: minmax(0, 1fr); gap: 22px; }
       .deadlock-world.world-page.world-transparenz .tp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -177,8 +178,7 @@
       .deadlock-world.world-page.world-transparenz .tp-tiles { gap: 26px 20px; margin-top: 36px; }
       .deadlock-world.world-page.world-transparenz .tp-tile-num { font-size: 2.3rem; }
       .deadlock-world.world-page.world-transparenz .tp-chart .tp-axis-label, .deadlock-world.world-page.world-transparenz .tp-chart .tp-value-label { font-size: 23px; }
-      .deadlock-world.world-page.world-transparenz [data-chart="joins"] .tp-axis-label:has(+ .tp-bar-hit[data-idx="21"]) { display: none; }
-      .deadlock-world.world-page.world-transparenz :is([data-chart="commits"], [data-chart="work"]) .tp-axis-label:has(+ .tp-bar-hit):not(:has(+ :is([data-idx="0"], [data-idx="3"], [data-idx="6"], [data-idx="9"]))) { display: none; }
+      .deadlock-world.world-page.world-transparenz :is([data-chart="voice"], [data-chart="commits"], [data-chart="work"]) .tp-axis-label:has(+ .tp-bar-hit):not(:has(+ :is([data-idx="0"], [data-idx="3"], [data-idx="6"], [data-idx="9"]))) { display: none; }
       .deadlock-world.world-page.world-transparenz .tp-pull { margin-top: 36px; }
       .deadlock-world.world-page.world-transparenz #zeit { padding-top: 0; }
       .deadlock-world.world-page.world-transparenz #zeit .tp-head { padding-top: 54px; }
@@ -193,7 +193,7 @@
       .deadlock-world.world-page.world-transparenz .tp-method { margin-top: 36px; }
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 1000px) {
       .deadlock-world.world-page.world-transparenz .tp-cards, .deadlock-world.world-page.world-transparenz .tp-help, .deadlock-world.world-page.world-transparenz .tp-roles, .deadlock-world.world-page.world-transparenz .tp-split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
       .deadlock-world.world-page.world-transparenz .tp-split { gap: 24px; }
       .deadlock-world.world-page.world-transparenz .tp-burden { grid-template-columns: repeat(2, minmax(0, 1fr)); }

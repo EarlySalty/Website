@@ -82,7 +82,7 @@
 .deadlock-world.world-page.world-wohin .bl-signoff p { max-width: none; margin: 0 0 18px; color: inherit; font-size: 1.08rem; line-height: 1.75; }
 .deadlock-world.world-page.world-wohin .bl-signoff strong { font-family: "Skranji", "Barlow Condensed", sans-serif; font-size: 1.7rem; font-weight: 400; line-height: 1.3; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .deadlock-world.world-page.world-wohin .bl-head { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .deadlock-world.world-page.world-wohin .bl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -94,6 +94,7 @@
   .deadlock-world.world-page.world-wohin .bl-tiles { gap: 26px 20px; margin-top: 36px; }
   .deadlock-world.world-page.world-wohin .bl-tile-num { font-size: 2.3rem; }
   .deadlock-world.world-page.world-wohin .bl-chart .bl-axis-label, .deadlock-world.world-page.world-wohin .bl-chart .bl-value-label { font-size: 23px; }
+  .deadlock-world.world-page.world-wohin [data-chart="voice"] .bl-axis-label:has(+ .bl-hit):not(:has(+ :is([data-idx="0"], [data-idx="3"], [data-idx="6"], [data-idx="9"]))) { display: none; }
   .deadlock-world.world-page.world-wohin .bl-pull { margin-top: 36px; }
   .deadlock-world.world-page.world-wohin .bl-section.world-paper + .bl-section.world-paper { padding-top: 0; }
   .deadlock-world.world-page.world-wohin .bl-section.world-paper + .bl-section.world-paper .bl-head { padding-top: 48px; }
@@ -107,7 +108,7 @@
   .deadlock-world.world-page.world-wohin .bl-help, .deadlock-world.world-page.world-wohin .bl-method { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .deadlock-world.world-page.world-wohin .bl-intro-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 }
 

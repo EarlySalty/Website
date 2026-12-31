@@ -32,7 +32,7 @@
 .deadlock-world.world-page.world-guide .guide-text h3:first-child { margin-top: 0; }
 .deadlock-world.world-guide .guide-callout { margin: 28px 0 0; padding: 20px 24px; border: 0; border-radius: 0; background: #151a1c; color: #f7e9d5; line-height: 1.7; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .deadlock-world.world-guide .guide-intro-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .deadlock-world.world-guide .guide-chapter { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
