@@ -4960,6 +4960,7 @@ mod tests {
 
     #[derive(Clone)]
     struct MockBrokerEntry {
+        origin_state_id: String,
         browser_token: Option<String>,
         service: String,
         next: Option<String>,
@@ -5013,6 +5014,7 @@ mod tests {
                         store.lock().expect("store").insert(
                             result_id,
                             MockBrokerEntry {
+                                origin_state_id: state_id.clone(),
                                 browser_token,
                                 service,
                                 next,
@@ -5077,9 +5079,15 @@ mod tests {
                                     .into_response();
                             }
                         }
-                        let provided: Vec<&str> = body
-                            .get("browser_tokens")
-                            .and_then(Value::as_array)
+                        let raw_list = body.get("browser_tokens").and_then(Value::as_array);
+                        if raw_list.is_some_and(|list| list.len() > auth::MAX_BROWSER_TOKENS) {
+                            return (
+                                StatusCode::BAD_REQUEST,
+                                axum::Json(json!({ "error": "too_many_browser_tokens" })),
+                            )
+                                .into_response();
+                        }
+                        let provided: Vec<&str> = raw_list
                             .map(|list| list.iter().filter_map(Value::as_str).collect())
                             .unwrap_or_default();
                         match entry.browser_token.as_deref() {
@@ -5103,7 +5111,10 @@ mod tests {
                         if let Some(error) = &entry.error {
                             return (
                                 StatusCode::BAD_REQUEST,
-                                axum::Json(json!({ "error": error })),
+                                axum::Json(json!({
+                                    "error": error,
+                                    "origin_state_id": entry.origin_state_id,
+                                })),
                             )
                                 .into_response();
                         }
@@ -5116,6 +5127,7 @@ mod tests {
                             axum::Json(json!({
                                 "discord_id": "940301",
                                 "discord_name": "login_user",
+                                "origin_state_id": entry.origin_state_id,
                                 "service_metadata": service_metadata,
                                 "browser_bound": entry.browser_token.is_some(),
                             })),
@@ -5132,8 +5144,7 @@ mod tests {
 
     #[tokio::test]
     async fn discord_login_cookie_lebt_so_lange_wie_der_broker_state() {
-        for (broker_ttl, expected) in [(None, 21_600), (Some(600), 21_600), (Some(43_200), 43_200)]
-        {
+        for (broker_ttl, expected) in [(None, 21_600), (Some(600), 600), (Some(43_200), 43_200)] {
             let (broker, _store) = spawn_login_broker_api(broker_ttl).await;
             let (_db, state) = test_state_with(
                 |cfg| cfg.dashboard_internal_api_base = broker,
@@ -5141,7 +5152,8 @@ mod tests {
             )
             .await;
             let auth_service = state.auth.clone();
-            let cookie_name = state.auth.pre_auth_cookie_name().to_string();
+            let cookie_name =
+                auth::attempt_cookie_name(state.auth.pre_auth_cookie_name(), "origin-1");
             let mut req = Request::builder()
                 .method(Method::GET)
                 .uri("/api/auth/discord/login")
@@ -5173,6 +5185,7 @@ mod tests {
                 .expect("token");
             let claims = auth_service.decode_jwt(&token).expect("claims");
             assert!(claims.exp >= Utc::now().timestamp() + expected - 60);
+            assert_eq!(claims.state_id.as_deref(), Some("origin-1"));
             assert!(claims
                 .browser_token
                 .as_deref()
@@ -5260,25 +5273,32 @@ mod tests {
             std::time::Duration::from_secs(10),
         )
         .await;
-        let pre_auth_name = state.auth.pre_auth_cookie_name().to_string();
+        let pre_auth_prefix = state.auth.pre_auth_cookie_name().to_string();
         let session_prefix = format!("{}=", state.auth.session_cookie_name());
+        let auth_helper = state.auth.clone();
+        let foreign_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-foreign");
         let foreign = format!(
-            "{pre_auth_name}={}",
-            state
-                .auth
-                .create_login_browser_jwt(&crate::ids::token_urlsafe(32), "/", 600)
+            "{foreign_name}={}",
+            auth_helper
+                .create_login_browser_jwt(
+                    "origin-foreign",
+                    &crate::ids::token_urlsafe(32),
+                    "/",
+                    600
+                )
                 .expect("foreign pre auth")
         );
         let app = router(state);
-        let send = |uri: &str, cookie: Option<&str>| {
+        let send = |method: Method, uri: &str, cookie: Option<&str>| {
             let app = app.clone();
             let uri = uri.to_string();
             let cookie = cookie.map(str::to_string);
             async move {
                 let mut builder = Request::builder()
-                    .method(Method::GET)
+                    .method(method)
                     .uri(&uri)
-                    .header("Host", "deutsche-deadlock-community.de");
+                    .header("Host", "deutsche-deadlock-community.de")
+                    .header("X-Forwarded-Proto", "https");
                 if let Some(cookie) = cookie {
                     builder = builder.header("Cookie", cookie);
                 }
@@ -5290,40 +5310,56 @@ mod tests {
                 app.oneshot(req).await.expect("response")
             }
         };
-        let extract_cookie = |response: &axum::response::Response, name: &str| {
-            let prefix = format!("{name}=");
+        let set_cookies = |response: &axum::response::Response| -> Vec<String> {
             response
                 .headers()
                 .get_all(axum::http::header::SET_COOKIE)
                 .iter()
                 .filter_map(|value| value.to_str().ok())
-                .find(|value| value.starts_with(&prefix))
-                .and_then(|value| value.split(';').next())
                 .map(str::to_string)
+                .collect()
+        };
+        let extract_cookie = |response: &axum::response::Response, name: &str| {
+            let prefix = format!("{name}=");
+            set_cookies(response)
+                .into_iter()
+                .find(|value| value.starts_with(&prefix))
+                .and_then(|value| value.split(';').next().map(str::to_string))
                 .expect("cookie")
         };
         let has_session = |response: &axum::response::Response| {
-            response
-                .headers()
-                .get_all(axum::http::header::SET_COOKIE)
+            set_cookies(response)
                 .iter()
-                .filter_map(|value| value.to_str().ok())
                 .filter_map(|value| value.strip_prefix(&session_prefix))
                 .any(|rest| !rest.starts_with(';'))
         };
 
-        let tab1 = send("/api/auth/discord/login?next=%2Fcoaching%2F", None).await;
+        let tab1 = send(
+            Method::GET,
+            "/api/auth/discord/login?next=%2Fcoaching%2F",
+            None,
+        )
+        .await;
+        let tab2 = send(Method::GET, "/api/auth/discord/login?next=%2Fwrapped", None).await;
         assert_eq!(tab1.status(), StatusCode::FOUND);
-        let cookie1 = extract_cookie(&tab1, &pre_auth_name);
-
-        let tab2 = send("/api/auth/discord/login?next=%2Fwrapped", Some(&cookie1)).await;
         assert_eq!(tab2.status(), StatusCode::FOUND);
-        let cookie2 = extract_cookie(&tab2, &pre_auth_name);
+        let name1 = auth::attempt_cookie_name(&pre_auth_prefix, "origin-1");
+        let name2 = auth::attempt_cookie_name(&pre_auth_prefix, "origin-2");
+        assert_ne!(name1, name2);
+        let cookie1 = extract_cookie(&tab1, &name1);
+        let cookie2 = extract_cookie(&tab2, &name2);
+        let jar = format!("{cookie1}; {cookie2}");
 
         for cookie in [None, Some(foreign.as_str())] {
-            let denied = send("/api/auth/discord/callback?state_id=result-1", cookie).await;
+            let denied = send(
+                Method::GET,
+                "/api/auth/discord/callback?state_id=result-1",
+                cookie,
+            )
+            .await;
             assert_eq!(denied.status(), StatusCode::BAD_REQUEST);
             assert!(!has_session(&denied));
+            assert!(set_cookies(&denied).is_empty());
             let html = String::from_utf8(
                 axum::body::to_bytes(denied.into_body(), 64 * 1024)
                     .await
@@ -5333,26 +5369,18 @@ mod tests {
             .expect("utf8");
             assert!(html.contains("Erneut anmelden"), "{html}");
             assert!(html.contains("/api/auth/discord/login?next="), "{html}");
+            assert!(!html.contains("Georgia"), "{html}");
+            assert!(!html.contains("Sora"), "{html}");
+            assert!(
+                html.contains("'Manrope','Segoe UI',system-ui,sans-serif"),
+                "{html}"
+            );
         }
 
-        let finish1 = send(
-            "/api/auth/discord/callback?state_id=result-1",
-            Some(&cookie2),
-        )
-        .await;
-        assert_eq!(finish1.status(), StatusCode::FOUND);
-        assert_eq!(
-            finish1
-                .headers()
-                .get(axum::http::header::LOCATION)
-                .and_then(|v| v.to_str().ok()),
-            Some("/coaching/")
-        );
-        assert!(has_session(&finish1));
-
         let finish2 = send(
+            Method::GET,
             "/api/auth/discord/callback?state_id=result-2",
-            Some(&cookie2),
+            Some(&jar),
         )
         .await;
         assert_eq!(finish2.status(), StatusCode::FOUND);
@@ -5364,19 +5392,70 @@ mod tests {
             Some("/wrapped")
         );
         assert!(has_session(&finish2));
+        let set2 = set_cookies(&finish2);
+        assert!(
+            set2.iter().any(|v| v.starts_with(&format!("{name2}=;"))
+                && v.contains("Max-Age=0")
+                && v.contains("Secure")),
+            "{set2:?}"
+        );
+        assert!(
+            !set2.iter().any(|v| v.starts_with(&format!("{name1}="))),
+            "{set2:?}"
+        );
 
-        let own_token = store
-            .lock()
-            .expect("store")
-            .get("result-1")
-            .and_then(|entry| entry.browser_token.clone())
-            .expect("own token");
+        let finish1 = send(
+            Method::GET,
+            "/api/auth/discord/callback?state_id=result-1",
+            Some(&jar),
+        )
+        .await;
+        assert_eq!(finish1.status(), StatusCode::FOUND);
+        assert_eq!(
+            finish1
+                .headers()
+                .get(axum::http::header::LOCATION)
+                .and_then(|v| v.to_str().ok()),
+            Some("/coaching/")
+        );
+        assert!(has_session(&finish1));
+        let set1 = set_cookies(&finish1);
+        assert!(
+            set1.iter().any(|v| v.starts_with(&format!("{name1}=;"))
+                && v.contains("Max-Age=0")
+                && v.contains("Secure")),
+            "{set1:?}"
+        );
+        assert!(
+            !set1.iter().any(|v| v.starts_with(&format!("{name2}="))),
+            "{set1:?}"
+        );
+
+        let cancel_token = crate::ids::token_urlsafe(32);
+        let err_token = crate::ids::token_urlsafe(32);
+        let cancel_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-cancel");
+        let err_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-err");
+        let cancel_cookie = format!(
+            "{cancel_name}={}",
+            auth_helper
+                .create_login_browser_jwt("origin-cancel", &cancel_token, "/coaching/?c=1", 600)
+                .expect("cancel cookie")
+        );
+        let err_cookie = format!(
+            "{err_name}={}",
+            auth_helper
+                .create_login_browser_jwt("origin-err", &err_token, "/wrapped?e=1", 600)
+                .expect("err cookie")
+        );
+        let err_jar = format!("{cancel_cookie}; {err_cookie}");
+
         store.lock().expect("store").insert(
             "cancelled".to_string(),
             MockBrokerEntry {
-                browser_token: Some(own_token.clone()),
+                origin_state_id: "origin-cancel".to_string(),
+                browser_token: Some(cancel_token),
                 service: "builds".to_string(),
-                next: Some("/coaching/".to_string()),
+                next: Some("/coaching/?c=1".to_string()),
                 error: Some("access_denied".to_string()),
                 consumed: false,
             },
@@ -5384,44 +5463,72 @@ mod tests {
         store.lock().expect("store").insert(
             "oauth-err".to_string(),
             MockBrokerEntry {
-                browser_token: Some(own_token),
+                origin_state_id: "origin-err".to_string(),
+                browser_token: Some(err_token),
                 service: "builds".to_string(),
-                next: Some("/coaching/".to_string()),
+                next: Some("/wrapped?e=1".to_string()),
                 error: Some("token_exchange_failed".to_string()),
                 consumed: false,
             },
         );
 
-        for (uri, expected_status, expected_text) in [
+        for (uri, expected_status, expected_text, expected_clear, kept_name) in [
             (
                 "/api/auth/discord/callback",
                 StatusCode::BAD_REQUEST,
                 "unvollständig",
+                None,
+                None,
             ),
             (
                 "/api/auth/discord/callback?state_id=result-1",
                 StatusCode::BAD_REQUEST,
                 "abgelaufen",
+                None,
+                None,
             ),
             (
                 "/api/auth/discord/callback?state_id=cancelled",
                 StatusCode::BAD_REQUEST,
                 "abgebrochen",
+                Some(cancel_name.as_str()),
+                Some(err_name.as_str()),
             ),
             (
                 "/api/auth/discord/callback?state_id=oauth-err",
                 StatusCode::BAD_GATEWAY,
                 "nicht geklappt",
+                Some(err_name.as_str()),
+                Some(cancel_name.as_str()),
             ),
             (
                 "/api/auth/discord/callback?state_id=unbound-broker-reply",
                 StatusCode::BAD_REQUEST,
                 "nicht sicher zugeordnet",
+                None,
+                None,
             ),
         ] {
-            let response = send(uri, Some(&cookie2)).await;
+            let response = send(Method::GET, uri, Some(&err_jar)).await;
             assert_eq!(response.status(), expected_status, "{uri}");
             assert!(!has_session(&response), "{uri}");
+            let set = set_cookies(&response);
+            if let Some(cleared) = expected_clear {
+                assert!(
+                    set.iter().any(|v| v.starts_with(&format!("{cleared}=;"))
+                        && v.contains("Max-Age=0")
+                        && v.contains("Secure")),
+                    "{uri}: {set:?}"
+                );
+            } else {
+                assert!(set.is_empty(), "{uri}: {set:?}");
+            }
+            if let Some(kept) = kept_name {
+                assert!(
+                    !set.iter().any(|v| v.starts_with(&format!("{kept}="))),
+                    "{uri}: {set:?}"
+                );
+            }
             let html = String::from_utf8(
                 axum::body::to_bytes(response.into_body(), 64 * 1024)
                     .await
@@ -5432,6 +5539,66 @@ mod tests {
             assert!(html.contains(expected_text), "{uri}: {html}");
             assert!(html.contains("Erneut anmelden"), "{uri}: {html}");
         }
+
+        let too_many_jar: String = (0..=auth::MAX_BROWSER_TOKENS)
+            .map(|idx| {
+                let state = format!("origin-over-{idx}");
+                let cname = auth::attempt_cookie_name(&pre_auth_prefix, &state);
+                let jwt = auth_helper
+                    .create_login_browser_jwt(&state, &crate::ids::token_urlsafe(32), "/", 600)
+                    .expect("jwt");
+                format!("{cname}={jwt}")
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
+        let over_limit = send(
+            Method::GET,
+            "/api/auth/discord/callback?state_id=result-1",
+            Some(&too_many_jar),
+        )
+        .await;
+        assert_eq!(over_limit.status(), StatusCode::BAD_REQUEST);
+        assert!(set_cookies(&over_limit).is_empty());
+        let over_html = String::from_utf8(
+            axum::body::to_bytes(over_limit.into_body(), 64 * 1024)
+                .await
+                .expect("body")
+                .to_vec(),
+        )
+        .expect("utf8");
+        assert!(
+            over_html.contains("Zu viele offene Anmeldeversuche"),
+            "{over_html}"
+        );
+
+        let logout_resp = send(
+            Method::POST,
+            "/api/auth/logout",
+            Some(&format!("{name1}=v1; {name2}=v2; unrelated_cookie=keep")),
+        )
+        .await;
+        assert_eq!(logout_resp.status(), StatusCode::NO_CONTENT);
+        let logout_cookies = set_cookies(&logout_resp);
+        for cleared in [
+            auth_helper.session_cookie_name(),
+            &pre_auth_prefix,
+            &name1,
+            &name2,
+        ] {
+            assert!(
+                logout_cookies
+                    .iter()
+                    .any(|v| v.starts_with(&format!("{cleared}=;"))
+                        && v.contains("Max-Age=0")
+                        && v.contains("HttpOnly")
+                        && v.contains("SameSite=Lax")
+                        && v.contains("Secure")),
+                "{cleared}: {logout_cookies:?}"
+            );
+        }
+        assert!(!logout_cookies
+            .iter()
+            .any(|v| v.starts_with("unrelated_cookie=")));
     }
 
     #[tokio::test]

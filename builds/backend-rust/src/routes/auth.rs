@@ -15,7 +15,7 @@ use crate::{
     http, ids, upstream_log,
 };
 
-const MIN_DELEGATED_LOGIN_TTL_SECONDS: i64 = 6 * 60 * 60;
+const DEFAULT_DELEGATED_LOGIN_TTL_SECONDS: i64 = 6 * 60 * 60;
 const CENTRAL_AUTH_SOURCE: &str = "central auth";
 const LOGIN_PAGE_CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -29,37 +29,127 @@ pub struct CallbackQuery {
     state_id: Option<String>,
 }
 
+struct AttemptCookie {
+    cookie_name: String,
+    state_id: String,
+    browser_token: String,
+    next: String,
+    iat: i64,
+}
+
 enum ConsumeFailure {
     BrowserMismatch,
-    Cancelled,
+    TooManyAttempts,
+    Cancelled { origin_state_id: Option<String> },
     ExpiredOrUsed,
-    OAuthFailed,
+    OAuthFailed { origin_state_id: Option<String> },
     ServiceUnavailable,
 }
 
-fn pre_auth_claims(state: &AppState, headers: &HeaderMap) -> Vec<auth::Claims> {
-    auth::cookies(headers, state.auth.pre_auth_cookie_name())
-        .into_iter()
-        .filter_map(|token| state.auth.decode_jwt(&token))
-        .filter(|claims| claims.kind.as_deref() == Some("pre_auth"))
-        .collect()
-}
-
-fn extract_browser_tokens(claims: &[auth::Claims]) -> Vec<String> {
-    let mut tokens = Vec::new();
-    for entry in claims {
-        if let Some(token) = entry
+fn verified_attempts(state: &AppState, headers: &HeaderMap, fallback: &str) -> Vec<AttemptCookie> {
+    let prefix = state.auth.pre_auth_cookie_name();
+    let mut attempts = Vec::new();
+    for (cookie_name, token) in auth::cookie_pairs(headers) {
+        if !auth::is_attempt_cookie_name(&cookie_name, prefix) {
+            continue;
+        }
+        let Some(claims) = state.auth.decode_jwt(&token) else {
+            continue;
+        };
+        if claims.kind.as_deref() != Some("pre_auth") {
+            continue;
+        }
+        let Some(browser_token) = claims
             .browser_token
             .as_deref()
             .map(str::trim)
             .filter(|value| auth::is_browser_token(value))
+            .map(str::to_string)
+        else {
+            continue;
+        };
+        let Some(state_id) = claims
+            .state_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+        else {
+            continue;
+        };
+        if auth::attempt_cookie_name(prefix, &state_id) != cookie_name {
+            continue;
+        }
+        let next = auth::normalize_redirect_path(claims.next.as_deref(), fallback);
+        attempts.push(AttemptCookie {
+            cookie_name,
+            state_id,
+            browser_token,
+            next,
+            iat: claims.iat,
+        });
+    }
+    attempts.sort_by(|a, b| {
+        b.iat
+            .cmp(&a.iat)
+            .then_with(|| a.cookie_name.cmp(&b.cookie_name))
+    });
+    attempts
+}
+
+fn collect_browser_tokens(attempts: &[AttemptCookie]) -> Vec<String> {
+    let mut tokens = Vec::new();
+    for attempt in attempts {
+        if !tokens
+            .iter()
+            .any(|existing| existing == &attempt.browser_token)
         {
-            if !tokens.iter().any(|existing| existing == token) {
-                tokens.push(token.to_string());
-            }
+            tokens.push(attempt.browser_token.clone());
         }
     }
     tokens
+}
+
+fn attempt_next(
+    attempts: &[AttemptCookie],
+    origin_state_id: Option<&str>,
+    fallback: &str,
+) -> String {
+    origin_state_id
+        .and_then(|origin| attempts.iter().find(|entry| entry.state_id == origin))
+        .map(|entry| entry.next.clone())
+        .unwrap_or_else(|| fallback.to_string())
+}
+
+fn attempt_cookie_names(state: &AppState, headers: &HeaderMap) -> Vec<String> {
+    let prefix = state.auth.pre_auth_cookie_name();
+    let mut names = Vec::new();
+    for (name, _) in auth::cookie_pairs(headers) {
+        if auth::is_attempt_cookie_name(&name, prefix)
+            && !names.iter().any(|existing| existing == &name)
+        {
+            names.push(name);
+        }
+    }
+    names
+}
+
+fn clear_origin_cookie(
+    state: &AppState,
+    request_headers: &HeaderMap,
+    mut response: Response,
+    origin_state_id: Option<&str>,
+) -> Response {
+    if let Some(origin) = origin_state_id
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        let name = auth::attempt_cookie_name(state.auth.pre_auth_cookie_name(), origin);
+        for cookie in auth::clear_cookie_variants(state, request_headers, &name) {
+            auth::append_cookie(response.headers_mut(), cookie);
+        }
+    }
+    response
 }
 
 fn login_retry_href(next_path: &str) -> String {
@@ -83,8 +173,9 @@ fn html_escape(value: &str) -> String {
 }
 
 fn login_error_page(status: StatusCode, heading: &str, message: &str, next_path: &str) -> Response {
-    let retry_href = html_escape(&login_retry_href(next_path));
-    let back_href = html_escape(next_path);
+    let safe_next = auth::normalize_redirect_path(Some(next_path), "/");
+    let retry_href = html_escape(&login_retry_href(&safe_next));
+    let back_href = html_escape(&safe_next);
     let heading = html_escape(heading);
     let message = html_escape(message);
     let html = format!(
@@ -102,7 +193,7 @@ html,body{{margin:0;min-height:100vh;background:radial-gradient(100% 60% at 50% 
 body{{display:flex;align-items:center;justify-content:center;padding:1.25rem;line-height:1.55}}\
 main{{width:100%;max-width:34rem;background:rgba(22,22,22,.94);border:1px solid var(--line);border-radius:14px;padding:1.75rem 1.5rem;box-shadow:0 26px 70px rgba(0,0,0,.56);overflow-wrap:anywhere}}\
 .kicker{{margin:0 0 .5rem;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}}\
-h1{{margin:0 0 1rem;font-family:\"Sora\",Georgia,serif;font-size:clamp(1.45rem,4.5vw,1.9rem);line-height:1.2;color:var(--bone)}}\
+h1{{margin:0 0 1rem;font-family:'Manrope','Segoe UI',system-ui,sans-serif;font-size:clamp(1.45rem,4.5vw,1.9rem);line-height:1.2;color:var(--bone)}}\
 .message{{margin:0 0 1.5rem;font-size:1rem;color:var(--bone-dim)}}\
 .actions{{display:flex;flex-wrap:wrap;gap:.75rem}}\
 .btn{{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.65rem 1.15rem;border-radius:9px;font-size:.92rem;font-weight:700;text-decoration:none;border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease}}\
@@ -158,11 +249,7 @@ pub async fn discord_login(
         ));
     };
 
-    let existing = pre_auth_claims(&state, &headers);
-    let browser_token = extract_browser_tokens(&existing)
-        .into_iter()
-        .next()
-        .unwrap_or_else(|| ids::token_urlsafe(32));
+    let browser_token = ids::token_urlsafe(32);
 
     let Ok(data) = call_dashboard_api(
         &state,
@@ -198,7 +285,7 @@ pub async fn discord_login(
             &next_path,
         ));
     };
-    let Some(_state_id) = data
+    let Some(state_id) = data
         .get("state_id")
         .and_then(Value::as_str)
         .map(str::trim)
@@ -215,11 +302,12 @@ pub async fn discord_login(
     let ttl_seconds = data
         .get("state_ttl_seconds")
         .and_then(Value::as_i64)
-        .unwrap_or_default()
-        .max(MIN_DELEGATED_LOGIN_TTL_SECONDS);
-    let Ok(token) = state
-        .auth
-        .create_login_browser_jwt(&browser_token, &next_path, ttl_seconds)
+        .filter(|&ttl| ttl > 0)
+        .unwrap_or(DEFAULT_DELEGATED_LOGIN_TTL_SECONDS);
+    let Ok(token) =
+        state
+            .auth
+            .create_login_browser_jwt(state_id, &browser_token, &next_path, ttl_seconds)
     else {
         return Ok(login_error_page(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -228,16 +316,11 @@ pub async fn discord_login(
             &next_path,
         ));
     };
+    let cookie_name = auth::attempt_cookie_name(state.auth.pre_auth_cookie_name(), state_id);
     let mut response_headers = HeaderMap::new();
     auth::append_cookie(
         &mut response_headers,
-        auth::set_cookie(
-            &state,
-            &headers,
-            state.auth.pre_auth_cookie_name(),
-            &token,
-            ttl_seconds,
-        ),
+        auth::set_cookie(&state, &headers, &cookie_name, &token, ttl_seconds),
     );
     Ok(http::redirect(authorize_url, response_headers))
 }
@@ -248,13 +331,8 @@ pub async fn discord_callback(
     Query(query): Query<CallbackQuery>,
 ) -> AppResult<Response> {
     let fallback = auth::default_redirect_path(&headers);
-    let pre_auths = pre_auth_claims(&state, &headers);
-    let next_path = pre_auths
-        .iter()
-        .find_map(|claims| claims.next.as_deref())
-        .map(|next| auth::normalize_redirect_path(Some(next), &fallback))
-        .unwrap_or(fallback.clone());
-    let browser_tokens = extract_browser_tokens(&pre_auths);
+    let attempts = verified_attempts(&state, &headers, &fallback);
+    let browser_tokens = collect_browser_tokens(&attempts);
 
     let state_id = query.state_id.unwrap_or_default().trim().to_string();
     if state_id.is_empty() {
@@ -262,7 +340,7 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Anmeldung abgelaufen",
             "Der Anmeldelink ist unvollständig oder ungültig. Bitte starte die Anmeldung neu.",
-            &next_path,
+            &fallback,
         ));
     }
     if browser_tokens.is_empty() {
@@ -271,7 +349,19 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Anmeldung nicht abgeschlossen",
             "Dein Browser hat kein gültiges Anmelde-Cookie mitgeschickt. Das passiert, wenn der Link in einem anderen Browser geöffnet wurde, Cookies blockiert sind oder die Anmeldung abgelaufen ist. Bitte starte die Anmeldung hier neu.",
-            &next_path,
+            &fallback,
+        ));
+    }
+    if browser_tokens.len() > auth::MAX_BROWSER_TOKENS {
+        tracing::warn!(
+            count = browser_tokens.len(),
+            "Discord-Login wegen zu vieler offener Anmelde-Cookies abgewiesen"
+        );
+        return Ok(login_error_page(
+            StatusCode::BAD_REQUEST,
+            "Zu viele offene Anmeldeversuche",
+            "In diesem Browser sind zu viele offene Anmelde-Cookies gespeichert. Bitte melde dich einmal ab oder lösche die Cookies für diese Seite und starte die Anmeldung neu.",
+            &fallback,
         ));
     }
 
@@ -283,15 +373,29 @@ pub async fn discord_callback(
                 StatusCode::BAD_REQUEST,
                 "Anmeldung aus anderem Browser",
                 "Diese Anmeldung wurde nicht in diesem Browser gestartet. Zu deiner Sicherheit wurde niemand angemeldet. Bitte starte die Anmeldung hier neu.",
-                &next_path,
+                &fallback,
             ));
         }
-        Err(ConsumeFailure::Cancelled) => {
+        Err(ConsumeFailure::TooManyAttempts) => {
             return Ok(login_error_page(
                 StatusCode::BAD_REQUEST,
-                "Anmeldung abgebrochen",
-                "Du hast die Anmeldung über Discord abgebrochen. Du bist nicht angemeldet.",
-                &next_path,
+                "Zu viele offene Anmeldeversuche",
+                "In diesem Browser sind zu viele offene Anmelde-Cookies gespeichert. Bitte melde dich einmal ab oder lösche die Cookies für diese Seite und starte die Anmeldung neu.",
+                &fallback,
+            ));
+        }
+        Err(ConsumeFailure::Cancelled { origin_state_id }) => {
+            let next_path = attempt_next(&attempts, origin_state_id.as_deref(), &fallback);
+            return Ok(clear_origin_cookie(
+                &state,
+                &headers,
+                login_error_page(
+                    StatusCode::BAD_REQUEST,
+                    "Anmeldung abgebrochen",
+                    "Du hast die Anmeldung über Discord abgebrochen. Du bist nicht angemeldet.",
+                    &next_path,
+                ),
+                origin_state_id.as_deref(),
             ));
         }
         Err(ConsumeFailure::ExpiredOrUsed) => {
@@ -299,15 +403,21 @@ pub async fn discord_callback(
                 StatusCode::BAD_REQUEST,
                 "Anmeldung abgelaufen",
                 "Dieser Anmeldelink ist abgelaufen oder wurde bereits verwendet. Bitte starte die Anmeldung neu.",
-                &next_path,
+                &fallback,
             ));
         }
-        Err(ConsumeFailure::OAuthFailed) => {
-            return Ok(login_error_page(
-                StatusCode::BAD_GATEWAY,
-                "Anmeldung fehlgeschlagen",
-                "Die Anmeldung über Discord hat nicht geklappt. Bitte versuche es erneut.",
-                &next_path,
+        Err(ConsumeFailure::OAuthFailed { origin_state_id }) => {
+            let next_path = attempt_next(&attempts, origin_state_id.as_deref(), &fallback);
+            return Ok(clear_origin_cookie(
+                &state,
+                &headers,
+                login_error_page(
+                    StatusCode::BAD_GATEWAY,
+                    "Anmeldung fehlgeschlagen",
+                    "Die Anmeldung über Discord hat nicht geklappt. Bitte versuche es erneut.",
+                    &next_path,
+                ),
+                origin_state_id.as_deref(),
             ));
         }
         Err(ConsumeFailure::ServiceUnavailable) => {
@@ -315,7 +425,7 @@ pub async fn discord_callback(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "Anmeldung gerade nicht erreichbar",
                 "Der Anmeldedienst ist kurzzeitig nicht erreichbar. Bitte versuche es gleich noch einmal.",
-                &next_path,
+                &fallback,
             ));
         }
     };
@@ -326,16 +436,22 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Anmeldung nicht bestätigt",
             "Die Anmeldung konnte diesem Browser nicht sicher zugeordnet werden. Bitte starte die Anmeldung neu.",
-            &next_path,
+            &fallback,
         ));
     }
 
+    let origin_state_id = data
+        .get("origin_state_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let attempt_fallback = attempt_next(&attempts, origin_state_id, &fallback);
     let final_next = data
         .get("service_metadata")
         .and_then(|meta| meta.get("next"))
         .and_then(Value::as_str)
         .map(|next| auth::normalize_redirect_path(Some(next), &fallback))
-        .unwrap_or(next_path);
+        .unwrap_or(attempt_fallback);
 
     let discord_id = data
         .get("discord_id")
@@ -350,19 +466,29 @@ pub async fn discord_callback(
         .trim()
         .to_string();
     if discord_id.is_empty() || discord_name.is_empty() {
-        return Ok(login_error_page(
-            StatusCode::BAD_GATEWAY,
-            "Anmeldung fehlgeschlagen",
-            "Dein Discord-Profil konnte nicht geladen werden. Bitte melde dich erneut an.",
-            &final_next,
+        return Ok(clear_origin_cookie(
+            &state,
+            &headers,
+            login_error_page(
+                StatusCode::BAD_GATEWAY,
+                "Anmeldung fehlgeschlagen",
+                "Dein Discord-Profil konnte nicht geladen werden. Bitte melde dich erneut an.",
+                &final_next,
+            ),
+            origin_state_id,
         ));
     }
     let Ok(discord_user_id) = auth::parse_discord_user_id(&discord_id) else {
-        return Ok(login_error_page(
-            StatusCode::BAD_GATEWAY,
-            "Anmeldung fehlgeschlagen",
-            "Dein Discord-Profil konnte nicht geladen werden. Bitte melde dich erneut an.",
-            &final_next,
+        return Ok(clear_origin_cookie(
+            &state,
+            &headers,
+            login_error_page(
+                StatusCode::BAD_GATEWAY,
+                "Anmeldung fehlgeschlagen",
+                "Dein Discord-Profil konnte nicht geladen werden. Bitte melde dich erneut an.",
+                &final_next,
+            ),
+            origin_state_id,
         ));
     };
     let avatar = data.get("discord_avatar").and_then(Value::as_str);
@@ -378,11 +504,16 @@ pub async fn discord_callback(
         Ok(role) => role,
         Err(err) => {
             tracing::error!(?err, "Discord-Login konnte Nutzerprofil nicht speichern");
-            return Ok(login_error_page(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "Anmeldung fehlgeschlagen",
-                "Deine Anmeldung konnte gerade nicht gespeichert werden. Bitte versuche es gleich noch einmal.",
-                &final_next,
+            return Ok(clear_origin_cookie(
+                &state,
+                &headers,
+                login_error_page(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Anmeldung fehlgeschlagen",
+                    "Deine Anmeldung konnte gerade nicht gespeichert werden. Bitte versuche es gleich noch einmal.",
+                    &final_next,
+                ),
+                origin_state_id,
             ));
         }
     };
@@ -393,11 +524,16 @@ pub async fn discord_callback(
         Some(&discord_name),
         avatar,
     ) else {
-        return Ok(login_error_page(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "Anmeldung fehlgeschlagen",
-            "Deine Sitzung konnte gerade nicht erstellt werden. Bitte versuche es erneut.",
-            &final_next,
+        return Ok(clear_origin_cookie(
+            &state,
+            &headers,
+            login_error_page(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Anmeldung fehlgeschlagen",
+                "Deine Sitzung konnte gerade nicht erstellt werden. Bitte versuche es erneut.",
+                &final_next,
+            ),
+            origin_state_id,
         ));
     };
     let mut response_headers = HeaderMap::new();
@@ -416,7 +552,12 @@ pub async fn discord_callback(
             auth::append_cookie(&mut response_headers, cookie);
         }
     }
-    Ok(http::redirect(&final_next, response_headers))
+    Ok(clear_origin_cookie(
+        &state,
+        &headers,
+        http::redirect(&final_next, response_headers),
+        origin_state_id,
+    ))
 }
 
 pub async fn me(
@@ -443,6 +584,11 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> AppRes
         "auth_token",
     ] {
         for cookie in auth::clear_cookie_variants(&state, &headers, name) {
+            auth::append_cookie(&mut response_headers, cookie);
+        }
+    }
+    for name in attempt_cookie_names(&state, &headers) {
+        for cookie in auth::clear_cookie_variants(&state, &headers, &name) {
             auth::append_cookie(&mut response_headers, cookie);
         }
     }
@@ -495,16 +641,28 @@ async fn consume_dashboard_result(
             .and_then(|v| v.get("error"))
             .and_then(Value::as_str)
             .unwrap_or("");
+        let origin_state_id = parsed
+            .as_ref()
+            .and_then(|v| v.get("origin_state_id"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string);
         return Err(match (status, code) {
             (StatusCode::FORBIDDEN, "browser_mismatch" | "service_mismatch") => {
                 ConsumeFailure::BrowserMismatch
             }
-            (StatusCode::BAD_REQUEST, "access_denied") => ConsumeFailure::Cancelled,
+            (StatusCode::BAD_REQUEST, "too_many_browser_tokens") => ConsumeFailure::TooManyAttempts,
+            (StatusCode::BAD_REQUEST, "access_denied") => {
+                ConsumeFailure::Cancelled { origin_state_id }
+            }
             (StatusCode::NOT_FOUND | StatusCode::CONFLICT | StatusCode::ACCEPTED, _) => {
                 ConsumeFailure::ExpiredOrUsed
             }
             (StatusCode::BAD_REQUEST, "missing_state_id") => ConsumeFailure::ExpiredOrUsed,
-            (StatusCode::BAD_REQUEST | StatusCode::BAD_GATEWAY, _) => ConsumeFailure::OAuthFailed,
+            (StatusCode::BAD_REQUEST | StatusCode::BAD_GATEWAY, _) => {
+                ConsumeFailure::OAuthFailed { origin_state_id }
+            }
             _ => ConsumeFailure::ServiceUnavailable,
         });
     }
