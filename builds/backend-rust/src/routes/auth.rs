@@ -16,6 +16,7 @@ use crate::{
 };
 
 const DEFAULT_DELEGATED_LOGIN_TTL_SECONDS: i64 = 6 * 60 * 60;
+const MAX_OPEN_LOGIN_ATTEMPTS: usize = 10;
 const CENTRAL_AUTH_SOURCE: &str = "central auth";
 const LOGIN_PAGE_CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -35,6 +36,7 @@ struct AttemptCookie {
     browser_token: String,
     next: String,
     iat: i64,
+    order: usize,
 }
 
 enum ConsumeFailure {
@@ -49,7 +51,7 @@ enum ConsumeFailure {
 fn verified_attempts(state: &AppState, headers: &HeaderMap, fallback: &str) -> Vec<AttemptCookie> {
     let prefix = state.auth.pre_auth_cookie_name();
     let mut attempts = Vec::new();
-    for (cookie_name, token) in auth::cookie_pairs(headers) {
+    for (order, (cookie_name, token)) in auth::cookie_pairs(headers).into_iter().enumerate() {
         if !auth::is_attempt_cookie_name(&cookie_name, prefix) {
             continue;
         }
@@ -87,13 +89,10 @@ fn verified_attempts(state: &AppState, headers: &HeaderMap, fallback: &str) -> V
             browser_token,
             next,
             iat: claims.iat,
+            order,
         });
     }
-    attempts.sort_by(|a, b| {
-        b.iat
-            .cmp(&a.iat)
-            .then_with(|| a.cookie_name.cmp(&b.cookie_name))
-    });
+    attempts.sort_by(|a, b| b.iat.cmp(&a.iat).then_with(|| b.order.cmp(&a.order)));
     attempts
 }
 
@@ -110,15 +109,52 @@ fn collect_browser_tokens(attempts: &[AttemptCookie]) -> Vec<String> {
     tokens
 }
 
-fn attempt_next(
+fn callback_return_path(
     attempts: &[AttemptCookie],
     origin_state_id: Option<&str>,
+    service_next: Option<&str>,
     fallback: &str,
 ) -> String {
-    origin_state_id
+    let attempt_path = origin_state_id
         .and_then(|origin| attempts.iter().find(|entry| entry.state_id == origin))
-        .map(|entry| entry.next.clone())
-        .unwrap_or_else(|| fallback.to_string())
+        .or_else(|| attempts.first())
+        .map(|entry| entry.next.as_str())
+        .unwrap_or(fallback);
+    auth::normalize_redirect_path(service_next, attempt_path)
+}
+
+fn stale_attempt_cookies_to_clear(
+    state: &AppState,
+    headers: &HeaderMap,
+    fallback: &str,
+    new_cookie_name: &str,
+) -> Vec<String> {
+    let all_names: Vec<String> = attempt_cookie_names(state, headers)
+        .into_iter()
+        .filter(|name| name != new_cookie_name)
+        .collect();
+    if all_names.len() < MAX_OPEN_LOGIN_ATTEMPTS {
+        return Vec::new();
+    }
+    let mut verified_names = Vec::new();
+    for attempt in verified_attempts(state, headers, fallback) {
+        if attempt.cookie_name != new_cookie_name
+            && !verified_names
+                .iter()
+                .any(|existing| existing == &attempt.cookie_name)
+        {
+            verified_names.push(attempt.cookie_name);
+        }
+    }
+    let mut to_clear: Vec<String> = all_names
+        .into_iter()
+        .filter(|name| !verified_names.iter().any(|verified| verified == name))
+        .collect();
+    let keep = MAX_OPEN_LOGIN_ATTEMPTS - 1;
+    if verified_names.len() > keep {
+        to_clear.extend(verified_names.into_iter().skip(keep));
+    }
+    to_clear
 }
 
 fn attempt_cookie_names(state: &AppState, headers: &HeaderMap) -> Vec<String> {
@@ -318,6 +354,11 @@ pub async fn discord_login(
     };
     let cookie_name = auth::attempt_cookie_name(state.auth.pre_auth_cookie_name(), state_id);
     let mut response_headers = HeaderMap::new();
+    for stale in stale_attempt_cookies_to_clear(&state, &headers, &fallback, &cookie_name) {
+        for cookie in auth::clear_cookie_variants(&state, &headers, &stale) {
+            auth::append_cookie(&mut response_headers, cookie);
+        }
+    }
     auth::append_cookie(
         &mut response_headers,
         auth::set_cookie(&state, &headers, &cookie_name, &token, ttl_seconds),
@@ -333,6 +374,7 @@ pub async fn discord_callback(
     let fallback = auth::default_redirect_path(&headers);
     let attempts = verified_attempts(&state, &headers, &fallback);
     let browser_tokens = collect_browser_tokens(&attempts);
+    let default_return_path = callback_return_path(&attempts, None, None, &fallback);
 
     let state_id = query.state_id.unwrap_or_default().trim().to_string();
     if state_id.is_empty() {
@@ -340,7 +382,7 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Anmeldung abgelaufen",
             "Der Anmeldelink ist unvollständig oder ungültig. Bitte starte die Anmeldung neu.",
-            &fallback,
+            &default_return_path,
         ));
     }
     if browser_tokens.is_empty() {
@@ -349,7 +391,7 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Anmeldung nicht abgeschlossen",
             "Dein Browser hat kein gültiges Anmelde-Cookie mitgeschickt. Das passiert, wenn der Link in einem anderen Browser geöffnet wurde, Cookies blockiert sind oder die Anmeldung abgelaufen ist. Bitte starte die Anmeldung hier neu.",
-            &fallback,
+            &default_return_path,
         ));
     }
     if browser_tokens.len() > auth::MAX_BROWSER_TOKENS {
@@ -361,7 +403,7 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Zu viele offene Anmeldeversuche",
             "In diesem Browser sind zu viele offene Anmelde-Cookies gespeichert. Bitte melde dich einmal ab oder lösche die Cookies für diese Seite und starte die Anmeldung neu.",
-            &fallback,
+            &default_return_path,
         ));
     }
 
@@ -373,7 +415,7 @@ pub async fn discord_callback(
                 StatusCode::BAD_REQUEST,
                 "Anmeldung aus anderem Browser",
                 "Diese Anmeldung wurde nicht in diesem Browser gestartet. Zu deiner Sicherheit wurde niemand angemeldet. Bitte starte die Anmeldung hier neu.",
-                &fallback,
+                &default_return_path,
             ));
         }
         Err(ConsumeFailure::TooManyAttempts) => {
@@ -381,11 +423,12 @@ pub async fn discord_callback(
                 StatusCode::BAD_REQUEST,
                 "Zu viele offene Anmeldeversuche",
                 "In diesem Browser sind zu viele offene Anmelde-Cookies gespeichert. Bitte melde dich einmal ab oder lösche die Cookies für diese Seite und starte die Anmeldung neu.",
-                &fallback,
+                &default_return_path,
             ));
         }
         Err(ConsumeFailure::Cancelled { origin_state_id }) => {
-            let next_path = attempt_next(&attempts, origin_state_id.as_deref(), &fallback);
+            let next_path =
+                callback_return_path(&attempts, origin_state_id.as_deref(), None, &fallback);
             return Ok(clear_origin_cookie(
                 &state,
                 &headers,
@@ -403,11 +446,12 @@ pub async fn discord_callback(
                 StatusCode::BAD_REQUEST,
                 "Anmeldung abgelaufen",
                 "Dieser Anmeldelink ist abgelaufen oder wurde bereits verwendet. Bitte starte die Anmeldung neu.",
-                &fallback,
+                &default_return_path,
             ));
         }
         Err(ConsumeFailure::OAuthFailed { origin_state_id }) => {
-            let next_path = attempt_next(&attempts, origin_state_id.as_deref(), &fallback);
+            let next_path =
+                callback_return_path(&attempts, origin_state_id.as_deref(), None, &fallback);
             return Ok(clear_origin_cookie(
                 &state,
                 &headers,
@@ -425,7 +469,7 @@ pub async fn discord_callback(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "Anmeldung gerade nicht erreichbar",
                 "Der Anmeldedienst ist kurzzeitig nicht erreichbar. Bitte versuche es gleich noch einmal.",
-                &fallback,
+                &default_return_path,
             ));
         }
     };
@@ -436,7 +480,7 @@ pub async fn discord_callback(
             StatusCode::BAD_REQUEST,
             "Anmeldung nicht bestätigt",
             "Die Anmeldung konnte diesem Browser nicht sicher zugeordnet werden. Bitte starte die Anmeldung neu.",
-            &fallback,
+            &default_return_path,
         ));
     }
 
@@ -445,13 +489,11 @@ pub async fn discord_callback(
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|value| !value.is_empty());
-    let attempt_fallback = attempt_next(&attempts, origin_state_id, &fallback);
-    let final_next = data
+    let service_next = data
         .get("service_metadata")
         .and_then(|meta| meta.get("next"))
-        .and_then(Value::as_str)
-        .map(|next| auth::normalize_redirect_path(Some(next), &fallback))
-        .unwrap_or(attempt_fallback);
+        .and_then(Value::as_str);
+    let final_next = callback_return_path(&attempts, origin_state_id, service_next, &fallback);
 
     let discord_id = data
         .get("discord_id")

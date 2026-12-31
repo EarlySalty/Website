@@ -17,7 +17,7 @@ that migration is applied to the live `deadlock` DB. Evidence: `proof/live-schem
 
 - `coaching.sessions.coach_id` holds `coaches.id` for 75 rows and the coach's Discord id as text for 41 rows. Every
   coach join must match both: `(s.coach_id = c.id OR s.coach_id = c.discord_user_id::text)`. One shared SQL fragment.
-- Session status values: `active`, `waiting_survey`, `completed`, `survey_completed`, `cancelled`. Completed = `completed`
+- Session status values: `active`, `waiting_survey`, `completed`, `survey_completed`, `cancelled`, `aborted`. Completed = `completed`
   or `survey_completed`. Request status values: `pending`, `analyzing`, `analyzed`, `matched`, `completed`, `cancelled`, `invalid`.
 - `core.meta_users` has no `admin` row.
 

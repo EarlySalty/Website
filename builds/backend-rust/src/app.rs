@@ -5312,11 +5312,13 @@ mod tests {
         for (stored, stored_age, incoming, expected) in [
             ("completed", Some(40), "survey_completed", Some(40)),
             ("completed", Some(40), "completed", Some(40)),
+            ("completed", None, "completed", Some(0)),
             ("completed", Some(40), "aborted", Some(40)),
             ("survey_completed", Some(40), "survey_completed", Some(40)),
-            ("survey_completed", None, "survey_completed", None),
+            ("survey_completed", None, "survey_completed", Some(0)),
             ("aborted", None, "completed", Some(0)),
             ("active", Some(40), "completed", Some(0)),
+            ("active", Some(40), "active", Some(40)),
             ("active", None, "aborted", Some(0)),
             ("active", None, "active", None),
         ] {
@@ -5700,6 +5702,530 @@ mod tests {
         assert!(!logout_cookies
             .iter()
             .any(|v| v.starts_with("unrelated_cookie=")));
+    }
+
+    #[tokio::test]
+    async fn ziel_und_meilenstein_abschlusszeit_bleibt_erhalten() {
+        let (_db, state) = test_state().await;
+        let pool = state.pool.clone();
+        let app = router(state);
+        let coachee_id = "coachee-completion-time";
+
+        sqlx::query(
+            "INSERT INTO coaching.coachees \
+             (id, discord_user_id, discord_username, display_name, rank, created_at, updated_at) \
+             VALUES ($1, 930410, 'goal_time_user', 'Goal Time', 'Oracle', now(), now())",
+        )
+        .bind(coachee_id)
+        .execute(&pool)
+        .await
+        .expect("seed coachee");
+
+        let patch = |uri: String, body: Value| {
+            let app = app.clone();
+            async move {
+                let response = app
+                    .oneshot(admin_request(Method::PATCH, &uri, Some(body)))
+                    .await
+                    .expect("patch response");
+                assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            }
+        };
+        let goal_age_days = |id: &str| {
+            let pool = pool.clone();
+            let id = id.to_string();
+            async move {
+                sqlx::query_scalar::<_, Option<i32>>(
+                    "SELECT EXTRACT(DAY FROM now() - completed_at)::int \
+                     FROM coaching.goals WHERE id=$1",
+                )
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .expect("goal completed_at")
+            }
+        };
+        let milestone_age_days = |id: &str| {
+            let pool = pool.clone();
+            let id = id.to_string();
+            async move {
+                sqlx::query_scalar::<_, Option<i32>>(
+                    "SELECT EXTRACT(DAY FROM now() - achieved_at)::int \
+                     FROM coaching.milestones WHERE id=$1",
+                )
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .expect("milestone achieved_at")
+            }
+        };
+
+        sqlx::query(
+            "INSERT INTO coaching.goals \
+             (id, coachee_id, title, status, completed_at, created_at, updated_at) \
+             VALUES ('goal-done-40', $1, 'Alt', 'done', now() - interval '40 days', \
+                     now() - interval '50 days', now() - interval '40 days')",
+        )
+        .bind(coachee_id)
+        .execute(&pool)
+        .await
+        .expect("seed done goal");
+
+        patch(
+            "/api/coaching/platform/goals/goal-done-40".into(),
+            json!({ "title": "Neuer Titel" }),
+        )
+        .await;
+        assert_eq!(goal_age_days("goal-done-40").await, Some(40));
+
+        patch(
+            "/api/coaching/platform/goals/goal-done-40".into(),
+            json!({ "status": "done" }),
+        )
+        .await;
+        assert_eq!(goal_age_days("goal-done-40").await, Some(40));
+
+        patch(
+            "/api/coaching/platform/goals/goal-done-40".into(),
+            json!({ "status": "open" }),
+        )
+        .await;
+        assert_eq!(goal_age_days("goal-done-40").await, None);
+
+        patch(
+            "/api/coaching/platform/goals/goal-done-40".into(),
+            json!({ "status": "done" }),
+        )
+        .await;
+        assert_eq!(goal_age_days("goal-done-40").await, Some(0));
+
+        sqlx::query(
+            "INSERT INTO coaching.goals \
+             (id, coachee_id, title, status, completed_at, created_at, updated_at) \
+             VALUES ('goal-done-null', $1, 'Ohne Zeit', 'done', NULL, \
+                     now() - interval '10 days', now() - interval '10 days')",
+        )
+        .bind(coachee_id)
+        .execute(&pool)
+        .await
+        .expect("seed done null goal");
+
+        patch(
+            "/api/coaching/platform/goals/goal-done-null".into(),
+            json!({ "status": "done" }),
+        )
+        .await;
+        assert_eq!(goal_age_days("goal-done-null").await, Some(0));
+
+        sqlx::query(
+            "INSERT INTO coaching.milestones \
+             (id, goal_id, title, achieved, achieved_at, created_at) \
+             VALUES ('ms-done-40', 'goal-done-40', 'Schritt 1', true, \
+                     now() - interval '40 days', now() - interval '50 days')",
+        )
+        .execute(&pool)
+        .await
+        .expect("seed achieved milestone");
+
+        patch(
+            "/api/coaching/platform/milestones/ms-done-40".into(),
+            json!({ "title": "Schritt 1 neu" }),
+        )
+        .await;
+        assert_eq!(milestone_age_days("ms-done-40").await, Some(40));
+
+        patch(
+            "/api/coaching/platform/milestones/ms-done-40".into(),
+            json!({ "achieved": true }),
+        )
+        .await;
+        assert_eq!(milestone_age_days("ms-done-40").await, Some(40));
+
+        patch(
+            "/api/coaching/platform/milestones/ms-done-40".into(),
+            json!({ "achieved": false }),
+        )
+        .await;
+        assert_eq!(milestone_age_days("ms-done-40").await, None);
+
+        patch(
+            "/api/coaching/platform/milestones/ms-done-40".into(),
+            json!({ "achieved": true }),
+        )
+        .await;
+        assert_eq!(milestone_age_days("ms-done-40").await, Some(0));
+
+        sqlx::query(
+            "INSERT INTO coaching.milestones \
+             (id, goal_id, title, achieved, achieved_at, created_at) \
+             VALUES ('ms-done-null', 'goal-done-40', 'Ohne Zeit', true, \
+                     NULL, now() - interval '10 days')",
+        )
+        .execute(&pool)
+        .await
+        .expect("seed achieved null milestone");
+
+        patch(
+            "/api/coaching/platform/milestones/ms-done-null".into(),
+            json!({ "achieved": true }),
+        )
+        .await;
+        assert_eq!(milestone_age_days("ms-done-null").await, Some(0));
+    }
+
+    #[tokio::test]
+    async fn discord_callback_fehlerseiten_behalten_startseite() {
+        let (broker, store) = spawn_login_broker_api(None).await;
+        let (_db, state) = test_state_with(
+            |cfg| cfg.dashboard_internal_api_base = broker,
+            std::time::Duration::from_secs(10),
+        )
+        .await;
+        let pre_auth_prefix = state.auth.pre_auth_cookie_name().to_string();
+        let auth_helper = state.auth.clone();
+        let app = router(state);
+        let send = |app: axum::Router, uri: &str, cookie: Option<&str>| {
+            let uri = uri.to_string();
+            let cookie = cookie.map(str::to_string);
+            async move {
+                let mut builder = Request::builder()
+                    .method(Method::GET)
+                    .uri(&uri)
+                    .header("Host", "deutsche-deadlock-community.de")
+                    .header("X-Forwarded-Proto", "https");
+                if let Some(cookie) = cookie {
+                    builder = builder.header("Cookie", cookie);
+                }
+                let mut req = builder.body(Body::empty()).expect("request");
+                req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+                    IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    12345,
+                )));
+                app.oneshot(req).await.expect("response")
+            }
+        };
+
+        let start = send(app.clone(), "/api/auth/discord/login?next=%2Fwrapped", None).await;
+        assert_eq!(start.status(), StatusCode::FOUND);
+        let cookie_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-1");
+        let wrapped_cookie = start
+            .headers()
+            .get_all(axum::http::header::SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find(|v| v.starts_with(&format!("{cookie_name}=")))
+            .and_then(|v| v.split(';').next())
+            .expect("wrapped cookie")
+            .to_string();
+
+        store.lock().expect("store").insert(
+            "foreign-result".to_string(),
+            MockBrokerEntry {
+                origin_state_id: "origin-other".to_string(),
+                browser_token: Some(crate::ids::token_urlsafe(32)),
+                service: "builds".to_string(),
+                next: Some("/coaching/".to_string()),
+                error: None,
+                consumed: false,
+            },
+        );
+
+        let too_many_jar = {
+            let mut entries: Vec<String> = (0..auth::MAX_BROWSER_TOKENS)
+                .map(|idx| {
+                    let state_id = format!("origin-fill-{idx}");
+                    let cname = auth::attempt_cookie_name(&pre_auth_prefix, &state_id);
+                    let jwt = auth_helper
+                        .create_login_browser_jwt(
+                            &state_id,
+                            &crate::ids::token_urlsafe(32),
+                            "/coaching/",
+                            600,
+                        )
+                        .expect("jwt");
+                    format!("{cname}={jwt}")
+                })
+                .collect();
+            let newest_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-newest-wrapped");
+            let newest_jwt = auth_helper
+                .create_login_browser_jwt(
+                    "origin-newest-wrapped",
+                    &crate::ids::token_urlsafe(32),
+                    "/wrapped",
+                    600,
+                )
+                .expect("newest wrapped jwt");
+            entries.push(format!("{newest_name}={newest_jwt}"));
+            entries.join("; ")
+        };
+
+        for (uri, cookie, expected_status, expected_retry, expected_back) in [
+            (
+                "/api/auth/discord/callback?state_id=foreign-result",
+                Some(wrapped_cookie.as_str()),
+                StatusCode::BAD_REQUEST,
+                "href=\"/api/auth/discord/login?next=%2Fwrapped\"",
+                "href=\"/wrapped\"",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=expired-result",
+                Some(wrapped_cookie.as_str()),
+                StatusCode::BAD_REQUEST,
+                "href=\"/api/auth/discord/login?next=%2Fwrapped\"",
+                "href=\"/wrapped\"",
+            ),
+            (
+                "/api/auth/discord/callback",
+                Some(wrapped_cookie.as_str()),
+                StatusCode::BAD_REQUEST,
+                "href=\"/api/auth/discord/login?next=%2Fwrapped\"",
+                "href=\"/wrapped\"",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=unbound-broker-reply",
+                Some(wrapped_cookie.as_str()),
+                StatusCode::BAD_REQUEST,
+                "href=\"/api/auth/discord/login?next=%2Fwrapped\"",
+                "href=\"/wrapped\"",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=result-1",
+                Some(too_many_jar.as_str()),
+                StatusCode::BAD_REQUEST,
+                "href=\"/api/auth/discord/login?next=%2Fwrapped\"",
+                "href=\"/wrapped\"",
+            ),
+            (
+                "/api/auth/discord/callback?state_id=result-1",
+                None,
+                StatusCode::BAD_REQUEST,
+                "href=\"/api/auth/discord/login?next=%2Fcoaching%2F\"",
+                "href=\"/coaching/\"",
+            ),
+        ] {
+            let response = send(app.clone(), uri, cookie).await;
+            assert_eq!(response.status(), expected_status, "{uri}");
+            let html = String::from_utf8(
+                to_bytes(response.into_body(), 64 * 1024)
+                    .await
+                    .expect("body")
+                    .to_vec(),
+            )
+            .expect("utf8");
+            assert!(html.contains(expected_retry), "{uri}: {html}");
+            assert!(html.contains(expected_back), "{uri}: {html}");
+        }
+
+        let closed_listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .expect("closed listener");
+        let closed_addr = closed_listener.local_addr().expect("closed addr");
+        drop(closed_listener);
+        let (_db_down, down_state) = test_state_with(
+            |cfg| cfg.dashboard_internal_api_base = format!("http://{closed_addr}"),
+            std::time::Duration::from_secs(2),
+        )
+        .await;
+        let down_app = router(down_state);
+        let down_response = send(
+            down_app,
+            "/api/auth/discord/callback?state_id=result-1",
+            Some(wrapped_cookie.as_str()),
+        )
+        .await;
+        assert_eq!(down_response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        let down_html = String::from_utf8(
+            to_bytes(down_response.into_body(), 64 * 1024)
+                .await
+                .expect("body")
+                .to_vec(),
+        )
+        .expect("utf8");
+        assert!(
+            down_html.contains("href=\"/api/auth/discord/login?next=%2Fwrapped\""),
+            "{down_html}"
+        );
+        assert!(down_html.contains("href=\"/wrapped\""), "{down_html}");
+    }
+
+    #[tokio::test]
+    async fn discord_login_begrenzt_offene_anmelde_cookies_auf_zehn() {
+        let (broker, _store) = spawn_login_broker_api(None).await;
+        let (_db, state) = test_state_with(
+            |cfg| cfg.dashboard_internal_api_base = broker,
+            std::time::Duration::from_secs(10),
+        )
+        .await;
+        let pre_auth_prefix = state.auth.pre_auth_cookie_name().to_string();
+        let cfg_clone = state.cfg.clone();
+        let app = router(state);
+        let send_login = |cookie: Option<&str>| {
+            let app = app.clone();
+            let cookie = cookie.map(str::to_string);
+            async move {
+                let mut builder = Request::builder()
+                    .method(Method::GET)
+                    .uri("/api/auth/discord/login?next=%2Fwrapped")
+                    .header("Host", "deutsche-deadlock-community.de")
+                    .header("X-Forwarded-Proto", "https");
+                if let Some(cookie) = cookie {
+                    builder = builder.header("Cookie", cookie);
+                }
+                let mut req = builder.body(Body::empty()).expect("request");
+                req.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+                    IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    12345,
+                )));
+                app.oneshot(req).await.expect("login response")
+            }
+        };
+        let set_cookies = |response: &axum::response::Response| -> Vec<String> {
+            response
+                .headers()
+                .get_all(axum::http::header::SET_COOKIE)
+                .iter()
+                .filter_map(|v| v.to_str().ok())
+                .map(str::to_string)
+                .collect()
+        };
+
+        let mut jar: Vec<(String, String)> = Vec::new();
+        for idx in 1..=10 {
+            let cookie_header = (!jar.is_empty()).then(|| {
+                jar.iter()
+                    .map(|(name, val)| format!("{name}={val}"))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            });
+            let response = send_login(cookie_header.as_deref()).await;
+            assert_eq!(response.status(), StatusCode::FOUND);
+            let headers = set_cookies(&response);
+            assert!(
+                !headers.iter().any(|v| v.contains("Max-Age=0")),
+                "start {idx} should not clear: {headers:?}"
+            );
+            let expected_name =
+                auth::attempt_cookie_name(&pre_auth_prefix, &format!("origin-{idx}"));
+            let pair = headers
+                .iter()
+                .find(|v| v.starts_with(&format!("{expected_name}=")))
+                .and_then(|v| v.split(';').next())
+                .and_then(|v| v.split_once('='))
+                .expect("new attempt cookie");
+            jar.push((pair.0.to_string(), pair.1.to_string()));
+        }
+
+        let jar_header = jar
+            .iter()
+            .map(|(name, val)| format!("{name}={val}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        let eleventh = send_login(Some(&jar_header)).await;
+        assert_eq!(eleventh.status(), StatusCode::FOUND);
+        let eleventh_cookies = set_cookies(&eleventh);
+        let oldest_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-1");
+        let newest_name = auth::attempt_cookie_name(&pre_auth_prefix, "origin-11");
+        assert!(
+            eleventh_cookies.iter().any(|v| {
+                v.starts_with(&format!("{oldest_name}=;"))
+                    && v.contains("Max-Age=0")
+                    && v.contains("Secure")
+            }),
+            "{eleventh_cookies:?}"
+        );
+        for kept_idx in 2..=10 {
+            let kept = auth::attempt_cookie_name(&pre_auth_prefix, &format!("origin-{kept_idx}"));
+            assert!(
+                !eleventh_cookies
+                    .iter()
+                    .any(|v| v.starts_with(&format!("{kept}="))),
+                "kept {kept}: {eleventh_cookies:?}"
+            );
+        }
+        assert!(
+            eleventh_cookies
+                .iter()
+                .any(|v| v.starts_with(&format!("{newest_name}=")) && !v.contains("Max-Age=0")),
+            "{eleventh_cookies:?}"
+        );
+
+        let broken_name = format!("{pre_auth_prefix}_0123456789abcdef");
+        let mut with_broken: Vec<String> = jar[1..]
+            .iter()
+            .map(|(name, val)| format!("{name}={val}"))
+            .collect();
+        with_broken.push(format!("{broken_name}=not-a-jwt"));
+        let broken_resp = send_login(Some(&with_broken.join("; "))).await;
+        assert_eq!(broken_resp.status(), StatusCode::FOUND);
+        let broken_cookies = set_cookies(&broken_resp);
+        assert!(
+            broken_cookies
+                .iter()
+                .any(|v| v.starts_with(&format!("{broken_name}=;")) && v.contains("Max-Age=0")),
+            "{broken_cookies:?}"
+        );
+        for kept_idx in 2..=10 {
+            let kept = auth::attempt_cookie_name(&pre_auth_prefix, &format!("origin-{kept_idx}"));
+            assert!(
+                !broken_cookies
+                    .iter()
+                    .any(|v| v.starts_with(&format!("{kept}="))),
+                "kept {kept}: {broken_cookies:?}"
+            );
+        }
+
+        let old_state = "origin-old-iat";
+        let old_name = auth::attempt_cookie_name(&pre_auth_prefix, old_state);
+        let now = Utc::now().timestamp();
+        let old_jwt = jsonwebtoken::encode(
+            &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
+            &auth::Claims {
+                sub: None,
+                username: None,
+                display_name: None,
+                avatar_url: None,
+                role: None,
+                iss: Some(cfg_clone.session_issuer.clone()),
+                aud: Some(Value::String(cfg_clone.session_audience.clone())),
+                iat: now - 300,
+                exp: now + 3600,
+                kind: Some("pre_auth".to_string()),
+                state_id: Some(old_state.to_string()),
+                browser_token: Some(crate::ids::token_urlsafe(32)),
+                next: Some("/wrapped".to_string()),
+            },
+            &jsonwebtoken::EncodingKey::from_secret(
+                cfg_clone
+                    .auth_session_secret
+                    .as_deref()
+                    .expect("secret")
+                    .as_bytes(),
+            ),
+        )
+        .expect("old jwt");
+        let mut with_old_last: Vec<String> = jar[1..]
+            .iter()
+            .map(|(name, val)| format!("{name}={val}"))
+            .collect();
+        with_old_last.push(format!("{old_name}={old_jwt}"));
+        let old_resp = send_login(Some(&with_old_last.join("; "))).await;
+        assert_eq!(old_resp.status(), StatusCode::FOUND);
+        let old_cookies = set_cookies(&old_resp);
+        assert!(
+            old_cookies
+                .iter()
+                .any(|v| v.starts_with(&format!("{old_name}=;")) && v.contains("Max-Age=0")),
+            "{old_cookies:?}"
+        );
+        for kept_idx in 2..=10 {
+            let kept = auth::attempt_cookie_name(&pre_auth_prefix, &format!("origin-{kept_idx}"));
+            assert!(
+                !old_cookies
+                    .iter()
+                    .any(|v| v.starts_with(&format!("{kept}="))),
+                "kept {kept}: {old_cookies:?}"
+            );
+        }
     }
 
     #[tokio::test]

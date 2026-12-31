@@ -202,7 +202,6 @@ pub async fn platform_sync(
         )
         .await?;
         let finished = SESSION_FINISHED_STATUSES.contains(&session_status);
-        let completed = finished.then(Utc::now);
         let bot_session_id = body.get("bot_session_id").and_then(Value::as_str);
         let existing = find_session_by_references(
             &state,
@@ -220,11 +219,11 @@ pub async fn platform_sync(
                      bot_session_id=COALESCE($4, bot_session_id), coach_id=$5, \
                      coachee_id=$6, discord_user_id=$7, discord_username=$8, status=$9, \
                      completed_at=CASE \
-                         WHEN status=$9 THEN completed_at \
-                         WHEN status = ANY($13) THEN COALESCE(completed_at, $10) \
-                         ELSE COALESCE($10, completed_at) \
+                         WHEN NOT $11 THEN completed_at \
+                         WHEN status = ANY($12) THEN COALESCE(completed_at, now()) \
+                         ELSE now() \
                      END \
-                 WHERE id=$11 AND ($12 OR NOT COALESCE(status, '') = ANY($13))",
+                 WHERE id=$10 AND ($11 OR NOT COALESCE(status, '') = ANY($12))",
             )
             .bind(&request_uid)
             .bind(stored_bot_request_id)
@@ -235,13 +234,13 @@ pub async fn platform_sync(
             .bind(discord_user_id)
             .bind(discord_username)
             .bind(session_status)
-            .bind(completed)
             .bind(rows::required_string(&row, "id"))
             .bind(finished)
             .bind(&SESSION_FINISHED_STATUSES[..])
             .execute(&state.pool)
             .await?;
         } else {
+            let completed = finished.then(Utc::now);
             sqlx::query(
                 "INSERT INTO coaching.sessions \
                  (id, request_uid, bot_request_id, website_request_id, bot_session_id, coach_id, \
@@ -545,14 +544,13 @@ pub async fn update_goal(
     if values.is_empty() {
         return Ok(Json(json!({ "ok": true })));
     }
-    values.push(UpdateAssignment::datetime(
-        UpdateColumn::CompletedAt,
-        if body.get("status").and_then(Value::as_str) == Some("done") {
-            Some(Utc::now())
-        } else {
-            None
-        },
-    ));
+    if let Some(status) = body.get("status").filter(|v| !v.is_null()) {
+        values.push(UpdateAssignment::completion_time(
+            UpdateColumn::CompletedAt,
+            CompletionState::GoalDone,
+            status.as_str() == Some("done"),
+        ));
+    }
     values.push(UpdateAssignment::now(UpdateColumn::UpdatedAt));
     run_update(
         &state,
@@ -636,9 +634,10 @@ pub async fn update_milestone(
             UpdateColumn::Achieved,
             json!(achieved),
         ));
-        values.push(UpdateAssignment::datetime(
+        values.push(UpdateAssignment::completion_time(
             UpdateColumn::AchievedAt,
-            if achieved { Some(Utc::now()) } else { None },
+            CompletionState::MilestoneAchieved,
+            achieved,
         ));
     }
     if values.is_empty() {
@@ -2077,12 +2076,38 @@ impl UpdateAssignment {
             value: UpdateValue::Now,
         }
     }
+
+    fn completion_time(column: UpdateColumn, state: CompletionState, finished: bool) -> Self {
+        Self {
+            column,
+            value: UpdateValue::CompletionTime { state, finished },
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum CompletionState {
+    GoalDone,
+    MilestoneAchieved,
+}
+
+impl CompletionState {
+    fn stored_is_finished_sql(self) -> &'static str {
+        match self {
+            Self::GoalDone => "status='done'",
+            Self::MilestoneAchieved => "achieved IS TRUE",
+        }
+    }
 }
 
 enum UpdateValue {
     Body(Value),
     DateTime(Option<DateTime<Utc>>),
     Now,
+    CompletionTime {
+        state: CompletionState,
+        finished: bool,
+    },
 }
 
 fn body_string<'a>(body: &'a Value, key: &str) -> Option<&'a str> {
@@ -2173,6 +2198,18 @@ fn bind_update_value(
         }
         UpdateValue::DateTime(value) => {
             query.push_bind(value);
+        }
+        UpdateValue::CompletionTime { state, finished } => {
+            if finished {
+                query
+                    .push("CASE WHEN ")
+                    .push(state.stored_is_finished_sql())
+                    .push(" THEN COALESCE(")
+                    .push(assignment.column.sql())
+                    .push(", now()) ELSE now() END");
+            } else {
+                query.push("NULL");
+            }
         }
         UpdateValue::Body(value) => match assignment.column {
             UpdateColumn::MainHeroesJson | UpdateColumn::SpecialtiesJson => {
