@@ -26,6 +26,7 @@
 }
 .deadlock-world *, .deadlock-world *::before, .deadlock-world *::after { box-sizing: border-box; }
 .deadlock-world ::selection { color: #101415; background: #e5bc73; }
+.deadlock-world a.button-primary { color: #101415; }
 .deadlock-world:where(:not(.world-page)) a, :where(.world-page) a:not(html) { color: inherit; text-underline-offset: .25em; }
 .deadlock-world :focus-visible { outline: 3px solid #e5bc73; outline-offset: 5px; }
 .deadlock-world h1, .deadlock-world h2, .deadlock-world .world-title {
