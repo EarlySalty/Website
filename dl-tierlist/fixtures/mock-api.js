@@ -168,6 +168,38 @@ function scenarioOf(request) {
   }
 }
 
+const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+const failedOnce = new Set()
+
+const FAIL_ONCE = {
+  'fail-once-me': (path) => path === '/api/admin/me',
+  'fail-once-overview': (path) => path === '/api/admin/overview',
+  'fail-once-heroes': (path) => path === '/api/heroes',
+  'fail-once-settings': (path) => path === '/api/admin/settings',
+  'fail-once-hero': (path) => path.startsWith('/api/admin/hero/'),
+}
+
+function failsNow(scenario, path) {
+  if (path === '/api/admin/me' && scenario !== 'fail-once-me') failedOnce.clear()
+  if (!FAIL_ONCE[scenario]?.(path) || failedOnce.has(scenario)) return false
+  failedOnce.add(scenario)
+  return true
+}
+
+function handlePublic(response, path, scenario, next) {
+  const history = path.endsWith('/history')
+  if (scenario === 'public-failed') return refusal(response, 400, 'invalid_bucket', 'Ungültiger Bucket.')
+  if (scenario === 'public-slow') return wait(8000).then(() => refusal(response, 404, 'not_found', 'Nicht gefunden.'))
+  if (scenario === 'public-demo') return refusal(response, 404, 'not_found', 'Nicht gefunden.')
+  if (scenario === 'public-empty') return send(response, 200, history ? { snapshots: [] } : { tiers: [] })
+  if (scenario === 'public-bare') {
+    const tiers = ['S+', 'S', 'A', 'B', 'C'].map((key) => ({ key, heroes: [] }))
+    return send(response, 200, history ? { snapshots: [{ patch_id: 'x', snapshot_at: NOW(), heroes: [] }] } : { tiers })
+  }
+  return next()
+}
+
 async function handleApi(request, response, path) {
   const scenario = scenarioOf(request)
   const write = request.method !== 'GET'
@@ -183,7 +215,12 @@ async function handleApi(request, response, path) {
   }
   if (write && scenario === 'expired') return refusal(response, 401, 'unauthorized', 'Nicht angemeldet.')
 
+  if (failsNow(scenario, path)) return refusal(response, 500, 'internal_error', 'Interner Serverfehler.')
   if (path === '/api/admin/me') return send(response, 200, { id: 1, username: 'Testkonto' })
+  if (scenario === 'hang-heroes' && path === '/api/heroes') return undefined
+  if (scenario === 'slow-hero' && !write && path.startsWith('/api/admin/hero/')) await wait(4000)
+  if ((scenario === 'slow-save' || scenario === 'save-failed' || scenario === 'save-no-hero') && write) await wait(8000)
+  if (scenario === 'save-failed' && write) return refusal(response, 500, 'internal_error', 'Interner Serverfehler.')
   if (path === '/api/heroes') return send(response, 200, scenario === 'empty' ? {} : catalog)
   if (path === '/api/admin/overview') {
     if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, 60000))
@@ -205,7 +242,7 @@ async function handleApi(request, response, path) {
     for (const change of body.builds_meta ?? []) {
       Object.assign(detail.builds_meta.find((build) => build.build_id === change.build_id) ?? {}, change)
     }
-    return send(response, 200, { ok: true, hero: detail })
+    return send(response, 200, scenario === 'save-no-hero' ? { ok: true } : { ok: true, hero: detail })
   }
   return send(response, 200, detail)
 }
@@ -218,6 +255,8 @@ export function fixtureApi() {
         const path = request.url.split('?')[0]
         const brand = /^(?:\/builds)?\/brand\/(.+)$/.exec(path)?.[1]
         if (brand && serveBrand(brand, response)) return
+        const open = /^\/builds(\/api\/tierlist(?:\/history)?)$/.exec(path)?.[1]
+        if (open) return handlePublic(response, open, scenarioOf(request), next)
         const api = /^\/builds(\/api\/(?:admin\/.*|heroes))$/.exec(path)?.[1]
         if (!api) return next()
         handleApi(request, response, api).catch(next)

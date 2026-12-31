@@ -4,7 +4,8 @@ import { ASSET_BASE, escapeHtml, resolveAssetUrl } from './admin-util.js'
 import { formatDateInput } from './shared.js'
 
 const SECTION_KEYS = ['description', 'streamers', 'builds']
-const SCREENS = ['gate-screen', 'login-screen', 'app-shell']
+const SCREENS = ['loading-screen', 'gate-screen', 'login-screen', 'app-shell']
+const READ_TIMEOUT_MS = 15000
 const PAGES = {
   overview: { title: 'Übersicht', subtitle: 'Was gerade offen ist und wie sich die Helden entwickeln.' },
   heroes: { title: 'Helden', subtitle: 'Beschreibung, Builds und Streamer je Held.' },
@@ -28,13 +29,17 @@ const state = {
   activeTab: 'overview',
   overview: { status: 'loading', data: null },
   table: createTableState(),
-  heroesFailed: false,
+  catalog: 'loading',
+  booting: true,
+  bootSessionError: null,
   user: null,
   heroSearch: '',
   heroPreviewEnabled: false,
   heroes: [],
   heroDrafts: new Map(),
   selectedHeroId: null,
+  wantedHeroId: null,
+  overviewRequest: 0,
   settingsDraft: null,
   isSavingHero: false,
   isSavingSettings: false,
@@ -70,6 +75,7 @@ async function api(path, { method = 'GET', body } = {}) {
       credentials: 'include',
       headers: method === 'GET' ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: method === 'GET' ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined,
     })
   } catch {
     throw new ApiError(0, '', '')
@@ -138,6 +144,14 @@ function showAgentNotice(message) {
 function handleSessionError(error) {
   if (!(error instanceof ApiError)) {
     return false
+  }
+
+  if (state.booting) {
+    if (!error.isAgent && error.status !== 401) {
+      return false
+    }
+    state.bootSessionError ??= error
+    return true
   }
 
   if (error.isAgent) {
@@ -244,7 +258,7 @@ function createHeroDraft(hero) {
     streamers: [],
     builds_meta: [],
     loaded: false,
-    loading: false,
+    loading: null,
     loadError: false,
     dirty: {
       description: false,
@@ -286,7 +300,11 @@ function applyHeroPayload(draft, payload) {
 }
 
 function normalizeHeroesPayload(payload) {
-  const items = Object.entries(payload ?? {}).map(([heroId, item]) => ({
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new ApiError(200, '', '')
+  }
+
+  const items = Object.entries(payload).map(([heroId, item]) => ({
     hero_id: String(heroId),
     name: item?.name ?? `Hero ${heroId}`,
     slug: item?.slug ?? '',
@@ -340,19 +358,34 @@ function syncDirtyMarker() {
   if (marker && draft) marker.hidden = !isHeroDirty(draft)
 }
 
+function renderCatalogFailure(container) {
+  container.innerHTML = `
+    <div class="state-panel is-error" role="alert">
+      <p>Die Heldenliste konnte nicht geladen werden.</p>
+      <button id="heroes-retry" class="button button-primary" type="button">Erneut versuchen</button>
+    </div>
+  `
+  container.querySelector('#heroes-retry').addEventListener('click', (event) => {
+    event.currentTarget.disabled = true
+    loadHeroes()
+  })
+}
+
 function renderHeroList() {
   syncDirtyMarker()
   const container = document.getElementById('hero-list')
   const count = document.getElementById('hero-count')
   const heroes = filteredHeroes()
 
-  count.textContent = `${heroes.length} / ${state.heroes.length}`
   container.innerHTML = ''
 
-  if (state.heroesFailed) {
-    container.innerHTML = '<p class="empty-state">Die Heldenliste konnte nicht geladen werden. Lade die Seite neu.</p>'
+  if (state.catalog !== 'ready') {
+    count.textContent = ''
+    if (state.catalog === 'failed') renderCatalogFailure(container)
     return
   }
+
+  count.textContent = `${heroes.length} / ${state.heroes.length}`
 
   if (!heroes.length) {
     container.innerHTML = `<p class="empty-state">${state.heroes.length ? 'Kein Held passt zur Suche.' : 'Noch keine Helden vorhanden.'}</p>`
@@ -366,8 +399,8 @@ function renderHeroList() {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'hero-list-item'
-    button.classList.toggle('is-active', hero.hero_id === state.selectedHeroId)
-    button.setAttribute('aria-pressed', String(hero.hero_id === state.selectedHeroId))
+    button.classList.toggle('is-active', hero.hero_id === state.wantedHeroId)
+    button.setAttribute('aria-pressed', String(hero.hero_id === state.wantedHeroId))
     button.dataset.heroId = hero.hero_id
 
     const image = document.createElement('img')
@@ -496,18 +529,14 @@ function renderStreamerList(draft) {
     .join('')
 }
 
-function heroPlaceholder(draft) {
-  if (draft.loadError) {
-    return `
-      <div class="surface state-panel is-error" role="alert">
-        <h2>${escapeHtml(draft.name)}</h2>
-        <p>Die Daten zu diesem Helden konnten nicht geladen werden. Bearbeiten ist erst danach möglich.</p>
-        <button id="hero-retry-btn" class="button button-primary" type="button">Erneut versuchen</button>
-      </div>
-    `
-  }
-
-  return `<div class="surface state-panel" role="status">${escapeHtml(draft.name)} wird geladen…</div>`
+function heroLoadFailure(draft) {
+  return `
+    <div class="surface state-panel is-error" role="alert">
+      <h2 id="hero-editor-title" tabindex="-1">${escapeHtml(draft.name)}</h2>
+      <p>Die Daten zu diesem Helden konnten nicht geladen werden. Bearbeiten ist erst danach möglich.</p>
+      <button id="hero-retry-btn" class="button button-primary" type="button">Erneut versuchen</button>
+    </div>
+  `
 }
 
 function renderHeroEditor() {
@@ -515,12 +544,12 @@ function renderHeroEditor() {
   const draft = currentHero()
 
   if (!draft) {
-    container.innerHTML = '<div class="surface empty-state">Kein Held ausgewählt.</div>'
+    container.innerHTML = state.catalog === 'ready' ? '<div class="surface empty-state">Kein Held ausgewählt.</div>' : ''
     return
   }
 
   if (!draft.loaded) {
-    container.innerHTML = heroPlaceholder(draft)
+    container.innerHTML = heroLoadFailure(draft)
     document.getElementById('hero-retry-btn')?.addEventListener('click', () => {
       selectHero(draft.hero_id)
     })
@@ -767,18 +796,29 @@ function openPatchSetting() {
 
 async function openHero(heroId) {
   openTab('heroes')
+  if (state.catalog !== 'ready') {
+    return
+  }
   state.heroSearch = ''
   document.getElementById('hero-search').value = ''
-  if (state.heroes.length && !state.heroDrafts.has(heroId)) {
+  if (!state.heroDrafts.has(heroId)) {
+    renderHeroList()
     showToast('Dieser Held fehlt in der Heldenliste', true)
     return
   }
   await selectHero(heroId)
-  document.getElementById('hero-editor-title')?.focus()
+  if (state.selectedHeroId === heroId) {
+    document.getElementById('hero-editor-title')?.focus()
+  }
 }
 
 function renderOverviewPanel() {
-  renderOverview(document.getElementById('overview'), state.overview, state.table)
+  const root = document.getElementById('overview')
+  const focused = root.contains(document.activeElement) ? document.activeElement : null
+  renderOverview(root, state.overview, state.table)
+  if (focused?.id) {
+    document.getElementById(focused.id)?.focus({ preventScroll: true })
+  }
 }
 
 function bindOverviewEvents() {
@@ -797,7 +837,10 @@ function bindOverviewEvents() {
       openTab('settings')
       document.getElementById('refresh-now-btn').focus()
     } else if (action === 'open-patch') openPatchSetting()
-    else if (action === 'reload-overview') loadOverview()
+    else if (action === 'reload-overview') {
+      target.disabled = true
+      loadOverview()
+    }
     else if (action === 'sort') {
       toggleSort(state.table, target.dataset.key)
       renderHeroTable(root, state.overview.data, state.table)
@@ -873,6 +916,11 @@ function bindStaticEvents() {
   })
 
   bindOverviewEvents()
+
+  document.getElementById('settings-retry').addEventListener('click', (event) => {
+    event.currentTarget.disabled = true
+    loadSettings()
+  })
 
   document.getElementById('hero-search').addEventListener('input', (event) => {
     state.heroSearch = event.currentTarget.value
@@ -993,25 +1041,27 @@ function updateSettingsButtons(isValid = state.settingsDraft ? validateSettings(
 }
 
 async function loadOverview() {
-  if (!state.overview.data) {
-    state.overview = { status: 'loading', data: null }
-    renderOverviewPanel()
-  }
-
+  const request = ++state.overviewRequest
+  let overview
   try {
     const data = await api('/api/admin/overview')
     if (!Array.isArray(data.heroes)) {
       throw new ApiError(200, '', '')
     }
-    state.overview = { status: 'ready', data }
-    if (!data.week_available && state.table.key === 'week') {
-      state.table.key = 'patch'
-    }
+    overview = { status: 'ready', data }
   } catch (error) {
-    state.overview = { status: 'failed', data: null }
+    overview = { status: 'failed', data: null }
     handleSessionError(error)
   }
 
+  if (request !== state.overviewRequest) {
+    return
+  }
+
+  state.overview = overview
+  if (overview.data && !overview.data.week_available && state.table.key === 'week') {
+    state.table.key = 'patch'
+  }
   renderOverviewPanel()
   renderHeroList()
   const summary = document.querySelector('.hero-summary-meta')
@@ -1019,36 +1069,41 @@ async function loadOverview() {
 }
 
 async function loadHeroes() {
+  let heroes
   try {
-    const heroes = normalizeHeroesPayload(await api('/api/heroes'))
-    state.heroes = heroes
-    state.heroDrafts = new Map(heroes.map((hero) => [hero.hero_id, createHeroDraft(hero)]))
+    heroes = normalizeHeroesPayload(await api('/api/heroes'))
   } catch (error) {
-    state.heroesFailed = true
+    state.catalog = 'failed'
     handleSessionError(error)
     renderHeroList()
     renderHeroEditor()
     return
   }
 
-  if (!state.heroDrafts.has(state.selectedHeroId)) {
-    state.selectedHeroId = state.heroes[0]?.hero_id ?? null
-  }
+  state.catalog = 'ready'
+  state.heroes = heroes
+  state.heroDrafts = new Map(heroes.map((hero) => [hero.hero_id, createHeroDraft(hero)]))
   renderHeroList()
   renderHeroEditor()
-  if (state.selectedHeroId) {
-    await selectHero(state.selectedHeroId)
+  if (heroes.length) {
+    await selectHero(heroes[0].hero_id)
   }
 }
 
 async function loadSettings() {
   const status = document.getElementById('settings-status')
   const form = document.getElementById('settings-form')
+  const retry = document.getElementById('settings-retry')
 
   try {
-    populateSettingsDraft(await api('/api/admin/settings'))
+    const payload = await api('/api/admin/settings')
+    if (!payload.thresholds) {
+      throw new ApiError(200, '', '')
+    }
+    populateSettingsDraft(payload)
   } catch (error) {
-    status.textContent = 'Die Einstellungen konnten nicht geladen werden. Lade die Seite neu.'
+    status.hidden = false
+    retry.disabled = false
     handleSessionError(error)
     return
   }
@@ -1058,18 +1113,10 @@ async function loadSettings() {
   renderSettings()
 }
 
-async function loadHeroDetails(heroId) {
-  const draft = state.heroDrafts.get(heroId)
-  if (!draft || draft.loaded || draft.loading) {
-    return
-  }
-
-  draft.loading = true
+async function fetchHeroDetails(draft) {
   draft.loadError = false
-  renderHeroEditor()
-
   try {
-    const payload = await api(`/api/admin/hero/${encodeURIComponent(heroId)}`)
+    const payload = await api(`/api/admin/hero/${encodeURIComponent(draft.hero_id)}`)
     const hero = payload.hero ?? payload
     if (!Array.isArray(hero.streamers) || !Array.isArray(hero.builds_meta)) {
       throw new ApiError(200, '', '')
@@ -1079,19 +1126,47 @@ async function loadHeroDetails(heroId) {
     draft.loadError = true
     handleSessionError(error)
   }
+}
 
-  draft.loading = false
+function loadHeroDetails(draft) {
+  draft.loading ??= fetchHeroDetails(draft).finally(() => {
+    draft.loading = null
+  })
+  return draft.loading
+}
+
+function lockEditor(locked) {
+  const editor = document.getElementById('hero-editor')
+  editor.inert = locked
+  editor.classList.toggle('is-locked', locked)
+  editor.setAttribute('aria-busy', String(locked))
+}
+
+function showHero(heroId) {
+  state.selectedHeroId = heroId
+  lockEditor(false)
   renderHeroList()
-  if (state.selectedHeroId === heroId) {
-    renderHeroEditor()
-  }
+  renderHeroEditor()
 }
 
 async function selectHero(heroId) {
-  state.selectedHeroId = heroId
+  const draft = state.heroDrafts.get(heroId)
+  if (!draft) {
+    return
+  }
+
+  state.wantedHeroId = heroId
+  if (draft.loaded) {
+    showHero(heroId)
+    return
+  }
+
+  lockEditor(true)
   renderHeroList()
-  renderHeroEditor()
-  await loadHeroDetails(heroId)
+  await loadHeroDetails(draft)
+  if (state.wantedHeroId === heroId) {
+    showHero(heroId)
+  }
 }
 
 function buildHeroSavePayload(draft) {
@@ -1238,33 +1313,42 @@ async function triggerRefresh() {
   }
 }
 
+function showSessionFailure(error) {
+  if (error.isAgent) {
+    const expired = error.status === 401
+    showGate(expired ? 'Agenten-Sitzung ungültig' : 'Agenten-Sitzung nicht verfügbar', error.message, {
+      agentExit: true,
+      retry: !expired,
+    })
+  } else if (error.status === 401) {
+    showLogin(false)
+  } else {
+    showGate('Gerade nicht erreichbar', 'Die Anmeldung konnte nicht geprüft werden. Versuche es gleich noch einmal.', {
+      retry: true,
+    })
+  }
+}
+
 async function start() {
   bindStaticEvents()
-  showGate('Einen Moment', 'Deine Anmeldung wird geprüft.')
+  const session = api('/api/admin/me')
+  const parts = Promise.allSettled([loadOverview(), loadHeroes(), loadSettings()])
 
   try {
-    state.user = await api('/api/admin/me')
+    state.user = await session
   } catch (error) {
-    if (error.isAgent) {
-      const expired = error.status === 401
-      showGate(expired ? 'Agenten-Sitzung ungültig' : 'Agenten-Sitzung nicht verfügbar', error.message, {
-        agentExit: true,
-        retry: !expired,
-      })
-    } else if (error.status === 401) {
-      showLogin(false)
-    } else {
-      showGate('Gerade nicht erreichbar', 'Die Anmeldung konnte nicht geprüft werden. Versuche es gleich noch einmal.', {
-        retry: true,
-      })
-    }
+    showSessionFailure(error)
     return
   }
 
-  showScreen('app-shell')
+  await parts
+  state.booting = false
   document.getElementById('admin-user').textContent = state.user.username || String(state.user.id)
   renderTabs()
-  await Promise.all([loadOverview(), loadHeroes(), loadSettings()])
+  showScreen('app-shell')
+  if (state.bootSessionError) {
+    handleSessionError(state.bootSessionError)
+  }
 }
 
 start()

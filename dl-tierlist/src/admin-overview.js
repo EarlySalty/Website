@@ -474,16 +474,10 @@ function tableSection(table) {
 }
 
 export function renderOverview(root, view, table) {
-  if (view.status === 'loading') {
-    root.innerHTML = '<p class="panel state-panel" role="status">Zahlen werden geladen…</p>'
-    return
-  }
-
-  if (view.status === 'failed') {
+  if (view.status !== 'ready') {
     root.innerHTML = `
       <div class="panel state-panel is-error" role="alert">
         <h2>Die Zahlen konnten nicht geladen werden</h2>
-        <p>Helden und Einstellungen funktionieren weiter.</p>
         <button class="button button-primary" type="button" data-action="reload-overview">Neu laden</button>
       </div>
     `

@@ -955,6 +955,23 @@ input[type='checkbox'] {
   display: inline-block;
 }
 
+.loading-ring {
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--brass);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.hero-editor.is-locked {
+  opacity: 0.55;
+}
+
+#heroes-retry {
+  justify-self: start;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

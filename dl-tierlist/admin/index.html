@@ -23,10 +23,14 @@
     <script type="module" src="/src/admin.js"></script>
   </head>
   <body>
-    <main id="gate-screen" class="gate">
+    <main id="loading-screen" class="gate">
+      <div class="loading-ring" role="status"><span class="sr-only">Wird geladen</span></div>
+    </main>
+
+    <main id="gate-screen" class="gate" hidden>
       <div class="gate-card">
-        <h1 id="gate-title">Einen Moment</h1>
-        <p id="gate-message">Deine Anmeldung wird geprüft.</p>
+        <h1 id="gate-title"></h1>
+        <p id="gate-message"></p>
         <button id="gate-retry" class="button button-primary" type="button" hidden>Erneut versuchen</button>
         <a id="gate-agent-exit" class="button button-ghost" href="https://deutsche-deadlock-community.de/agent-login" hidden>
           Agenten-Sitzung beenden
@@ -105,7 +109,10 @@
           </section>
 
           <section id="tab-panel-settings" class="tab-panel" aria-label="Einstellungen" hidden>
-            <p id="settings-status" class="surface state-panel" role="status">Einstellungen werden geladen…</p>
+            <div id="settings-status" class="surface state-panel is-error" role="alert" hidden>
+              <p>Die Einstellungen konnten nicht geladen werden.</p>
+              <button id="settings-retry" class="button button-primary" type="button">Erneut versuchen</button>
+            </div>
             <form id="settings-form" class="settings-form" novalidate hidden>
               <div class="settings-grid">
                 <section class="surface">
