@@ -1151,6 +1151,13 @@ p {
   .tier-heroes {
     justify-content: center;
   }
+
+  .toast {
+    bottom: max(20px, var(--brand-nav-bottom-clearance, 80px));
+    min-width: 0;
+    width: min(calc(100vw - 32px), 380px);
+    max-width: calc(100vw - 32px);
+  }
 }
 
 @media (max-width: 420px) {

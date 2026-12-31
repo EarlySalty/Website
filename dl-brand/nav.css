@@ -1,3 +1,7 @@
+:root {
+  --brand-nav-bottom-clearance: 0px;
+}
+
 .brand-elevator-nav,
 .brand-elevator-nav * {
   box-sizing: border-box;
@@ -800,6 +804,12 @@
 }
 
 @media (max-width: 640px) {
+  :root {
+    --brand-nav-call-inset: 16px;
+    --brand-nav-call-height: 48px;
+    --brand-nav-bottom-clearance: calc(var(--brand-nav-call-inset) + var(--brand-nav-call-height) + 16px);
+  }
+
   .brand-elevator-nav {
     width: 28px;
   }
@@ -813,9 +823,9 @@
 
   .brand-elevator-call {
     position: fixed;
-    inset: auto auto 16px 16px;
+    inset: auto auto var(--brand-nav-call-inset) var(--brand-nav-call-inset);
     width: 88px;
-    min-height: 48px;
+    min-height: var(--brand-nav-call-height);
     padding: 8px;
     transform: none;
     flex-direction: row;
