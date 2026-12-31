@@ -1,44 +1,80 @@
-.update-page .patch-masthead { padding-top: 40px; }
-.update-page .breadcrumbs { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 32px; font-size: .8rem; color: var(--world-gold); }
-.update-page .patch-date { margin: 0 0 12px; font-size: .85rem; font-weight: 700; color: var(--world-gold); }
-.update-page .patch-deck { max-width: 58ch; font-size: 1.15rem; }
-.update-page .patch-banner { display: block; width: 100%; height: auto; margin-top: 32px; border: 1px solid #e5bc7360; }
-.update-page .patch-section { padding: 64px 0; border-bottom: 1px solid #e5bc7340; }
-.update-page .patch-section > p { max-width: 70ch; }
-.update-page .patch-split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
-.update-page .patch-section > .patch-split { margin-top: 32px; }
-.update-page .patch-split img { display: block; width: 100%; height: auto; }
-.update-page figure { margin: 0; border: 1px solid #e5bc7340; background: #1a2022; }
-.update-page .district-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 32px; }
-.update-page .district-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.update-page figcaption { padding: 14px 18px; font: 700 1.6rem/1.2 "Barlow Condensed", sans-serif; text-transform: uppercase; color: var(--world-gold); }
-.update-page figcaption span { display: block; font: 500 .8rem/1.6 var(--font-body, "Sora", sans-serif); text-transform: none; color: var(--world-paper); }
-.update-page .patch-heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
-.update-page .patch-heroes img { display: block; width: 100%; height: 340px; object-fit: contain; object-position: bottom; }
-.update-page .patch-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; margin-top: 32px; }
-.update-page .patch-details article { padding-top: 16px; border-top: 1px solid #806534; }
-.update-page .patch-details h3, .update-page .patch-details p { margin: 0 0 8px; }
-.update-page .patch-note { margin: 32px 0; padding: 20px 24px; border-left: 3px solid var(--world-gold); background: #1a2022; }
-.update-page .patch-source { margin-top: 32px; font-size: .85rem; }
-.update-page .patch-outro { padding: 64px 0 80px; }
-.update-page .update-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
-.update-page .update-cover { display: block; border: 1px solid #806534; background: #1a2022; text-decoration: none; }
-.update-page .update-cover img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.update-page .update-cover-copy { padding: 24px; }
-.update-page .update-cover-copy h2 { margin: 0 0 12px; font-size: 2.6rem; }
-.update-page .update-cover-copy .world-link { text-decoration: underline; }
-.update-page h1, .update-page h2, .update-page h3, .update-page figcaption { overflow-wrap: break-word; }
+.deadlock-world.update-page { overflow-x: clip; }
+.deadlock-world.update-page :is(h1, h2, h3, figcaption) { overflow-wrap: break-word; }
+.deadlock-world.update-page h2 { font-size: clamp(2.3rem, 4vw, 3.9rem); line-height: 1.04; }
+.deadlock-world.update-page h3.world-title { margin: 0 0 10px; font-size: 1.6rem; line-height: 1.15; }
+
+.deadlock-world.update-page .breadcrumbs { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 26px; font-size: .85rem; color: var(--world-paper); text-shadow: 0 1px 10px #101415; }
+.deadlock-world.update-page .breadcrumbs [aria-current] { color: var(--world-gold); }
+.deadlock-world.update-page .world-head .world-copy p.update-deck { max-width: 54ch; font-size: 1.05rem; }
+
+.deadlock-world.update-page .world-paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 18px; background: var(--world-ink); clip-path: polygon(0 60%, 8% 25%, 17% 72%, 25% 42%, 38% 66%, 48% 24%, 60% 63%, 70% 38%, 80% 62%, 92% 30%, 100% 70%, 100% 100%, 0 100%); }
+.deadlock-world.update-page .update-to-paper::after { background: var(--world-paper); }
+.deadlock-world.update-page .update-stage--teal { background: #1d4a43; }
+.deadlock-world.update-page .update-stage--teal .world-collage-copy { background: #12302b; }
+.deadlock-world.update-page .world-chapter--rust > .world-wrap > .update-intro { color: #101415; }
+.deadlock-world.update-page .world-collage-copy h2 { font-size: clamp(2rem, 3.1vw, 3rem); margin-bottom: 18px; }
+.deadlock-world.update-page .world-collage-copy > :last-child { margin-bottom: 0; }
+.deadlock-world.update-page .world-collage-copy .update-date { margin: 0 0 10px; font: 700 1.25rem/1.2 "Barlow Condensed", sans-serif; text-transform: uppercase; color: var(--world-gold); }
+
+.deadlock-world.update-page .update-intro { max-width: 860px; margin-bottom: 52px; }
+.deadlock-world.update-page .update-intro p { max-width: 65ch; margin: 0; }
+.deadlock-world.update-page .update-plain { padding-block: 92px; }
+
+.deadlock-world.update-page figure { margin: 0; }
+.deadlock-world.update-page figure img { display: block; width: 100%; height: auto; }
+.deadlock-world.update-page figcaption { font: 700 1.7rem/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.deadlock-world.update-page figcaption span { display: block; margin-top: 2px; font: 600 .9rem/1.5 var(--font-body, "Manrope", sans-serif); text-transform: none; }
+
+.deadlock-world.update-page .district-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 40px; margin-top: 64px; }
+.deadlock-world.update-page .district-grid figure { background: #101415; color: var(--world-paper); border: 8px solid #cfc0a5; box-shadow: 6px 14px 26px #0005; transform: rotate(-1.4deg); }
+.deadlock-world.update-page .district-grid figure:nth-child(even) { transform: rotate(1.2deg) translateY(18px); }
+.deadlock-world.update-page .district-grid figcaption { padding: 12px 18px 14px; }
+
+.deadlock-world.update-page .patch-heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 28px; }
+.deadlock-world.update-page .patch-heroes figure { display: flex; flex-direction: column; justify-content: flex-end; }
+.deadlock-world.update-page .patch-heroes figcaption { margin-top: 14px; }
+.deadlock-world.update-gods .patch-heroes figure { background: #293e49; border: 6px solid #c9bda7; box-shadow: 0 12px 24px #0007; transform: rotate(-1.4deg); }
+.deadlock-world.update-gods .patch-heroes figure:nth-child(even) { transform: rotate(1.4deg); }
+.deadlock-world.update-gods .patch-heroes figcaption { margin: 0; padding: 12px 16px; background: #101415; }
+
+.deadlock-world.update-page .patch-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; margin-top: 44px; }
+.deadlock-world.update-page .patch-details article { padding-top: 22px; border-top: 2px dashed #e5bc7359; }
+.deadlock-world.update-page .world-paper .patch-details article { border-top-color: #10141566; }
+.deadlock-world.update-page .patch-details p { max-width: 58ch; margin: 0; }
+
+.deadlock-world.update-page .patch-note { margin: 36px 0 0; padding: 20px 24px; border: 2px dashed currentColor; }
+.deadlock-world.update-page .update-source { padding-block: 40px; }
+.deadlock-world.update-page .update-source p { max-width: 90ch; margin: 0; font-size: .85rem; color: #d4c5ae; }
+
+.deadlock-world.update-page .update-broker { min-height: 660px; }
+.deadlock-world.update-page .update-broker .world-copy p + p { margin-top: 24px; }
+.deadlock-world.update-page .update-broker .patch-note { background: #101415cc; border-color: #e5bc7380; }
+
+.deadlock-world.update-page .update-patrons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.deadlock-world.update-page .update-patron { display: flex; flex-direction: column; padding: 24px 24px 0; }
+.deadlock-world.update-page .update-patron img { max-width: 720px; margin-inline: auto; }
+.deadlock-world.update-page .update-patron--king { background: #ffac11; }
+.deadlock-world.update-page .update-patron--mother { background: #3874ae; }
+
 @media (max-width: 800px) {
-  .update-page .update-grid, .update-page .patch-split { grid-template-columns: minmax(0, 1fr); }
-  .update-page .patch-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .update-page .patch-heroes img { height: 240px; }
-  .update-page .patch-section { padding: 48px 0; }
+  .deadlock-world.update-page .patch-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 18px; }
+  .deadlock-world.update-page .patch-details { gap: 28px 32px; }
 }
 @media (max-width: 600px) {
-  .deadlock-world.update-page h2 { font-size: clamp(1.9rem, 9.5vw, 3rem); }
-}
-@media (max-width: 480px) {
-  .update-page .district-grid, .update-page .patch-details { grid-template-columns: minmax(0, 1fr); }
-  .update-page h1 { font-size: 3rem; overflow-wrap: anywhere; }
-  .update-page figcaption { font-size: 1.25rem; padding: 10px 12px; }
+  .deadlock-world.update-page h2 { font-size: 2.15rem; }
+  .deadlock-world.update-page .world-collage-copy h2 { font-size: 1.9rem; }
+  .deadlock-world.update-page .breadcrumbs { margin-bottom: 18px; }
+  .deadlock-world.update-page .world-head .world-copy p.update-deck { font-size: .95rem; }
+  .deadlock-world.update-page .update-plain { padding-block: 58px; }
+  .deadlock-world.update-page .update-intro { margin-bottom: 34px; }
+  .deadlock-world.update-page .district-grid, .deadlock-world.update-page .patch-details { grid-template-columns: minmax(0, 1fr); }
+  .deadlock-world.update-page .district-grid { gap: 26px; margin-top: 36px; }
+  .deadlock-world.update-page .district-grid figure { border-width: 5px; }
+  .deadlock-world.update-page .district-grid figure:nth-child(even) { transform: rotate(1.2deg); }
+  .deadlock-world.update-page .patch-heroes { gap: 24px 14px; }
+  .deadlock-world.update-page .patch-heroes figcaption { font-size: 1.3rem; }
+  .deadlock-world.update-gods .patch-heroes figure { border-width: 3px; }
+  .deadlock-world.update-gods .patch-heroes figcaption { padding: 8px 10px; }
+  .deadlock-world.update-page .update-broker { min-height: 0; }
+  .deadlock-world.update-page .update-patron { padding: 12px 8px 0; }
 }

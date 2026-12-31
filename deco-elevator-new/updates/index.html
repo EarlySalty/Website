@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/updates/updates.css">
   <script src="/brand/nav.js" defer></script>
 </head>
-<body class="deadlock-world update-page">
+<body class="deadlock-world world-page update-page update-index">
   <a class="world-skip" href="#main">Zum Inhalt springen</a>
   <header class="world-header">
     <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
@@ -36,23 +36,39 @@
     </nav>
   </header>
   <main id="main">
-    <div class="world-wrap patch-masthead">
-      <nav class="breadcrumbs" aria-label="Brotkrumen"><a href="/">Community</a><span aria-hidden="true">/</span><span aria-current="page">Große Updates</span></nav>
-      <h1>Große Updates</h1>
-      <p class="patch-deck">City Never Sleeps und Old Gods, New Blood haben Stadt, Helden und Spielweise umgebaut. Hier liest du auf Deutsch nach, was bei ihrer Veröffentlichung dazukam.</p>
-    </div>
-    <div class="world-wrap patch-content">
-      <div class="update-grid">
-        <a class="update-cover" href="/updates/city-never-sleeps/"><img src="/new/assets/updates/cityneversleeps/deadlock_city_never_sleeps_update.webp" alt="City Never Sleeps: offizielles Titelmotiv" width="800" height="450" fetchpriority="high"><div class="update-cover-copy"><p class="patch-date">29. September 2026</p><h2>City Never Sleeps</h2><p>Überarbeitete Karte, Haunts und sechs Helden.</p><span class="world-link">Durch die Stadt streifen</span></div></a>
-        <a class="update-cover" href="/updates/old-gods-new-blood/"><img src="/new/assets/updates/oldgods/deadlock_old_gods_update.webp" alt="Old Gods, New Blood: offizielle Update-Illustration" width="1200" height="630" loading="lazy"><div class="update-cover-copy"><p class="patch-date">22. Januar 2026</p><h2>Old Gods, New Blood</h2><p>Street Brawl, neue Patrons und Basen, sechs Helden.</p><span class="world-link">Zum Rückblick</span></div></a>
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture"><source type="image/avif" srcset="/brand/world/heroes-960.avif 960w, /brand/world/heroes-1920.avif 1920w" sizes="100vw"><img src="/brand/world/heroes-1920.webp" srcset="/brand/world/heroes-960.webp 960w, /brand/world/heroes-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="Plakatwand mit sechs Helden an einer nächtlichen Straßenecke"></picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <nav class="breadcrumbs" aria-label="Brotkrumen"><a href="/">Community</a><span aria-hidden="true">/</span><span aria-current="page">Große Updates</span></nav>
+          <p class="world-invitation">Rückblick auf 2026</p>
+          <h1>Große Updates</h1>
+          <p class="update-deck">City Never Sleeps und Old Gods, New Blood haben Stadt, Helden und Spielweise umgebaut. Hier liest du auf Deutsch nach, was bei ihrer Veröffentlichung dazukam.</p>
+        </div>
       </div>
-      <p class="patch-note">Diese Seiten halten den Stand der jeweiligen Veröffentlichung fest. Spätere Balance-Werte und Änderungen stehen in den <a href="/patchnotes/">deutschen Patchnotes</a>.</p>
-      <section class="patch-outro">
+    </section>
+    <section class="world-chapter update-stage--teal">
+      <div class="world-wrap world-collage">
+        <a class="world-framed" href="/updates/city-never-sleeps/" tabindex="-1" aria-hidden="true"><img src="/new/assets/updates/cityneversleeps/deadlock_city_never_sleeps_update.webp" alt="" width="800" height="450"></a>
+        <div class="world-collage-copy"><p class="update-date">29. September 2026</p><h2>City Never Sleeps</h2><p>Überarbeitete Karte, Haunts und sechs Helden.</p><a class="world-button" href="/updates/city-never-sleeps/">Durch die Stadt streifen</a></div>
+      </div>
+    </section>
+    <section class="world-chapter world-chapter--rust update-to-paper">
+      <div class="world-wrap world-collage world-collage--reverse">
+        <a class="world-framed" href="/updates/old-gods-new-blood/" tabindex="-1" aria-hidden="true"><img src="/new/assets/updates/oldgods/deadlock_old_gods_update.webp" alt="" width="1200" height="630" loading="lazy"></a>
+        <div class="world-collage-copy"><p class="update-date">22. Januar 2026</p><h2>Old Gods, New Blood</h2><p>Street Brawl, neue Patrons und Basen, sechs Helden.</p><a class="world-button" href="/updates/old-gods-new-blood/">Zum Rückblick</a></div>
+      </div>
+    </section>
+    <section class="world-paper">
+      <div class="world-wrap world-editorial">
         <h2>Bock auf eine Runde?</h2>
-        <p>Auf unserem Discord findest du Mitspieler und sprichst dich im Voice ab.</p>
-        <div class="world-actions"><a class="world-button" href="https://discord.gg/PhkP3WgY7w">Discord beitreten</a><a class="world-button world-button--outline" href="/">Zur Startseite</a></div>
-      </section>
-    </div>
+        <div>
+          <p>Auf unserem Discord findest du Mitspieler und sprichst dich im Voice ab.</p>
+          <div class="world-actions"><a class="world-button world-button--ink" href="https://discord.gg/PhkP3WgY7w">Discord beitreten</a><a class="world-button world-button--ink-outline" href="/">Zur Startseite</a></div>
+          <p class="patch-note">Diese Seiten halten den Stand der jeweiligen Veröffentlichung fest. Spätere Balance-Werte und Änderungen stehen in den <a href="/patchnotes/">deutschen Patchnotes</a>.</p>
+        </div>
+      </div>
+    </section>
   </main>
   <footer class="world-footer">
     <div class="world-footer-top">

@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Community-Feedback | Deutsche Deadlock Community</title>
-  <meta name="description" content="Teile uns mit, warum du den Server verlassen hast und was wir besser machen koennen." />
+  <meta name="description" content="Teile uns mit, warum du den Server verlassen hast und was wir besser machen können." />
   <meta property="og:title" content="Community-Feedback | Deutsche Deadlock Community" />
-  <meta property="og:description" content="Teile uns mit, warum du den Server verlassen hast und was wir besser machen koennen." />
+  <meta property="og:description" content="Teile uns mit, warum du den Server verlassen hast und was wir besser machen können." />
   <meta property="og:image" content="https://deutsche-deadlock-community.de/images/og-logo.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -16,86 +16,56 @@
   <meta name="robots" content="noindex,nofollow" />
   <link rel="canonical" href="https://deutsche-deadlock-community.de/survey/" />
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
-  <meta name="theme-color" content="#07151d" />
+  <meta name="theme-color" content="#101415" />
   <link rel="stylesheet" href="/brand/tokens.css" />
   <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="/brand/world.css" />
   <script type="module" src="./survey.js"></script>
   <script src="/brand/nav.js" defer></script>
 </head>
-<body>
-  <a href="#main" class="sr-only">Zum Inhalt springen</a>
-  <div class="site-shell">
-    <header class="site-header">
-      <div class="container">
-        <div class="header-row">
-          <div class="header-left">
-
-            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
-              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
-              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
-            </a>
-          </div>
-          <div class="header-actions">
-            <a class="button button-secondary" href="/">Zur Startseite</a>
+<body class="deadlock-world world-page survey-page">
+  <a class="world-skip" href="#main">Zum Inhalt springen</a>
+  <header class="world-header">
+    <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+      <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+      <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+    </a>
+    <nav class="world-nav" aria-label="Community-Wege">
+      <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/">Patch-Verlauf</a>
+      <a class="world-button" href="/beitreten/">Beitreten</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture"><source type="image/avif" srcset="/brand/world/hall-960.avif 960w, /brand/world/hall-1920.avif 1920w" sizes="100vw"><img src="/brand/world/hall-1920.webp" srcset="/brand/world/hall-960.webp 960w, /brand/world/hall-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="Leere, warm beleuchtete Bahnhofshalle"></picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <p class="world-invitation">Umfrage zum Austritt</p>
+          <h1>Dein Feedback hilft uns weiter.</h1>
+          <p>Wenn du magst, sag uns offen, was für dich nicht gepasst hat. Das Formular ist persönlich und kann nur einmal abgeschickt werden.</p>
+        </div>
+      </div>
+    </section>
+    <section class="world-paper">
+      <div class="world-wrap">
+        <div class="survey-shell" data-survey-root aria-live="polite">
+          <div class="survey-card">
+            <span class="meta">Wird geladen</span>
+            <h2>Wir bereiten dein Formular vor.</h2>
+            <p>Einen Moment bitte.</p>
           </div>
         </div>
       </div>
-    </header>
-
-
-
-    <main id="main">
-      <section class="hero hero--sub survey-hero">
-        <div class="hero-bg">
-          <img src="/images/hero-rooftops.png" alt="" width="1920" height="1080" loading="eager" />
-        </div>
-        <div class="container">
-          <div class="hero-content survey-hero-content">
-            <span class="meta">Leave Survey</span>
-            <h1>Dein Feedback hilft uns weiter.</h1>
-            <p>Wenn du magst, sag uns offen, was fuer dich nicht gepasst hat. Das Formular ist persoenlich, kurz erreichbar und kann nur einmal abgeschickt werden.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section survey-section">
-        <div class="container">
-          <div class="survey-shell" data-survey-root aria-live="polite">
-            <div class="survey-card survey-card--loading">
-              <span class="meta">Wird geladen</span>
-              <h2>Wir bereiten dein Formular vor.</h2>
-              <p class="muted">Einen Moment bitte.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-grid">
-          <section>
-            <h3>Deutsche Deadlock Community</h3>
-            <p class="mt-md">Danke, dass du dir kurz Zeit fuer ehrliches Feedback nimmst.</p>
-          </section>
-          <section>
-            <h3>Navigation</h3>
-            <nav class="footer-links mt-md" aria-label="Footer-Navigation">
-              <a href="/">Start</a>
-              <a href="/mitspieler/">Mitspieler</a>
-              <a href="/coaching/">Coaching</a>
-              <a href="/streamer/">Streamer</a>
-            </nav>
-          </section>
-          <section>
-            <h3>Info</h3>
-            <p class="mt-md muted">Feedback-Seite fuer persoenliche Austrittsumfragen.</p>
-            <p class="mt-lg muted" style="font-size: 0.82rem;">&copy; <span data-current-year></span> Deutsche Deadlock Community</p>
-          </section>
-        </div>
-      </div>
-    </footer>
-  </div>
+    </section>
+  </main>
+  <footer class="world-footer">
+    <div class="world-footer-top">
+      <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+      <nav aria-label="Seiten"><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+      <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+    </div>
+    <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung.</p>
+  </footer>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
