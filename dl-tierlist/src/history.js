@@ -98,8 +98,7 @@ function renderHistory() {
       <h2>${formatUnixDateTime(snapshot.fetched_at)}</h2>
       <p></p>
     `
-    title.querySelector('p').textContent =
-      `Patch ${formatPatchId(snapshot.patch_id)} · Snapshot #${snapshot.snapshot_id}`
+    title.querySelector('p').textContent = `Patch ${formatPatchId(snapshot.patch_id)}`
 
     const meta = document.createElement('span')
     meta.className = 'snapshot-card__count'
@@ -117,7 +116,7 @@ function renderHistory() {
       snapshot.heroes.forEach((hero) => {
         const heroInfo =
           state.heroCatalog.get(String(hero.hero_id)) ?? {
-            name: `Hero #${hero.hero_id}`,
+            name: 'Unbekannter Held',
             image_url: '',
           }
         const olderTier = olderTierByHero.get(String(hero.hero_id))

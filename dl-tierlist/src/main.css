@@ -1004,6 +1004,15 @@ p {
 }
 
 @media (max-width: 640px) {
+  .world-builds :is(.loading-state, .empty-state, .error-state) {
+    padding-right: 120px;
+    text-align: left;
+  }
+
+  .snapshot-list > .panel-empty {
+    padding-right: 88px;
+  }
+
   .container {
     width: min(100% - 20px, var(--max-width));
   }
