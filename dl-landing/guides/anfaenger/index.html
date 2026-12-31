@@ -65,6 +65,7 @@
   <link rel="stylesheet" href="/brand/tokens.css" />
   <link rel="stylesheet" href="/brand/nav.css" />
   <link rel="stylesheet" href="/brand/world.css" />
+  <link rel="stylesheet" href="./style.css" />
   <script type="module" src="/src/site.js"></script>
   <script src="/brand/nav.js" defer></script>
 </head>
@@ -101,133 +102,176 @@
           </div>
         </div>
       </section>
-      <section class="guide-hero guide-hero--rest">
-        <div class="container">
-          <div data-reveal>
-            
-            
-            <p>Du hast Deadlock noch nie gespielt oder bist gerade in deine ersten Matches gestolpert? Dieser Guide erklärt dir alles Wichtige, vom Steam-Beitritt über das Lane-System bis zu deinen ersten Items. Ohne Fachjargon, auf Deutsch, in der Reihenfolge, wie du es brauchst.</p>
-            <div class="guide-meta">
-              <span>📖 Lesezeit ~10 Min</span>
-              <span>🎮 Keine Vorkenntnisse nötig</span>
-              <span>🇩🇪 Deutsche Community</span>
-            </div>
-            <nav class="guide-toc" aria-label="Inhaltsverzeichnis">
-              <p class="guide-toc-title">Inhaltsverzeichnis</p>
-              <ol>
-                <li><a href="#was-ist-deadlock">Was ist Deadlock?</a></li>
-                <li><a href="#zugang">Zugang &amp; Installation</a></li>
-                <li><a href="#match-aufbau">Match-Aufbau</a></li>
-                <li><a href="#lanes">Lanes &amp; Laning-Phase</a></li>
-                <li><a href="#souls">Souls: die Währung</a></li>
-                <li><a href="#items">Items &amp; Builds</a></li>
-                <li><a href="#helden">Welcher Hero für den Start?</a></li>
-                <li><a href="#mechaniken">Wichtige Mechaniken</a></li>
-                <li><a href="#fehler">Häufige Anfängerfehler</a></li>
-                <li><a href="#besser-werden">Wie du besser wirst</a></li>
-              </ol>
-            </nav>
+      <section class="guide-intro">
+        <div class="world-wrap guide-intro-grid">
+          <div>
+            <p class="guide-lede">Du hast Deadlock noch nie gespielt oder bist gerade in deine ersten Matches gestolpert? Dieser Guide erklärt dir alles Wichtige, vom Steam-Beitritt über das Lane-System bis zu deinen ersten Items. Ohne Fachjargon, auf Deutsch, in der Reihenfolge, wie du es brauchst.</p>
+            <ul class="guide-facts">
+              <li>Lesezeit etwa 10 Minuten</li>
+              <li>Keine Vorkenntnisse nötig</li>
+              <li>Deutsche Community</li>
+            </ul>
           </div>
+          <nav class="guide-index" aria-label="Inhaltsverzeichnis">
+            <p class="guide-index-title">Inhaltsverzeichnis</p>
+            <ol>
+            <li><a href="#was-ist-deadlock">Was ist Deadlock?</a></li>
+            <li><a href="#zugang">Zugang &amp; Installation</a></li>
+            <li><a href="#match-aufbau">Match-Aufbau</a></li>
+            <li><a href="#lanes">Lanes &amp; Laning-Phase</a></li>
+            <li><a href="#souls">Souls: die Währung</a></li>
+            <li><a href="#items">Items &amp; Builds</a></li>
+            <li><a href="#helden">Welcher Hero für den Start?</a></li>
+            <li><a href="#mechaniken">Wichtige Mechaniken</a></li>
+            <li><a href="#fehler">Häufige Anfängerfehler</a></li>
+            <li><a href="#besser-werden">Wie du besser wirst</a></li>
+          </ol>
+          </nav>
         </div>
       </section>
 
       <article class="guide-body">
-        <div class="container">
-          <h2 id="was-ist-deadlock">Was ist Deadlock?</h2>
-          <p><strong>Deadlock</strong> ist ein Multiplayer-Shooter von <strong>Valve</strong>, den Machern von Counter-Strike, Dota 2 und Half-Life. Es kombiniert die <strong>Schießmechanik eines Hero-Shooters</strong> mit dem <strong>Aufbau eines MOBAs</strong>: Zwei Teams aus je sechs Spielern treten auf einer symmetrischen Karte gegeneinander an, schicken Lane-Minions in vier Bahnen los, sammeln Ressourcen und versuchen am Ende, den gegnerischen Hauptbau (<em>Patron</em>) zu zerstören.</p>
-          <p>Das macht Deadlock besonders: Du brauchst keine MOBA-Erfahrung, weil du selbst zielst und schießt, und du brauchst keine Shooter-Pro-Skills, weil deine Items, dein Build und dein Hero genauso entscheidend sind wie dein Aim. Wer als Shooter-Spieler einsteigt, unterschätzt oft die Tiefe von Builds und Strategie. Wer als MOBA-Spieler kommt, findet Headshots überraschend wichtig. Beides gehört zusammen.</p>
-
-          <h2 id="zugang">Zugang &amp; Installation</h2>
-          <p>Deadlock ist aktuell in einer <strong>Closed-Alpha-Phase</strong>. Das heißt: Du brauchst einen Invite, um es spielen zu können. Der Zugang läuft über <strong>Steam</strong>:</p>
-          <ol>
-            <li>Du brauchst einen Steam-Account und einen Freund oder eine Community, die dich einlädt.</li>
-            <li>Sobald jemand dich einlädt, taucht Deadlock in deiner Steam-Bibliothek auf. Der Download umfasst aktuell rund <strong>40 GB</strong>.</li>
-            <li>Du installierst es wie jedes andere Steam-Spiel und drückst beim ersten Start auf „Find Match“, um in deine ersten Matches zu kommen.</li>
-          </ol>
-          <div class="guide-callout">
-            <strong>Tipp:</strong> Im <a href="https://discord.gg/xNSctBK3kp" target="_blank" rel="noopener noreferrer">Discord der Deutschen Deadlock Community</a> bekommst du Beta-Invites und Mitspieler. Eine Anfrage im Onboarding-Channel reicht meistens.
+        <div class="world-paper guide-band">
+          <div class="world-wrap">
+            <section class="guide-chapter" id="was-ist-deadlock">
+              <h2>Was ist Deadlock?</h2>
+              <div class="guide-text">
+                <p><strong>Deadlock</strong> ist ein Multiplayer-Shooter von <strong>Valve</strong>, den Machern von Counter-Strike, Dota 2 und Half-Life. Es kombiniert die <strong>Schießmechanik eines Hero-Shooters</strong> mit dem <strong>Aufbau eines MOBAs</strong>: Zwei Teams aus je sechs Spielern treten auf einer symmetrischen Karte gegeneinander an, schicken Lane-Minions in vier Bahnen los, sammeln Ressourcen und versuchen am Ende, den gegnerischen Hauptbau (<em>Patron</em>) zu zerstören.</p>
+                <p>Das macht Deadlock besonders: Du brauchst keine MOBA-Erfahrung, weil du selbst zielst und schießt, und du brauchst keine Shooter-Pro-Skills, weil deine Items, dein Build und dein Hero genauso entscheidend sind wie dein Aim. Wer als Shooter-Spieler einsteigt, unterschätzt oft die Tiefe von Builds und Strategie. Wer als MOBA-Spieler kommt, findet Headshots überraschend wichtig. Beides gehört zusammen.</p>
+              </div>
+            </section>
+            <section class="guide-chapter" id="zugang">
+              <h2>Zugang &amp; Installation</h2>
+              <div class="guide-text">
+                <p>Deadlock ist aktuell in einer <strong>Closed-Alpha-Phase</strong>. Das heißt: Du brauchst einen Invite, um es spielen zu können. Der Zugang läuft über <strong>Steam</strong>:</p>
+                <ol>
+                  <li>Du brauchst einen Steam-Account und einen Freund oder eine Community, die dich einlädt.</li>
+                  <li>Sobald jemand dich einlädt, taucht Deadlock in deiner Steam-Bibliothek auf. Der Download umfasst aktuell rund <strong>40 GB</strong>.</li>
+                  <li>Du installierst es wie jedes andere Steam-Spiel und drückst beim ersten Start auf „Find Match“, um in deine ersten Matches zu kommen.</li>
+                </ol>
+                <div class="guide-callout">
+                  <strong>Tipp:</strong> Im <a href="https://discord.gg/xNSctBK3kp" target="_blank" rel="noopener noreferrer">Discord der Deutschen Deadlock Community</a> bekommst du Beta-Invites und Mitspieler. Eine Anfrage im Onboarding-Channel reicht meistens.
+                </div>
+              </div>
+            </section>
+            <section class="guide-chapter" id="match-aufbau">
+              <h2>Match-Aufbau</h2>
+              <div class="guide-text">
+                <p>Ein typisches Deadlock-Match dauert <strong>30 bis 45 Minuten</strong> und teilt sich in drei klare Phasen:</p>
+                <ul>
+                  <li><strong>Laning-Phase</strong> (etwa Minute 0–10): Du bist in einer der vier Lanes, kämpfst gegen einen oder zwei direkte Gegner und sammelst Ressourcen.</li>
+                  <li><strong>Mid-Game</strong> (Minute 10–25): Lanes brechen auf, das Team fokussiert sich auf <em>Walker</em>, <em>Shrines</em> und Teamfights um Objektive.</li>
+                  <li><strong>Late-Game</strong> (Minute 25+): Voll-aufgebaute Helden treffen aufeinander, jeder Tod kostet wertvolle Souls, das nächste Teamfight kann das Match entscheiden.</li>
+                </ul>
+                <p>Wichtig: Du gewinnst nicht durch Kills. Du gewinnst, indem dein Team gemeinsam <strong>den gegnerischen Patron zerstört</strong>. Kills sind nur das Mittel, um genug Vorsprung dafür aufzubauen.</p>
+              </div>
+            </section>
+            <section class="guide-chapter" id="lanes">
+              <h2>Lanes &amp; Laning-Phase</h2>
+              <div class="guide-text">
+                <p>Es gibt vier Lanes, von links nach rechts beim Spawn betrachtet: <strong>Yellow / Purple / Blue / Orange</strong>. In der deutschsprachigen Community werden oft auch die englischen Begriffe verwendet: <em>Carry-Lane</em>, <em>Mid-Lane</em>, <em>Off-Lane</em> und <em>Walker-Lane</em> sind Rollenbegriffe, keine festen Lane-Plätze. Die <strong>Lane-Zuteilung</strong> passiert beim Match-Start automatisch: Du bekommst einen Lane-Partner (oder bist solo) und stehst einem oder zwei Gegnern gegenüber.</p>
+                <p>In der Laning-Phase geht es um drei Dinge:</p>
+                <ul>
+                  <li><strong>Last-Hits</strong> auf Minions: Wenn ein Minion stirbt, droppt es eine Soul-Kugel. Du musst sie mit einem Schuss bestätigen, sonst geht die Hälfte an den Gegner.</li>
+                  <li><strong>Tower-Druck</strong>: Jede Lane hat einen <em>Guardian</em> und einen <em>Walker</em>. Wenn du diese zerstörst, öffnet sich der Weg zur nächsten Map-Stufe.</li>
+                  <li><strong>Trades</strong>: Den Gegner abwehren, sodass er Souls verpasst, ohne dass du selbst stirbst.</li>
+                </ul>
+              </div>
+            </section>
           </div>
-
-          <h2 id="match-aufbau">Match-Aufbau</h2>
-          <p>Ein typisches Deadlock-Match dauert <strong>30 bis 45 Minuten</strong> und teilt sich in drei klare Phasen:</p>
-          <ul>
-            <li><strong>Laning-Phase</strong> (etwa Minute 0–10): Du bist in einer der vier Lanes, kämpfst gegen einen oder zwei direkte Gegner und sammelst Ressourcen.</li>
-            <li><strong>Mid-Game</strong> (Minute 10–25): Lanes brechen auf, das Team fokussiert sich auf <em>Walker</em>, <em>Shrines</em> und Teamfights um Objektive.</li>
-            <li><strong>Late-Game</strong> (Minute 25+): Voll-aufgebaute Helden treffen aufeinander, jeder Tod kostet wertvolle Souls, das nächste Teamfight kann das Match entscheiden.</li>
-          </ul>
-          <p>Wichtig: Du gewinnst nicht durch Kills. Du gewinnst, indem dein Team gemeinsam <strong>den gegnerischen Patron zerstört</strong>. Kills sind nur das Mittel, um genug Vorsprung dafür aufzubauen.</p>
-
-          <h2 id="lanes">Lanes &amp; Laning-Phase</h2>
-          <p>Es gibt vier Lanes, von links nach rechts beim Spawn betrachtet: <strong>Yellow / Purple / Blue / Orange</strong>. In der deutschsprachigen Community werden oft auch die englischen Begriffe verwendet: <em>Carry-Lane</em>, <em>Mid-Lane</em>, <em>Off-Lane</em> und <em>Walker-Lane</em> sind Rollenbegriffe, keine festen Lane-Plätze. Die <strong>Lane-Zuteilung</strong> passiert beim Match-Start automatisch: Du bekommst einen Lane-Partner (oder bist solo) und stehst einem oder zwei Gegnern gegenüber.</p>
-          <p>In der Laning-Phase geht es um drei Dinge:</p>
-          <ul>
-            <li><strong>Last-Hits</strong> auf Minions: Wenn ein Minion stirbt, droppt es eine Soul-Kugel. Du musst sie mit einem Schuss bestätigen, sonst geht die Hälfte an den Gegner.</li>
-            <li><strong>Tower-Druck</strong>: Jede Lane hat einen <em>Guardian</em> und einen <em>Walker</em>. Wenn du diese zerstörst, öffnet sich der Weg zur nächsten Map-Stufe.</li>
-            <li><strong>Trades</strong>: Den Gegner abwehren, sodass er Souls verpasst, ohne dass du selbst stirbst.</li>
-          </ul>
-
-          <h2 id="souls">Souls: die Währung</h2>
-          <p>Souls sind das Goldsystem von Deadlock. Du brauchst sie, um <strong>Items zu kaufen und Abilities aufzuwerten</strong>. Es gibt drei Wege, Souls zu bekommen:</p>
-          <ol>
-            <li><strong>Last-Hits</strong> (Minions abschließen): die saubersten Souls, weil 100 % an dich gehen.</li>
-            <li><strong>Soul-Kugel-Confirm</strong>: Wenn ein Minion stirbt, schwebt eine Kugel. Wer sie zuerst trifft, bekommt 50 % extra. Das macht den Unterschied zwischen einem guten und einem mittelmäßigen Laner.</li>
-            <li><strong>Hero-Kills, Tower, Jungle-Camps und Urn-Runs</strong>: Bonus-Souls, mit denen man Vorsprung herausspielt.</li>
-          </ol>
-          <p>Faustregel für die Laning-Phase: <strong>Du verlierst keine Souls, wenn du sie nicht selber bekommst.</strong> Lieber konzentriert farmen als jedes Trade einzugehen.</p>
-
-          <h2 id="items">Items &amp; Builds</h2>
-          <p>Items kaufst du im Shop am Patron oder über das Item-Menü auf der Map. Es gibt drei Item-Kategorien:</p>
-          <ul>
-            <li><strong>Weapon</strong> (orange): erhöht deinen Bullet-Damage, Fire-Rate, Reload-Speed und ähnliche Schießwerte.</li>
-            <li><strong>Vitality</strong> (grün): mehr HP, Movement, Stamina und Ausdauer, also alles für deine Überlebensfähigkeit.</li>
-            <li><strong>Spirit</strong> (lila): skaliert deine Abilities und Spirit-Damage. Für Helden, die mehr über Spells als über Schüsse spielen.</li>
-          </ul>
-          <p>Items kommen in vier Tiers: <strong>500, 1.250, 3.000 und 6.200 Souls</strong>. Tier 1 schon im Lane, Tier 4 erst Late-Game. Statt blind die teuersten Items zu kaufen, baue auf deine Stärken: Carry-Hero spielt Weapon-fokussiert, Mage spielt Spirit-fokussiert, Tank investiert mehr in Vitality.</p>
-          <div class="guide-callout">
-            <strong>Anfänger-Tipp:</strong> Schau dir bei deinem Hero in den ersten Matches an, was die Top-Spieler bauen. <a href="/builds/">Auf unserer Tierliste</a> findest du community-kuratierte Builds für jeden Hero und jedes Tier.
+        </div>
+        <div class="world-chapter world-chapter--blue guide-band">
+          <div class="world-wrap">
+            <section class="guide-chapter" id="souls">
+              <h2>Souls: die Währung</h2>
+              <div class="guide-text">
+                <p>Souls sind das Goldsystem von Deadlock. Du brauchst sie, um <strong>Items zu kaufen und Abilities aufzuwerten</strong>. Es gibt drei Wege, Souls zu bekommen:</p>
+                <ol>
+                  <li><strong>Last-Hits</strong> (Minions abschließen): die saubersten Souls, weil 100 % an dich gehen.</li>
+                  <li><strong>Soul-Kugel-Confirm</strong>: Wenn ein Minion stirbt, schwebt eine Kugel. Wer sie zuerst trifft, bekommt 50 % extra. Das macht den Unterschied zwischen einem guten und einem mittelmäßigen Laner.</li>
+                  <li><strong>Hero-Kills, Tower, Jungle-Camps und Urn-Runs</strong>: Bonus-Souls, mit denen man Vorsprung herausspielt.</li>
+                </ol>
+                <p>Faustregel für die Laning-Phase: <strong>Du verlierst keine Souls, wenn du sie nicht selber bekommst.</strong> Lieber konzentriert farmen als jedes Trade einzugehen.</p>
+              </div>
+            </section>
+            <section class="guide-chapter" id="items">
+              <h2>Items &amp; Builds</h2>
+              <div class="guide-text">
+                <p>Items kaufst du im Shop am Patron oder über das Item-Menü auf der Map. Es gibt drei Item-Kategorien:</p>
+                <ul>
+                  <li><strong>Weapon</strong> (orange): erhöht deinen Bullet-Damage, Fire-Rate, Reload-Speed und ähnliche Schießwerte.</li>
+                  <li><strong>Vitality</strong> (grün): mehr HP, Movement, Stamina und Ausdauer, also alles für deine Überlebensfähigkeit.</li>
+                  <li><strong>Spirit</strong> (lila): skaliert deine Abilities und Spirit-Damage. Für Helden, die mehr über Spells als über Schüsse spielen.</li>
+                </ul>
+                <p>Items kommen in vier Tiers: <strong>500, 1.250, 3.000 und 6.200 Souls</strong>. Tier 1 schon im Lane, Tier 4 erst Late-Game. Statt blind die teuersten Items zu kaufen, baue auf deine Stärken: Carry-Hero spielt Weapon-fokussiert, Mage spielt Spirit-fokussiert, Tank investiert mehr in Vitality.</p>
+                <div class="guide-callout">
+                  <strong>Anfänger-Tipp:</strong> Schau dir bei deinem Hero in den ersten Matches an, was die Top-Spieler bauen. <a href="/builds/">Auf unserer Tierliste</a> findest du community-kuratierte Builds für jeden Hero und jedes Tier.
+                </div>
+              </div>
+            </section>
           </div>
-
-          <h2 id="helden">Welcher Hero für den Start?</h2>
-          <p>Mit aktuell <strong>38 spielbaren Helden</strong> ist die Auswahl groß. Für dein erstes Match empfehlen wir einen Hero mit einfachen Mechaniken und solidem Survival:</p>
-          <ul>
-            <li><strong>Abrams</strong>: Tank-Brawler mit Lifesteal. Verzeiht Fehler, hat klare Trade-Patterns.</li>
-            <li><strong>Haze</strong>: klassischer Carry mit Sleep-Setup. Skaliert ins Late-Game und braucht keine Combo-Sequenzen.</li>
-            <li><strong>Infernus</strong>: Burn-Stacks, gute Lane-Präsenz, robust.</li>
-            <li><strong>Seven</strong>: AoE-Mage mit klarer Stun-Win-Condition. Im Teamfight fast immer wertvoll.</li>
-            <li><strong>Mo &amp; Krill</strong>: Burrow-Initiator mit eingebautem Sustain. Robust, einfache Combo.</li>
-            <li><strong>Wraith</strong>: Mid-Range-Carry, einfache Kit-Mechanik, gut für Aim-Fokus.</li>
-          </ul>
-          <p>Schau dir die <a href="/helden/">komplette Helden-Übersicht</a> an, dort kannst du nach „Einsteiger“ filtern und siehst direkt, wer für den Start geeignet ist.</p>
-
-          <h2 id="mechaniken">Wichtige Mechaniken</h2>
-          <h3>Parry (Block)</h3>
-          <p>Standard-Bind ist <strong>F</strong>. Wenn du parrierst und ein Gegner trifft dich mit einem Melee-Angriff, ist er für ein paar Sekunden gestunnt. Eine richtige Parry kann ein Gunfight komplett drehen, falsche Parries kosten dich aber wertvolle Sekunden, in denen du nicht schießen kannst.</p>
-          <h3>Headshots</h3>
-          <p>Headshots machen ungefähr <strong>doppelten Schaden</strong>. Auch im Lane gegen Minions zählen sie zwar nicht direkt, aber gegen Helden absolut. Wer in Deadlock ohne auf den Kopf zu zielen spielt, verliert mittelfristig.</p>
-          <h3>Slide &amp; Mantle</h3>
-          <p>Du kannst sliden (Strg während du läufst), mantlen (kletterst über Kanten) und double-jumpen. Diese Mobility ist <strong>der zentrale Unterschied</strong> zu klassischen Shootern. Wer flach läuft, ist langsam und vorhersehbar.</p>
-          <h3>Stamina</h3>
-          <p>Sprint, Slide, Jump und Dash teilen sich eine Stamina-Leiste. <strong>Stamina-Management ist kritisch</strong>: Wer sie ausgibt um aggressiv zu sein, hat keine Reserve mehr für die Flucht. Items wie <em>Extra Stamina</em> erhöhen deine Reserve.</p>
-
-          <h2 id="fehler">Häufige Anfängerfehler</h2>
-          <ul>
-            <li><strong>Zu früh teure Items kaufen.</strong> Tier 1 und 2 reichen für die Lane. Tier 3 erst nach dem Walker-Down.</li>
-            <li><strong>Solo in Teamfights gehen.</strong> Wenn der Mini-Map-Indikator deiner Teammates rot ist: warten, regrouppen, dann pushen.</li>
-            <li><strong>Stamina komplett verheizen.</strong> Behalte immer mindestens einen Dash für die Flucht.</li>
-            <li><strong>Soul-Confirm ignorieren.</strong> Wer sie nicht trifft, liegt nach 10 Minuten 2.000 Souls zurück. Das entspricht einem ganzen Tier-Item.</li>
-            <li><strong>Headshot vergessen.</strong> Auf Kopfhöhe zielen, vor allem in Lane-Trades.</li>
-            <li><strong>Komplett auf Builds aus dem Internet vertrauen.</strong> Builds sind Vorlagen, kein starres Rezept. Passe sie an die Gegnerformation an.</li>
-          </ul>
-
-          <h2 id="besser-werden">Wie du besser wirst</h2>
-          <p>Mehr als jedes Tutorial bringt dich konstantes Spielen mit Leuten, die etwas mehr wissen. In der <strong>Deutschen Deadlock Community</strong> hast du genau diese Möglichkeit:</p>
-          <ul>
-            <li><strong><a href="/mitspieler/">Voice-Lanes</a></strong> für jede Stimmung: Chill, Ranked, Neue Spieler. Du gehst rein, fragst „Lane mit?“, spielst sofort.</li>
-            <li><strong><a href="/coaching/">Kostenloses Coaching</a></strong>: Stell eine Anfrage, ein erfahrener Spieler bucht eine eigene Voice-Lane mit dir und schaut sich dein Replay an oder spielt mit dir.</li>
-            <li><strong><a href="/patch/">Patchnotes auf Deutsch</a></strong>: Bei jedem Update siehst du auf einen Blick, was sich geändert hat, filterbar nach Heroes und Items.</li>
-            <li><strong><a href="/builds/">Tierliste &amp; Builds</a></strong>: Welche Helden gerade stark sind und wie sie gespielt werden.</li>
-          </ul>
-          <p>Das wichtigste Werkzeug: einfach starten. Niemand erwartet, dass du nach drei Matches gut bist. Aber wenn du zehnmal gespielt hast, hast du ein Gefühl für deinen Hero. Mit der Community wirst du deutlich schneller besser als allein in Solo-Matches.</p>
+        </div>
+        <div class="guide-band guide-band--ink">
+          <div class="world-wrap">
+            <section class="guide-chapter" id="helden">
+              <h2>Welcher Hero für den Start?</h2>
+              <div class="guide-text">
+                <p>Mit aktuell <strong>38 spielbaren Helden</strong> ist die Auswahl groß. Für dein erstes Match empfehlen wir einen Hero mit einfachen Mechaniken und solidem Survival:</p>
+                <ul>
+                  <li><strong>Abrams</strong>: Tank-Brawler mit Lifesteal. Verzeiht Fehler, hat klare Trade-Patterns.</li>
+                  <li><strong>Haze</strong>: klassischer Carry mit Sleep-Setup. Skaliert ins Late-Game und braucht keine Combo-Sequenzen.</li>
+                  <li><strong>Infernus</strong>: Burn-Stacks, gute Lane-Präsenz, robust.</li>
+                  <li><strong>Seven</strong>: AoE-Mage mit klarer Stun-Win-Condition. Im Teamfight fast immer wertvoll.</li>
+                  <li><strong>Mo &amp; Krill</strong>: Burrow-Initiator mit eingebautem Sustain. Robust, einfache Combo.</li>
+                  <li><strong>Wraith</strong>: Mid-Range-Carry, einfache Kit-Mechanik, gut für Aim-Fokus.</li>
+                </ul>
+                <p>Schau dir die <a href="/helden/">komplette Helden-Übersicht</a> an, dort kannst du nach „Einsteiger“ filtern und siehst direkt, wer für den Start geeignet ist.</p>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="world-paper guide-band">
+          <div class="world-wrap">
+            <section class="guide-chapter" id="mechaniken">
+              <h2>Wichtige Mechaniken</h2>
+              <div class="guide-text">
+                <h3>Parry (Block)</h3>
+                <p>Standard-Bind ist <strong>F</strong>. Wenn du parrierst und ein Gegner trifft dich mit einem Melee-Angriff, ist er für ein paar Sekunden gestunnt. Eine richtige Parry kann ein Gunfight komplett drehen, falsche Parries kosten dich aber wertvolle Sekunden, in denen du nicht schießen kannst.</p>
+                <h3>Headshots</h3>
+                <p>Headshots machen ungefähr <strong>doppelten Schaden</strong>. Auch im Lane gegen Minions zählen sie zwar nicht direkt, aber gegen Helden absolut. Wer in Deadlock ohne auf den Kopf zu zielen spielt, verliert mittelfristig.</p>
+                <h3>Slide &amp; Mantle</h3>
+                <p>Du kannst sliden (Strg während du läufst), mantlen (kletterst über Kanten) und double-jumpen. Diese Mobility ist <strong>der zentrale Unterschied</strong> zu klassischen Shootern. Wer flach läuft, ist langsam und vorhersehbar.</p>
+                <h3>Stamina</h3>
+                <p>Sprint, Slide, Jump und Dash teilen sich eine Stamina-Leiste. <strong>Stamina-Management ist kritisch</strong>: Wer sie ausgibt um aggressiv zu sein, hat keine Reserve mehr für die Flucht. Items wie <em>Extra Stamina</em> erhöhen deine Reserve.</p>
+              </div>
+            </section>
+            <section class="guide-chapter" id="fehler">
+              <h2>Häufige Anfängerfehler</h2>
+              <div class="guide-text">
+                <ul>
+                  <li><strong>Zu früh teure Items kaufen.</strong> Tier 1 und 2 reichen für die Lane. Tier 3 erst nach dem Walker-Down.</li>
+                  <li><strong>Solo in Teamfights gehen.</strong> Wenn der Mini-Map-Indikator deiner Teammates rot ist: warten, regrouppen, dann pushen.</li>
+                  <li><strong>Stamina komplett verheizen.</strong> Behalte immer mindestens einen Dash für die Flucht.</li>
+                  <li><strong>Soul-Confirm ignorieren.</strong> Wer sie nicht trifft, liegt nach 10 Minuten 2.000 Souls zurück. Das entspricht einem ganzen Tier-Item.</li>
+                  <li><strong>Headshot vergessen.</strong> Auf Kopfhöhe zielen, vor allem in Lane-Trades.</li>
+                  <li><strong>Komplett auf Builds aus dem Internet vertrauen.</strong> Builds sind Vorlagen, kein starres Rezept. Passe sie an die Gegnerformation an.</li>
+                </ul>
+              </div>
+            </section>
+            <section class="guide-chapter" id="besser-werden">
+              <h2>Wie du besser wirst</h2>
+              <div class="guide-text">
+                <p>Mehr als jedes Tutorial bringt dich konstantes Spielen mit Leuten, die etwas mehr wissen. In der <strong>Deutschen Deadlock Community</strong> hast du genau diese Möglichkeit:</p>
+                <ul>
+                  <li><strong><a href="/mitspieler/">Voice-Lanes</a></strong> für jede Stimmung: Chill, Ranked, Neue Spieler. Du gehst rein, fragst „Lane mit?“, spielst sofort.</li>
+                  <li><strong><a href="/coaching/">Kostenloses Coaching</a></strong>: Stell eine Anfrage, ein erfahrener Spieler bucht eine eigene Voice-Lane mit dir und schaut sich dein Replay an oder spielt mit dir.</li>
+                  <li><strong><a href="/patch/">Patchnotes auf Deutsch</a></strong>: Bei jedem Update siehst du auf einen Blick, was sich geändert hat, filterbar nach Heroes und Items.</li>
+                  <li><strong><a href="/builds/">Tierliste &amp; Builds</a></strong>: Welche Helden gerade stark sind und wie sie gespielt werden.</li>
+                </ul>
+                <p>Das wichtigste Werkzeug: einfach starten. Niemand erwartet, dass du nach drei Matches gut bist. Aber wenn du zehnmal gespielt hast, hast du ein Gefühl für deinen Hero. Mit der Community wirst du deutlich schneller besser als allein in Solo-Matches.</p>
+              </div>
+            </section>
+          </div>
         </div>
       </article>
 
