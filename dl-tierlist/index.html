@@ -31,10 +31,11 @@
     <link rel="stylesheet" href="/brand/tokens.css" />
     <link rel="stylesheet" href="/brand/nav.css" />
     <link rel="stylesheet" href="/brand/world.css" />
+    <link rel="stylesheet" href="/brand/app-b.css" />
     <script src="/brand/nav.js" defer></script>
-    <script type="module" src="/src/tierlist.js"></script>
+    <script type="module" src="/src/look-b.js"></script>
   </head>
-  <body class="deadlock-world world-page world-builds">
+  <body class="deadlock-world world-page world-builds app look-b">
     <header class="world-header">
       <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
         <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
@@ -60,55 +61,41 @@
         </div>
       </section>
 
-      <div class="container page-stack">
-      <div class="builds-bar">
-        <nav class="site-nav" aria-label="Tierlisten-Bereiche">
-          <a href="/builds/" class="is-active" aria-current="page">Tierliste</a>
-          <a href="/builds/history/">Verlauf</a>
-          <a href="/builds/admin/">Admin</a>
+      <div class="app-page">
+        <nav class="app-tabs" aria-label="Tierlisten-Bereiche">
+          <a class="app-tab is-active" href="/builds/" aria-current="page"><span>Tierliste</span></a>
+          <a class="app-tab" href="/builds/history/"><span>Verlauf</span></a>
+          <a class="app-tab" href="/builds/admin/"><span>Admin</span></a>
         </nav>
 
-        <label class="header-field" for="bucket-select">
-          <span class="header-field__label">Skill</span>
-          <select id="bucket-select" class="select-control">
-            <option value="all">All Skill</option>
-            <option value="phantom_plus">Phantom+</option>
-            <option value="eternus">Eternus</option>
-          </select>
-        </label>
-      </div>
-
-        <section class="toolbar" aria-label="Filter und Ansicht">
-          <input
-            id="hero-search"
-            class="text-control toolbar__search"
-            type="search"
-            placeholder="Hero suchen…"
-            autocomplete="off"
-          />
-
-          <div class="view-toggle" role="group" aria-label="Ansicht wechseln">
-            <button
-              id="view-grid"
-              class="view-toggle__button is-active"
-              type="button"
-              data-view-mode="grid"
-            >
-              Grid
-            </button>
-            <button id="view-list" class="view-toggle__button" type="button" data-view-mode="list">
-              List
-            </button>
+        <section class="app-panel" aria-label="Filter und Ansicht">
+          <div class="app-field" role="group" aria-labelledby="bucket-label">
+            <span id="bucket-label">Skill</span>
+            <div class="app-segment">
+              <button class="app-segment__button" type="button" data-bucket="all" aria-pressed="true"><span>Alle Ränge</span></button>
+              <button class="app-segment__button" type="button" data-bucket="phantom_plus" aria-pressed="false"><span>Phantom+</span></button>
+              <button class="app-segment__button" type="button" data-bucket="eternus" aria-pressed="false"><span>Eternus</span></button>
+            </div>
           </div>
+          <label class="app-field app-field--grow" for="hero-search">
+            <span>Held suchen</span>
+            <input id="hero-search" class="app-input" type="search" placeholder="Name eingeben" autocomplete="off" />
+          </label>
+          <div class="app-field" role="group" aria-labelledby="view-label">
+            <span id="view-label">Ansicht</span>
+            <div class="app-segment">
+              <button id="view-grid" class="app-segment__button" type="button" data-view-mode="grid" aria-pressed="true"><span>Kacheln</span></button>
+              <button id="view-list" class="app-segment__button" type="button" data-view-mode="list" aria-pressed="false"><span>Liste</span></button>
+            </div>
+          </div>
+          <p id="hero-count" class="app-count" role="status"></p>
         </section>
 
-        <div id="tierlist-container" class="tierlist-shell" aria-live="polite">
-          <div class="loading-state">Lade Tierliste…</div>
-        </div>
+        <div id="tierlist-container" class="app-stack"></div>
       </div>
     </main>
 
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="toast" class="app-toast" role="status" aria-live="polite"></div>
 
     <footer class="world-footer">
       <div class="world-footer-top">

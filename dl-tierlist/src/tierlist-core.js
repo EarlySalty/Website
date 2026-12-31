@@ -156,26 +156,6 @@ function createHeroPlaceholder(hero, className) {
   return placeholder
 }
 
-export function getTierRangeLabel(tier) {
-  if (!tier) {
-    return '—'
-  }
-
-  if (Number.isFinite(tier.min_wr) && tier.max_wr == null) {
-    return `≥ ${Number(tier.min_wr).toFixed(0)}% WR`
-  }
-
-  if (Number.isFinite(tier.min_wr) && Number.isFinite(tier.max_wr)) {
-    return `${Number(tier.min_wr).toFixed(0)}–${Number(tier.max_wr).toFixed(0)}% WR`
-  }
-
-  if (tier.max_wr != null) {
-    return `< ${Number(tier.max_wr).toFixed(0)}% WR`
-  }
-
-  return '—'
-}
-
 export function getAllHeroes() {
   return Array.isArray(state.tierlist?.tiers)
     ? state.tierlist.tiers.flatMap((tier) => tier.heroes ?? [])

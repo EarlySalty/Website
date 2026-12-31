@@ -236,17 +236,20 @@ export function detailSheet(hero) {
   return sheet
 }
 
-function renderStatus(container, status) {
-  const { title, text } = STATUS_TEXT[status]
+export function stateBox(status, { title, text }, retryLoad) {
   const box = el('div', `app-state app-state--${status}`, el('strong', 'app-state__title', title), el('p', '', text))
   box.setAttribute('role', status === 'error' ? 'alert' : 'status')
   if (status === 'error') {
     const retry = el('button', 'app-button app-button--primary', el('span', '', 'Erneut laden'))
     retry.type = 'button'
-    retry.addEventListener('click', () => void loadTierlistForBucket(state.bucket))
+    retry.addEventListener('click', retryLoad)
     box.append(retry)
   }
-  container.replaceChildren(box)
+  return box
+}
+
+function renderStatus(container, status) {
+  container.replaceChildren(stateBox(status, STATUS_TEXT[status], () => void loadTierlistForBucket(state.bucket)))
   document.getElementById('hero-count').textContent = ''
 }
 
@@ -286,20 +289,24 @@ function markPressed(selector, isPressed) {
   })
 }
 
-function syncControls() {
-  markPressed('[data-view-mode]', (button) => button.dataset.viewMode === state.viewMode)
-  markPressed('[data-bucket]', (button) => button.dataset.bucket === state.bucket)
+export function markBucket(bucket) {
+  markPressed('[data-bucket]', (button) => button.dataset.bucket === bucket)
 }
 
-function bindBucketButtons() {
+function syncControls() {
+  markPressed('[data-view-mode]', (button) => button.dataset.viewMode === state.viewMode)
+  markBucket(state.bucket)
+}
+
+export function bindBucketButtons(currentBucket, loadBucket) {
   document.querySelectorAll('[data-bucket]').forEach((button) => {
     button.addEventListener('click', () => {
-      if (button.dataset.bucket !== state.bucket) void loadTierlistForBucket(button.dataset.bucket)
+      if (button.dataset.bucket !== currentBucket()) void loadBucket(button.dataset.bucket)
     })
   })
 }
 
 export function startLook(renderLook) {
-  bindBucketButtons()
+  bindBucketButtons(() => state.bucket, loadTierlistForBucket)
   void startTierlist({ renderStatus, syncControls, renderTiers: renderKeepingFocus(renderLook) })
 }

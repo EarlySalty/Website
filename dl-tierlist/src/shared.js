@@ -234,25 +234,6 @@ export function formatUnixDateTime(unixSeconds) {
   return DATE_TIME_FORMAT.format(new Date(unixSeconds * 1000))
 }
 
-export function formatPercent(value) {
-  return Number.isFinite(value) ? `${Number(value).toFixed(1)}%` : '—'
-}
-
-export function formatWinrateDelta(value) {
-  if (!Number.isFinite(value)) {
-    return { text: '—', tone: 'muted' }
-  }
-
-  const rounded = Number(value).toFixed(1)
-  if (Number(value) > 0) {
-    return { text: `+${rounded}`, tone: 'positive' }
-  }
-  if (Number(value) < 0) {
-    return { text: rounded, tone: 'negative' }
-  }
-  return { text: '±0.0', tone: 'neutral' }
-}
-
 export function formatMatches(value) {
   return Number.isFinite(value) ? new Intl.NumberFormat('de-DE').format(value) : '—'
 }
@@ -271,7 +252,7 @@ export function resolveHeroCatalog(source) {
 
     const heroId = Number.parseInt(key, 10)
     const slug = String(item.slug ?? item.id ?? key).trim()
-    const imageUrl = resolveAssetUrl(String(item.image_url ?? item.image ?? '').trim())
+    const imageUrl = String(item.image_url ?? item.image ?? '').trim()
     const hero = {
       hero_id: Number.isFinite(heroId) ? heroId : key,
       name: String(item.name ?? 'Unbekannter Held'),

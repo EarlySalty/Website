@@ -125,6 +125,27 @@
 .app-row__main small { color: var(--app-muted); font-size: .85rem; }
 .app-row__actions { display: flex; flex-wrap: wrap; gap: 10px; padding-right: 4px; }
 
+.app-record { border-bottom: 1px solid var(--app-line); }
+.app-fold__summary { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; min-height: 52px; padding: 13px 14px 13px 40px; cursor: pointer; list-style: none; }
+.app-fold__summary::-webkit-details-marker { display: none; }
+.app-fold__summary::before { content: ""; position: absolute; top: 22px; left: 15px; width: 8px; height: 8px; border: solid var(--app-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.app-fold[open] > .app-fold__summary::before { top: 20px; transform: rotate(45deg); }
+.app .app-fold__title { min-width: 200px; color: var(--app-text); font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.app-fold__note { min-width: 130px; color: var(--app-muted); font-size: .9rem; }
+.app-fold__note:empty { display: none; }
+.app-fold > .app-muted { padding: 0 14px 16px 40px; }
+.app-fold[open] + .app-ledger { display: none; }
+.app .app-fold__summary:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+@media (hover: hover) { .app-fold__summary:hover { background: var(--app-surface); } }
+.app-ledger { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 3px; padding-bottom: 16px; }
+.app-ledger__item { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 5px 12px 5px 5px; background: var(--app-surface); }
+.app-ledger .app-portrait { width: 40px; height: 40px; }
+.app-ledger .app-badge { width: 34px; height: 28px; font-size: 1rem; }
+.app-ledger__name { flex: 1; min-width: 0; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.app-ledger__value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-move { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.app-move__arrow { color: var(--app-muted); }
+
 .app-state { display: grid; justify-items: start; gap: 8px; padding: 26px 24px; background: var(--app-surface); }
 .app-state__title { font-size: 1.15rem; }
 .app-state .app-button { margin: 8px 0 0 4px; }
@@ -169,5 +190,9 @@
   .app-sheet__close { grid-column: 1 / -1; justify-self: start; margin: 8px 0 0 4px; }
   .app-row__actions { padding-left: 4px; }
   .app-state { padding: 20px 120px 20px 16px; }
+  .app-fold__summary { padding-inline: 34px 8px; }
+  .app-fold__summary::before { left: 10px; }
+  .app .app-fold__title { flex-basis: 100%; }
+  .app-fold__note { min-width: 0; }
   .app-toast { right: 120px; left: 15px; }
 }

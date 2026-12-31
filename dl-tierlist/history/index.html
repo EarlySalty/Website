@@ -31,10 +31,11 @@
     <link rel="stylesheet" href="/brand/tokens.css" />
     <link rel="stylesheet" href="/brand/nav.css" />
     <link rel="stylesheet" href="/brand/world.css" />
+    <link rel="stylesheet" href="/brand/app-b.css" />
     <script src="/brand/nav.js" defer></script>
     <script type="module" src="/src/history.js"></script>
   </head>
-  <body class="deadlock-world world-page world-builds">
+  <body class="deadlock-world world-page world-builds app look-b">
     <header class="world-header">
       <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
         <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
@@ -61,28 +62,26 @@
         </div>
       </section>
 
-      <div class="container page-stack">
-      <div class="builds-bar">
-        <nav class="site-nav" aria-label="Tierlisten-Bereiche">
-          <a href="/builds/">Tierliste</a>
-          <a href="/builds/history/" class="is-active" aria-current="page">Verlauf</a>
-          <a href="/builds/admin/">Admin</a>
+      <div class="app-page">
+        <nav class="app-tabs" aria-label="Tierlisten-Bereiche">
+          <a class="app-tab" href="/builds/"><span>Tierliste</span></a>
+          <a class="app-tab is-active" href="/builds/history/" aria-current="page"><span>Verlauf</span></a>
+          <a class="app-tab" href="/builds/admin/"><span>Admin</span></a>
         </nav>
 
-        <label class="header-field" for="history-bucket-select">
-          <span class="header-field__label">Skill</span>
-          <select id="history-bucket-select" class="select-control">
-            <option value="all">All Skill</option>
-            <option value="phantom_plus">Phantom+</option>
-            <option value="eternus">Eternus</option>
-          </select>
-        </label>
-      </div>
+        <section class="app-panel" aria-label="Filter">
+          <div class="app-field" role="group" aria-labelledby="bucket-label">
+            <span id="bucket-label">Skill</span>
+            <div class="app-segment">
+              <button class="app-segment__button" type="button" data-bucket="all" aria-pressed="true"><span>Alle Ränge</span></button>
+              <button class="app-segment__button" type="button" data-bucket="phantom_plus" aria-pressed="false"><span>Phantom+</span></button>
+              <button class="app-segment__button" type="button" data-bucket="eternus" aria-pressed="false"><span>Eternus</span></button>
+            </div>
+          </div>
+          <p id="history-count" class="app-count" role="status"></p>
+        </section>
 
-
-        <div id="history-container" class="history-shell" aria-live="polite">
-          <div class="loading-state">Lade Verlauf…</div>
-        </div>
+        <div id="history-container" class="app-stack"></div>
       </div>
     </main>
 
