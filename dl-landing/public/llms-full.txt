@@ -33,6 +33,18 @@ Die Deutsche Deadlock Community richtet sich an deutschsprachige Deadlock-Spiele
 
 ## Blog
 
+- [Unser Jahr 2026: Rückblick der Deutschen Deadlock Community](https://deutsche-deadlock-community.de/blog/jahresrueckblick-2026/) (31. Dezember 2026)
+  Jahresrückblick der Community in Summen, Stand 31. Dezember 2026, 18 Uhr: 54.378 Stunden im Voice, 2.818 Raids auf Twitch, vier Turniere und 16.572 Änderungen am Code, mit Diagrammen und Methodik.
+
+### Kernzahlen des Jahresrückblicks, Kapitel für Kapitel
+
+- Der Server: Von rund 500 Mitgliedern am Jahresanfang auf rund 2.900, über 2.500 davon sind 2026 beigetreten und immer noch da, rund 2.270 haben geschrieben oder im Voice mitgeredet, dabei kamen über 55.000 Nachrichten zusammen; Vorbehalt: Discord zeigt 3.511 Konten, für den Verlauf sind Bots und alle Beitritte an fünf Tagen mit auffälligen Beitrittswellen abgezogen, frühere Monate sind aus Beitritten und Austritten zurückgerechnet und können leicht danebenliegen.
+- Im Voice: 54.378 gemeinsame Stunden von 1.547 verschiedenen Menschen, 116 davon mit mindestens 100 Stunden, am 1. November 126 verschiedene Menschen im Voice und um 20:21 Uhr 47 gleichzeitig, rund 3.200 Lanes; Vorbehalt: Die Zeit jeder Person zählt einzeln, sobald mindestens zwei Leute mit offenem Mikro im Channel sind, im August und Dezember fehlt je ein Teil eines Tages, und Wrapped nennt mehr aktive Mitglieder und Nachrichten, weil dort bis September auch die automatischen Beitrittsmeldungen mitgezählt wurden.
+- Auf Twitch: 2.818 erfolgreiche Raids seit dem 18. Januar mit rund 10.700 weitergereichten Zuschauern, 85 neue Partnerkanäle, aktuell 72 eingetragen und 34 davon zuletzt regelmäßig mit Deadlock, über 1.000 automatisch gebannte Spam- und Scam-Konten; Vorbehalt: Zuschauer sind die beim Raid gemeldeten Zahlen und keine verschiedenen Personen, die automatischen Banns werden erst seit dem 12. Juni mitgeschrieben.
+- Turniere, Scrims und Coaching: Vier Turniere, darunter das PUG Turnier mit 5 Teams und 30 Leuten und der erste Deutsche Deadlock Cup mit 6 Teams und 42 Spielern, mindestens 23 Spiele in der Scrim-Liga, seit April 69 Coaching-Sessions von 18 Coaches für 53 Leute in rund 127 Stunden; Vorbehalt: Spieler sind alle, die im Turniersystem in einem Team standen, beim Coaching zählen nur Sessions mit mindestens zehn Minuten gemeinsamer Zeit im Voice, Scrims sind Spiele mit veröffentlichter Match-ID.
+- Was wir gebaut haben: 16.572 Änderungen am Code in 12 Projekten an 342 von 365 Tagen und 56 ins Deutsche übersetzte Update-Beiträge; Vorbehalt: Eine Änderung ist ein Commit im Hauptstand, ohne Zusammenführungen, doppelte Kopien und automatische Updates von Abhängigkeiten, viel davon entstand mit Hilfe von KI-Agenten, und die Zahl sagt nicht, wie gut es ist.
+- Messung: Alle Zahlen gelten vom 1. Januar bis zum 31. Dezember 2026, 18 Uhr, gezeigt werden nur Summen; Bots und Leute, die der Auswertung widersprochen haben, sind bei den Aktivitätszahlen nicht dabei.
+
 - [Seltener spielen, öfter gewinnen? 1,3 Millionen Deadlock-Einsätze nachgezählt](https://deutsche-deadlock-community.de/blog/deadlock-spielfrequenz-2026/) (29. Dezember 2026, englische Fassung: [Play less, win more?](https://deutsche-deadlock-community.de/blog/deadlock-play-frequency-2026/))
   Beobachtung an 1.333.992 Einsätzen aus 111.166 Deadlock-Ranked-Matches mit Rangschnitt ab Phantom 3 (27. Oktober bis 25. Dezember 2026): Wer weniger spielt, gewinnt etwas öfter, vermutlich weil das Matchmaking Wenigspieler langsamer einholt; lange Sessions kosten wenig, Rost ist nicht messbar, ein fremder Held kostet deutlich mehr.
 
