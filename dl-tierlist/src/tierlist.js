@@ -18,7 +18,7 @@ import {
   syncBucketInUrl,
 } from './shared.js'
 
-const FALLBACK_TOAST = 'Backend offline — zeige zuletzt gespeicherte Tierliste'
+const FALLBACK_TOAST = 'Keine Verbindung. Du siehst die zuletzt geladene Tierliste.'
 const BUILD_LINK_BASE = 'https://www.deadlock-api.com/builds/'
 
 const state = {
@@ -600,7 +600,7 @@ async function loadTierlistForBucket(bucket) {
     renderTierlist()
 
     if (result.source !== 'live') {
-      showToast(FALLBACK_TOAST, result.source === 'static')
+      showToast(FALLBACK_TOAST)
     }
   } catch {
     container.innerHTML =

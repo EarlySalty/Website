@@ -132,18 +132,6 @@ async function requestJson(url, options = {}) {
   }
 }
 
-async function fetchStaticJson(path) {
-  const response = await fetch(resolveAssetUrl(path), {
-    credentials: 'include',
-  })
-
-  if (!response.ok) {
-    throw new Error(`Static request failed: ${response.status}`)
-  }
-
-  return response.json()
-}
-
 function shouldFallback(error) {
   if (!error) {
     return false
@@ -227,6 +215,15 @@ export function formatUnixDate(unixSeconds) {
   }
 
   return DATE_FORMAT.format(new Date(unixSeconds * 1000))
+}
+
+export function formatPatchId(patchId) {
+  if (!patchId) {
+    return 'unbekannt'
+  }
+
+  const milliseconds = Date.parse(patchId)
+  return Number.isNaN(milliseconds) ? String(patchId) : formatUnixDate(milliseconds / 1000)
 }
 
 export function formatUnixDateTime(unixSeconds) {
@@ -329,42 +326,19 @@ export async function fetchTierlist(bucket) {
       return { data: cached, source: 'cache', error }
     }
 
-    const data = await fetchStaticJson('/data/tierlist.json')
-    return { data, source: 'static', error }
+    throw error
   }
 }
 
-export async function fetchHeroCatalog() {
-  try {
-    const data = await requestJson(buildApiUrl('/api/heroes'), { timeoutMs: 10000 })
-    return { data, source: 'live' }
-  } catch (error) {
-    if (!shouldFallback(error)) {
-      throw error
-    }
-
-    const data = await fetchStaticJson('/data/heroes.json')
-    return { data, source: 'static', error }
-  }
+export function fetchHeroCatalog() {
+  return requestJson(buildApiUrl('/api/heroes'), { timeoutMs: 10000 })
 }
 
-export async function fetchTierlistHistory(bucket) {
-  const normalizedBucket = normalizeBucket(bucket)
-
-  try {
-    const data = await requestJson(
-      buildApiUrl(`/api/tierlist/history?bucket=${encodeURIComponent(normalizedBucket)}`),
-      { timeoutMs: 10000 },
-    )
-    return { data, source: 'live' }
-  } catch (error) {
-    if (!shouldFallback(error)) {
-      throw error
-    }
-
-    const data = await fetchStaticJson('/data/history.json')
-    return { data, source: 'static', error }
-  }
+export function fetchTierlistHistory(bucket) {
+  return requestJson(
+    buildApiUrl(`/api/tierlist/history?bucket=${encodeURIComponent(normalizeBucket(bucket))}`),
+    { timeoutMs: 10000 },
+  )
 }
 
 export async function postBuildVote(buildId, vote) {
