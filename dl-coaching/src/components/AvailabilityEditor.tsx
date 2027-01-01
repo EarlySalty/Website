@@ -37,9 +37,9 @@ export default function AvailabilityEditor({
         return (
           <div
             key={key}
-            className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4"
+            className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
           >
-            <div className="flex items-center gap-2 sm:w-32">
+            <div className="flex items-center gap-2 sm:w-28 sm:shrink-0">
               <span className="font-display text-base font-bold" style={{ color: 'var(--text-primary)' }}>
                 {short}
               </span>
@@ -69,7 +69,7 @@ export default function AvailabilityEditor({
             </div>
 
             {isAvailable && (
-              <div className="flex items-center gap-2 sm:ml-auto">
+              <div className="flex items-center gap-1.5 sm:ml-auto">
                 <span className="stat-label">von</span>
                 <TimeSelect value={slot.from} disabled={disabled} onChange={v => setTime(key, 'from', v)} />
                 <span className="stat-label">bis</span>
@@ -121,7 +121,7 @@ function TimeSelect({
 }) {
   return (
     <select
-      className="input-field !w-24 !px-2 !py-1.5"
+      className="input-field !w-[5.5rem] !px-2 !py-1.5"
       disabled={disabled}
       value={value == null ? '' : String(value)}
       onChange={e => onChange(e.target.value)}

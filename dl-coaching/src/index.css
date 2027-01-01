@@ -307,7 +307,7 @@ img { display: block; max-width: 100%; }
 .app-main:focus { outline: none; }
 .app-main > .page-spinner { min-height: 100vh; }
 .side-menu { position: sticky; top: 111px; align-self: start; max-height: calc(100dvh - 130px); overflow-y: auto; }
-.side-menu-group + .side-menu-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-dim); }
+.side-menu-group + .side-menu-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-dim); }
 .side-menu-title { padding: 4px 12px; color: var(--text-muted); font-size: 13px; font-weight: 600; }
 .side-menu-link { display: flex; align-items: center; min-height: 36px; padding: 6px 12px; color: var(--text-secondary); font-size: 15px; font-weight: 600; }
 .side-menu-link:hover { background: var(--bg-card); color: var(--text-primary); }
