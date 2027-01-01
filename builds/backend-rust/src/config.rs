@@ -349,7 +349,7 @@ impl Config {
                 1_520_842_755_037_855_975,
             ),
             coaching_owner_discord_ids,
-            deadlock_api_base: url_env("DEADLOCK_API_BASE", "https://api.deadlock-api.com/v1"),
+            deadlock_api_base: url_env("DEADLOCK_API_BASE", "http://127.0.0.1:8794/website/v1"),
             deadlock_api_timeout_ms: positive_env("DEADLOCK_API_TIMEOUT_MS", 8_000),
             agent_issuer_timeout_ms: positive_env("AGENT_ISSUER_TIMEOUT_MS", 3_000),
         }
