@@ -121,7 +121,7 @@ function TimeSelect({
 }) {
   return (
     <select
-      className="input-field !w-[5.5rem] !px-2 !py-1.5"
+      className="input-field !w-24 !px-2 !py-1.5"
       disabled={disabled}
       value={value == null ? '' : String(value)}
       onChange={e => onChange(e.target.value)}
