@@ -13,9 +13,9 @@ The video library, its playlist and creator pages and the not-found view show th
 
 ## Checked
 
-- Sample data at 390: filled, empty, loading, failed, filters, creator area, playlist, creator, unknown id, refused agent session, failed sign-out. At 1440: filled, empty, failed, playlist, creator area. No horizontal overflow.
+- Sample data at 390: filled, empty, loading, failed, filters, creator area, playlist, creator, unknown id, refused agent session, failed sign-out. At 1440: filled, empty, loading, failed, filters, playlist, creator area. No horizontal overflow.
 - A public video plays at both widths under `no-referrer` and the live CSP.
-- `MODE=builds` at `/builds/videos`: 382 elements, computed styles and positions equal before and after.
+- `MODE=builds` at `/builds/` and `/builds/videos`, five states at 390 and 1440: computed styles and positions equal before and after.
 
 ## Publish
 
