@@ -10,7 +10,6 @@
 .balance .app-backer { width: fit-content; margin: 44px 0 20px; }
 .balance .app-backer .n { margin-right: .6em; }
 .balance h3 { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; }
-.balance code { color: var(--app-text); font-size: .9em; overflow-wrap: anywhere; }
 .balance .muted { color: var(--app-muted); }
 .balance .gold { color: var(--app-accent); }
 .balance .buff { color: var(--app-up); }
