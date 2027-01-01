@@ -103,7 +103,7 @@ function StatusButton({
       disabled={disabled}
       onClick={onClick}
       aria-pressed={active}
-      className={`choice-chip${active ? ' is-selected' : ''}`}
+      className={`choice-chip !px-2.5${active ? ' is-selected' : ''}`}
     >
       {children}
     </button>
@@ -121,7 +121,7 @@ function TimeSelect({
 }) {
   return (
     <select
-      className="input-field !w-28 !py-1.5"
+      className="input-field !w-24 !px-2 !py-1.5"
       disabled={disabled}
       value={value == null ? '' : String(value)}
       onChange={e => onChange(e.target.value)}

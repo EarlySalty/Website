@@ -100,7 +100,7 @@ export default function ScrimCommandCenterPage() {
         <h1 className="section-title">
           {COPY.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm" style={{ color: 'var(--text-muted)' }}>
+        <p className="section-copy">
           {COPY.intro}
         </p>
       </div>

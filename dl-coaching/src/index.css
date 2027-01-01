@@ -52,6 +52,8 @@ img { display: block; max-width: 100%; }
 :where(.app) .app-main :is(h1, h2):not(.world-hero *) { text-transform: none; letter-spacing: 0; }
 :where(.app-main) :is(h1, h2, h3):not(html) { margin: 0; line-height: 1.2; }
 :where(.app-main) p:not(html) { line-height: 1.6; }
+.app-main .world-hero h1 { margin: 0 0 26px; line-height: .94; }
+.app-main .world-hero p { line-height: 1.75; }
 .app.deadlock-world :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--app-tape); outline-offset: 3px; }
 
 @layer components {
@@ -307,7 +309,7 @@ img { display: block; max-width: 100%; }
 .side-menu { position: sticky; top: 111px; align-self: start; max-height: calc(100dvh - 130px); overflow-y: auto; }
 .side-menu-group + .side-menu-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-dim); }
 .side-menu-title { padding: 4px 12px; color: var(--text-muted); font-size: 13px; font-weight: 600; }
-.side-menu-link { display: flex; align-items: center; min-height: 40px; padding: 8px 12px; color: var(--text-secondary); font-size: 15px; font-weight: 600; }
+.side-menu-link { display: flex; align-items: center; min-height: 36px; padding: 6px 12px; color: var(--text-secondary); font-size: 15px; font-weight: 600; }
 .side-menu-link:hover { background: var(--bg-card); color: var(--text-primary); }
 .side-menu-link.is-active { background: var(--app-accent); color: var(--app-ink); }
 .app.deadlock-world .side-menu-link:focus-visible { outline-offset: -2px; }
