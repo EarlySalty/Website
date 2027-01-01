@@ -4,7 +4,7 @@ import { formatMinutes, slotText, WEEKDAYS } from '@/lib/availability'
 /** Kompakte, read-only Wochen-Ansicht: 7 farbcodierte Zellen (Mo→So). */
 export default function AvailabilityGrid({ weekly, compact = false }: { weekly: WeeklyAvailability; compact?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="grid grid-cols-7 gap-1">
       {WEEKDAYS.map(({ key, short, long }) => {
         const slot = weekly[key]
         const style = cellStyle(slot)
@@ -12,7 +12,7 @@ export default function AvailabilityGrid({ weekly, compact = false }: { weekly: 
           <div
             key={key}
             title={`${long}: ${slotText(slot)}`}
-            className={`flex flex-1 flex-col items-center rounded-sm px-1 py-1 text-center ${compact ? 'min-w-[2.35rem]' : 'min-w-[3rem]'}`}
+            className={`flex flex-col items-center px-0.5 py-1 text-center ${compact ? 'min-w-[2.35rem]' : 'min-w-0'}`}
             style={style}
           >
             <span className="font-mono-data text-[10px] font-bold uppercase tracking-wider">{short}</span>
@@ -52,9 +52,9 @@ function cellStyle(slot: DaySlot): React.CSSProperties {
       }
     case 'unavailable':
       return {
-        background: 'rgba(229, 72, 77, 0.10)',
-        border: '1px solid rgba(229, 72, 77, 0.35)',
-        color: 'rgba(229, 72, 77, 0.9)',
+        background: 'transparent',
+        border: '1px solid var(--red)',
+        color: 'var(--red)',
       }
     default:
       return {

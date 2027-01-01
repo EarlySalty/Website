@@ -94,32 +94,18 @@ export default function CoachDetailPage() {
     <div className="content-grid pb-16 pt-10 md:pt-14">
       <Link
         to="/"
-        className="font-mono-data mb-6 inline-block text-[11px] uppercase tracking-[0.16em] transition hover:opacity-80"
-        style={{ color: 'var(--text-muted)' }}
+        className="back-link"
       >
         Alle Coaches
       </Link>
 
       <div className="panel-strong animate-in relative overflow-hidden p-6 md:p-8">
-        <span
-          className="font-display pointer-events-none absolute -right-4 -top-10 text-[180px] font-bold leading-none"
-          style={{ color: 'rgba(232, 149, 58, 0.05)' }}
-          aria-hidden
-        >
-          {(coach.display_name || '?').charAt(0).toUpperCase()}
-        </span>
-
         <div className="relative flex flex-col gap-6 md:flex-row md:items-start">
           <Avatar url={coach.avatar_url} name={coach.display_name} size={112} />
 
           <div className="flex-1">
-            <div className="flex items-center gap-2.5">
-              <span className="pulse-dot" style={{ background: 'var(--green)' }} />
-              <h1 className="font-display text-3xl font-bold uppercase tracking-[0.04em] text-white">
-                {coach.display_name}
-              </h1>
-            </div>
-            <p className="font-mono-data mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+            <h1 className="section-title">{coach.display_name}</h1>
+            <p className="font-mono-data mt-2 text-sm" style={{ color: 'var(--text-muted)' }}>
               @{coach.discord_username}
             </p>
             <p className="mt-3 max-w-2xl text-sm" style={{ color: 'var(--text-secondary)' }}>Hier siehst du, wobei dir {coach.display_name} als Coach helfen kann.</p>
@@ -128,12 +114,12 @@ export default function CoachDetailPage() {
               {coach.total_reviews > 0 ? (
                 <>
                   <RatingBar rating={coach.avg_rating} />
-                  <p className="font-mono-data mt-1 text-[10px] uppercase tracking-[0.14em]" style={{ color: 'var(--text-muted)' }}>
+                  <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
                     {coach.total_reviews} Bewertungen
                   </p>
                 </>
               ) : (
-                <p className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
                   Noch keine Bewertungen
                 </p>
               )}
@@ -149,8 +135,7 @@ export default function CoachDetailPage() {
                 href={twitchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-ghost !text-xs"
-                style={{ borderColor: 'rgba(145, 70, 255, 0.4)', color: '#a970ff' }}
+                className="btn-ghost"
               >
                 <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />

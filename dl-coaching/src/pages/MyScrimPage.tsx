@@ -137,7 +137,7 @@ export default function MyScrimPage() {
         )}
         <AvailabilityEditor value={draft} onChange={next => { setDraft(next); setSaved(false) }} disabled={mutation.isPending} />
         <div className="mt-3 min-h-[1.25rem] text-sm">
-          {mutation.isError && <span style={{ color: 'rgba(229, 72, 77, 0.9)' }}>{apiErrorText(mutation.error, 'Deine Verfügbarkeit konnte nicht gespeichert werden. Bitte erneut versuchen.')}</span>}
+          {mutation.isError && <span style={{ color: 'var(--red)' }}>{apiErrorText(mutation.error, 'Deine Verfügbarkeit konnte nicht gespeichert werden. Bitte erneut versuchen.')}</span>}
           {saved && !mutation.isPending && <span style={{ color: 'var(--amber)' }}>Verfügbarkeit gespeichert.</span>}
         </div>
       </div>

@@ -101,7 +101,7 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
   )
 
   return (
-    <form className="panel-strong mb-4 p-4" onSubmit={(e) => { e.preventDefault(); if (coacheeId && time) create.mutate() }}>
+    <form className="panel-strong mb-10 p-4" onSubmit={(e) => { e.preventDefault(); if (coacheeId && time) create.mutate() }}>
       <p className="stat-label mb-3">Neuen Termin planen</p>
       <div className="flex flex-wrap items-end gap-3">
         {!fixedCoacheeId && (

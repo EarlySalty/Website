@@ -2,12 +2,12 @@ import { APPOINTMENT_STATUS, REQUEST_STATUS, SESSION_STATUS, label, type LabelTa
 
 type Tone = 'sky' | 'green' | 'red' | 'amber' | 'muted'
 
-const TONES: Record<Tone, { color: string; bg: string; border: string }> = {
-  sky: { color: 'var(--sky)', bg: 'rgba(69,196,245,0.10)', border: 'rgba(69,196,245,0.24)' },
-  green: { color: 'var(--green)', bg: 'rgba(52,210,123,0.10)', border: 'rgba(52,210,123,0.24)' },
-  red: { color: 'var(--red)', bg: 'rgba(242,92,92,0.10)', border: 'rgba(242,92,92,0.24)' },
-  amber: { color: 'var(--amber)', bg: 'rgba(232,149,58,0.10)', border: 'rgba(232,149,58,0.30)' },
-  muted: { color: 'var(--text-muted)', bg: 'var(--bg-raised)', border: 'var(--border-dim)' },
+const TONES: Record<Tone, string> = {
+  sky: 'var(--sky)',
+  green: 'var(--green)',
+  red: 'var(--red)',
+  amber: 'var(--amber)',
+  muted: 'var(--text-muted)',
 }
 
 const STATUS_TONE: Record<string, Tone> = {
@@ -32,12 +32,8 @@ const TABLES: Record<'session' | 'request' | 'appointment', LabelTable> = {
 }
 
 export default function SessionStatusBadge({ status, kind = 'session' }: { status: string; kind?: 'session' | 'request' | 'appointment' }) {
-  const tone = TONES[STATUS_TONE[status] ?? 'muted']
   return (
-    <span
-      className="font-display inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"
-      style={{ color: tone.color, background: tone.bg, border: `1px solid ${tone.border}` }}
-    >
+    <span className="status-badge" style={{ color: TONES[STATUS_TONE[status] ?? 'muted'] }}>
       {label(TABLES[kind], status)}
     </span>
   )

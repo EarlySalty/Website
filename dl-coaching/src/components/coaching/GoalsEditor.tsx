@@ -28,7 +28,7 @@ function MilestoneRow({ milestone, onChange }: { milestone: Milestone; onChange:
         {milestone.title}
       </span>
       {milestone.achieved_at && <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(milestone.achieved_at)}</span>}
-      <button onClick={() => remove.mutate()} className="btn-ghost !min-h-0 !px-2 !py-1 !text-xs" aria-label={`Meilenstein ${milestone.title} löschen`}>Löschen</button>
+      <button onClick={() => remove.mutate()} className="btn-ghost !px-2 !py-1 !text-xs" aria-label={`Meilenstein ${milestone.title} löschen`}>Löschen</button>
       {(toggle.isError || remove.isError) && <p className="request-error basis-full" role="alert">{agentErrorText(leadingError([toggle.error, remove.error]), 'Der Meilenstein konnte nicht geändert werden. Bitte erneut versuchen.')}</p>}
     </li>
   )
@@ -66,12 +66,7 @@ function GoalCard({ goal, onChange }: { goal: Goal; onChange: () => void }) {
             onClick={() => setStatus.mutate(key)}
             aria-pressed={goal.status === key}
             disabled={goal.status === key}
-            className="rounded-sm px-2.5 py-1 text-[11px] font-bold uppercase"
-            style={{
-              color: goal.status === key ? GOAL_STATUS[key].color : 'var(--text-muted)',
-              background: goal.status === key ? GOAL_STATUS[key].bg : 'transparent',
-              border: '1px solid var(--border-dim)',
-            }}
+            className={`choice-chip${goal.status === key ? ' is-selected' : ''}`}
           >
             {GOAL_STATUS[key].label}
           </button>
