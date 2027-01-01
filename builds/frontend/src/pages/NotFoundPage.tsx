@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
+import { WorldPage } from '@/components/DdlShell'
 
 export function DdlNotFoundPage() {
   return (
-    <section className="ddl-status">
-      <h1 className="ddl-h1">Seite nicht gefunden</h1>
-      <p className="ddl-empty">Unter dieser Adresse gibt es keine Seite.</p>
-      <Link to="/videos" className="ddl-link">Zur Video-Bibliothek</Link>
-    </section>
+    <WorldPage back invitation="Video-Bibliothek" title="Seite nicht gefunden">
+      <p className="app-state">Unter dieser Adresse gibt es keine Seite.</p>
+    </WorldPage>
   )
 }
 
