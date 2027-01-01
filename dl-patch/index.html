@@ -84,7 +84,7 @@
     </section>
 
     <div class="app-page">
-      <noscript><p class="patch-noscript">Die interaktive Timeline braucht JavaScript. Du kannst die <a href="/patchnotes/">deutschen Patchnotes</a> auch ohne JavaScript lesen.</p></noscript>
+      <noscript><p class="patch-noscript">Der interaktive Patch-Verlauf braucht JavaScript. Du kannst die <a href="/patchnotes/">deutschen Patchnotes</a> auch ohne JavaScript lesen.</p></noscript>
 
       <div class="patch-intro">
         <p class="patch-intro__text">Historische Änderungen, von alt nach neu. Suche nach einem Helden oder Item und öffne die passende Quelle.</p>
@@ -101,7 +101,7 @@
           <div class="app-panel patch-filter-bar">
             <label class="app-field app-field--grow">
               <span>Suche</span>
-              <input class="app-input" id="patch-search" type="search" placeholder="Suche Hero, Item, Stat, Patch…" aria-label="Patch Timeline durchsuchen" />
+              <input class="app-input" id="patch-search" type="search" placeholder="Suche Held, Item, Wert, Patch…" aria-label="Patch-Verlauf durchsuchen" />
             </label>
             <label class="app-field patch-source">
               <span>Quelle</span>
@@ -112,11 +112,11 @@
                 <option value="other">Andere</option>
               </select>
             </label>
-            <div class="app-segment patch-segment" role="group" aria-label="Entity Filter">
+            <div class="app-segment patch-segment" role="group" aria-label="Nach Helden, Items und Fähigkeiten filtern">
               <button class="app-segment__button" type="button" data-entity-filter="all" aria-pressed="true">Alles</button>
-              <button class="app-segment__button" type="button" data-entity-filter="hero" aria-pressed="false">Heroes</button>
+              <button class="app-segment__button" type="button" data-entity-filter="hero" aria-pressed="false">Helden</button>
               <button class="app-segment__button" type="button" data-entity-filter="item" aria-pressed="false">Items</button>
-              <button class="app-segment__button" type="button" data-entity-filter="ability" aria-pressed="false">Abilities</button>
+              <button class="app-segment__button" type="button" data-entity-filter="ability" aria-pressed="false">Fähigkeiten</button>
               <button class="app-segment__button" type="button" data-entity-filter="objective" aria-pressed="false">Kartenziele</button>
             </div>
             <div class="app-segment patch-segment patch-segment--change" role="group" aria-label="Art der Änderung">
@@ -137,7 +137,7 @@
 
           <section class="timeline-panel" aria-labelledby="timeline-title">
             <div class="panel-head">
-              <h2 class="app-backer" id="timeline-title">Balance Timeline</h2>
+              <h2 class="app-backer" id="timeline-title">Balance-Verlauf</h2>
               <div class="timeline-tools">
                 <span id="timeline-count">-</span>
                 <span class="legend-key is-buff">Buff</span>
@@ -146,26 +146,26 @@
               </div>
             </div>
             <p class="timeline-hint" id="timeline-hint" hidden>Seitlich scrollen für alle Patches →</p>
-            <div class="timeline-track" id="timeline-track" aria-label="Patch Timeline"></div>
+            <div class="timeline-track" id="timeline-track" aria-label="Balance-Verlauf"></div>
           </section>
 
           <div class="dashboard-grid">
             <section class="entity-panel" aria-labelledby="entity-title">
               <div class="panel-head">
-                <h2 class="app-backer" id="entity-title">Hotspots</h2>
+                <h2 class="app-backer" id="entity-title">Am häufigsten geändert</h2>
                 <span id="entity-count">-</span>
               </div>
               <div class="entity-grid" id="entity-grid"></div>
             </section>
 
-            <section class="app-sheet detail-panel" id="detail-panel" aria-label="Entity Details">
+            <section class="app-sheet detail-panel" id="detail-panel" aria-label="Details zur Auswahl">
               <div class="panel-empty">Detaildaten werden geladen.</div>
             </section>
           </div>
 
           <section class="event-panel" aria-labelledby="event-title">
             <div class="panel-head">
-              <h2 class="app-backer" id="event-title">Change Feed</h2>
+              <h2 class="app-backer" id="event-title">Alle Änderungen</h2>
               <span id="event-count">-</span>
             </div>
             <div class="event-feed" id="event-feed"></div>

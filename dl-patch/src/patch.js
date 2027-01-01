@@ -64,11 +64,11 @@ const CHANGE_LABELS = {
 
 const ENTITY_LABELS = {
   all: 'Alles',
-  hero: 'Heroes',
+  hero: 'Helden',
   item: 'Items',
-  ability: 'Abilities',
+  ability: 'Fähigkeiten',
   objective: 'Kartenziele',
-  general: 'Systeme',
+  general: 'Spielweit',
 }
 
 const SOURCE_LABELS = {
@@ -82,6 +82,7 @@ const GENERAL_NAME = 'General'
 
 const labelOf = (labels, key) => (Object.hasOwn(labels, key) ? labels[key] : UNKNOWN_LABEL)
 const displayName = (name) => (name === GENERAL_NAME ? 'Allgemein' : name)
+const changeCount = (count) => `${NUMBER.format(count)} ${count === 1 ? 'Änderung' : 'Änderungen'}`
 
 function changeBadge(changeType) {
   const style = Object.hasOwn(CHANGE_LABELS, changeType) ? changeType : 'unknown'
@@ -690,10 +691,10 @@ function renderKpis() {
   const latestDate = patch?.posted_at || state.summary.latest_posted_at
 
   const cards = [
-    { label: 'Events', value: NUMBER.format(totalEvents), sub: `${NUMBER.format(totalPatches)} Patches` },
-    detailCard('Entities', state.summary.named_entities, 'Gesamte Übersicht'),
-    detailCard('Werte', state.summary.value_events, 'Old/New Deltas'),
-    { label: 'Aktuell', value: latestDate ? formatDate(latestDate) : '-', sub: patch?.title || 'Patch Timeline' },
+    { label: 'Änderungen', value: NUMBER.format(totalEvents), sub: `${NUMBER.format(totalPatches)} Patches` },
+    detailCard('Einträge', state.summary.named_entities, 'Helden, Items und mehr'),
+    detailCard('Zahlenänderungen', state.summary.value_events, 'Werte vorher und nachher'),
+    { label: 'Aktuell', value: latestDate ? formatDate(latestDate) : '-', sub: patch?.title || 'Patch-Verlauf' },
   ]
 
   kpis.innerHTML = cards
@@ -723,7 +724,7 @@ function renderTimeline(patches) {
   if (count) count.textContent = `${NUMBER.format(source.length)} Patches`
 
   if (!source.length) {
-    track.innerHTML = '<div class="panel-empty">Keine Timeline-Daten.</div>'
+    track.innerHTML = '<div class="panel-empty">Kein Patch-Verlauf vorhanden.</div>'
     updateTimelineHint()
     return
   }
@@ -748,7 +749,7 @@ function renderTimeline(patches) {
         .map(([type, value]) => `<span class="timeline-stack is-${type}" style="height:${Math.max(5, (value / total) * 100)}%"></span>`)
         .join('')
       return `
-        <button class="timeline-bar ${selected ? 'is-selected' : ''}" style="--bar-height:${height}%" data-patch-id="${escapeHtml(patch.patch_id)}" title="${escapeHtml(patch.title)} · ${NUMBER.format(patch.event_count)} Events${split}" aria-pressed="${selected}">
+        <button class="timeline-bar ${selected ? 'is-selected' : ''}" style="--bar-height:${height}%" data-patch-id="${escapeHtml(patch.patch_id)}" title="${escapeHtml(patch.title)} · ${changeCount(patch.event_count)}${split}" aria-pressed="${selected}">
           <span class="timeline-bar-inner">${stacks}</span>
         </button>
       `
@@ -774,7 +775,7 @@ function renderEntityGrid(entities) {
 
   if (!state.timelineAvailable) {
     if (count) count.textContent = '-'
-    grid.innerHTML = '<div class="panel-empty">Hotspots sind derzeit nicht verfügbar.</div>'
+    grid.innerHTML = '<div class="panel-empty">Die am häufigsten geänderten Einträge sind derzeit nicht verfügbar.</div>'
     return
   }
 
@@ -785,7 +786,7 @@ function renderEntityGrid(entities) {
   if (count) count.textContent = `${NUMBER.format(visible.length)} angezeigt`
 
   if (!visible.length) {
-    grid.innerHTML = '<div class="panel-empty">Keine Entities im Filter.</div>'
+    grid.innerHTML = '<div class="panel-empty">Keine Einträge für diesen Filter.</div>'
     return
   }
 
@@ -802,7 +803,7 @@ function renderEntityGrid(entities) {
           </span>
           <span class="entity-copy">
             <strong>${escapeHtml(displayName(entity.entity_name))}</strong>
-            <small>${escapeHtml(labelOf(ENTITY_LABELS, entity.entity_type))} · ${NUMBER.format(entity.event_count)} Events</small>
+            <small>${escapeHtml(labelOf(ENTITY_LABELS, entity.entity_type))} · ${changeCount(entity.event_count)}</small>
           </span>
           <span class="entity-score ${movement > 0 ? 'is-up' : movement < 0 ? 'is-down' : ''}">${formatSigned(movement)}</span>
         </button>
@@ -830,7 +831,7 @@ function renderDetailPanel(entities, filteredEvents) {
     return
   }
   if (!selected) {
-    panel.innerHTML = '<div class="panel-empty">Wähle eine Entity für ihre Quellen und Änderungen. Patchauswahl und Suche erscheinen im Änderungsfeed.</div>'
+    panel.innerHTML = '<div class="panel-empty">Wähle einen Helden, ein Item oder eine Fähigkeit, um Quellen und Änderungen zu sehen. Was zu Suche und gewähltem Patch passt, steht unter „Alle Änderungen“.</div>'
     return
   }
 
@@ -850,7 +851,7 @@ function renderDetailPanel(entities, filteredEvents) {
       <div>
         <span class="app-muted">${escapeHtml(labelOf(ENTITY_LABELS, selected.entity_type))}</span>
         <h2 class="app-sheet__title">${escapeHtml(displayName(selected.entity_name))}</h2>
-        <p>${NUMBER.format(selected.patch_count || 0)} Patches · ${NUMBER.format(selected.event_count)} Events · ${NUMBER.format(selected.value_events || 0)} Wert-Deltas</p>
+        <p>${NUMBER.format(selected.patch_count || 0)} Patches · ${changeCount(selected.event_count)} · davon ${NUMBER.format(selected.value_events || 0)} mit Zahlenwert</p>
         ${heroDocLink(selected)}
       </div>
     </div>
@@ -860,7 +861,7 @@ function renderDetailPanel(entities, filteredEvents) {
       <div><span>Geändert</span><strong>${NUMBER.format(selected.mechanic_events)}</strong><i style="--w:${mechanicShare}%"></i></div>
     </div>
     <div class="detail-latest">
-      ${events.length ? events.map(renderCompactEvent).join('') : `<div class="panel-empty">${state.eventsLoading ? 'Änderungen werden geladen.' : state.eventsError ? 'Einzelne Änderungen sind derzeit nicht verfügbar.' : 'Keine Events im aktuellen Filter.'}</div>`}
+      ${events.length ? events.map(renderCompactEvent).join('') : `<div class="panel-empty">${state.eventsLoading ? 'Änderungen werden geladen.' : state.eventsError ? 'Einzelne Änderungen sind derzeit nicht verfügbar.' : 'Keine Änderungen für die aktuelle Auswahl.'}</div>`}
     </div>
   `
 }
@@ -886,7 +887,7 @@ function renderEventFeed(events) {
   feed.setAttribute('aria-busy', String(state.eventsLoading))
   if (count) {
     count.setAttribute('aria-live', 'polite')
-    count.textContent = (state.eventsError || !state.timelineAvailable) && !events.length ? '-' : `${NUMBER.format(events.length)} Events geladen`
+    count.textContent = (state.eventsError || !state.timelineAvailable) && !events.length ? '-' : `${changeCount(events.length)} geladen`
   }
   const rows = events.map(renderEventRow).join('')
   if (state.eventsAgentRefusal) {
@@ -901,7 +902,7 @@ function renderEventFeed(events) {
     connectDashboardRetry(feed)
     return
   }
-  const empty = state.eventsLoading ? 'Änderungen werden geladen.' : 'Keine Events im Filter.'
+  const empty = state.eventsLoading ? 'Änderungen werden geladen.' : 'Keine Änderungen für diesen Filter.'
   const button = state.eventsError ? 'Erneut versuchen' : state.eventsLoading ? 'Wird geladen…' : '50 weitere laden'
   feed.innerHTML = `
     ${rows || (state.eventsError ? '' : `<div class="panel-empty">${empty}</div>`)}
@@ -949,7 +950,7 @@ function renderLatestPatch() {
   }
 
   if (title) title.textContent = patch.title
-  if (meta) meta.textContent = `${formatDate(patch.posted_at)} · ${NUMBER.format(patch.event_count)} Events`
+  if (meta) meta.textContent = `${formatDate(patch.posted_at)} · ${changeCount(patch.event_count)}`
   if (link) {
     const url = sanitizeUrl(patch.url)
     link.hidden = !url

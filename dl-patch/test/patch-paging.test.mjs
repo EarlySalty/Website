@@ -307,7 +307,7 @@ test('503 refusal on dashboard retries with growing pauses and restores every el
   })
   await new Promise((resolve) => setTimeout(resolve, 0))
   assert.equal(countEl.textContent, '-')
-  assert.doesNotMatch(countEl.textContent, /0 Events/)
+  assert.doesNotMatch(countEl.textContent, /0 Änderungen/)
   const eventRetry = scheduled.find((item) => !item.cleared && item.delay === 2000 && item.id > last.id)
   assert.ok(eventRetry)
 
