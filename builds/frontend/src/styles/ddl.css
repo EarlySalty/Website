@@ -373,7 +373,9 @@ html:has(> .world-videos) { background: #101415; }
 .videos-select { appearance: none; padding-right: 40px; background: #0c1011 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a9a297' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
 .videos-textarea { min-height: 104px; resize: vertical; }
 
-.videos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.videos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+@media (min-width: 720px) { .videos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1080px) { .videos-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .videos-grid:empty { display: none; }
 .videos-card, .videos-path { min-width: 0; background: var(--app-surface); }
 .videos-card__thumb { position: relative; aspect-ratio: 16 / 9; background: #0c1011; }
