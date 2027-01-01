@@ -368,11 +368,11 @@ function PoolGroup({
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="card card-hover flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 text-left"
+        className="card flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 text-left"
       >
         <span className="flex items-center gap-2">
           <span className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
-          <span className="badge badge-amber">{participants.length}</span>
+          <span className="badge">{participants.length}</span>
         </span>
         <span className="eyebrow ml-auto whitespace-nowrap">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
       </button>
@@ -425,7 +425,7 @@ function AnnounceModal({ team, onClose }: { team: ScrimTeam; onClose: () => void
         </div>
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{COPY.announceHint}</p>
 
-        <div className="card space-y-1.5 border-l-2 p-3" style={{ borderLeftColor: '#C8A86B' }}>
+        <div className="card space-y-1.5 p-3">
           <span className="stat-label">{COPY.preview}</span>
           <p className="font-display text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
             {team.name} sucht Verstärkung
@@ -678,7 +678,7 @@ function FindSubstituteModal({ teams, onClose }: { teams: ScrimTeam[]; onClose: 
                     </p>
                   </div>
                   {confirmedId === candidate.participant_id ? (
-                    <span className="badge badge-amber">{COPY.confirmed}</span>
+                    <span className="badge">{COPY.confirmed}</span>
                   ) : (
                     <button
                       type="button"
@@ -861,7 +861,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
               {participant.display_name}
             </span>
             <span className="badge">{statusLabel(participant.status)}</span>
-            {participant.team && <span className="badge badge-amber">{participant.team.name}{participant.is_captain ? ' · C' : ''}{participant.is_bench ? ' · Bank' : ''}</span>}
+            {participant.team && <span className="badge">{participant.team.name}{participant.is_captain ? ' · C' : ''}{participant.is_bench ? ' · Bank' : ''}</span>}
             {!participant.availability_confirmed && <span className="badge" title="Verfügbarkeit nicht selbst bestätigt">unbestätigt</span>}
             {!participant.discord_linked && <span className="badge" title="Kein Discord verknüpft">kein Discord</span>}
           </div>
@@ -892,7 +892,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
         </label>
 
         <details className="xl:col-span-3">
-          <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--amber)' }}>
+          <summary className="cursor-pointer select-none text-sm font-semibold" style={{ color: 'var(--amber)' }}>
             {COPY.details}
           </summary>
           <div className="mt-3 grid gap-3 lg:grid-cols-[12rem_12rem_minmax(14rem,1fr)_12rem] lg:items-end">
@@ -913,7 +913,8 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
                 type="button"
                 disabled={busy || !participant.team}
                 onClick={() => patch({ is_captain: !participant.is_captain })}
-                className={`flex-1 rounded-sm px-3 py-1.5 text-xs font-semibold transition ${participant.is_captain ? 'btn-amber' : 'btn-ghost'}`}
+                aria-pressed={Boolean(participant.is_captain)}
+                className={`choice-chip flex-1${participant.is_captain ? ' is-selected' : ''}`}
               >
                 Captain
               </button>
@@ -921,7 +922,8 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
                 type="button"
                 disabled={busy || !participant.team}
                 onClick={() => patch({ is_bench: !participant.is_bench })}
-                className={`flex-1 rounded-sm px-3 py-1.5 text-xs font-semibold transition ${participant.is_bench ? 'btn-amber' : 'btn-ghost'}`}
+                aria-pressed={Boolean(participant.is_bench)}
+                className={`choice-chip flex-1${participant.is_bench ? ' is-selected' : ''}`}
               >
                 Bank
               </button>

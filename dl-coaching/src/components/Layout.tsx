@@ -95,7 +95,6 @@ function routeNotice(state: unknown): string | null {
 function useDocumentMetadata(pathname: string) {
   useEffect(() => {
     const metadata = coachingPageMetadata(pathname)
-    document.body.classList.toggle('deadlock-world', metadata.isPublicOverview)
     document.title = metadata.title
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', metadata.canonical)
     for (const [selector, value] of [
@@ -107,7 +106,6 @@ function useDocumentMetadata(pathname: string) {
       ['meta[name="twitter:title"]', metadata.title],
       ['meta[name="twitter:description"]', metadata.description],
     ]) document.querySelector(selector)?.setAttribute('content', value)
-    return () => document.body.classList.remove('deadlock-world')
   }, [pathname])
 }
 
@@ -157,33 +155,32 @@ export default function Layout() {
 
   return (
     <div className="page-shell flex min-h-screen flex-col">
-      <a href="#inhalt" className="skip-link">Zum Inhalt springen</a>
-      <header ref={header} className="coaching-header z-50">
-        <div className="content-grid header-row">
-          <Link to="/" className="brand-wordmark" aria-label="Deutsche Deadlock Community">
-            <img src="/brand/logo/logo-192.png" className="brand-logo" alt="" />
-            <img src={communityWordmark} className="brand-wordmark-img" alt="" />
-          </Link>
-          <div className="header-actions">
-            {user ? <div className="account-wrapper">
-              <button ref={accountButton} className="account-toggle" aria-label={`Konto von ${user.displayName}`} aria-expanded={open === 'account'} aria-controls="account-navigation" onClick={() => setOpen(open === 'account' ? null : 'account')}>
-                <Avatar url={user.avatarUrl} name={user.displayName} size={32} />
-                <span className="account-name">{user.displayName}</span>
-                <span className="account-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </span>
-              </button>
-              {open === 'account' && <div id="account-navigation" className="account-panel">
-                <p className="account-heading">{user.displayName}</p>
-                <button className="account-logout" onClick={() => { setOpen(null); logout() }}>Abmelden</button>
-              </div>}
-            </div> : authError?.agent ? (
-              <a className="header-login" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
-            ) : <button className="header-login" onClick={login}>Einloggen</button>}
-            <button ref={menuButton} className="mobile-menu-toggle" aria-expanded={open === 'navigation'} aria-controls="seitenmenue" onClick={() => setOpen(open === 'navigation' ? null : 'navigation')}>
-              {open === 'navigation' ? 'Schließen' : 'Menü'}
+      <a href="#inhalt" className="world-skip">Zum Inhalt springen</a>
+      <header ref={header} className="world-header coaching-header header-row">
+        <Link to="/" className="brand-wordmark" aria-label="Deutsche Deadlock Community">
+          <img src="/brand/logo/logo-192.png" className="brand-logo" alt="" />
+          <img src={communityWordmark} className="brand-wordmark-img" alt="" />
+        </Link>
+        <div className="header-actions">
+          <nav className="world-nav" aria-label="Community-Wege"><a href="/mitspieler/">Mitspieler</a><a href="/patch/">Patch-Verlauf</a></nav>
+          {user ? <div className="account-wrapper">
+            <button ref={accountButton} className="account-toggle" aria-label={`Konto von ${user.displayName}`} aria-expanded={open === 'account'} aria-controls="account-navigation" onClick={() => setOpen(open === 'account' ? null : 'account')}>
+              <Avatar url={user.avatarUrl} name={user.displayName} size={32} />
+              <span className="account-name">{user.displayName}</span>
+              <span className="account-chevron" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </span>
             </button>
-          </div>
+            {open === 'account' && <div id="account-navigation" className="account-panel">
+              <p className="account-heading">{user.displayName}</p>
+              <button className="account-logout" onClick={() => { setOpen(null); logout() }}>Abmelden</button>
+            </div>}
+          </div> : authError?.agent ? (
+            <a className="header-login" href={AGENT_END_URL}>Agenten-Sitzung beenden</a>
+          ) : <button className="header-login" onClick={login}>Einloggen</button>}
+          <button ref={menuButton} className="mobile-menu-toggle" aria-expanded={open === 'navigation'} aria-controls="seitenmenue" onClick={() => setOpen(open === 'navigation' ? null : 'navigation')}>
+            {open === 'navigation' ? 'Schließen' : 'Menü'}
+          </button>
         </div>
       </header>
       <div className="app-frame">
@@ -224,12 +221,9 @@ export default function Layout() {
           <RefusalNoticeProvider shellRefused={refusal !== null}><Outlet /></RefusalNoticeProvider>
         </main>
       </div>
-      <footer className="relative z-10 mt-auto py-8" style={{ borderTop: '1px solid var(--border-dim)' }}>
-        <div className="content-grid flex flex-wrap justify-between gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          <p>Deutsche Deadlock Community · Coaching</p><p>© {new Date().getFullYear()} Deutsche Deadlock Community</p>
-          <nav className="flex flex-wrap gap-4" aria-label="Community und Rechtliches"><a href="/">Start</a><a href="/mitspieler/">Mitspieler</a><a href="/patch/">Patch-Verlauf</a><a href="/beitreten/">Discord</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
-          <p>Inoffizielles Community-Projekt. Nicht mit Valve verbunden.</p>
-        </div>
+      <footer className="world-footer coaching-footer">
+        <nav aria-label="Community und Rechtliches"><a href="/">Start</a><a href="/mitspieler/">Mitspieler</a><a href="/patch/">Patch-Verlauf</a><a href="/beitreten/">Discord</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+        <p className="world-footer-note">© {new Date().getFullYear()} Deutsche Deadlock Community · Coaching. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve.</p>
       </footer>
     </div>
   )

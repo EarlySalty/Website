@@ -97,10 +97,10 @@ export default function ScrimCommandCenterPage() {
     <div className="content-grid space-y-10 py-8">
       {notice}
       <div>
-        <h1 className="font-display text-3xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="section-title">
           {COPY.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm" style={{ color: 'var(--text-muted)' }}>
+        <p className="section-copy">
           {COPY.intro}
         </p>
       </div>
@@ -169,7 +169,7 @@ function AttentionCard({ entry }: { entry: ResolvedAttention }) {
   const link = entry.match ? `/scrims/teams/${entry.match.team_a?.id ?? ''}` : null
 
   return (
-    <div className="card space-y-1.5 border-l-2 p-4" style={{ borderLeftColor: accent }}>
+    <div className="card space-y-1.5 border-t-[3px] p-4" style={{ borderTopColor: accent }}>
       <span className="stat-label" style={{ color: accent }}>
         {ATTENTION_LABEL[entry.kind]}
       </span>

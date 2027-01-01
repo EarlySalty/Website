@@ -95,7 +95,7 @@ function CoachCoachingDetailView() {
   const canCreate = profileMissing ? undefined : canAuthor
   return (
     <div className="content-grid pb-16 pt-10 md:pt-14">
-      <Link to="/coach/coachings" className="mb-6 inline-block text-xs uppercase tracking-[0.16em]" style={{ color: 'var(--text-muted)' }}>Meine Coachings</Link>
+      <Link to="/coach/coachings" className="back-link">Meine Coachings</Link>
       <PageIntro title={`${TITLE} mit ${data.player.display_name || 'Spieler'}`} purpose={canAuthor === false || profileMissing ? READ_PURPOSE : PURPOSE} />
       {notice}
       <RequestFacts detail={data} />

@@ -175,14 +175,14 @@ export default function ScrimBoardPage() {
         <SectionHead
           label="Bester Scrim-Zeitpunkt"
           action={
-            <span className="badge badge-amber">
+            <span className="badge">
               {bestRoster ? bestRoster.day.available : 0}/{nonBench} {COPY.fitSuffix}
             </span>
           }
         />
         {bestRoster ? (
           <div className="flex flex-wrap gap-2">
-            <span className="badge badge-amber">
+            <span className="badge">
               {bestRoster.long} · {overlapWindowText(bestRoster.day)}
             </span>
           </div>
@@ -344,7 +344,7 @@ function SuggestionResult({
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap gap-2">
-        <span className="badge badge-amber">
+        <span className="badge">
           {COPY.suggestion}: {result.best_window ? scrimWindowText(result.best_window) : 'Kein gemeinsames Zeitfenster'}
         </span>
         <span className="badge">
@@ -478,7 +478,7 @@ function MemberRow({
         <span className="font-display text-base font-bold" style={{ color: 'var(--text-primary)' }}>
           {member.display_name}
         </span>
-        {member.is_captain && <span className="badge badge-amber">Captain</span>}
+        {member.is_captain && <span className="badge">Captain</span>}
         {member.is_bench && <span className="badge">Bank</span>}
         {!member.availability_confirmed && <span className="badge" title="Verfügbarkeit stammt aus der alten Liste, nicht selbst bestätigt">unbestätigt</span>}
         {!member.discord_linked && <span className="badge" title="Kein Discord-Account verknüpft">kein Discord</span>}

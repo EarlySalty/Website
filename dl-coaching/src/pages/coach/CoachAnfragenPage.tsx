@@ -10,7 +10,7 @@ import { PLAYER_EXPERIENCE, TIMES, label, labelList } from '@/lib/labels'
 const TITLE = 'Offene Anfragen'
 const PURPOSE = 'Hier liest du alle offenen Anfragen nach, übernommen wird eine Anfrage nur in Discord.'
 
-function RequestCard({ request, highlighted }: { request: OpenRequest; highlighted: boolean }) {
+function RequestCard({ request }: { request: OpenRequest }) {
   const rows: [string, string | null][] = [
     ['Rang', request.rank],
     ['Held', request.hero],
@@ -20,7 +20,7 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
     ['Keine Zeit', (request.no_time ?? []).join(', ') || null],
   ]
   return (
-    <li id={request.bot_request_id === null ? undefined : `anfrage-${request.bot_request_id}`} tabIndex={-1} className="card p-5" style={highlighted ? { borderColor: 'var(--amber-border)' } : undefined}>
+    <li id={request.bot_request_id === null ? undefined : `anfrage-${request.bot_request_id}`} tabIndex={-1} className="card p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-base font-bold text-white">Anfrage vom {fmtDateTime(request.created_at)}</h2>
         {request.card_url
@@ -41,7 +41,7 @@ function RequestCard({ request, highlighted }: { request: OpenRequest; highlight
 function CoachAnfragen() {
   const requestsQuery = useAppQuery({ queryKey: ['coach-anfragen'], queryFn: () => coachingPlatform.openRequests() })
   const requests = requestsQuery.data
-  const anchor = useScrollToHash(!!requests && requests.length > 0)
+  useScrollToHash(!!requests && requests.length > 0)
   const notice = <QueryNotice queries={[requestsQuery]} message="Die offenen Anfragen konnten nicht geladen werden." />
   if (requestsQuery.isPending) return <PageSpinner />
   if (!requests) return <div className="content-grid py-16">{notice}</div>
@@ -51,7 +51,7 @@ function CoachAnfragen() {
       {notice}
       {requests.length > 0 ? (
         <ul className="space-y-3">
-          {requests.map((r, i) => <RequestCard key={r.bot_request_id ?? `ohne-id-${i}`} request={r} highlighted={r.bot_request_id !== null && anchor === `anfrage-${r.bot_request_id}`} />)}
+          {requests.map((r, i) => <RequestCard key={r.bot_request_id ?? `ohne-id-${i}`} request={r} />)}
         </ul>
       ) : (
         <EmptyState title="Keine offenen Anfragen" copy="Gerade wartet niemand auf einen Coach. Neue Anfragen kommen als Karte in Discord und stehen dann auch hier." />

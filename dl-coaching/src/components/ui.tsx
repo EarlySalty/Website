@@ -7,18 +7,9 @@ import { failedWithoutData, type QueryView } from '@/lib/queryView'
 
 export function SectionHead({ label, count, action }: { label: string; count?: number; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <span className="font-mono-data whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: 'var(--amber)' }}>
-        {'// '}{label}
-      </span>
-      {count !== undefined && (
-        <span
-          className="font-mono-data rounded-sm px-1.5 py-0.5 text-[10px] font-bold"
-          style={{ background: 'var(--amber-glow)', color: 'var(--amber)', border: '1px solid var(--amber-border)' }}
-        >
-          {String(count).padStart(2, '0')}
-        </span>
-      )}
+    <div className="section-head">
+      <span className="section-head__label">{label}</span>
+      {count !== undefined && <span className="section-head__count">{count}</span>}
       <div className="divider flex-1" />
       {action}
     </div>
@@ -51,10 +42,9 @@ export function TableScroll({ label, className = '', children }: { label: string
 export function EmptyState({ title, copy, children }: { title: string; copy?: string; children?: ReactNode }) {
   return (
     <div className="empty-state">
-      <span className="empty-state-mark">◇ ◇ ◇</span>
       <p className="empty-state-title">{title}</p>
       {copy && <p className="empty-state-copy">{copy}</p>}
-      {children && <div className="mt-4 flex justify-center">{children}</div>}
+      {children && <div className="empty-state-actions">{children}</div>}
     </div>
   )
 }
@@ -63,11 +53,10 @@ export function AgentRefusalNotice({ error, onDismiss }: { error: ApiError; onDi
   if (!useOwnsRefusalNotice()) return null
   return (
     <div className="empty-state mb-6" role="alert">
-      <span className="empty-state-mark">◇ ◇ ◇</span>
       <p className="empty-state-title">Agenten-Sitzung</p>
       <p className="empty-state-copy">{error.message}</p>
-      <p className="empty-state-copy mt-2" style={{ color: 'var(--text-muted)' }}>{agentRefusalGuidance(error.status)}</p>
-      <div className="mt-4 flex flex-wrap justify-center gap-3">
+      <p className="empty-state-copy" style={{ color: 'var(--text-muted)' }}>{agentRefusalGuidance(error.status)}</p>
+      <div className="empty-state-actions">
         <a href={AGENT_END_URL} className="btn-amber">Agenten-Sitzung beenden</a>
         {error.status !== 401 && <a href="/" className="btn-ghost">Zur Startseite</a>}
         {onDismiss && <button type="button" className="btn-ghost" onClick={onDismiss}>Schließen</button>}
@@ -144,7 +133,7 @@ export function QueryNotice({ queries, silent = [], message }: { queries: QueryV
       {failed.length > 0 && (
         <div className="empty-state" role="alert">
           <p className="empty-state-copy">{message}</p>
-          <button type="button" className="btn-ghost mt-3" onClick={() => failed.forEach((query) => { void query.refetch() })}>Erneut laden</button>
+          <button type="button" className="btn-ghost ml-1 mt-2" onClick={() => failed.forEach((query) => { void query.refetch() })}>Erneut laden</button>
         </div>
       )}
     </>

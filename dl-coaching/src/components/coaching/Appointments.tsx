@@ -25,7 +25,7 @@ export function AppointmentRow({ appt, onChange }: { appt: Appointment; onChange
   const name = appt.coachee_display || 'Spieler'
 
   return (
-    <div className="card p-4" style={upcoming ? { borderColor: 'var(--amber-border)' } : undefined}>
+    <div className="card p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-[170px]">
           <p className="text-sm font-bold" style={{ color: upcoming ? 'var(--amber)' : 'var(--text-secondary)' }}>{fmtDateTime(appt.scheduled_at)}</p>
@@ -101,7 +101,7 @@ export function AppointmentPlanner({ coachees, fixedCoacheeId, onChange }: { coa
   )
 
   return (
-    <form className="panel-strong mb-4 p-4" onSubmit={(e) => { e.preventDefault(); if (coacheeId && time) create.mutate() }}>
+    <form className="panel-strong mb-10 p-4" onSubmit={(e) => { e.preventDefault(); if (coacheeId && time) create.mutate() }}>
       <p className="stat-label mb-3">Neuen Termin planen</p>
       <div className="flex flex-wrap items-end gap-3">
         {!fixedCoacheeId && (
