@@ -121,7 +121,7 @@ export default function CoachesPage() {
         {(isPending || coaches) && (
           <div className="salon-section-title mb-5">
             <span>Deutschsprachige Coaches</span>
-            {coaches && <b>{String(coaches.length).padStart(2, '0')}</b>}
+            {coaches && <b>{coaches.length}</b>}
             <i />
           </div>
         )}

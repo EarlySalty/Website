@@ -25,7 +25,7 @@ export function AppointmentRow({ appt, onChange }: { appt: Appointment; onChange
   const name = appt.coachee_display || 'Spieler'
 
   return (
-    <div className="card p-4" style={upcoming ? { borderColor: 'var(--amber-border)' } : undefined}>
+    <div className="card p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-[170px]">
           <p className="text-sm font-bold" style={{ color: upcoming ? 'var(--amber)' : 'var(--text-secondary)' }}>{fmtDateTime(appt.scheduled_at)}</p>

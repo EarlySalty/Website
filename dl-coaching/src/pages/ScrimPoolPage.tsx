@@ -368,11 +368,11 @@ function PoolGroup({
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="card card-hover flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 text-left"
+        className="card flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 text-left"
       >
         <span className="flex items-center gap-2">
           <span className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{title}</span>
-          <span className="badge badge-amber">{participants.length}</span>
+          <span className="badge">{participants.length}</span>
         </span>
         <span className="eyebrow ml-auto whitespace-nowrap">{open ? 'schließen ▾' : 'öffnen ▸'}</span>
       </button>
@@ -678,7 +678,7 @@ function FindSubstituteModal({ teams, onClose }: { teams: ScrimTeam[]; onClose: 
                     </p>
                   </div>
                   {confirmedId === candidate.participant_id ? (
-                    <span className="badge badge-amber">{COPY.confirmed}</span>
+                    <span className="badge">{COPY.confirmed}</span>
                   ) : (
                     <button
                       type="button"
@@ -861,7 +861,7 @@ function PoolRow({ participant, teams }: { participant: ScrimPoolParticipant; te
               {participant.display_name}
             </span>
             <span className="badge">{statusLabel(participant.status)}</span>
-            {participant.team && <span className="badge badge-amber">{participant.team.name}{participant.is_captain ? ' · C' : ''}{participant.is_bench ? ' · Bank' : ''}</span>}
+            {participant.team && <span className="badge">{participant.team.name}{participant.is_captain ? ' · C' : ''}{participant.is_bench ? ' · Bank' : ''}</span>}
             {!participant.availability_confirmed && <span className="badge" title="Verfügbarkeit nicht selbst bestätigt">unbestätigt</span>}
             {!participant.discord_linked && <span className="badge" title="Kein Discord verknüpft">kein Discord</span>}
           </div>

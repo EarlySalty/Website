@@ -97,7 +97,7 @@ export default function MyScrimPage() {
           {members.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {members.map(m => (
-                <span key={m.participant_id} className={`badge${m.is_captain ? ' badge-amber' : ''}`}>
+                <span key={m.participant_id} className="badge">
                   {m.display_name}{m.is_captain ? ' · C' : ''}{m.is_bench ? ' · Bank' : ''}
                 </span>
               ))}
