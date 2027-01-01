@@ -25,154 +25,85 @@
 <link rel="stylesheet" href="/brand/tokens.css">
 <link rel="stylesheet" href="/brand/nav.css">
 <script src="/brand/nav.js" defer></script>
-<link rel="stylesheet" href="/patch/hero-shell.css">
-<style>
-  /* Balance-Analyse-Style — vollständig auf .balance-doc gescopet,
-     damit er nichts an der Site-Shell verändert. Palette (Gold/Nerf/Buff)
-     unverändert; Body-Hintergrund/-Margin bewusst weggelassen, damit der
-     Site-Grund durchscheint. */
-  .balance-doc{
-    --bg:#0e0f12; --panel:#16181d; --panel2:#1c1f26; --line:#2a2e37;
-    --ink:#e7e3d8; --muted:#9a9384; --gold:#c8a86b; --gold-dim:#8f7a4d;
-    --nerf:#d1685f; --buff:#6fb98a; --neutral:#7c8598; --rework:#c8a86b;
-  }
-  .balance-doc *{box-sizing:border-box}
-  .balance-doc{color:var(--ink);
-    font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
-    -webkit-font-smoothing:antialiased}
-  .balance-doc .wrap{max-width:960px;margin:0 auto;padding:44px 22px 90px}
-  .balance-doc header .kick{color:var(--gold);letter-spacing:.22em;text-transform:uppercase;font-size:12px;font-weight:700}
-  .balance-doc h1{font-size:clamp(30px,6vw,46px);margin:.18em 0 .1em;line-height:1.05;
-    background:linear-gradient(90deg,#f0e6cf,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .balance-doc .sub{color:var(--muted);max-width:64ch;margin:0}
-  .balance-doc h2{font-size:22px;margin:52px 0 14px;border-bottom:1px solid var(--line);padding-bottom:8px}
-  .balance-doc h2 .n{color:var(--gold-dim);font-variant-numeric:tabular-nums;margin-right:.5em;font-size:15px}
-  .balance-doc h3{font-size:16px;margin:26px 0 8px;color:var(--gold)}
-  .balance-doc p{margin:.55em 0}
-  .balance-doc .lede{font-size:18px;color:#d8d2c4}
-  .balance-doc .grid{display:grid;gap:14px}
-  @media(min-width:640px){.balance-doc .cols-2{grid-template-columns:1fr 1fr}.balance-doc .cols-4{grid-template-columns:repeat(4,1fr)}}
-  .balance-doc .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-  .balance-doc .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:center}
-  .balance-doc .stat b{display:block;font-size:30px;font-variant-numeric:tabular-nums;line-height:1}
-  .balance-doc .stat span{color:var(--muted);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase}
-  .balance-doc .nerf{color:var(--nerf)} .balance-doc .buff{color:var(--buff)} .balance-doc .gold{color:var(--gold)} .balance-doc .muted{color:var(--muted)}
-  /* scaling arc */
-  .balance-doc .arc{display:flex;align-items:flex-end;gap:0;overflow-x:auto;padding:18px 4px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-  .balance-doc .arc .step{flex:1 0 92px;text-align:center;position:relative;min-width:92px}
-  .balance-doc .arc .bar{margin:0 auto;width:34px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--gold),var(--gold-dim))}
-  .balance-doc .arc .val{font-variant-numeric:tabular-nums;font-weight:700;margin-top:6px}
-  .balance-doc .arc .date{color:var(--muted);font-size:11px}
-  .balance-doc .arc .tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
-  .balance-doc table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14.5px}
-  .balance-doc th,.balance-doc td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-  .balance-doc th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
-  .balance-doc td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-  .balance-doc .pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:700;letter-spacing:.03em}
-  .balance-doc .pill.nerf{background:rgba(209,104,95,.14);color:var(--nerf)}
-  .balance-doc .pill.buff{background:rgba(111,185,138,.14);color:var(--buff)}
-  .balance-doc .pill.rework{background:rgba(200,168,107,.14);color:var(--gold)}
-  /* balance bars */
-  .balance-doc .bal{display:grid;grid-template-columns:130px 1fr;gap:10px 14px;align-items:center;margin:4px 0}
-  .balance-doc .bal .name{font-size:14px}
-  .balance-doc .bal .track{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--panel2);border:1px solid var(--line)}
-  .balance-doc .bal .seg{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#0e0f12}
-  .balance-doc .bal .seg.nerf{background:var(--nerf)} .balance-doc .bal .seg.buff{background:var(--buff)} .balance-doc .bal .seg.other{background:var(--neutral)}
-  /* timeline */
-  .balance-doc .tl{position:relative;margin:10px 0 0;padding-left:18px}
-  .balance-doc .tl::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:2px;background:var(--line)}
-  .balance-doc .tl .ev{position:relative;padding:6px 0 6px 4px}
-  .balance-doc .tl .ev::before{content:"";position:absolute;left:-16px;top:12px;width:9px;height:9px;border-radius:50%;background:var(--gold-dim);border:2px solid var(--bg)}
-  .balance-doc .tl .ev.big::before{background:var(--gold);width:12px;height:12px;left:-17px}
-  .balance-doc .tl .d{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700;font-size:13.5px;margin-right:8px}
-  .balance-doc .tl .c{color:var(--muted);font-size:13px}
-  .balance-doc .foot{margin-top:60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
-  .balance-doc code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px;color:var(--gold)}
-</style>
+<link rel="stylesheet" href="/brand/world.css">
+<link rel="stylesheet" href="/brand/app-b.css">
+<link rel="stylesheet" href="/patch/hero-world.css">
 </head>
-<body>
-  <div class="site-shell">
+<body class="deadlock-world world-page world-patch app look-b">
+  <header class="world-header">
+    <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
+      <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+      <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+    </a>
+    <nav class="world-nav" aria-label="Community-Wege">
+      <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/" aria-current="location">Patch-Verlauf</a>
+      <a class="world-button" href="/beitreten/">Beitreten</a>
+    </nav>
+  </header>
 
-    <header class="site-header">
-      <div class="container">
-        <div class="header-row">
-          <div class="header-left">
-
-            <a class="brand" href="/" aria-label="Deutsche Deadlock Community">
-              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
-              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
-            </a>
-          </div>
-
-          <div class="header-actions">
-            <a class="button button-primary" href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener">Beitreten</a>
-          </div>
+  <main id="main">
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture"><source type="image/avif" srcset="/brand/world/path-960.avif 960w, /brand/world/path-1920.avif 1920w" sizes="100vw"><img src="/brand/world/path-1920.webp" srcset="/brand/world/path-960.webp 960w, /brand/world/path-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt=""></picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <p class="world-invitation">Deadlock · Hero-Balance-Historie</p>
+          <h1>Vindicta</h1>
         </div>
       </div>
-    </header>
+    </section>
 
+    <div class="app-page balance">
+      <a class="balance-breadcrumb" href="/patch/">← Patch-Timeline</a>
+      <p class="sub">Vollständiger Balance-Bogen vom ersten erfassten Patch (03.05.2024) bis zum 30.06.2026 — 248 kuratierte Änderungen über 40 Patches, gezogen aus <code>brain.patch_changes</code>. Buff/Nerf nach numerischer Richtung + Stat-Polarität (nicht nach dem unzuverlässigen Legacy-Label).</p>
 
-
-    <main id="main">
-      <div class="container">
-        <a class="balance-breadcrumb" href="/patch/">← Patch-Timeline</a>
-        <div class="balance-doc">
-<div class="wrap">
-
-<header>
-  <div class="kick">Deadlock · Hero-Balance-Historie</div>
-  <h1>Vindicta</h1>
-  <p class="sub">Vollständiger Balance-Bogen vom ersten erfassten Patch (03.05.2024) bis zum 30.06.2026 — 248 kuratierte Änderungen über 40 Patches, gezogen aus <code>brain.patch_changes</code>. Buff/Nerf nach numerischer Richtung + Stat-Polarität (nicht nach dem unzuverlässigen Legacy-Label).</p>
-</header>
-
-<div class="grid cols-4" style="margin-top:26px">
+<div class="grid cols-4">
   <div class="stat"><b class="nerf">63</b><span>Nerfs (numerisch)</span></div>
   <div class="stat"><b class="buff">52</b><span>Buffs (numerisch)</span></div>
   <div class="stat"><b class="gold">12</b><span>Reworks</span></div>
   <div class="stat"><b>40</b><span>Patches mit Änderungen</span></div>
 </div>
 
-<h2><span class="n">01</span>Kurzfassung</h2>
+<h2 class="app-backer"><span class="n">01</span>Kurzfassung</h2>
 <p class="lede">Vindicta ist die fliegende Sniper-Carry — und im Gegensatz zu einem klassischen Dauer-Nerf-Kandidaten wurde sie über gut zwei Jahre <b>breit dauerjustiert</b>: 63 Nerfs stehen 52 Buffs gegenüber, also nur rund <b class="nerf">1,2×</b> mehr Nerfs als Buffs. Angefasst wurde dabei jede der vier Abilities ähnlich stark — kein einzelner Ausreißer trägt die ganze Geschichte.</p>
 <p>Die klarste Einzel-Erzählung liefert <b class="gold">Assassinate</b>, ihre Execute-Ult: Ende 2024 wurde deren flacher Schaden Patch für Patch abgetragen (Grundschaden 160&nbsp;→&nbsp;100), 2025/26 dann auf Spirit-Scaling umgebaut. Aus einem stumpfen Flat-Burst-Finisher wurde so ein Ult, das mit dem Spirit-Build mitwächst statt allein aus der Basiszahl zu leben.</p>
 
-<h2><span class="n">02</span>Der Leit-Arc: Assassinate Grundschaden</h2>
+<h2 class="app-backer"><span class="n">02</span>Der Leit-Arc: Assassinate Grundschaden</h2>
 <p>Eine einzige Zahl trägt die halbe Geschichte. Über drei Patches im Herbst/Winter 2024 wurde der Grundschaden der Execute-Ult konsequent heruntergedreht:</p>
 <div class="arc" aria-label="Assassinate-Grundschaden-Verlauf">
   <div class="step"><div class="bar" style="height:92px"></div><div class="val">160</div><div class="date">Start</div></div>
-  <div class="step"><div class="bar" style="height:82px;background:linear-gradient(180deg,#d1685f,#a24a43)"></div><div class="val nerf">140</div><div class="date">26.09.24</div><div class="tag nerf">Nerf</div></div>
-  <div class="step"><div class="bar" style="height:72px;background:linear-gradient(180deg,#d1685f,#a24a43)"></div><div class="val nerf">120</div><div class="date">06.12.24</div><div class="tag nerf">Nerf</div></div>
-  <div class="step"><div class="bar" style="height:62px;background:linear-gradient(180deg,#d1685f,#a24a43)"></div><div class="val nerf">100</div><div class="date">21.12.24</div><div class="tag nerf">Nerf</div></div>
+  <div class="step"><div class="bar nerf" style="height:82px"></div><div class="val nerf">140</div><div class="date">26.09.24</div><div class="tag nerf">Nerf</div></div>
+  <div class="step"><div class="bar nerf" style="height:72px"></div><div class="val nerf">120</div><div class="date">06.12.24</div><div class="tag nerf">Nerf</div></div>
+  <div class="step"><div class="bar nerf" style="height:62px"></div><div class="val nerf">100</div><div class="date">21.12.24</div><div class="tag nerf">Nerf</div></div>
 </div>
-<p class="muted" style="font-size:13.5px">Vom Startwert (160) bis Ende 2024 (100) sind das <b class="nerf">−37,5&nbsp;%</b> auf den reinen Grundschaden — in nur drei Monaten. <span class="gold">Wichtig:</span> parallel wurde der Bonus-Schaden (120&nbsp;→&nbsp;100) und die Mindest-Aufladung (25&nbsp;% → 50&nbsp;%) gesenkt. Ab Oktober 2025 kehrte sich die Richtung um — nicht über die Basiszahl, sondern über das Spirit-Scaling (1.4&nbsp;→&nbsp;1.7&nbsp;→&nbsp;2.0&nbsp;→&nbsp;2.3).</p>
+<p class="muted">Vom Startwert (160) bis Ende 2024 (100) sind das <b class="nerf">−37,5&nbsp;%</b> auf den reinen Grundschaden — in nur drei Monaten. <span class="gold">Wichtig:</span> parallel wurde der Bonus-Schaden (120&nbsp;→&nbsp;100) und die Mindest-Aufladung (25&nbsp;% → 50&nbsp;%) gesenkt. Ab Oktober 2025 kehrte sich die Richtung um — nicht über die Basiszahl, sondern über das Spirit-Scaling (1.4&nbsp;→&nbsp;1.7&nbsp;→&nbsp;2.0&nbsp;→&nbsp;2.3).</p>
 
-<h2><span class="n">03</span>Assassinate — die volle Chronik</h2>
+<h2 class="app-backer"><span class="n">03</span>Assassinate — die volle Chronik</h2>
 <p>Der Bogen der Execute-Ult komplett: erst die Flat-Damage-Diät 2024, dann der Spirit-Scaling-Umbau 2025/26.</p>
-<table>
+<table class="ledger">
   <thead><tr><th>Patch</th><th>Stat</th><th class="n">Von → Auf</th><th>Wirkung</th></tr></thead>
   <tbody>
-    <tr><td class="n">20.06.24</td><td>Bonus-Schaden</td><td class="n">130 → 145</td><td><span class="pill buff">Buff</span></td></tr>
-    <tr><td class="n">26.09.24</td><td>Grundschaden</td><td class="n">160 → 140</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">24.10.24</td><td>Geschoss-Radius</td><td class="n">3" → 4"</td><td><span class="pill buff">Buff</span></td></tr>
-    <tr><td class="n">21.11.24</td><td>Min. Aufladung</td><td class="n">25 → 50</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">21.11.24</td><td>Grundschaden (Low-HP)</td><td class="n">135 → 120</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">06.12.24</td><td>Grundschaden</td><td class="n">130 → 120</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">06.12.24</td><td>T2-Schaden</td><td class="n">140 → 130</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">06.12.24</td><td>Ladungs-Intervall</td><td class="n">1.6 → 2</td><td><span class="pill buff">Buff</span></td></tr>
-    <tr><td class="n">21.12.24</td><td>Grundschaden</td><td class="n">120 → 100</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">21.12.24</td><td>Bonus-Schaden</td><td class="n">120 → 100</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">31.12.24</td><td>Ladezeit</td><td class="n">2 → 2.5</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">31.12.24</td><td>T2-Bonus</td><td class="n">+130 → +120</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">27.01.25</td><td>T2-Bonus</td><td class="n">+120 → +110</td><td><span class="pill nerf">Nerf</span></td></tr>
-    <tr><td class="n">02.10.25</td><td>Cooldown</td><td class="n">60 → 50</td><td><span class="pill buff">Buff</span></td></tr>
-    <tr><td class="n">02.10.25</td><td>Bonus-Schaden Spirit-Scaling</td><td class="n">1.4 → 1.7</td><td><span class="pill buff">Buff</span></td></tr>
-    <tr><td class="n">12.06.26</td><td>Max-Bonus Spirit-Scaling</td><td class="n">1.7 → 2.0</td><td><span class="pill buff">Buff</span></td></tr>
-    <tr><td class="n">30.06.26</td><td>Max-Bonus Spirit-Scaling</td><td class="n">2.0 → 2.3</td><td><span class="pill buff">Buff</span></td></tr>
+    <tr><td class="n">20.06.24</td><td>Bonus-Schaden</td><td class="n">130 → 145</td><td><span class="effect buff">Buff</span></td></tr>
+    <tr><td class="n">26.09.24</td><td>Grundschaden</td><td class="n">160 → 140</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">24.10.24</td><td>Geschoss-Radius</td><td class="n">3" → 4"</td><td><span class="effect buff">Buff</span></td></tr>
+    <tr><td class="n">21.11.24</td><td>Min. Aufladung</td><td class="n">25 → 50</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">21.11.24</td><td>Grundschaden (Low-HP)</td><td class="n">135 → 120</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">06.12.24</td><td>Grundschaden</td><td class="n">130 → 120</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">06.12.24</td><td>T2-Schaden</td><td class="n">140 → 130</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">06.12.24</td><td>Ladungs-Intervall</td><td class="n">1.6 → 2</td><td><span class="effect buff">Buff</span></td></tr>
+    <tr><td class="n">21.12.24</td><td>Grundschaden</td><td class="n">120 → 100</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">21.12.24</td><td>Bonus-Schaden</td><td class="n">120 → 100</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">31.12.24</td><td>Ladezeit</td><td class="n">2 → 2.5</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">31.12.24</td><td>T2-Bonus</td><td class="n">+130 → +120</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">27.01.25</td><td>T2-Bonus</td><td class="n">+120 → +110</td><td><span class="effect nerf">Nerf</span></td></tr>
+    <tr><td class="n">02.10.25</td><td>Cooldown</td><td class="n">60 → 50</td><td><span class="effect buff">Buff</span></td></tr>
+    <tr><td class="n">02.10.25</td><td>Bonus-Schaden Spirit-Scaling</td><td class="n">1.4 → 1.7</td><td><span class="effect buff">Buff</span></td></tr>
+    <tr><td class="n">12.06.26</td><td>Max-Bonus Spirit-Scaling</td><td class="n">1.7 → 2.0</td><td><span class="effect buff">Buff</span></td></tr>
+    <tr><td class="n">30.06.26</td><td>Max-Bonus Spirit-Scaling</td><td class="n">2.0 → 2.3</td><td><span class="effect buff">Buff</span></td></tr>
   </tbody>
 </table>
-<p class="muted" style="font-size:13.5px">Der Knick liegt bei Ende 2024: Bis dahin ist jede Zeile ein Nerf am flachen Schaden. Ab Oktober 2025 dreht die Balance — Valve gibt der Ult ihre Stärke über das Spirit-Scaling zurück, nicht über die Basiszahl.</p>
+<p class="muted">Der Knick liegt bei Ende 2024: Bis dahin ist jede Zeile ein Nerf am flachen Schaden. Ab Oktober 2025 dreht die Balance — Valve gibt der Ult ihre Stärke über das Spirit-Scaling zurück, nicht über die Basiszahl.</p>
 
-<h2><span class="n">04</span>Balance pro Ability</h2>
+<h2 class="app-backer"><span class="n">04</span>Balance pro Ability</h2>
 <p>Wo Vindicta über die Jahre angefasst wurde (numerische Buffs/Nerfs + Reworks; rein kosmetische/funktionale Änderungen sind hier nicht gewichtet):</p>
 <div class="card">
   <div class="bal"><div class="name gold">Assassinate</div><div class="track"><div class="seg nerf" style="width:53%">10 Nerfs</div><div class="seg buff" style="width:47%">9 Buffs</div></div></div>
@@ -181,18 +112,18 @@
   <div class="bal"><div class="name">Crow Familiar</div><div class="track"><div class="seg nerf" style="width:54%">15 Nerfs</div><div class="seg buff" style="width:28%">8 Buffs</div><div class="seg other" style="width:18%">5 Rework</div></div></div>
   <div class="bal"><div class="name">Waffe / Basis</div><div class="track"><div class="seg nerf" style="width:63%">15 Nerfs</div><div class="seg buff" style="width:33%">8 Buffs</div><div class="seg other" style="width:4%">1</div></div></div>
 </div>
-<div class="grid cols-2" style="margin-top:16px">
+<div class="grid cols-2">
   <div class="card">
     <h3>Flight &amp; Stake</h3>
-    <p class="muted" style="font-size:13.5px">Ihre beiden Utility-Werkzeuge sind netto <b>leicht positiv</b>: Flight wurde zwar früh im Cooldown bestraft (35&nbsp;→&nbsp;50s), danach aber wieder zurück auf 40s gebracht und in der Dauer hochgezogen (8&nbsp;→&nbsp;15s). Stake sammelte über die Zeit mehr Buffs als Nerfs, vor allem beim großen Überbau am 06.03.2026 (Projektil-Speed, Tether-Dauer, Spirit-Scaling).</p>
+    <p class="muted">Ihre beiden Utility-Werkzeuge sind netto <b>leicht positiv</b>: Flight wurde zwar früh im Cooldown bestraft (35&nbsp;→&nbsp;50s), danach aber wieder zurück auf 40s gebracht und in der Dauer hochgezogen (8&nbsp;→&nbsp;15s). Stake sammelte über die Zeit mehr Buffs als Nerfs, vor allem beim großen Überbau am 06.03.2026 (Projektil-Speed, Tether-Dauer, Spirit-Scaling).</p>
   </div>
   <div class="card">
     <h3>Crow Familiar</h3>
-    <p class="muted" style="font-size:13.5px">Der einzige klar nerf-lastige Bereich: 15 Nerfs zu 8 Buffs. Das Spirit-Scaling der Dauer wurde schrittweise abgetragen (0.07&nbsp;→&nbsp;0.05&nbsp;→&nbsp;0.04&nbsp;→&nbsp;0.03), Tick-Rate und Cooldown mehrfach verschärft. Die Crow blieb Utility, verlor aber ihren Dauer-Damage.</p>
+    <p class="muted">Der einzige klar nerf-lastige Bereich: 15 Nerfs zu 8 Buffs. Das Spirit-Scaling der Dauer wurde schrittweise abgetragen (0.07&nbsp;→&nbsp;0.05&nbsp;→&nbsp;0.04&nbsp;→&nbsp;0.03), Tick-Rate und Cooldown mehrfach verschärft. Die Crow blieb Utility, verlor aber ihren Dauer-Damage.</p>
   </div>
 </div>
 
-<h2><span class="n">05</span>Patch-Zeitstrahl</h2>
+<h2 class="app-backer"><span class="n">05</span>Patch-Zeitstrahl</h2>
 <p>Änderungen pro Patch — der Ausreißer im März 2026 war der große Kit-Überbau.</p>
 <div class="tl">
   <div class="ev"><span class="d">03.05.2024</span><span class="c">Erster erfasster Eintrag — frühe Justierung (Grundschaden, Stake-Dauer)</span></div>
@@ -205,7 +136,7 @@
   <div class="ev"><span class="d">30.06.2026</span><span class="c">4 Änderungen — Assassinate Max-Bonus Spirit-Scaling 2.0&nbsp;→&nbsp;2.3 (letzter Patch)</span></div>
 </div>
 
-<h2><span class="n">06</span>Fazit</h2>
+<h2 class="app-backer"><span class="n">06</span>Fazit</h2>
 <p>Über zwei Jahre blieb Vindicta erstaunlich <b>ausbalanciert justiert</b> — kein Hero, der von einer einzelnen überdrehten Ability lebt und dafür in Serie generft wird, sondern einer, an dem an allen vier Werkzeugen gleichzeitig gedreht wurde. Der rote Faden ist der Umbau ihrer Execute-Ult: weg vom stumpfen Flat-Damage-Finisher (Grundschaden 160&nbsp;→&nbsp;100), hin zu einem Ult, das über Spirit-Scaling mit dem Build mitwächst. Crow Familiar verlor ihren Dauer-Schaden, Flight und Stake dagegen wurden über die Zeit netto sogar leicht gestärkt — beides Utility, beides intakt gehalten. Heute steht sie als Spirit-skalierende Sniper-Carry da, deren Stärke aus dem Build kommt, nicht aus einer einzelnen Basiszahl.</p>
 
 <div class="foot">
@@ -213,55 +144,19 @@
   <p><b>Bekannte Datengrenze.</b> Einzelne Patches (z.&nbsp;B. 06.03.2026) werden aus zwei Quell-URLs — Forum und Steam — eingelesen; die View dedupliziert diese Doppel-Rows, die Roh-Zählung eines Patches kann daher höher liegen als die tatsächliche Änderungszahl. Reine Text-/Funktionsänderungen ohne numerischen Wert fließen in die Cards nicht als Buff/Nerf ein.</p>
   <p class="muted">Generiert 10.07.2026 · Deadlock-Brain</p>
 </div>
+    </div>
+  </main>
 
-</div>
-        </div>
-      </div>
-    </main>
+  <footer class="world-footer">
+    <div class="world-footer-top">
+      <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+      <nav aria-label="Seiten"><a href="/">Start</a><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+      <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+    </div>
+    <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung. © <span id="year"></span> Deutsche Deadlock Community</p>
+  </footer>
 
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-inner">
-          <span class="footer-brand">Deutsche Deadlock Community</span>
-          <nav class="footer-links" aria-label="Footer-Navigation">
-            <a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener">Discord</a>
-            <a href="/">Start</a>
-            <a href="/mitspieler/">Mitspieler</a>
-            <a href="/coaching/">Coaching</a>
-            <a href="/aktivitaet/">Aktivität &amp; Ränge</a>
-            <a href="/helden/">Helden</a>
-            <a href="/streamer/">Streamer</a>
-            <a href="/beitreten/">Beitreten</a>
-            <a href="/builds/">Builds</a>
-            <a href="/turnier/">Turnier</a>
-          </nav>
-        </div>
-      </div>
-    </footer>
-
-  </div>
-
-  <script>
-    (function () {
-      var toggle = document.querySelector('[data-menu-toggle]');
-      var drawer = document.getElementById('nav-drawer');
-      if (!toggle || !drawer) return;
-      var iconMenu = toggle.querySelector('.icon-menu');
-      var iconClose = toggle.querySelector('.icon-close');
-      function set(open) {
-        toggle.setAttribute('aria-expanded', String(open));
-        drawer.classList.toggle('is-open', open);
-        drawer.setAttribute('aria-hidden', String(!open));
-        document.body.classList.toggle('menu-open', open);
-        if (iconMenu && iconClose) { iconMenu.style.display = open ? 'none' : ''; iconClose.style.display = open ? '' : 'none'; }
-      }
-      toggle.addEventListener('click', function () { set(!drawer.classList.contains('is-open')); });
-      drawer.querySelectorAll('.nav-drawer-link').forEach(function (l) { l.addEventListener('click', function () { set(false); }); });
-      var bd = drawer.querySelector('[data-menu-backdrop]');
-      if (bd) bd.addEventListener('click', function () { set(false); });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
-    })();
-  </script>
+  <script>document.getElementById('year').textContent = String(new Date().getFullYear())</script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

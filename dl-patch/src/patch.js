@@ -1,4 +1,3 @@
-import '@shared/site.css'
 import './patch.css'
 
 const TIMELINE_API_URL = '/api/public/patch-timeline'
@@ -143,11 +142,10 @@ const state = {
 }
 
 document.documentElement.classList.add('js')
-setActiveNav()
-setupNavDrawer()
-setupReveal()
 
 document.addEventListener('DOMContentLoaded', () => {
+  const year = document.getElementById('year')
+  if (year) year.textContent = String(new Date().getFullYear())
   window.addEventListener('resize', updateTimelineHint)
   if (!document.getElementById('patch-dashboard')) return
   setupControls()
@@ -624,7 +622,7 @@ function renderLoading() {
   const timeline = document.getElementById('timeline-track')
   const entities = document.getElementById('entity-grid')
   const feed = document.getElementById('event-feed')
-  if (kpis) kpis.innerHTML = Array.from({ length: 4 }, () => '<div class="skeleton-box"></div>').join('')
+  if (kpis) kpis.innerHTML = Array.from({ length: 4 }, () => '<div class="app-strip__item patch-skeleton"></div>').join('')
   if (timeline) timeline.innerHTML = '<div class="timeline-loading"></div>'
   updateTimelineHint()
   if (entities) entities.innerHTML = Array.from({ length: 12 }, () => '<div class="entity-skeleton"></div>').join('')
@@ -636,7 +634,7 @@ function renderError() {
   if (!dashboard) return
   const markup = state.agentRefusal
     ? refusalMarkup(state.agentRefusal, 'Agenten-Sitzung')
-    : `<div class="patch-error" role="alert"><p>${escapeHtml(state.error)}</p><button class="button button-primary" type="button" data-load-dashboard>Erneut laden</button></div>`
+    : `<div class="app-state app-state--error patch-error" role="alert"><p>${escapeHtml(state.error)}</p><button class="app-button app-button--primary" type="button" data-load-dashboard>Erneut laden</button></div>`
 
   const loaded = state.patches.length > 0
   const content = dashboard.querySelector?.('.container:not([data-dashboard-error])')
@@ -662,14 +660,14 @@ function renderError() {
 function refusalMarkup(refusal, heading = '') {
   const homeLink = refusal.status === 401
     ? ''
-    : '<a class="refusal-link" href="/">Zur Startseite</a>'
+    : '<a class="app-button" href="/">Zur Startseite</a>'
   return `
-    <div class="patch-error patch-refusal" role="alert">
-      ${heading ? `<h2>${escapeHtml(heading)}</h2>` : ''}
+    <div class="app-state app-state--error patch-error patch-refusal" role="alert">
+      ${heading ? `<h2 class="app-sheet__title">${escapeHtml(heading)}</h2>` : ''}
       <p><strong>${escapeHtml(refusal.message)}</strong></p>
       <p>${escapeHtml(agentRefusalGuidance(refusal.status))}</p>
       <div class="refusal-actions">
-        <a class="refusal-link is-primary" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>
+        <a class="app-button app-button--primary" href="${AGENT_END_URL}">Agenten-Sitzung beenden</a>
         ${homeLink}
       </div>
     </div>
@@ -701,10 +699,9 @@ function renderKpis() {
   kpis.innerHTML = cards
     .map(
       (card) => `
-        <div class="kpi-card">
-          <span>${escapeHtml(card.label)}</span>
-          <strong>${escapeHtml(card.value)}</strong>
-          <small>${escapeHtml(card.sub)}</small>
+        <div class="app-strip__item">
+          <dt>${escapeHtml(card.label)}</dt>
+          <dd><strong>${escapeHtml(card.value)}</strong><small>${escapeHtml(card.sub)}</small></dd>
         </div>
       `,
     )
@@ -744,13 +741,15 @@ function renderTimeline(patches) {
         ['rework', patch.rework_events],
         ['other', Math.max(total - patch.buff_events - patch.nerf_events - patch.fix_events - patch.rework_events, 0)],
       ].filter((part) => part[1] > 0)
+      const split = state.timelineAvailable
+        ? ` · ${NUMBER.format(patch.buff_events)} Buff · ${NUMBER.format(patch.nerf_events)} Nerf`
+        : ''
       const stacks = parts
         .map(([type, value]) => `<span class="timeline-stack is-${type}" style="height:${Math.max(5, (value / total) * 100)}%"></span>`)
         .join('')
       return `
-        <button class="timeline-bar ${selected ? 'is-selected' : ''}" style="--bar-height:${height}%" data-patch-id="${escapeHtml(patch.patch_id)}" title="${escapeHtml(patch.title)} · ${NUMBER.format(patch.event_count)} Events">
+        <button class="timeline-bar ${selected ? 'is-selected' : ''}" style="--bar-height:${height}%" data-patch-id="${escapeHtml(patch.patch_id)}" title="${escapeHtml(patch.title)} · ${NUMBER.format(patch.event_count)} Events${split}" aria-pressed="${selected}">
           <span class="timeline-bar-inner">${stacks}</span>
-          <span class="timeline-dot"></span>
         </button>
       `
     })
@@ -797,7 +796,7 @@ function renderEntityGrid(entities) {
       const image = resolveEntityImage(entity)
       const movement = entity.buff_events - entity.nerf_events
       return `
-        <button class="entity-tile ${selected ? 'is-selected' : ''}" data-entity-key="${escapeHtml(key)}">
+        <button type="button" aria-pressed="${selected}" class="app-tile entity-tile ${selected ? 'is-selected' : ''}" data-entity-key="${escapeHtml(key)}">
           <span class="entity-avatar ${image ? 'has-image' : ''}">
             ${image ? `<img src="${escapeHtml(image)}" alt="" loading="lazy" />` : `<span>${escapeHtml(initials(displayName(entity.entity_name)))}</span>`}
           </span>
@@ -849,15 +848,15 @@ function renderDetailPanel(entities, filteredEvents) {
         ${image ? `<img src="${escapeHtml(image)}" alt="" />` : `<span>${escapeHtml(initials(displayName(selected.entity_name)))}</span>`}
       </span>
       <div>
-        <span class="panel-kicker">${escapeHtml(labelOf(ENTITY_LABELS, selected.entity_type))}</span>
-        <h2>${escapeHtml(displayName(selected.entity_name))}</h2>
+        <span class="app-muted">${escapeHtml(labelOf(ENTITY_LABELS, selected.entity_type))}</span>
+        <h2 class="app-sheet__title">${escapeHtml(displayName(selected.entity_name))}</h2>
         <p>${NUMBER.format(selected.patch_count || 0)} Patches · ${NUMBER.format(selected.event_count)} Events · ${NUMBER.format(selected.value_events || 0)} Wert-Deltas</p>
         ${heroDocLink(selected)}
       </div>
     </div>
     <div class="detail-bars">
-      <div><span>Buff</span><strong>${NUMBER.format(selected.buff_events)}</strong><i style="--w:${buffShare}%"></i></div>
-      <div><span>Nerf</span><strong>${NUMBER.format(selected.nerf_events)}</strong><i style="--w:${nerfShare}%"></i></div>
+      <div class="is-buff"><span>Buff</span><strong>${NUMBER.format(selected.buff_events)}</strong><i style="--w:${buffShare}%"></i></div>
+      <div class="is-nerf"><span>Nerf</span><strong>${NUMBER.format(selected.nerf_events)}</strong><i style="--w:${nerfShare}%"></i></div>
       <div><span>Geändert</span><strong>${NUMBER.format(selected.mechanic_events)}</strong><i style="--w:${mechanicShare}%"></i></div>
     </div>
     <div class="detail-latest">
@@ -897,7 +896,7 @@ function renderEventFeed(events) {
   if (!state.timelineAvailable) {
     feed.innerHTML = `
       <div class="panel-empty">Einzelne Änderungen sind derzeit nicht verfügbar.</div>
-      ${state.error ? '' : '<button class="button button-primary" type="button" data-load-dashboard>Erneut laden</button>'}
+      ${state.error ? '' : '<button class="app-button app-button--primary" type="button" data-load-dashboard>Erneut laden</button>'}
     `
     connectDashboardRetry(feed)
     return
@@ -907,7 +906,7 @@ function renderEventFeed(events) {
   feed.innerHTML = `
     ${rows || (state.eventsError ? '' : `<div class="panel-empty">${empty}</div>`)}
     ${state.eventsError ? `<p class="panel-empty" role="alert">${escapeHtml(state.eventsError)}</p>` : ''}
-    ${state.nextOffset != null || state.eventsError ? `<button class="button button-primary" type="button" data-load-events ${state.eventsLoading ? 'disabled' : ''}>${button}</button>` : ''}
+    ${state.nextOffset != null || state.eventsError ? `<button class="app-button app-button--primary" type="button" data-load-events ${state.eventsLoading ? 'disabled' : ''}>${button}</button>` : ''}
   `
   feed.querySelector('[data-load-events]')?.addEventListener('click', () => loadEvents(state.nextOffset != null))
 }
@@ -981,93 +980,6 @@ function estimateChangeLines(content) {
     .split('\n')
     .filter((line) => line.trim().startsWith('- '))
     .length
-}
-
-function normalizePath(pathname) {
-  if (!pathname) return '/'
-  const clean = pathname.endsWith('/') ? pathname : `${pathname}/`
-  return clean.replace(/\/+/g, '/')
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-function setActiveNav() {
-  const current = normalizePath(window.location.pathname)
-  document.querySelectorAll('[data-nav-link]').forEach((link) => {
-    const target = normalizePath(link.getAttribute('href'))
-    const active = target === current
-    link.classList.toggle('is-active', active)
-    if (active) {
-      link.setAttribute('aria-current', 'page')
-    } else {
-      link.removeAttribute('aria-current')
-    }
-  })
-}
-
-function setupNavDrawer() {
-  const toggle = document.querySelector('[data-menu-toggle]')
-  const drawer = document.getElementById('nav-drawer')
-  if (!toggle || !drawer) return
-
-  const iconMenu = toggle.querySelector('.icon-menu')
-  const iconClose = toggle.querySelector('.icon-close')
-
-  function setDrawerState(open) {
-    toggle.setAttribute('aria-expanded', String(open))
-    toggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen')
-    drawer.classList.toggle('is-open', open)
-    drawer.setAttribute('aria-hidden', String(!open))
-    document.body.classList.toggle('menu-open', open)
-    if (iconMenu && iconClose) {
-      iconMenu.style.display = open ? 'none' : ''
-      iconClose.style.display = open ? '' : 'none'
-    }
-  }
-
-  toggle.addEventListener('click', () => {
-    setDrawerState(!drawer.classList.contains('is-open'))
-  })
-
-  drawer.querySelectorAll('.nav-drawer-link, .nav-drawer-cta').forEach((link) => {
-    link.addEventListener('click', () => setDrawerState(false))
-  })
-
-  drawer.querySelector('[data-menu-backdrop]')?.addEventListener('click', () => {
-    setDrawerState(false)
-  })
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drawer.classList.contains('is-open')) {
-      setDrawerState(false)
-    }
-  })
-}
-
-function setupReveal() {
-  const reduceMotion = prefersReducedMotion()
-  const items = document.querySelectorAll('[data-reveal]')
-
-  if (reduceMotion || !('IntersectionObserver' in window)) {
-    items.forEach((item) => item.classList.add('is-visible'))
-    return
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
-        }
-      })
-    },
-    { rootMargin: '0px 0px -10% 0px', threshold: 0.15 },
-  )
-
-  items.forEach((item) => observer.observe(item))
 }
 
 function entityKey(type, name) {

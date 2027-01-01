@@ -9,8 +9,7 @@
   <link rel="canonical" href="https://deutsche-deadlock-community.de/patch/" />
   <link rel="alternate" hreflang="de" href="https://deutsche-deadlock-community.de/patch/" />
   <link rel="alternate" hreflang="x-default" href="https://deutsche-deadlock-community.de/patch/" />
-  <meta name="theme-color" content="#0b0b0b" />
-  <link rel="stylesheet" href="/brand/world.css" />
+  <meta name="theme-color" content="#101415" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://deutsche-deadlock-community.de/patch/" />
   <meta property="og:title" content="Deadlock Patchnotes auf Deutsch | Patch-Verlauf" />
@@ -29,6 +28,8 @@
   <link rel="icon" type="image/png" href="/brand/logo/favicon-64.png">
   <link rel="stylesheet" href="/brand/tokens.css" />
   <link rel="stylesheet" href="/brand/nav.css" />
+  <link rel="stylesheet" href="/brand/world.css" />
+  <link rel="stylesheet" href="/brand/app-b.css" />
   <script src="/brand/nav.js" defer></script>
   <script type="application/ld+json">
     {
@@ -57,100 +58,91 @@
   </script>
   <script type="module" src="/src/patch.js"></script>
 </head>
-<body class="deadlock-world">
-  <div class="site-shell">
+<body class="deadlock-world world-page world-patch app look-b">
+  <header class="world-header">
+    <a class="brand patch-brand" href="/" aria-label="Deutsche Deadlock Community">
+      <img src="/brand/logo/logo-192.png" class="brand-logo" alt="" width="54" height="54">
+      <img src="/brand/logo/wordmark.svg" class="brand-wordmark-img" alt="" width="220" height="48">
+    </a>
+    <nav class="world-nav" aria-label="Community-Wege">
+      <a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/patch/" aria-current="page">Patch-Verlauf</a>
+      <a class="world-button" href="/beitreten/">Beitreten</a>
+    </nav>
+  </header>
 
-    <header class="site-header">
-      <div class="container">
-        <div class="header-row">
-          <div class="header-left">
-            <a class="brand patch-brand" href="/" aria-label="Deutsche Deadlock Community">
-              <img src="/brand/logo/logo-192.png" alt="" class="brand-logo" />
-              <img src="/brand/logo/wordmark.svg" alt="" class="brand-wordmark-img" />
-            </a>
-          </div>
-          <div class="header-actions">
-            <a class="button button-primary" href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener">Beitreten</a>
-          </div>
+  <main id="main">
+    <section class="world-hero world-poster world-small-hero world-head">
+      <picture class="world-picture"><source type="image/avif" srcset="/brand/world/path-960.avif 960w, /brand/world/path-1920.avif 1920w" sizes="100vw"><img src="/brand/world/path-1920.webp" srcset="/brand/world/path-960.webp 960w, /brand/world/path-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt=""></picture>
+      <div class="world-wrap">
+        <div class="world-copy">
+          <p class="world-invitation">Patch-Verlauf</p>
+          <h1>Deadlock<br>Patchnotes.</h1>
+          <p>Deadlock Patchnotes auf Deutsch: Verfolge Änderungen an Helden, Items und Balance. Die Originalquellen bleiben direkt erreichbar.</p>
+          <div class="world-actions"><a class="world-button" href="#patch-dashboard">Patch-Verlauf ansehen</a><a class="world-button world-button--outline" href="/patchnotes/">Patchnotes lesen</a></div>
         </div>
       </div>
-    </header>
+    </section>
 
-    <main id="main">
+    <div class="app-page">
+      <noscript><p class="patch-noscript">Die interaktive Timeline braucht JavaScript. Du kannst die <a href="/patchnotes/">deutschen Patchnotes</a> auch ohne JavaScript lesen.</p></noscript>
 
-      <section class="patch-dashboard-hero">
-        <div class="world-hero world-small-hero">
-          <picture class="world-picture"><source type="image/avif" srcset="/brand/world/ghost-960.avif 960w, /brand/world/ghost-1920.avif 1920w" sizes="100vw"><img src="/brand/world/ghost-1920.webp" srcset="/brand/world/ghost-960.webp 960w, /brand/world/ghost-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="Blau leuchtender Geist in einer dunklen Ladenpassage"></picture>
-          <div class="world-wrap"><div class="world-copy"><h1>Deadlock<br>Patchnotes.</h1><p>Deadlock Patchnotes auf Deutsch: Verfolge Änderungen an Helden, Items und Balance. Die Originalquellen bleiben direkt erreichbar.</p><div class="world-actions"><a class="world-button" href="#patch-dashboard">Patch-Verlauf ansehen</a><a class="world-button world-button--outline" href="/patchnotes/">Patchnotes lesen</a></div></div></div>
-        </div>
-        <noscript><div class="world-wrap"><p>Die interaktive Timeline braucht JavaScript. Du kannst die <a href="/patchnotes/">deutschen Patchnotes</a> auch ohne JavaScript lesen.</p></div></noscript>
+      <div class="patch-intro">
+        <p class="patch-intro__text">Historische Änderungen, von alt nach neu. Suche nach einem Helden oder Item und öffne die passende Quelle.</p>
+        <aside class="latest-patch-card" aria-label="Neuester Patch">
+          <span class="latest-patch-card__status" id="data-status">Initialisiere</span>
+          <strong id="latest-patch-title">Patchdaten laden</strong>
+          <small id="latest-patch-meta">-</small>
+          <a id="latest-patch-link" href="#" target="_blank" rel="noopener" hidden>Original öffnen</a>
+        </aside>
+      </div>
+
+      <section id="patch-dashboard">
         <div class="container">
-          <div class="patch-hero-layout" data-reveal>
-            <div class="patch-hero-content">
-              <div class="patch-hero-eyebrow">Deadlock Brain</div>
-              <h2 class="patch-hero-title">Patch-Verlauf</h2>
-              <p class="patch-hero-desc">Historische Änderungen, von alt nach neu. Suche nach einem Helden oder Item und öffne die passende Quelle.</p>
-            </div>
-            <aside class="latest-patch-card" aria-label="Neuester Patch">
-              <span class="live-pill"><i></i><span id="data-status">Initialisiere</span></span>
-              <strong id="latest-patch-title">Patchdaten laden</strong>
-              <small id="latest-patch-meta">-</small>
-              <a id="latest-patch-link" href="#" target="_blank" rel="noopener" hidden>Original öffnen</a>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <section class="patch-dashboard" id="patch-dashboard">
-        <div class="container">
-          <div class="patch-filter-bar">
-            <div class="patch-search-wrap">
-              <svg class="patch-search-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M13 13L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              <input class="patch-search" id="patch-search" type="search" placeholder="Suche Hero, Item, Stat, Patch…" aria-label="Patch Timeline durchsuchen" />
-            </div>
-            <div class="patch-segment" role="group" aria-label="Entity Filter">
-              <button class="patch-filter-btn is-active" data-entity-filter="all" aria-pressed="true">Alles</button>
-              <button class="patch-filter-btn" data-entity-filter="hero" aria-pressed="false">Heroes</button>
-              <button class="patch-filter-btn" data-entity-filter="item" aria-pressed="false">Items</button>
-              <button class="patch-filter-btn" data-entity-filter="ability" aria-pressed="false">Abilities</button>
-              <button class="patch-filter-btn" data-entity-filter="objective" aria-pressed="false">Kartenziele</button>
-            </div>
-            <div class="patch-segment patch-change-segment" role="group" aria-label="Art der Änderung">
-              <button class="patch-filter-btn is-active" data-change-filter="all" aria-pressed="true">Alle</button>
-              <button class="patch-filter-btn" data-change-filter="buff" aria-pressed="false">Buff</button>
-              <button class="patch-filter-btn" data-change-filter="nerf" aria-pressed="false">Nerf</button>
-              <button class="patch-filter-btn" data-change-filter="changed" aria-pressed="false">Geändert</button>
-              <button class="patch-filter-btn" data-change-filter="bugfix" aria-pressed="false">Bugfix</button>
-              <button class="patch-filter-btn" data-change-filter="added" aria-pressed="false">Neu</button>
-              <button class="patch-filter-btn" data-change-filter="removed" aria-pressed="false">Entfernt</button>
-              <button class="patch-filter-btn" data-change-filter="rework" aria-pressed="false">Rework</button>
-              <button class="patch-filter-btn" data-change-filter="rename" aria-pressed="false">Umbenannt</button>
-              <button class="patch-filter-btn" data-change-filter="none" aria-pressed="false">Ohne Einordnung</button>
-            </div>
-            <label class="source-select-label">
+          <div class="app-panel patch-filter-bar">
+            <label class="app-field app-field--grow">
+              <span>Suche</span>
+              <input class="app-input" id="patch-search" type="search" placeholder="Suche Hero, Item, Stat, Patch…" aria-label="Patch Timeline durchsuchen" />
+            </label>
+            <label class="app-field patch-source">
               <span>Quelle</span>
-              <select id="patch-source-filter" class="source-select" aria-label="Quelle filtern">
+              <select id="patch-source-filter" class="app-input" aria-label="Quelle filtern">
                 <option value="all">Alle</option>
                 <option value="forum">Forum</option>
                 <option value="steam">Steam</option>
                 <option value="other">Andere</option>
               </select>
             </label>
+            <div class="app-segment patch-segment" role="group" aria-label="Entity Filter">
+              <button class="app-segment__button" type="button" data-entity-filter="all" aria-pressed="true">Alles</button>
+              <button class="app-segment__button" type="button" data-entity-filter="hero" aria-pressed="false">Heroes</button>
+              <button class="app-segment__button" type="button" data-entity-filter="item" aria-pressed="false">Items</button>
+              <button class="app-segment__button" type="button" data-entity-filter="ability" aria-pressed="false">Abilities</button>
+              <button class="app-segment__button" type="button" data-entity-filter="objective" aria-pressed="false">Kartenziele</button>
+            </div>
+            <div class="app-segment patch-segment patch-segment--change" role="group" aria-label="Art der Änderung">
+              <button class="app-segment__button" type="button" data-change-filter="all" aria-pressed="true">Alle</button>
+              <button class="app-segment__button" type="button" data-change-filter="buff" aria-pressed="false">Buff</button>
+              <button class="app-segment__button" type="button" data-change-filter="nerf" aria-pressed="false">Nerf</button>
+              <button class="app-segment__button" type="button" data-change-filter="changed" aria-pressed="false">Geändert</button>
+              <button class="app-segment__button" type="button" data-change-filter="bugfix" aria-pressed="false">Bugfix</button>
+              <button class="app-segment__button" type="button" data-change-filter="added" aria-pressed="false">Neu</button>
+              <button class="app-segment__button" type="button" data-change-filter="removed" aria-pressed="false">Entfernt</button>
+              <button class="app-segment__button" type="button" data-change-filter="rework" aria-pressed="false">Rework</button>
+              <button class="app-segment__button" type="button" data-change-filter="rename" aria-pressed="false">Umbenannt</button>
+              <button class="app-segment__button" type="button" data-change-filter="none" aria-pressed="false">Ohne Einordnung</button>
+            </div>
           </div>
 
-          <div class="patch-kpis" id="patch-kpis" aria-live="polite"></div>
+          <dl class="app-strip" id="patch-kpis" aria-live="polite"></dl>
 
           <section class="timeline-panel" aria-labelledby="timeline-title">
             <div class="panel-head">
-              <div>
-                <span class="panel-kicker">Old to New</span>
-                <h2 id="timeline-title">Balance Timeline</h2>
-              </div>
+              <h2 class="app-backer" id="timeline-title">Balance Timeline</h2>
               <div class="timeline-tools">
                 <span id="timeline-count">-</span>
-                <span class="legend-dot is-buff">Buff</span>
-                <span class="legend-dot is-nerf">Nerf</span>
-                <span class="legend-dot is-bugfix">Bugfix</span>
+                <span class="legend-key is-buff">Buff</span>
+                <span class="legend-key is-nerf">Nerf</span>
+                <span class="legend-key is-bugfix">Bugfix</span>
               </div>
             </div>
             <p class="timeline-hint" id="timeline-hint" hidden>Seitlich scrollen für alle Patches →</p>
@@ -158,61 +150,39 @@
           </section>
 
           <div class="dashboard-grid">
-            <section class="analysis-panel entity-panel" aria-labelledby="entity-title">
+            <section class="entity-panel" aria-labelledby="entity-title">
               <div class="panel-head">
-                <div>
-                  <span class="panel-kicker">Entities</span>
-                  <h2 id="entity-title">Hotspots</h2>
-                </div>
+                <h2 class="app-backer" id="entity-title">Hotspots</h2>
                 <span id="entity-count">-</span>
               </div>
               <div class="entity-grid" id="entity-grid"></div>
             </section>
 
-            <section class="analysis-panel detail-panel" id="detail-panel" aria-label="Entity Details">
+            <section class="app-sheet detail-panel" id="detail-panel" aria-label="Entity Details">
               <div class="panel-empty">Detaildaten werden geladen.</div>
             </section>
           </div>
 
-          <section class="analysis-panel event-panel" aria-labelledby="event-title">
+          <section class="event-panel" aria-labelledby="event-title">
             <div class="panel-head">
-              <div>
-                <span class="panel-kicker">Sources</span>
-                <h2 id="event-title">Change Feed</h2>
-              </div>
+              <h2 class="app-backer" id="event-title">Change Feed</h2>
               <span id="event-count">-</span>
             </div>
             <div class="event-feed" id="event-feed"></div>
           </section>
         </div>
       </section>
+    </div>
+  </main>
 
-    </main>
-
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-inner">
-          <span class="footer-brand">Deutsche Deadlock Community</span>
-          <nav class="footer-links" aria-label="Footer-Navigation">
-            <a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener">Discord</a>
-            <a href="/">Start</a>
-            <a href="/mitspieler/">Mitspieler</a>
-            <a href="/coaching/">Coaching</a>
-            <a href="/aktivitaet/">Aktivität &amp; Ränge</a>
-            <a href="/helden/">Helden</a>
-            <a href="/streamer/">Streamer</a>
-            <a href="/beitreten/">Beitreten</a>
-            <a href="/builds/">Builds</a>
-            <a href="/twitch/impressum">Impressum</a>
-            <a href="/twitch/datenschutz">Datenschutz</a>
-            <a href="/turnier/">Turnier</a>
-          </nav>
-          <p>Inoffizielles Community-Projekt. Nicht mit Valve verbunden.</p>
-        </div>
-      </div>
-    </footer>
-
-  </div>
+  <footer class="world-footer">
+    <div class="world-footer-top">
+      <div><strong>Deutsche Deadlock Community</strong><p>Mitspieler, Coaching und Deadlock auf Deutsch. Betrieben von EarlySalty.</p></div>
+      <nav aria-label="Seiten"><a href="/">Start</a><a href="/mitspieler/">Mitspieler</a><a href="/coaching/">Coaching</a><a href="/aktivitaet/">Aktivität &amp; Ränge</a><a href="/patchnotes/">Patchnotes</a><a href="/helden/">Helden</a><a href="/streamer/">Streamer</a><a href="/twitch/dashboard">Partner-Dashboard</a><a href="/beitreten/">Beitreten</a><a href="/builds/">Builds</a><a href="/turnier/">Turnier</a></nav>
+      <nav aria-label="Weitere Links"><a href="https://discord.gg/PhkP3WgY7w" target="_blank" rel="noopener noreferrer">Discord</a><a href="/patch/">Patch-Verlauf</a><a href="/blog/">Blog</a><a href="/twitch/impressum">Impressum</a><a href="/twitch/datenschutz">Datenschutz</a></nav>
+    </div>
+    <p class="world-footer-note">Betrieben von Nathanael Golla. Inoffizielles Community-Projekt. Nicht mit Valve verbunden. Deadlock und die Spielbilder gehören Valve. Informationen zur YouTube-Verbindung und zu Google-Daten stehen in der Datenschutzerklärung. © <span id="year"></span> Deutsche Deadlock Community</p>
+  </footer>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "243469fbeb3f43d995584a9e2e779ca6"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
